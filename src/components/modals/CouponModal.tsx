@@ -73,11 +73,13 @@ function CouponModalContent({
     return (
         <div className="shadow-drop-1 rounded-16 relative mx-auto w-full max-w-400 bg-white px-20 py-24">
             {/* Close icon */}
+            {/* 아이콘 자리(위·오른쪽 16px)는 그대로, 누르는 영역만 44px(A4) */}
             <button
+                type="button"
                 onClick={onClose}
-                className="absolute top-16 right-16"
+                className="absolute top-2 right-2 flex size-44 items-center justify-center"
                 aria-label="닫기">
-                <DeleteIcon strokecolor={COLORS.gray4} />
+                <DeleteIcon strokecolor={COLORS.gray5} />
             </button>
             {/* 쿠폰 정보 */}
             <div className="flex w-full flex-col items-center gap-16">
