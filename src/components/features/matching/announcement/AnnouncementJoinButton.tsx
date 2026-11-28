@@ -20,7 +20,10 @@ export function joinedByMe(
     )
 }
 
-// 실패 원인별 안내(14번 A3): 409 이미 참여(또는 마지막 자리 경합), 410 만료
+// 실패 원인별 안내(14번 A3): 409 이미 참여 또는 마지막 자리 경합, 410 만료.
+// 서버 409 문구는 두 가지다. '이미 신청한 공고입니다.'(내가 이미 참여)와
+// '이미 마감되었거나 인원이 가득 찬 공고입니다'(경합에서 짐). 둘 다 '이미'로 시작하므로
+// '이미 신청'만 참여 완료로 본다. 경합 문구는 서버 문구를 그대로 보여 준다(C-F32).
 export function describeJoinFailure(error: unknown): {
     message: string
     joined: boolean
@@ -29,13 +32,15 @@ export function describeJoinFailure(error: unknown): {
     const serverMessage = isAxiosError(error)
         ? (error.response?.data as { message?: string } | undefined)?.message
         : undefined
-    if (status === 409)
+    if (status === 409) {
+        const alreadyJoined = Boolean(serverMessage?.includes('이미 신청'))
         return {
-            message: serverMessage?.includes('이미')
+            message: alreadyJoined
                 ? '이미 참여한 공고예요.'
                 : serverMessage || '이미 참여했거나 모집이 끝난 공고예요.',
-            joined: Boolean(serverMessage?.includes('이미'))
+            joined: alreadyJoined
         }
+    }
     if (status === 410) return { message: '만료된 공고예요.', joined: false }
     if (status === 404) return { message: '없어진 공고예요.', joined: false }
     return {
@@ -47,11 +52,15 @@ export function describeJoinFailure(error: unknown): {
 export function JoinButton({
     disabled,
     announcement,
-    setSelectedAnnouncement
+    setSelectedAnnouncement,
+    onJoinFailed
 }: {
     disabled?: boolean
     announcement: PostResponse
     setSelectedAnnouncement: (announcement: PostResponse) => void
+    // 실패 안내를 카드 밖에서 보여 줄 때 쓴다. 마감된 카드는 목록을 다시 불러오면 사라져서
+    // 카드 안 문구도 함께 사라진다(C-F32). 없으면 카드 안에 보인다.
+    onJoinFailed?: (message: string) => void
 }) {
     const cache = useQueryClient()
     const myId = useAuthStore(s => s.userId)
@@ -75,7 +84,8 @@ export function JoinButton({
         error => {
             joiningRef.current = false
             const failure = describeJoinFailure(error)
-            setMessage(failure.message)
+            if (onJoinFailed) onJoinFailed(failure.message)
+            else setMessage(failure.message)
             setFailedJoined(failure.joined)
             // 마감·만료·경합 패배면 목록이 바뀌었으므로 다시 불러온다
             cache.invalidateQueries({ queryKey: ['announcements'] })
