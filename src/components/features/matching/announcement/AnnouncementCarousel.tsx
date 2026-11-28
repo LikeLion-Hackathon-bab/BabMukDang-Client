@@ -131,13 +131,8 @@ export function AnnouncementCarousel({
                     })}
                 </div>
             ) : (
-                <div
-                    style={{
-                        transform: `translateX(${translateX}px)`,
-                        transition: isDragging
-                            ? 'none'
-                            : 'transform 0.3s ease-out'
-                    }}>
+                // 목록이 비면 캐러셀 위치(translateX)와 상관없이 가운데에 둔다(14번 A4)
+                <div className="flex w-full justify-center">
                     <EmptyAnnouncementCard />
                 </div>
             )}

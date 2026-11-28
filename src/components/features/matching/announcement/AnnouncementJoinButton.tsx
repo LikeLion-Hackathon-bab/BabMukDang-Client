@@ -1,8 +1,48 @@
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
+import { isAxiosError } from 'axios'
 import { PostResponse } from '@/apis/dto'
 import { useJoinAnnouncement } from '@/query'
+import { useAuthStore } from '@/store'
+import { useNow } from '@/hooks/useNow'
 import { announcementClosedLabel } from './announcementTime'
+
+// 이미 참여했는지: 새 Spring 이 주는 joinedByMe 또는 participants[].memberId 로 판단한다.
+// 옛 응답(이름만)에서는 알 수 없으므로 참여하기를 보이고, 409 를 '이미 참여했어요'로 안내한다(14번 A3).
+export function joinedByMe(
+    announcement: PostResponse,
+    myId: string | null
+): boolean {
+    if (announcement.joinedByMe !== undefined) return announcement.joinedByMe
+    if (!myId) return false
+    return announcement.participants.some(
+        p => p.memberId !== undefined && String(p.memberId) === String(myId)
+    )
+}
+
+// 실패 원인별 안내(14번 A3): 409 이미 참여(또는 마지막 자리 경합), 410 만료
+export function describeJoinFailure(error: unknown): {
+    message: string
+    joined: boolean
+} {
+    const status = isAxiosError(error) ? error.response?.status : undefined
+    const serverMessage = isAxiosError(error)
+        ? (error.response?.data as { message?: string } | undefined)?.message
+        : undefined
+    if (status === 409)
+        return {
+            message: serverMessage?.includes('이미')
+                ? '이미 참여한 공고예요.'
+                : serverMessage || '이미 참여했거나 모집이 끝난 공고예요.',
+            joined: Boolean(serverMessage?.includes('이미'))
+        }
+    if (status === 410) return { message: '만료된 공고예요.', joined: false }
+    if (status === 404) return { message: '없어진 공고예요.', joined: false }
+    return {
+        message: '참여하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+        joined: false
+    }
+}
 
 export function JoinButton({
     disabled,
@@ -14,7 +54,10 @@ export function JoinButton({
     setSelectedAnnouncement: (announcement: PostResponse) => void
 }) {
     const cache = useQueryClient()
+    const myId = useAuthStore(s => s.userId)
+    const now = useNow()
     const [message, setMessage] = useState('')
+    const [failedJoined, setFailedJoined] = useState(false)
     const {
         mutate: join,
         isPending,
@@ -27,19 +70,32 @@ export function JoinButton({
             )
             cache.invalidateQueries({ queryKey: ['announcements'] })
         },
-        () => setMessage('참여하지 못했어요. 공고를 다시 확인해 주세요.')
+        error => {
+            const failure = describeJoinFailure(error)
+            setMessage(failure.message)
+            setFailedJoined(failure.joined)
+            // 마감·만료·경합 패배면 목록이 바뀌었으므로 다시 불러온다
+            cache.invalidateQueries({ queryKey: ['announcements'] })
+        }
     )
-    // 모집 마감이 지난 공고는 참여를 막는다(서버도 410, contracts/post-status.md)
-    const closedLabel = announcementClosedLabel(announcement)
+    // 모집 마감이 지난 공고는 참여를 막는다(서버도 410, contracts/post-status.md). 1분마다 다시 본다(A6)
+    const closedLabel = announcementClosedLabel(announcement, now)
     const closed = closedLabel !== null
+    const joined = isSuccess || failedJoined || joinedByMe(announcement, myId)
     return (
         <div>
             <button
                 type="button"
-                disabled={disabled || isPending || isSuccess || closed}
+                disabled={disabled || isPending || joined || closed}
                 onClick={() => join(announcement.postId)}
-                className="rounded-full bg-black px-16 py-8 text-white disabled:opacity-50">
-                {isSuccess ? '참여 완료' : closed ? closedLabel : '참여하기'}
+                className="min-h-44 rounded-full bg-black px-16 py-8 text-white disabled:opacity-50">
+                {joined
+                    ? '참여 완료'
+                    : closed
+                      ? closedLabel
+                      : isPending
+                        ? '참여하는 중…'
+                        : '참여하기'}
             </button>
             {message && <p role="status">{message}</p>}
         </div>
