@@ -82,7 +82,11 @@ export function MeetingPage() {
                 upcoming ? 'pt-303' : 'pt-24'
             }`}>
             {upcoming ? (
-                <MeetingHeader meeting={upcoming} />
+                <>
+                    {/* 다가오는 약속 카드가 제목 자리를 차지할 때도 화면 제목은 남긴다(A5) */}
+                    <h1 className="sr-only">내 밥약</h1>
+                    <MeetingHeader meeting={upcoming} />
+                </>
             ) : (
                 <h1 className="text-title2-semibold self-start text-black">
                     내 밥약
