@@ -54,11 +54,13 @@ function JoinCompleteModalContent({
         <div className="shadow-drop-1 rounded-16 mx-auto w-full max-w-400 bg-white px-20 py-24">
             <div className="flex flex-col items-center gap-20">
                 {/* Close icon */}
+                {/* 아이콘은 16px 그대로, 누르는 영역만 44px. 음수 여백으로 보이는 위치는 그대로 둔다(A4) */}
                 <button
+                    type="button"
                     onClick={onClose}
-                    className="self-end"
+                    className="-m-14 flex min-h-44 min-w-44 items-center justify-center self-end"
                     aria-label="닫기">
-                    <DeleteIcon strokecolor={COLORS.gray4} />
+                    <DeleteIcon strokecolor={COLORS.gray5} />
                 </button>
 
                 <div className="flex flex-col items-center gap-8">
