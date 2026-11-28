@@ -85,19 +85,21 @@ export function JoinButton({
     const closedLabel = announcementClosedLabel(announcement, now)
     const closed = closedLabel !== null
     const joined = isSuccess || failedJoined || joinedByMe(announcement, myId)
+    // disabled를 쓰면 누른 버튼이 초점을 잃어, 참여 완료 대화상자를 닫은 뒤 초점이 돌아올 곳이 없다(A3).
+    // 그래서 aria-disabled로 막힌 상태만 알리고 초점은 그대로 둔다. 누르는 것은 onClick에서 막는다
+    const inactive = Boolean(disabled) || isPending || joined || closed
     return (
         <div className="flex flex-col items-center gap-8">
             <button
                 type="button"
-                disabled={disabled || isPending || joined || closed}
+                aria-disabled={inactive}
                 onClick={() => {
-                    if (joiningRef.current || isPending || joined || closed)
-                        return
+                    if (joiningRef.current || inactive) return
                     joiningRef.current = true
                     setMessage('')
                     join(announcement.postId)
                 }}
-                className="min-h-44 rounded-full bg-black px-16 py-8 text-white disabled:opacity-50">
+                className="min-h-44 rounded-full bg-black px-16 py-8 text-white aria-disabled:cursor-default aria-disabled:opacity-50">
                 {joined
                     ? '참여 완료'
                     : closed
