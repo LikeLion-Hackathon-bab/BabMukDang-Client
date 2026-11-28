@@ -140,11 +140,11 @@ function CancelMatching() {
         try {
             if (matchType === 'invitation') await cancelInvitation(id)
             else await cancelParticipation(id)
-            finish('매칭을 취소했어요. 매칭 화면으로 이동해요.')
+            finish('매칭을 취소했어요.')
         } catch (e) {
             const status = isAxiosError(e) ? e.response?.status : undefined
             if (status === 404) {
-                finish('이미 나간 밥약이에요. 매칭 화면으로 이동해요.')
+                finish('이미 나간 밥약이에요.')
                 return
             }
             const message = isAxiosError(e)
@@ -165,7 +165,7 @@ function CancelMatching() {
     const finish = (message: string) => {
         setDone(message)
         socket?.disconnect()
-        setTimeout(() => navigate('/matching', { replace: true }), 1200)
+        navigate('/matching', { replace: true, state: { toast: message } })
     }
 
     return (

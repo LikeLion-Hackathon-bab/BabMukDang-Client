@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useHeader } from '@/hooks'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 import {
     TabHeader,
     AnnouncementCarousel,
@@ -17,6 +18,11 @@ import { useFriendMeals } from '@/query/friendsQuery'
 
 export function MatchingPage() {
     const [params] = useSearchParams()
+    const location = useLocation()
+    const navigate = useNavigate()
+    const [leaveToast, setLeaveToast] = useState<string | null>(
+        () => (location.state as { toast?: string } | null)?.toast ?? null
+    )
     const [activeTab, setActiveTab] = useState<'announcement' | 'invitation'>(
         params.get('tab') === 'invitation' ? 'invitation' : 'announcement'
     )
@@ -38,6 +44,17 @@ export function MatchingPage() {
 
     return (
         <div className="absolute top-0 left-0 flex h-full w-screen flex-col">
+            {/* 대기실에서 나오거나 방이 닫혀 이동해 왔을 때 안내(F46) */}
+            <ActionToast
+                message={leaveToast}
+                onClose={() => {
+                    setLeaveToast(null)
+                    navigate(location.pathname + location.search, {
+                        replace: true,
+                        state: null
+                    })
+                }}
+            />
             <TabHeader
                 tabs={tabs}
                 ariaLabel="매칭 종류"
