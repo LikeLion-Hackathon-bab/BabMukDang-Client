@@ -88,8 +88,8 @@ export function ChallengePage() {
                     onClick={() => navigate('/')}
                     hasArrow={true}
                 />
-                {/* 챌린지 완료 박스 */}
-                {rewardAvailable && (
+                {/* 챌린지 완료 박스: 받은 뒤 서버가 weekRewardAvailable=false 를 줘도 '쿠폰 보관함 보기'는 남긴다 */}
+                {(rewardAvailable || claimed) && (
                     <ChallengeCompleteBox
                         claimed={claimed}
                         disabled={isPending}
