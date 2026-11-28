@@ -26,6 +26,7 @@ export function PostCard({
     return (
         <div className="flex w-full flex-col gap-12">
             <PostCardHeader
+                postId={post.articleId}
                 authorId={post.authorId}
                 authorUsername={post.authorUsername}
                 tags={post.taggedMemberIds}

@@ -2,7 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { PostCard, CommentList, ChatInput } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
 import { useLocation, useParams } from 'react-router-dom'
-import { useCommentArticle, useGetArticleComments } from '@/query'
+import {
+    useCommentArticle,
+    useDeleteArticleComment,
+    useGetArticleComments
+} from '@/query'
 import { CommentResponse } from '@/apis/dto'
 import { buildCommentTree } from '@/lib'
 type TreeComment = ReturnType<typeof buildCommentTree>[number]
@@ -61,6 +65,19 @@ export function CommentPage() {
         refetch()
     }
 
+    const { mutate: deleteComment, isPending: isDeleting } =
+        useDeleteArticleComment(
+            () => {
+                refetch()
+            },
+            () => window.alert('댓글을 삭제하지 못했어요. 다시 시도해 주세요.')
+        )
+    const handleDeleteComment = (commentId: number) => {
+        if (isDeleting) return
+        if (!window.confirm('댓글을 삭제할까요?')) return
+        deleteComment({ commentId })
+    }
+
     const handleReply = (commentId: number, authorUsername: string) => {
         setReplyCommentId(commentId)
         setNewMessage(`@${authorUsername} `)
@@ -77,6 +94,7 @@ export function CommentPage() {
                 comments={comments}
                 totalCommentCount={totalCommentCount}
                 onClickReply={handleReply}
+                onDelete={handleDeleteComment}
             />
             <ChatInput
                 newMessage={newMessage}

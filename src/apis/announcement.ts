@@ -44,3 +44,12 @@ export const subscribeAnnouncement = async (
     )
     return res.data
 }
+
+// Spring에 DELETE /api/v1/posts/{postId}가 있어야 동작한다(qa-cloud/client-actions/spring.patch).
+export const deleteAnnouncement = async (
+    announcementId: number
+): Promise<void> => {
+    await client.delete(
+        `${import.meta.env.VITE_BASE_API_URL}/posts/${announcementId}`
+    )
+}
