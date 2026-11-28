@@ -6,7 +6,10 @@ import {
     updateMyProfile,
     UpdateProfileRequest
 } from '@/apis/profile'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { postOnboardingPreference } from '@/apis/preference'
+import { uploadProfileImage } from './registerQuery'
+import { useAuthStore } from '@/store'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 export const useGetMyProfile = () => {
     return useQuery({
@@ -32,7 +35,9 @@ export const useGetMemberProfile = (memberId: number) => {
 export const useGetMemberProfileDetail = (memberId: number) => {
     return useQuery({
         queryKey: ['memberProfileDetail', memberId],
-        queryFn: () => getMemberProfileDetail(memberId)
+        queryFn: () => getMemberProfileDetail(memberId),
+        enabled: Number.isInteger(memberId) && memberId > 0,
+        retry: false
     })
 }
 
@@ -43,6 +48,61 @@ export const useUpdateMyProfile = (
     return useMutation({
         mutationFn: (data: UpdateProfileRequest) => updateMyProfile(data),
         onSuccess,
+        onError
+    })
+}
+
+type SaveProfileVars = {
+    userName: string
+    bio: string
+    profileImageUrl: string | null
+    file: File | null
+    preferences: {
+        likedCodes: string[]
+        dislikedCodes: string[]
+        allergyCodes: string[]
+        customLikedLabels: string[]
+        customDislikedLabels: string[]
+        customAllergyLabels: string[]
+    }
+}
+
+// 프로필 수정 저장: 새 사진 업로드 → PATCH /members/me/profile → POST /preferences/onboarding
+export const useSaveMyProfile = (
+    onSuccess: () => void,
+    onError: (e: Error) => void
+) => {
+    const cache = useQueryClient()
+    return useMutation({
+        mutationFn: async ({
+            file,
+            profileImageUrl,
+            preferences,
+            ...profile
+        }: SaveProfileVars) => {
+            const imageUrl = file
+                ? await uploadProfileImage(file)
+                : profileImageUrl
+            await updateMyProfile({
+                ...profile,
+                profileImageUrl: imageUrl ?? ''
+            })
+            await postOnboardingPreference(preferences)
+            return { ...profile, profileImageUrl: imageUrl }
+        },
+        onSuccess: saved => {
+            const auth = useAuthStore.getState()
+            auth.setUsername(saved.userName)
+            auth.setProfile({
+                ...auth.profile,
+                userName: saved.userName,
+                bio: saved.bio,
+                profileImageUrl: saved.profileImageUrl
+            })
+            cache.invalidateQueries({ queryKey: ['myProfile'] })
+            cache.invalidateQueries({ queryKey: ['myProfileDetail'] })
+            onSuccess()
+        },
         onError
     })
 }

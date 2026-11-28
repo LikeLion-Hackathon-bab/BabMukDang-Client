@@ -15,6 +15,9 @@ type CouponNotifyProps = {
     expirationDate: string
     couponType: string
     couponImageUrl: string
+    // 쿠폰마다 다른 바코드를 그리기 위한 쿠폰 번호(Spring couponId)
+    couponCode: string
+    isUsing?: boolean
 }
 
 export function CouponModal({
@@ -28,7 +31,9 @@ export function CouponModal({
     canUseAgain,
     expirationDate,
     couponType,
-    couponImageUrl
+    couponImageUrl,
+    couponCode,
+    isUsing
 }: CouponNotifyProps & BaseModalChildrenProps) {
     return (
         <BaseModal
@@ -44,6 +49,8 @@ export function CouponModal({
                 expirationDate={expirationDate}
                 couponType={couponType}
                 couponImageUrl={couponImageUrl}
+                couponCode={couponCode}
+                isUsing={isUsing}
             />
         </BaseModal>
     )
@@ -58,7 +65,9 @@ function CouponModalContent({
     canUseAgain,
     expirationDate,
     couponType,
-    couponImageUrl
+    couponImageUrl,
+    couponCode,
+    isUsing
 }: BaseModalChildrenProps & CouponNotifyProps) {
     return (
         <div className="shadow-drop-1 rounded-16 relative mx-auto w-full max-w-400 bg-white px-20 py-24">
@@ -74,8 +83,9 @@ function CouponModalContent({
                 {/* 상단 음식점 정보 */}
                 <div className="flex w-full items-center justify-center gap-12">
                     <img
-                        className="rounded-5 size-62 flex-none"
+                        className="rounded-5 bg-gray-2 size-62 flex-none"
                         src={couponImageUrl}
+                        alt={`${restaurantName} 쿠폰 이미지`}
                     />
                     <div className="flex flex-col items-start gap-6">
                         <span className="text-title2-semibold text-center text-black">
@@ -93,11 +103,8 @@ function CouponModalContent({
                     </div>
                 </div>
                 <div className="flex w-full flex-col items-center gap-10">
-                    {/* 쿠폰 이미지 */}
-                    <img
-                        className="h-106 w-full flex-none"
-                        src="/test/barcode.png"
-                    />
+                    {/* 쿠폰 바코드: 쿠폰 번호로 그린다 */}
+                    <CouponBarcode code={couponCode} />
                     {/* 하단 쿠폰 정보 */}
                     <div className="flex flex-col items-start gap-2">
                         <span className="text-caption-medium text-gray-4">
@@ -111,7 +118,51 @@ function CouponModalContent({
                         </span>
                     </div>
                 </div>
+                {onAccept && (
+                    <button
+                        type="button"
+                        disabled={isUsing}
+                        onClick={() => onAccept()}
+                        className="bg-gray-7 text-body1-semibold w-full rounded-full py-12 text-white">
+                        사용 완료하기
+                    </button>
+                )}
             </div>
+        </div>
+    )
+}
+
+// 쿠폰 번호 각 자리로 막대 굵기를 정하는 단순 바코드(스캔용 규격 아님)
+function CouponBarcode({ code }: { code: string }) {
+    const digits = code.padStart(12, '0').split('').map(Number)
+    let x = 0
+    const bars = digits.flatMap((digit, index) => {
+        const width = (digit % 3) + 1
+        const gap = ((digit + index) % 2) + 1
+        const bar = { x, width }
+        x += width + gap
+        return [bar]
+    })
+    return (
+        <div className="flex w-full flex-col items-center gap-4">
+            <svg
+                role="img"
+                aria-label={`쿠폰 번호 ${code} 바코드`}
+                viewBox={`0 0 ${x} 40`}
+                preserveAspectRatio="none"
+                className="h-80 w-full">
+                {bars.map(bar => (
+                    <rect
+                        key={bar.x}
+                        x={bar.x}
+                        y={0}
+                        width={bar.width}
+                        height={40}
+                        fill="#121212"
+                    />
+                ))}
+            </svg>
+            <span className="text-caption-medium text-gray-6">{code}</span>
         </div>
     )
 }

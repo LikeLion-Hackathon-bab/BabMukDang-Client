@@ -1,29 +1,15 @@
-import { cn } from '@/lib'
 import { useNavigate } from 'react-router-dom'
-import { useMemo, useState } from 'react'
-import { CardChoice, NextButton, SearchInput } from '@/components'
+import { useState } from 'react'
+import { CardChoice, NextButton } from '@/components'
+import { PREFER_OPTIONS } from '@/apis/foodCodes'
+import { useRegisterStore } from '@/store/registerStore'
 
-type MenuOption = {
-    key: string
-    label: string
-}
 export function PreferMenuPage() {
     const navigate = useNavigate()
-    const options: MenuOption[] = useMemo(
-        () => [
-            { key: 'korean', label: '한식' },
-            { key: 'chinese', label: '중식' },
-            { key: 'japanese', label: '일식' },
-            { key: 'western', label: '양식' },
-            { key: 'snack', label: '분식' },
-            { key: 'chicken', label: '치킨' },
-            { key: 'pizza', label: '피자' },
-            { key: 'burger', label: '버거' },
-            { key: 'dessert', label: '디저트' }
-        ],
-        []
+    const draft = useRegisterStore()
+    const [selectedKeys, setSelectedKeys] = useState<Set<string>>(
+        () => new Set(draft.likedCodes)
     )
-    const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
 
     const toggle = (key: string) => {
         setSelectedKeys(prev => {
@@ -47,23 +33,27 @@ export function PreferMenuPage() {
             </div>
 
             <div className="grid grid-cols-3 justify-items-center gap-12">
-                {options.map(option => (
+                {PREFER_OPTIONS.map(option => (
                     <CardChoice
-                        key={option.key}
+                        key={option.code}
                         label={option.label}
-                        selected={selectedKeys.has(option.key)}
-                        onToggle={() => toggle(option.key)}
+                        selected={selectedKeys.has(option.code)}
+                        onToggle={() => toggle(option.code)}
                     />
                 ))}
             </div>
 
-            {/* <div className="mb-30">
-                <SearchInput
-                    handleSearch={() => {}}
-                    placeholder="직접 입력하기"
-                />
-            </div> */}
-            <NextButton onClick={() => navigate('/allergic-menu')} />
+            <NextButton
+                onClick={() => {
+                    draft.setLikes(
+                        PREFER_OPTIONS.map(o => o.code).filter(code =>
+                            selectedKeys.has(code)
+                        ),
+                        draft.customLikedLabels
+                    )
+                    navigate('/allergic-menu')
+                }}
+            />
         </div>
     )
 }

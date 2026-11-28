@@ -1,29 +1,30 @@
-import { CardChoice, NextButton, SearchInput } from '@/components'
+import {
+    ActionToast,
+    CardChoice,
+    CustomFoodInput,
+    NextButton
+} from '@/components'
 import { useNavigate } from 'react-router-dom'
-import { useMemo, useState } from 'react'
-
-type MenuOption = {
-    key: string
-    label: string
-}
+import { useState } from 'react'
+import { ALLERGY_OPTIONS, ALL_FOOD_OPTIONS } from '@/apis/foodCodes'
+import { useRegisterStore } from '@/store/registerStore'
+import { useSubmitOnboarding } from '@/query/registerQuery'
 
 export function AllergicMenuPage() {
     const navigate = useNavigate()
-    const options: MenuOption[] = useMemo(
-        () => [
-            { key: 'korean', label: '한식' },
-            { key: 'chinese', label: '중식' },
-            { key: 'japanese', label: '일식' },
-            { key: 'western', label: '양식' },
-            { key: 'snack', label: '분식' },
-            { key: 'chicken', label: '치킨' },
-            { key: 'pizza', label: '피자' },
-            { key: 'burger', label: '버거' },
-            { key: 'dessert', label: '디저트' }
-        ],
-        []
+    const draft = useRegisterStore()
+    const [selectedKeys, setSelectedKeys] = useState<Set<string>>(
+        () => new Set(draft.cantEatCodes)
     )
-    const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
+    const [custom, setCustom] = useState<string[]>(draft.customCantEatLabels)
+    const [toast, setToast] = useState<string | null>(null)
+    const { mutate: submit, isPending } = useSubmitOnboarding(
+        () => {
+            draft.reset()
+            navigate('/finish-register')
+        },
+        () => setToast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
+    )
 
     const toggle = (key: string) => {
         setSelectedKeys(prev => {
@@ -33,36 +34,87 @@ export function AllergicMenuPage() {
             return next
         })
     }
+
+    // 직접 입력이 선택지 라벨과 같으면 그 카드를 선택한다.
+    const addCustom = (label: string) => {
+        const option = ALLERGY_OPTIONS.find(o => o.label === label)
+        if (option) {
+            setSelectedKeys(prev => new Set(prev).add(option.code))
+            return
+        }
+        setCustom(prev => (prev.includes(label) ? prev : [...prev, label]))
+    }
+
+    const onNext = () => {
+        if (isPending) return
+        if (!draft.userName) {
+            // 새로고침 등으로 앞 단계 입력이 사라졌다.
+            navigate('/onboarding')
+            return
+        }
+        const picked = ALLERGY_OPTIONS.filter(o => selectedKeys.has(o.code))
+        draft.setCantEat(
+            picked.map(o => o.code),
+            custom
+        )
+        const likedCodes = draft.likedCodes.filter(code =>
+            ALL_FOOD_OPTIONS.some(o => o.code === code)
+        )
+        submit({
+            userName: draft.userName,
+            file: draft.file,
+            likedCodes,
+            dislikedCodes: picked
+                .filter(o => o.kind === 'dislike')
+                .map(o => o.code),
+            allergyCodes: picked
+                .filter(o => o.kind === 'allergy')
+                .map(o => o.code),
+            customLikedLabels: draft.customLikedLabels,
+            customDislikedLabels: [],
+            customAllergyLabels: custom
+        })
+    }
+
     return (
-        <div className="flex h-full w-full flex-col justify-between">
+        <div className="flex h-full w-full flex-col justify-between gap-20 pb-100">
             <div className="flex flex-col gap-12 pt-24">
                 <h1 className="text-title2-semibold text-gray-8">
                     알레르기나 못먹는 음식이 있다면 <br />
                     골라주세요.
                 </h1>
                 <p className="text-caption-medium text-gray-5">
-                    개수 상관 없이 눌러주세요. <br />더 추가하고 싶은 메뉴가
+                    개수 상관 없이 눌러주세요. <br />더 추가하고 싶은 음식이
                     있다면 텍스트로 입력해주세요.
                 </p>
             </div>
 
             <div className="grid grid-cols-3 justify-items-center gap-12">
-                {options.map(option => (
+                {ALLERGY_OPTIONS.map(option => (
                     <CardChoice
-                        key={option.key}
+                        key={option.code}
                         label={option.label}
-                        selected={selectedKeys.has(option.key)}
-                        onToggle={() => toggle(option.key)}
+                        selected={selectedKeys.has(option.code)}
+                        onToggle={() => toggle(option.code)}
                     />
                 ))}
             </div>
-            {/* <div className="mb-30">
-                <SearchInput
-                    handleSearch={() => {}}
-                    placeholder="직접 입력하기"
-                />
-            </div> */}
-            <NextButton onClick={() => navigate('/finish-register')} />
+            <CustomFoodInput
+                placeholder="알레르기 반응 음식 더 입력하기"
+                values={custom}
+                onAdd={addCustom}
+                onRemove={label =>
+                    setCustom(prev => prev.filter(v => v !== label))
+                }
+            />
+            <NextButton
+                onClick={onNext}
+                className={isPending ? 'opacity-60' : undefined}
+            />
+            <ActionToast
+                message={toast}
+                onClose={() => setToast(null)}
+            />
         </div>
     )
 }

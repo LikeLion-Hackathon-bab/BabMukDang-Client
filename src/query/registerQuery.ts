@@ -1,42 +1,53 @@
 import { presignProfile, uploadProfileS3 } from '@/apis'
-import { useMutation } from '@tanstack/react-query'
+import { getMyProfile } from '@/apis/profile'
+import { postOnboarding, ProfileOnboardingRequest } from '@/apis/preference'
+import { useAuthStore } from '@/store'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-type UploadAndRegisterVars = {
-    currentUserId: string
-    file: File
-    // cdnUrl을 받아서 최종 RegisterRequest를 만드는 빌더
-    buildRequest: (cdnUrl: string) => {
-        imageUrl: string
-        username: string
-        preferences: string[]
-        cantEat: string[]
+// 프로필 사진을 presign → S3 PUT 후 CDN 주소를 돌려준다.
+export const uploadProfileImage = async (file: File): Promise<string> => {
+    let userId = useAuthStore.getState().userId
+    if (!userId) {
+        const me = await getMyProfile()
+        userId = String(me.data.memberId)
     }
+    const { putUrl, cdnUrl } = await presignProfile(userId, file)
+    await uploadProfileS3({ putUrl, file })
+    return cdnUrl
 }
 
-export const useUploadProfile = (
+type OnboardingVars = Omit<ProfileOnboardingRequest, 'profileImageUrl'> & {
+    file: File | null
+}
+
+// 온보딩 마지막 단계에서 이름·사진·선호·알레르기를 Spring POST /api/v1/onboarding으로 저장한다.
+export const useSubmitOnboarding = (
     onSuccess: () => void,
     onError: (e: Error) => void
 ) => {
+    const cache = useQueryClient()
+    const setProfile = useAuthStore(state => state.setProfile)
+    const setUsername = useAuthStore(state => state.setUsername)
     const { mutate, isPending, error } = useMutation({
-        mutationFn: async ({
-            currentUserId,
-            file,
-            buildRequest
-        }: UploadAndRegisterVars) => {
-            // 1) presign
-            const { putUrl, cdnUrl } = await presignProfile(
-                String(currentUserId),
-                file
-            )
-
-            // 2) S3 업로드
-            await uploadProfileS3({ putUrl, file })
-
-            // 3) Spring에 게시물 생성
-            // const req = buildRequest(cdnUrl) // ← imageUrl을 여기서 주입
-            // return postRegiter(req)
+        mutationFn: async ({ file, ...request }: OnboardingVars) => {
+            const profileImageUrl = file
+                ? await uploadProfileImage(file)
+                : undefined
+            await postOnboarding({ ...request, profileImageUrl })
+            return { ...request, profileImageUrl }
         },
-        onSuccess,
+        onSuccess: saved => {
+            const prev = useAuthStore.getState().profile
+            setUsername(saved.userName)
+            setProfile({
+                ...prev,
+                userName: saved.userName,
+                profileImageUrl: saved.profileImageUrl ?? prev.profileImageUrl
+            })
+            cache.invalidateQueries({ queryKey: ['myProfile'] })
+            cache.invalidateQueries({ queryKey: ['myProfileDetail'] })
+            onSuccess()
+        },
         onError
     })
 

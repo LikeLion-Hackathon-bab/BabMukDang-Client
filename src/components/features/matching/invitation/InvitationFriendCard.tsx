@@ -11,7 +11,10 @@ type Friend = {
 export function FriendCard({ friend }: { friend: Friend }) {
     return (
         <div className="rounded-12 flex flex-row items-center justify-between bg-white p-12">
-            <div className="flex flex-row items-center gap-13">
+            <Link
+                to={`/friend-profile?memberId=${friend.memberId}`}
+                aria-label={`${friend.userName} 프로필 보기`}
+                className="flex flex-row items-center gap-13">
                 {friend.hungry ? <HungryIcon /> : <NotHungryIcon />}
                 <div className="flex h-full flex-col gap-8">
                     <span className="text-body1-bold">{friend.userName}</span>
@@ -22,7 +25,7 @@ export function FriendCard({ friend }: { friend: Friend }) {
                         {friend.hungry ? `공복이에요` : '식사를 마친 상태예요'}
                     </span>
                 </div>
-            </div>
+            </Link>
             {/* 초대장 아이콘 */}
             <Link to={`/send-invitation/${friend.memberId}`}>
                 <InviteIcon />
