@@ -150,10 +150,9 @@ function BottomSheetInner({
                 </button>
 
                 {/* 컨텐츠: 닫혀 있을 때는 내비 뒤에 가려진 입력·버튼에 Tab 초점이 가지 않도록 inert.
-                    엿보이는 부분(제목 등)을 누르면 시트를 연다. */}
-                <div
-                    className="h-full w-full flex-1 overflow-y-auto"
-                    onClick={isOpen ? undefined : open}>
+                    엿보이는 부분(제목 등)을 누르면 시트를 연다: 탭 처리는 useBottomSheet가 터치·마우스 모두 맡는다
+                    (touchstart preventDefault로 click이 생기지 않아 onClick으로는 터치에서 열리지 않았다). */}
+                <div className="h-full w-full flex-1 overflow-y-auto">
                     <div
                         ref={contentRef}
                         inert={!isOpen}
