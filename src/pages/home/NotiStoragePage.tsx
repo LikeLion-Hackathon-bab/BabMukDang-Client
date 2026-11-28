@@ -151,6 +151,11 @@ export function NotiStoragePage() {
                     <LocalNewsFeed filterKey={activeFilter.key} />
                 </>
             )}
+            {/* 하단 내비(90px)에 마지막 카드가 가리지 않게 스크롤 끝 여백 */}
+            <div
+                aria-hidden
+                className="h-90 shrink-0"
+            />
         </div>
     )
 }
