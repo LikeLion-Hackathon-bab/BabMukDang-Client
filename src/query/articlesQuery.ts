@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { compressImage } from '@/lib/compressImage'
 import {
     getArticle,
     getArticleComments,
@@ -72,10 +73,12 @@ export const useUploadArticle = (
             // 1) presign
             // 사용자는 Socket 이 토큰으로 정한다. currentUserId 는 호출부 호환으로만 남긴다.
             void currentUserId
-            const { putUrl, cdnUrl } = await presignArticle(file)
+            // 0) 긴 변 1600px JPEG로 줄인다(P01). 위치 EXIF는 식당 찾기에서 원본으로 이미 읽었다.
+            const upload = await compressImage(file)
+            const { putUrl, cdnUrl } = await presignArticle(upload)
 
             // 2) S3 업로드
-            await uploadArticleS3({ putUrl, file })
+            await uploadArticleS3({ putUrl, file: upload })
 
             // 3) Spring에 게시물 생성
             const req = buildRequest(cdnUrl) // ← imageUrl을 여기서 주입
