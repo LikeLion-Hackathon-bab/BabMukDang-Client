@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { useSocket } from '../../../contexts/SocketContext'
 import { useLocation } from 'react-router-dom'
+import { josaRo } from './roomText'
 
 type ToastMessageProps = {
     isOpen: boolean
@@ -10,7 +11,7 @@ type ToastMessageProps = {
 }
 
 export function ToastMessage() {
-    const { finalStateMessage, finalState } = useSocket()
+    const { finalStateMessage, finalState, notice } = useSocket()
     const [isOpen, setIsOpen] = useState(false)
     const [message, setMessage] = useState('')
     const pathname = useLocation()
@@ -20,7 +21,10 @@ export function ToastMessage() {
         switch (currentStage) {
             case 'location':
                 if (finalStateMessage.date) {
-                    setMessage(`${finalStateMessage.date}에 만나요!`)
+                    // 시안 F57 '8월 17일로 날짜가 정해졌어요!'
+                    setMessage(
+                        `${finalStateMessage.date}${josaRo(finalStateMessage.date)} 날짜가 정해졌어요!`
+                    )
                 } else {
                     setMessage('')
                 }
@@ -46,7 +50,10 @@ export function ToastMessage() {
                 break
             case 'menu':
                 if (finalStateMessage.menu) {
-                    setMessage(`${finalStateMessage.menu} 메뉴로 결정`)
+                    // 시안 F57 '‘햄버거’로 메뉴가 정해졌어요!'
+                    setMessage(
+                        `‘${finalStateMessage.menu}’${josaRo(finalStateMessage.menu)} 메뉴가 정해졌어요!`
+                    )
                 } else {
                     setMessage('메뉴를 고르지 않았어요!')
                 }
@@ -66,6 +73,10 @@ export function ToastMessage() {
         }
         setIsOpen(true)
     }, [finalState, pathname])
+    // 동점·재선택·저장 실패 안내가 뜨면 결과 토스트는 닫는다. 같은 자리에 겹치지 않는다(16번 R-2)
+    useEffect(() => {
+        if (notice) setIsOpen(false)
+    }, [notice])
     useEffect(() => {
         if (!isOpen) return
 
@@ -82,7 +93,9 @@ export function ToastMessage() {
             role="status"
             aria-live="polite"
             className={`fixed bottom-114 left-1/2 z-50 w-full -translate-x-1/2 transform px-20 transition-opacity duration-300 ${
-                isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+                isOpen && !notice
+                    ? 'opacity-100'
+                    : 'pointer-events-none opacity-0'
             }`}>
             <div className="text-14 rounded-12 flex items-center justify-center bg-black/80 px-16 py-21 text-center break-words text-white shadow-lg empty:hidden">
                 {message}
