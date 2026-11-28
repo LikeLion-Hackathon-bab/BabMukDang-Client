@@ -101,12 +101,19 @@ export function WaitingPage() {
                     </div>
                 </div>
 
-                {/* 매칭 취소하기 */}
+                {/* 매칭 취소하기: Socket·Spring에 참여 취소 경로가 없어 아직 막아 둔다. */}
                 <button
-                    // onClick={handleCancelMatching}
-                    className="text-body1-medium text-gray-4">
+                    type="button"
+                    disabled
+                    aria-describedby="cancel-matching-note"
+                    className="text-body1-medium text-gray-4 disabled:opacity-60">
                     매칭 취소하기
                 </button>
+                <p
+                    id="cancel-matching-note"
+                    className="text-caption-medium text-gray-4 mt-4">
+                    매칭 취소는 아직 지원하지 않아요.
+                </p>
             </div>
         </div>
     )
