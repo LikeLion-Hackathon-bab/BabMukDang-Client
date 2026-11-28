@@ -74,6 +74,8 @@ export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
                             </span>
                             {item.imageUrl && (
                                 <img
+                                    loading="lazy"
+                                    decoding="async"
                                     src={item.imageUrl}
                                     alt=""
                                     className="rounded-5 bg-gray-1 h-58 w-58 shrink-0 object-cover"
