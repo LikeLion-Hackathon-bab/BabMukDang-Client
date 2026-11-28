@@ -10,10 +10,10 @@ export function NotiEmptyState() {
                 aria-hidden
                 className="mb-17"
             />
-            <p className="text-body1-semibold text-gray-4 mb-6 text-center">
+            <p className="text-body1-semibold text-gray-5 mb-6 text-center">
                 도착한 알림이 없어요
             </p>
-            <p className="text-caption-medium text-gray-4 text-center">
+            <p className="text-caption-medium text-gray-5 text-center">
                 다음에 좋은 소식 알려드릴게요!
             </p>
         </div>

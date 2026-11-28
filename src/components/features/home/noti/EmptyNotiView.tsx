@@ -10,12 +10,12 @@ export function EmptyNotiView({ isMatching }: { isMatching: boolean }) {
                 aria-hidden
                 className="mb-17"
             />
-            <span className="text-body1-semibold text-gray-4 mb-6 text-center">
+            <span className="text-body1-semibold text-gray-5 mb-6 text-center">
                 {isMatching
                     ? '도착한 알림이 없어요'
                     : '업데이트 된 동네 소식이 없어요'}
             </span>
-            <span className="text-caption-medium text-gray-4 text-center">
+            <span className="text-caption-medium text-gray-5 text-center">
                 다음에 좋은 소식 알려드릴게요!
             </span>
         </div>

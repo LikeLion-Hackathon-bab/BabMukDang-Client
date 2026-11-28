@@ -53,10 +53,10 @@ export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
                 const body = (
                     <>
                         <span className="flex w-full flex-row items-center justify-between">
-                            <span className="text-caption-medium text-primary-main">
+                            <span className="text-caption-medium text-primary-700">
                                 {TYPE_LABEL[item.type] ?? '동네 소식'}
                             </span>
-                            <span className="text-caption-medium text-gray-3">
+                            <span className="text-caption-medium text-gray-5">
                                 {formatNotificationTime(item.createdAt)}
                             </span>
                         </span>
@@ -69,7 +69,7 @@ export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
                                     {item.body}
                                 </span>
                                 {item.period && (
-                                    <span className="text-caption-medium text-gray-4">
+                                    <span className="text-caption-medium text-gray-5">
                                         {item.period}
                                     </span>
                                 )}
