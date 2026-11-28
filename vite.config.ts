@@ -83,6 +83,8 @@ export default defineConfig({
             },
             workbox: {
                 disableDevLogs: true,
+                // 서비스워커(service-worker.js, workbox-*.js)의 .map 도 만들지 않는다.
+                sourcemap: false,
                 // injectRegister:false 이면 플러그인이 autoUpdate 기본값(skipWaiting·clientsClaim)을 넣지 않는다.
                 // 빼면 배포 뒤 새 서비스워커가 waiting 에 머물러 옛 청크를 계속 내준다. 5c2fd4d 와 같게 명시한다.
                 skipWaiting: true,
@@ -147,8 +149,9 @@ export default defineConfig({
     build: {
         outDir: 'dist',
         assetsDir: 'assets',
-        // 소스맵은 만들되(오류 추적용) 배포 JS에 sourceMappingURL 을 넣지 않는다.
-        sourcemap: 'hidden',
+        // 소스맵을 만들지 않는다. 'hidden' 이어도 .map 파일이 dist 에 남아 /assets/*.js.map 으로 공개된다(5차 리뷰 minor).
+        // 소스맵을 올리는 오류 추적 도구가 없다. 붙이게 되면 'hidden' 으로 만든 뒤 업로드하고 dist 에서 지운다.
+        sourcemap: false,
         minify: true,
         cssCodeSplit: true,
         cssMinify: true,
