@@ -31,7 +31,8 @@ export function MenuExcludePage() {
     }, [initialState])
 
     useEffect(() => {
-        socket?.on('menu-exclusion-updated', (data: ExcludeMenuUpdate) => {
+        if (!socket) return
+        const onExclusionUpdated = (data: ExcludeMenuUpdate) => {
             setUserRecentMenus(prev =>
                 prev.map(item => {
                     const updateItem = data.find(
@@ -47,7 +48,11 @@ export function MenuExcludePage() {
                     return item
                 })
             )
-        })
+        }
+        socket.on('menu-exclusion-updated', onExclusionUpdated)
+        return () => {
+            socket.off('menu-exclusion-updated', onExclusionUpdated)
+        }
     }, [socket])
     return (
         <>

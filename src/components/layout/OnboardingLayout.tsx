@@ -97,12 +97,13 @@ const SocketInner = ({ setStage }: { setStage: (stage: string) => void }) => {
         matchType: 'announcement' | 'invitation'
     }>()
     useLayoutEffect(() => {
-        socket?.on('stage-changed', data => {
-            setStage(data.stage)
-        })
+        if (!socket) return
+        // 이름 있는 핸들러만 뗀다. 핸들러 없이 off하면 SocketContext의 화면 이동 핸들러까지 지워진다(리뷰 S5).
+        const onStage = (data: { stage: string }) => setStage(data.stage)
+        socket.on('stage-changed', onStage)
         return () => {
-            socket?.off('stage-changed')
+            socket.off('stage-changed', onStage)
         }
-    }, [matchType, socket])
+    }, [matchType, socket, setStage])
     return <></>
 }

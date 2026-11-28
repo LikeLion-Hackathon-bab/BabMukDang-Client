@@ -216,41 +216,49 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     }, [accessToken, roomId, matchType]) // token과 roomId가 변경될 때마다 재생성
     useEffect(() => {
         if (!socket) return
-        socket.on('connect_error', () => {
+        // 이 effect가 붙인 핸들러만 뗀다. removeAllListeners는 같은 소켓에서 matchType만 바뀌어도
+        // 페이지(OnboardingLayout·각 단계)가 붙인 리스너까지 지웠다(client-stability 제안 3).
+        const offs: (() => void)[] = []
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const on = (event: string, handler: (...args: any[]) => void) => {
+            socket.on(event, handler)
+            offs.push(() => socket.off(event, handler))
+        }
+        on('connect_error', () => {
             setConnectionFailed(true)
             // 만료된 토큰으로 재연결을 반복하지 않도록 갱신한다. 새 토큰이 들어오면 소켓이 다시 만들어진다.
             const token = useAuthStore.getState().accessToken
             if (token && isTokenExpiring(token)) refresh().catch(() => {})
         })
-        socket.on('connect', () => setConnectionFailed(false))
+        on('connect', () => setConnectionFailed(false))
         // F46 (contracts/room-leave-events.md): 나간 본인(다른 탭 포함)과 해산된 방. 서버가 소켓을 끊는다.
         const leaveTo = (toast: string) => {
             socket.disconnect()
             navigate('/matching', { replace: true, state: { toast } })
         }
-        socket.on('room-left', () => leaveTo('대기실에서 나왔어요.'))
-        socket.on('room-dissolved', (data?: { message?: string }) =>
+        on('room-left', () => leaveTo('대기실에서 나왔어요.'))
+        on('room-dissolved', (data?: { message?: string }) =>
             leaveTo(data?.message || '대기실이 닫혔어요.')
         )
-        socket.on('leave-room', data => {
+        on('leave-room', data => {
             if (Array.isArray(data)) setParticipants(data)
         })
-        socket.on('chat-messages', setChatMessages)
-        socket?.on(
+        on('chat-messages', setChatMessages)
+        on(
             'ready-state-changed',
             (data: { readyCount: number; participantCount: number }) => {
                 setReadyCount(data.readyCount)
                 setParticipantCount(data.participantCount)
             }
         )
-        socket.on('meeting-save-failed', () => {
+        on('meeting-save-failed', () => {
             setIsSelfReady(false)
             setReadyCount(0)
             window.alert(
                 '밥약을 저장하지 못했어요. 식당을 확인하고 다시 준비해 주세요.'
             )
         })
-        socket?.on('stage-changed', data => {
+        on('stage-changed', data => {
             // 동점(tie)·공통 날짜/시간 없음(no-common-date/time)이면 message가 붙어 같은/이전 단계로 돌아온다.
             if (typeof data?.message === 'string' && data.message)
                 setNotice(data.message)
@@ -261,7 +269,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             setIsSelfReady(false)
         })
 
-        socket?.on('initial-state-response', data => {
+        on('initial-state-response', data => {
             if (data?.stage) setInitialState(data)
             if (Array.isArray(data?.participants)) {
                 console.log('initial-state-participants', data)
@@ -278,23 +286,23 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             }
         })
         // 방이 자동 할당되었을 때, URL을 갱신하여 roomId를 반영
-        socket?.on('room-assigned', (data: { roomId: string }) => {
+        on('room-assigned', (data: { roomId: string }) => {
             if (!roomId && data?.roomId) {
                 navigate(`/${matchType}/${stage}/${data.roomId}`, {
                     replace: true
                 })
             }
         })
-        socket?.on('join-room', data => {
+        on('join-room', data => {
             setParticipants(data)
         })
-        socket?.on('date-updated', (data: DateSelection[]) => {
+        on('date-updated', (data: DateSelection[]) => {
             if (Array.isArray(data)) setDateSelections(data)
         })
-        socket?.on('time-updated', (data: TimeSelection[]) => {
+        on('time-updated', (data: TimeSelection[]) => {
             if (Array.isArray(data)) setTimeSelections(data)
         })
-        socket?.on(
+        on(
             'final-state-response',
             (event: FinalState | { finalState: FinalState } | null) => {
                 const data =
@@ -326,7 +334,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             }
         )
         return () => {
-            socket?.removeAllListeners()
+            offs.forEach(off => off())
         }
     }, [socket, matchType])
 

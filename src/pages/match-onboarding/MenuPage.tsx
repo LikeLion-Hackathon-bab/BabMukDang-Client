@@ -60,9 +60,14 @@ export function MenuPage() {
     }
 
     useEffect(() => {
-        socket?.on('menu-pick-updated', (data: MenuPickUpdate) => {
+        if (!socket) return
+        // 소켓이 다시 만들어지거나 화면을 떠나면 이 핸들러만 뗀다(리뷰 S2, client-stability 제안 2)
+        const onPickUpdated = (data: MenuPickUpdate) =>
             setMenuPerUserSelections(data)
-        })
+        socket.on('menu-pick-updated', onPickUpdated)
+        return () => {
+            socket.off('menu-pick-updated', onPickUpdated)
+        }
     }, [socket])
     return (
         <>
