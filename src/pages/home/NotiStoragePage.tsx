@@ -9,7 +9,10 @@ import { TabHeader, FilterList } from '@/components'
 import { LOCAL_NEWS_FILTER_LIST } from '@/constants/filters'
 import {
     NotificationFeed,
-    LocalNewsFeed
+    LocalNewsFeed,
+    WaitingRoomList,
+    roomsWithoutNotification,
+    type WaitingRoom
 } from '@/components/features/notification'
 import { getNotifications } from '@/apis/notification'
 import { NotiEmptyState } from '@/components/features/home/noti/NotiEmptyState'
@@ -32,23 +35,17 @@ export function NotiStoragePage() {
         }
     }, [])
 
-    const entry = useMutation({
-        mutationFn: async (id: number) => {
-            await client.post(
-                `${import.meta.env.VITE_BASE_API_URL}/meetings/rooms/${id}/enter`
-            )
-            return id
+    // 대기실은 입장 API(enter)를 먼저 불러야 열린다(useOpenNotification 과 같은 순서).
+    const enter = useMutation({
+        mutationFn: async (room: WaitingRoom) => {
+            const path =
+                room.kind === 'invitation'
+                    ? `invitations/${room.id}/enter`
+                    : `meetings/rooms/${room.id}/enter`
+            await client.post(`${import.meta.env.VITE_BASE_API_URL}/${path}`)
+            return room
         },
-        onSuccess: id => navigate('/announcement/waiting/' + id)
-    })
-    const enterInvite = useMutation({
-        mutationFn: async (id: number) => {
-            await client.post(
-                `${import.meta.env.VITE_BASE_API_URL}/invitations/${id}/enter`
-            )
-            return id
-        },
-        onSuccess: id => navigate('/invitation/waiting/' + id)
+        onSuccess: room => navigate(`/${room.kind}/waiting/${room.id}`)
     })
     const rooms = useQuery({
         queryKey: ['waiting-rooms'],
@@ -83,6 +80,17 @@ export function NotiStoragePage() {
         invitations.isSuccess &&
         (invitations.data ?? []).length === 0
     const allEmpty = noAlarms && noRooms
+    const waitingRooms: WaitingRoom[] = [
+        ...(invitations.data ?? []).map(id => ({
+            kind: 'invitation' as const,
+            id
+        })),
+        ...(rooms.data ?? []).map(room => ({
+            kind: 'announcement' as const,
+            id: room.id,
+            location: room.location
+        }))
+    ]
     const [activeFilter, setActiveFilter] = useState<{
         key: string
         label: string
@@ -99,46 +107,33 @@ export function NotiStoragePage() {
             {tab === 'noti' && allEmpty && <NotiEmptyState />}
             {tab === 'noti' && !allEmpty && !noAlarms && <NotificationFeed />}
             {tab === 'noti' && !allEmpty && (
-                <div className="mt-12 flex flex-col gap-12 px-20">
-                    {invitations.isError && (
-                        <button onClick={() => invitations.refetch()}>
-                            초대 알림 다시 불러오기
-                        </button>
-                    )}
-                    {enterInvite.isError && (
-                        <p role="alert">
-                            초대 대기실을 열지 못했어요. 다시 눌러 주세요.
-                        </p>
-                    )}
-                    {invitations.data?.map(id => (
+                <div className="flex flex-col">
+                    {(invitations.isError || rooms.isError) && (
                         <button
-                            key={id}
-                            className="rounded-12 bg-white p-16"
-                            disabled={enterInvite.isPending}
-                            onClick={() => enterInvite.mutate(id)}>
-                            초대 대기실 입장 · {id}
-                        </button>
-                    ))}
-                    {rooms.isLoading && <p>알림을 불러오는 중…</p>}
-                    {rooms.isError && (
-                        <button onClick={() => rooms.refetch()}>
-                            알림 다시 불러오기
+                            type="button"
+                            className="min-h-44 px-20 text-left"
+                            onClick={() => {
+                                invitations.refetch()
+                                rooms.refetch()
+                            }}>
+                            대기실 목록을 불러오지 못했어요. 다시 불러오기
                         </button>
                     )}
-                    {entry.isError && (
-                        <p role="alert">
+                    {enter.isError && (
+                        <p
+                            role="alert"
+                            className="px-20 py-8">
                             대기실을 열지 못했어요. 다시 눌러 주세요.
                         </p>
                     )}
-                    {rooms.data?.map(room => (
-                        <button
-                            key={room.id}
-                            className="rounded-12 bg-white p-16 text-left"
-                            disabled={entry.isPending}
-                            onClick={() => entry.mutate(room.id)}>
-                            {room.location} 공고 대기실 입장
-                        </button>
-                    ))}
+                    <WaitingRoomList
+                        rooms={roomsWithoutNotification(
+                            waitingRooms,
+                            alarms.data ?? []
+                        )}
+                        disabled={enter.isPending}
+                        onEnter={room => enter.mutate(room)}
+                    />
                 </div>
             )}
             {tab === 'local' && (
@@ -150,10 +145,8 @@ export function NotiStoragePage() {
                         setActiveFilter={setActiveFilter}
                         className="my-16 ml-18"
                     />
-                    <LocalNewsFeed
-                        filterKey={activeFilter.key}
-                        emptyText={`${activeFilter.label}에 등록된 소식이 없어요.`}
-                    />
+                    {/* 빈 상태는 시안 1232:25503 그래픽+문구(EmptyNotiView)로 (13번 검증 결함 2, F27) */}
+                    <LocalNewsFeed filterKey={activeFilter.key} />
                 </>
             )}
         </div>
