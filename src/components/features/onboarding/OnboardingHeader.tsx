@@ -110,7 +110,7 @@ const finalTag = (text: string) => {
     return (
         <div
             className={cn(
-                'box-border max-w-full rounded-12 bg-white px-6 py-5 break-words'
+                'rounded-12 box-border max-w-full bg-white px-6 py-5 break-words'
             )}
             style={{
                 // @ts-expect-error: Non-standard CSS property used for text-box trimming support

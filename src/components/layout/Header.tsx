@@ -27,9 +27,7 @@ export function Header({ title, config }: HeaderProps) {
                         onClick={() => navigate(-1)}
                         strokecolor={COLORS.black}
                         className={`${
-                            finalConfig.showLeftButton
-                                ? 'visible'
-                                : 'invisible'
+                            finalConfig.showLeftButton ? 'visible' : 'invisible'
                         }`}
                     />
                 )}

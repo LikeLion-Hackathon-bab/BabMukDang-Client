@@ -28,7 +28,7 @@ export function AnnouncementCard({
             }`}>
             {/* Header with creator info and time left */}
             <div className="flex w-full items-center justify-between gap-8">
-                <div className="flex min-w-0 items-center gap-8 [&>svg]:shrink-0 [&>img]:shrink-0">
+                <div className="flex min-w-0 items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
                     {announcement.author.profileImageUrl ? (
                         <img
                             src={announcement.author.profileImageUrl}
@@ -92,7 +92,7 @@ export function AnnouncementCard({
                         {announcement.participants.map((participant, index) => (
                             <div
                                 key={index}
-                                className="flex min-w-0 items-center gap-8 [&>svg]:shrink-0 [&>img]:shrink-0">
+                                className="flex min-w-0 items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
                                 {participant.profileImageUrl ? (
                                     <img
                                         src={participant.profileImageUrl}
