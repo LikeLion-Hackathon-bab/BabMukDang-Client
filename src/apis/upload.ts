@@ -1,5 +1,6 @@
 import axios, { isAxiosError } from 'axios'
 import { useAuthStore } from '@/store'
+import { canCompress, MAX_SOURCE_BYTES } from '@/lib/compressImage'
 import { isTokenExpiring, refreshTokens } from './client'
 
 const webSocketClient = axios.create({
@@ -11,8 +12,8 @@ const webSocketClient = axios.create({
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 export class UploadTooLargeError extends Error {
-    constructor() {
-        super('사진은 10MB 이하만 올릴 수 있어요.')
+    constructor(limitMb = 10) {
+        super(`사진은 ${limitMb}MB 이하만 올릴 수 있어요.`)
         this.name = 'UploadTooLargeError'
     }
 }
@@ -24,7 +25,22 @@ export class UploadEmptyFileError extends Error {
     }
 }
 
-// 고른 파일을 서버 범위로 미리 확인한다. 화면은 이 메시지를 토스트로 보여 준다.
+// 사진을 고르는 순간 확인한다. 올리기 전에 compressImage 로 줄이므로 원본은 30MB까지 받는다(P01).
+// 줄이지 못해 10MB를 넘으면 presign 직전 checkUploadFile 이 막고, 화면은 그 메시지를 보여 준다.
+// 화면은 이 메시지를 토스트로 보여 준다.
+// GIF처럼 줄이지 않는 파일은 그대로 올라가므로 처음부터 10MB로 본다.
+export const checkPickedFile = (file: File) => {
+    if (!canCompress(file)) return checkUploadFile(file)
+    if (file.size > MAX_SOURCE_BYTES)
+        throw new UploadTooLargeError(MAX_SOURCE_BYTES / 1024 / 1024)
+    if (file.size < 1) throw new UploadEmptyFileError()
+}
+
+// 크기 때문에 막힌 경우인지. 화면은 이때 일반 실패 문구 대신 이 메시지를 보여 준다.
+export const isUploadFileError = (e: unknown): e is Error =>
+    e instanceof UploadTooLargeError || e instanceof UploadEmptyFileError
+
+// 실제로 올릴 파일(줄인 뒤)을 서버 범위로 확인한다.
 export const checkUploadFile = (file: File) => {
     if (file.size > MAX_UPLOAD_BYTES) throw new UploadTooLargeError()
     if (file.size < 1) throw new UploadEmptyFileError()

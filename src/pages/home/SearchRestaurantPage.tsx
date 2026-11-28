@@ -8,6 +8,7 @@ import { RestaurantCard, SearchInput } from '@/components'
 import { useBottomNav, useKakaoMap } from '@/hooks'
 import { useUploadArticle } from '@/query'
 import { useAuthStore } from '@/store'
+import { isUploadFileError } from '@/apis/upload'
 
 interface Place {
     id: string
@@ -171,7 +172,12 @@ function UploadButton({ hasRestaurant }: { hasRestaurant: boolean }) {
             cache.invalidateQueries()
             navigate('/', { replace: true })
         },
-        () => setMessage('사진을 게시하지 못했어요. 다시 시도해 주세요.')
+        e =>
+            setMessage(
+                isUploadFileError(e)
+                    ? e.message
+                    : '사진을 게시하지 못했어요. 다시 시도해 주세요.'
+            )
     )
     const submit = () => {
         if (!image || !userId || !buildRequest || !hasRestaurant || isPending)

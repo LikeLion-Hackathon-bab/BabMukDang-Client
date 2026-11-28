@@ -1,6 +1,6 @@
 import { ModifyIcon } from '@/assets/icons'
 import { ActionToast, GoodBadChip } from '@/components'
-import { checkUploadFile } from '@/apis/upload'
+import { checkPickedFile, isUploadFileError } from '@/apis/upload'
 import { useHeader } from '@/hooks'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -104,7 +104,12 @@ export function ProfileEditPage() {
     const { setTitle, resetHeader, setRightElement } = useHeader()
     const { mutate: save, isPending } = useSaveMyProfile(
         () => navigate('/profile'),
-        () => setToast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
+        e =>
+            setToast(
+                isUploadFileError(e)
+                    ? e.message
+                    : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
+            )
     )
 
     // 기존 값으로 한 번 채운다.
@@ -227,7 +232,7 @@ export function ProfileEditPage() {
                             const next = e.target.files?.[0]
                             if (!next) return
                             try {
-                                checkUploadFile(next)
+                                checkPickedFile(next)
                             } catch (err) {
                                 setToast((err as Error).message)
                                 return

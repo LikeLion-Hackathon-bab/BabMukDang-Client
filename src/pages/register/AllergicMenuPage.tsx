@@ -15,6 +15,7 @@ import {
     redeemReferral
 } from '@/apis/referral'
 import { redeemErrorMessage } from '@/query/referralQuery'
+import { isUploadFileError } from '@/apis/upload'
 
 const CUSTOM_ALLERGY_MAX = 50
 
@@ -43,7 +44,12 @@ export function AllergicMenuPage() {
             }
             navigate('/finish-register', { state: { prefsSkipped, referral } })
         },
-        () => setToast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
+        e =>
+            setToast(
+                isUploadFileError(e)
+                    ? e.message
+                    : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
+            )
     )
 
     const toggle = (key: string) => {
