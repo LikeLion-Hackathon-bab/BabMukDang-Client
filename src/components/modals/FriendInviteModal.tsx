@@ -107,11 +107,13 @@ function FriendInviteModalContent({
     return (
         <div className="rounded-t-16 w-full bg-white px-20 pt-20 pb-40">
             <div className="flex w-full flex-col items-center gap-20">
+                {/* 아이콘은 16px 그대로, 누르는 영역만 44px. 음수 여백으로 보이는 위치는 그대로 둔다(A4) */}
                 <button
+                    type="button"
                     onClick={onClose}
-                    className="self-end"
+                    className="-m-14 flex min-h-44 min-w-44 items-center justify-center self-end"
                     aria-label="닫기">
-                    <DeleteIcon strokecolor={COLORS.gray4} />
+                    <DeleteIcon strokecolor={COLORS.gray5} />
                 </button>
                 <div className="flex w-full flex-col items-center gap-23">
                     <span
