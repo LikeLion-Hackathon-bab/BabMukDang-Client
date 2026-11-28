@@ -36,7 +36,8 @@ export interface PostResponse extends Post {
 
 export interface TokenResponse {
     accessToken: string
-    refreshToken: string
+    // 보안 S2: 새 Spring은 보내지 않는다(HttpOnly 쿠키에만). 옛 서버가 보내도 Client는 읽지 않는다.
+    refreshToken?: never
     accessTokenMaxAge: number
 }
 

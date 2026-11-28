@@ -20,7 +20,8 @@ function b64url(obj: object) {
         .replace(/=+$/, '')
 }
 
-type ServerOpts = { accessTtlMs: number; graceMs: number }
+// legacyBody: 옛 Spring처럼 응답 본문에도 refreshToken을 넣는다(보안 S2 이전). 기본은 쿠키에만.
+type ServerOpts = { accessTtlMs: number; graceMs: number; legacyBody?: boolean }
 
 class FakeSpring {
     seq = 0
@@ -116,7 +117,7 @@ class FakeSpring {
                 message: 'ok',
                 data: {
                     accessToken,
-                    refreshToken: next,
+                    ...(this.opts.legacyBody ? { refreshToken: next } : {}),
                     accessTokenMaxAge: this.opts.accessTtlMs
                 }
             })
@@ -153,13 +154,14 @@ async function loadPage(server: FakeSpring): Promise<Page> {
     return { client: mod.client, refresh: auth.refresh, expired: () => expired }
 }
 
-function persistToken(accessToken: string, refreshToken: string) {
+// legacyRefresh: 보안 S2 이전 Client(version 0)가 남긴 refreshToken
+function persistToken(accessToken: string | null, legacyRefresh?: string) {
     localStorage.setItem(
         'auth-storage',
         JSON.stringify({
             state: {
                 accessToken,
-                refreshToken,
+                ...(legacyRefresh ? { refreshToken: legacyRefresh } : {}),
                 username: 'b',
                 userId: '2',
                 profile: {
@@ -169,7 +171,7 @@ function persistToken(accessToken: string, refreshToken: string) {
                     meetingCount: 0
                 }
             },
-            version: 0
+            version: legacyRefresh ? 0 : 1
         })
     )
 }
@@ -209,7 +211,7 @@ describe('토큰 만료 직후 새로고침 + 동시 목록 조회', () => {
         }
         for (let i = 0; i < N; i++) {
             const server = new FakeSpring({ accessTtlMs: 20_000, graceMs: 0 })
-            persistToken(server.expiredAccess(), server.current)
+            persistToken(server.expiredAccess())
             const page = await loadPage(server)
             const outcome = await loadLists(page)
             if (outcome === 'ok') counts.ok++
@@ -227,7 +229,7 @@ describe('토큰 만료 직후 새로고침 + 동시 목록 조회', () => {
         for (let i = 0; i < N; i++) {
             const server = new FakeSpring({ accessTtlMs: 20_000, graceMs: 0 })
             // 아직 유효해 보이지만 서버에서는 거절되는 토큰(예: 서버 시계가 앞섬)
-            persistToken(server.access(20_000), server.current)
+            persistToken(server.access(20_000))
             server.rejected.add(
                 JSON.parse(localStorage.getItem('auth-storage')!).state
                     .accessToken
@@ -258,7 +260,7 @@ describe('토큰 만료 직후 새로고침 + 동시 목록 조회', () => {
         let diverged = 0
         for (let i = 0; i < N; i++) {
             const server = new FakeSpring({ accessTtlMs: 20_000, graceMs: 0 })
-            persistToken(server.expiredAccess(), server.current)
+            persistToken(server.expiredAccess())
             const first = await loadPage(server)
             void loadLists(first)
             await sleep(rand(0, 45)) // 갱신 왕복 중 임의 시점에 새로고침
@@ -283,7 +285,7 @@ describe('토큰 만료 직후 새로고침 + 동시 목록 조회', () => {
                 accessTtlMs: 20_000,
                 graceMs: 30_000
             })
-            persistToken(server.expiredAccess(), server.current)
+            persistToken(server.expiredAccess())
             const first = await loadPage(server)
             void loadLists(first)
             await sleep(rand(0, 45))
@@ -298,7 +300,7 @@ describe('토큰 만료 직후 새로고침 + 동시 목록 조회', () => {
 
     it('E. 갱신이 네트워크 오류로 실패하면 로그아웃하지 않는다', async () => {
         const server = new FakeSpring({ accessTtlMs: 20_000, graceMs: 0 })
-        persistToken(server.expiredAccess(), server.current)
+        persistToken(server.expiredAccess())
         const page = await loadPage(server)
         const orig = server.adapter
         const axios = (await import('axios')).default
@@ -317,5 +319,49 @@ describe('토큰 만료 직후 새로고침 + 동시 목록 조회', () => {
         }
         expect(page.expired()).toBe(false)
         expect(persisted.accessToken).not.toBeNull()
+    })
+
+    it('F. 보안 S2: refresh 토큰을 저장하지도 읽지도 않는다', async () => {
+        // 옛 서버가 본문에 refreshToken을 주고, 옛 Client가 localStorage에 남겨 둔 경우
+        const server = new FakeSpring({
+            accessTtlMs: 20_000,
+            graceMs: 0,
+            legacyBody: true
+        })
+        persistToken(server.expiredAccess(), 'r.legacy')
+        const page = await loadPage(server)
+        const { useAuthStore } = await import('@/store')
+        expect(
+            (useAuthStore.getState() as unknown as Record<string, unknown>)
+                .refreshToken
+        ).toBeUndefined()
+        expect(await loadLists(page)).toBe('ok')
+        const raw = localStorage.getItem('auth-storage')!
+        stats.F = {
+            refreshCalls: server.refreshCalls,
+            storedRefresh: raw.includes('refreshToken')
+        }
+        expect(server.refreshCalls).toBe(1)
+        expect(raw).not.toContain('refreshToken')
+        expect(raw).not.toContain('r.legacy')
+    })
+
+    it('G. 접근 토큰이 없어도 쿠키로 갱신해 로그인 상태를 되살리고, 거절되면 그때만 로그아웃', async () => {
+        const server = new FakeSpring({ accessTtlMs: 20_000, graceMs: 0 })
+        persistToken(null)
+        const page = await loadPage(server)
+        const { restoreSession } = await import('./client')
+        const token = await restoreSession()
+        expect(server.validAccess(token)).toBe(true)
+        expect(page.expired()).toBe(false)
+
+        const noCookie = new FakeSpring({ accessTtlMs: 20_000, graceMs: 0 })
+        noCookie.jar = 'r.gone'
+        persistToken(null)
+        const page2 = await loadPage(noCookie)
+        const mod = await import('./client')
+        await expect(mod.restoreSession()).rejects.toBeTruthy()
+        stats.G = { restored: true, expiredWithoutCookie: page2.expired() }
+        expect(page2.expired()).toBe(true)
     })
 })
