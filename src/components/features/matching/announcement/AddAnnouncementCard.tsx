@@ -50,10 +50,10 @@ export function AddAnnouncementCard({
         })
     return (
         <div
-            className={`shadow-drop-1 rounded-16 z-10000 h-353 w-full bg-white px-16 pt-16 pb-14`}>
+            className={`shadow-drop-1 rounded-16 z-10000 min-h-353 w-full bg-white px-16 pt-16 pb-14`}>
             {/* 메시지 */}
             <div className="relative mb-16">
-                <div className="rounded-12 border-gray-2 h-90 border px-12 py-12">
+                <div className="rounded-12 border-gray-2 min-h-90 border px-12 py-12">
                     <textarea
                         id="message"
                         aria-label="친구들에게 전할 메시지 (20자 이내)"
@@ -68,7 +68,7 @@ export function AddAnnouncementCard({
                             })
                         }}
                         placeholder={`친구들에게 전할 메시지를 적어보세요\n(20자 내)`}
-                        className="text-body2-medium h-full w-full resize-none"
+                        className="text-body1-medium block w-full resize-none"
                         style={{
                             color: message ? '#1C1C1C' : '#E4E4E4',
                             outline: 'none',
@@ -84,6 +84,7 @@ export function AddAnnouncementCard({
                 만날 날짜와 시간
                 <input
                     type="datetime-local"
+                    className="text-body1-medium"
                     value={announcementAddData.meetingAt}
                     onChange={e =>
                         setAnnouncementAddData({
@@ -109,7 +110,7 @@ export function AddAnnouncementCard({
                     ref={placeRef}
                     aria-label="만날 장소"
                     placeholder="만날 장소"
-                    className="rounded-6 text-body2-medium px-12"
+                    className="rounded-6 text-body1-medium px-12"
                     style={{ height: 36, border: '1px solid #E4E4E4' }}
                 />
             </div>
