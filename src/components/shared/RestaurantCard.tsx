@@ -59,10 +59,10 @@ export function RestaurantCard({
                     {/* 위치 정보 */}
                     <div className="flex min-w-0 items-start gap-3">
                         <LocationGrayIcon className="shrink-0" />
-                        {/* 카카오 distance는 문자열(m). 비었거나 숫자가 아니면 표시하지 않는다(12번 D-F1).
+                        {/* 카카오 distance는 문자열(m). 비었거나(공백뿐 포함) 숫자가 아니면 표시하지 않는다(12번 D-F1, C-F10b).
+                            Number('  ')는 0이라 trim 없이 검사하면 parseInt 가 NaN 을 내 'NaNkm'이 보였다.
                             예전에는 gps 조건과 distance 조건이 각각 같은 거리를 그려 '85m 85m'이 됐다. */}
-                        {restaurant?.distance !== undefined &&
-                            restaurant.distance !== '' &&
+                        {restaurant?.distance?.trim() &&
                             Number.isFinite(Number(restaurant.distance)) && (
                                 <span className="text-caption-medium text-gray-5 shrink-0">
                                     {formatDistance(restaurant.distance)}{' '}
