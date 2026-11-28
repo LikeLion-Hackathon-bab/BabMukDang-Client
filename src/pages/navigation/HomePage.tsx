@@ -4,6 +4,7 @@ import { LogoTextIcon } from '@/assets/icons'
 import { useHeader } from '@/hooks'
 import { PostCard, PostEmptyView, UploadButton } from '@/components'
 import { useGetHomeArticles } from '@/query'
+import { HomeRecommendBanner } from '@/components/features/recommend/HomeRecommendBanner'
 
 export function HomePage() {
     const { setLeftElement, hideCenterElement, resetHeader, showRightButton } =
@@ -20,6 +21,7 @@ export function HomePage() {
     }, [])
     return (
         <>
+            <HomeRecommendBanner />
             {postList.length === 0 ? (
                 <PostEmptyView />
             ) : (
