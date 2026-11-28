@@ -134,8 +134,6 @@ type FinalState = {
 }
 export function SocketProvider({ children }: { children: React.ReactNode }) {
     const [connectionFailed, setConnectionFailed] = useState(false)
-    // F46: 다른 참여자가 나가 방이 해산됨(Socket 'room-dissolved', 제안 계약 contracts/room-leave-events.md)
-    const [dissolved, setDissolved] = useState(false)
     const [socket, setSocket] = useState<Socket | null>(null)
     const { accessToken, refreshToken, setTokens } = useAuthStore()
     const navigate = useNavigate()
@@ -226,9 +224,17 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             if (token && isTokenExpiring(token)) refresh().catch(() => {})
         })
         socket.on('connect', () => setConnectionFailed(false))
-        socket.on('room-dissolved', () => {
-            setDissolved(true)
+        // F46 (contracts/room-leave-events.md): 나간 본인(다른 탭 포함)과 해산된 방. 서버가 소켓을 끊는다.
+        const leaveTo = (toast: string) => {
             socket.disconnect()
+            navigate('/matching', { replace: true, state: { toast } })
+        }
+        socket.on('room-left', () => leaveTo('대기실에서 나왔어요.'))
+        socket.on('room-dissolved', (data?: { message?: string }) =>
+            leaveTo(data?.message || '대기실이 닫혔어요.')
+        )
+        socket.on('leave-room', data => {
+            if (Array.isArray(data)) setParticipants(data)
         })
         socket.on('chat-messages', setChatMessages)
         socket?.on(
@@ -376,24 +382,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                         한국 시간 {finalState.time.split('–')[0]}
                     </p>
                 )}
-            {dissolved && (
-                <div
-                    role="alert"
-                    className="rounded-12 fixed inset-x-20 top-20 z-1000 flex flex-col items-center gap-8 bg-white p-16 text-center shadow-lg">
-                    <span className="text-body1-semibold text-black">
-                        다른 참여자가 나가서 이 밥약이 취소됐어요.
-                    </span>
-                    <button
-                        type="button"
-                        className="bg-gray-7 text-body1-semibold min-h-44 rounded-full px-20 text-white"
-                        onClick={() =>
-                            navigate('/matching', { replace: true })
-                        }>
-                        매칭 화면으로 가기
-                    </button>
-                </div>
-            )}
-            {connectionFailed && !dissolved && (
+            {connectionFailed && (
                 <p role="alert">
                     대기실에 연결하지 못했어요.{' '}
                     <button onClick={() => socket?.connect()}>
