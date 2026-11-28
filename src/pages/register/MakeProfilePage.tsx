@@ -98,7 +98,7 @@ export function MakeProfilePage() {
                         />
                         <span
                             aria-hidden="true"
-                            className="text-body2-medium text-gray-4 shrink-0 text-nowrap">
+                            className="text-body2-medium text-gray-5 shrink-0 text-nowrap">
                             ({name.length}/6자)
                         </span>
                     </div>

@@ -46,7 +46,7 @@ export function CommentItem({
                         {comment}
                     </span>
                 </div>
-                <span className="text-caption-regular text-gray-3">
+                <span className="text-caption-regular text-gray-5">
                     {dateFormat(parseServerTime(createdAt))}
                 </span>
             </div>

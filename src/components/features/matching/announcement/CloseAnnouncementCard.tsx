@@ -41,7 +41,7 @@ export function CloseAnnouncementCard({
             </div>
 
             {/* Time and Location Info */}
-            <div className="rounded-12 bg-primary-500 mb-16 p-16">
+            <div className="rounded-12 bg-primary-700 mb-16 p-16">
                 <div className="flex flex-col gap-8">
                     <div className="flex items-center gap-4">
                         <TimeWhiteIcon />
@@ -70,7 +70,7 @@ export function CloseAnnouncementCard({
 
             {/* Participants */}
             <div className="mb-12">
-                <span className="text-caption-medium text-gray-4">
+                <span className="text-caption-medium text-gray-5">
                     함께 하는 친구
                 </span>
             </div>

@@ -68,7 +68,7 @@ export function NotificationFeed() {
                         type="button"
                         disabled={readAll.isPending}
                         onClick={() => readAll.mutate(unreadIds)}
-                        className="text-caption-medium text-primary-main -mr-8 min-h-44 px-8 disabled:opacity-60">
+                        className="text-caption-medium text-primary-700 -mr-8 min-h-44 px-8 disabled:opacity-60">
                         모두 읽음
                     </button>
                 )}
@@ -152,7 +152,7 @@ function NotificationCard({
                         {noti.title}
                     </span>
                 </span>
-                <span className="text-caption-medium text-gray-3 shrink-0">
+                <span className="text-caption-medium text-gray-5 shrink-0">
                     {formatNotificationTime(noti.createdAt)}
                 </span>
             </span>
@@ -162,7 +162,7 @@ function NotificationCard({
             {noti.url && (
                 <span
                     aria-hidden
-                    className="text-caption-medium text-primary-main">
+                    className="text-caption-medium text-primary-700">
                     {action} ›
                 </span>
             )}

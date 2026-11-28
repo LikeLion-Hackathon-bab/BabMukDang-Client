@@ -79,7 +79,7 @@ export function ProfileSection({
                 <div className="flex min-w-0 flex-col gap-8">
                     {/* 좋아하는 메뉴 */}
                     <div className="flex items-center gap-8">
-                        <span className="text-caption-medium text-primary-500 shrink-0">
+                        <span className="text-caption-medium text-primary-700 shrink-0">
                             좋아해요!
                         </span>
                         <div className="flex min-w-0 flex-wrap justify-start gap-4">

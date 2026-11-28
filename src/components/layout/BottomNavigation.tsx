@@ -85,7 +85,7 @@ export function BottomNavigation({ items }: BottomNavigationProps) {
                             />
                             <span
                                 className={`text-caption-medium ${
-                                    active ? 'text-primary-main' : 'text-gray-5'
+                                    active ? 'text-primary-700' : 'text-gray-5'
                                 }`}>
                                 {item.label}
                             </span>
