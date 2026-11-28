@@ -3,7 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 
 type Handler = (...args: unknown[]) => void
 class FakeSocket {
@@ -66,6 +66,9 @@ vi.mock('@/assets/icons', async () => {
         Object.keys(actual).map(key => [key, () => <svg />])
     )
 })
+vi.mock('@/lib/webPushOptIn', () => ({
+    enableWebPushFromUserGesture: vi.fn(async () => undefined)
+}))
 vi.mock('@/lib', () => ({ buildCommentTree: (c: unknown[]) => c }))
 vi.mock('@/components', () => ({
     KakaoMap: () => <div />,
@@ -88,9 +91,32 @@ vi.mock('@/components', () => ({
         <div>{editText}</div>
     ),
     PostCard: () => <div />,
-    JoinCompleteModal: ({ title }: { title: string }) => (
-        <div role="dialog">{title}</div>
-    ),
+    // BaseModal 처럼 '알림 받기'(onAccept)로 닫으면 onClose 없이 스스로 숨는다.
+    // 다시 보이려면 새로 마운트돼야 한다.
+    JoinCompleteModal: function MockJoinCompleteModal({
+        title,
+        acceptText,
+        onAccept
+    }: {
+        title: string
+        acceptText: string
+        onAccept?: () => void
+    }) {
+        const [hidden, setHidden] = useState(false)
+        if (hidden) return null
+        return (
+            <div role="dialog">
+                {title}
+                <button
+                    onClick={() => {
+                        onAccept?.()
+                        setHidden(true)
+                    }}>
+                    {acceptText}
+                </button>
+            </div>
+        )
+    },
     CommentList: () => <div />,
     ChatInput: ({
         newMessage,
@@ -453,6 +479,18 @@ describe('(10) 공고 마지막 자리 경합(F32)', () => {
     it('2xx 응답 뒤에만 성공 대화상자를 띄운다', () => {
         render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
         fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
+        expect(screen.queryByRole('dialog')).toBeNull()
+        act(() => joinMocks.onSuccess?.())
+        expect(screen.getByRole('dialog').textContent).toContain(
+            '참여하기가 완료되었습니다.'
+        )
+    })
+
+    it("'알림 받기'로 닫은 뒤 다음 참여 성공에도 대화상자를 다시 띄운다(M1)", () => {
+        render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
+        fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
+        act(() => joinMocks.onSuccess?.())
+        fireEvent.click(screen.getByRole('button', { name: '알림 받기' }))
         expect(screen.queryByRole('dialog')).toBeNull()
         act(() => joinMocks.onSuccess?.())
         expect(screen.getByRole('dialog').textContent).toContain(
