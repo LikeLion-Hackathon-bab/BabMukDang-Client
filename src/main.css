@@ -15,12 +15,16 @@
         'Segoe UI', Roboto, sans-serif;
 
     /* Font Sizes */
-    --font-size-title1: 24px;
-    --font-size-title2: 20px;
-    --font-size-body1: 16px;
-    --font-size-body2: 14px;
-    --font-size-caption: 12px;
-    --font-size-caption-10: 10px;
+    /* 사용자가 브라우저 글자 크기를 키우면 함께 커지도록 rem(16px 기준). 값은 피그마 Text 토큰과 같다 */
+    --font-size-title1: 1.5rem;
+    --font-size-title2: 1.25rem;
+    --font-size-body1: 1rem;
+    --font-size-body2: 0.875rem;
+    --font-size-caption: 0.75rem;
+    --font-size-caption-10: 0.625rem;
+
+    /* 피그마 자간: Title·Body -2%, Caption 0 */
+    --letter-spacing-text: -0.02em;
 
     /* Line Heights */
     --line-height-title: 140%;
@@ -83,6 +87,7 @@ body {
     font-weight: var(--font-weight-bold);
     font-size: var(--font-size-title1);
     line-height: var(--line-height-title);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-title1-semibold {
@@ -90,6 +95,7 @@ body {
     font-weight: var(--font-weight-semibold);
     font-size: var(--font-size-title1);
     line-height: var(--line-height-title);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-title2-bold {
@@ -97,6 +103,7 @@ body {
     font-weight: var(--font-weight-bold);
     font-size: var(--font-size-title2);
     line-height: var(--line-height-title);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-title2-semibold {
@@ -104,6 +111,7 @@ body {
     font-weight: var(--font-weight-semibold);
     font-size: var(--font-size-title2);
     line-height: var(--line-height-title);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-body1-bold {
@@ -111,6 +119,7 @@ body {
     font-weight: var(--font-weight-bold);
     font-size: var(--font-size-body1);
     line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-body1-semibold {
@@ -118,6 +127,7 @@ body {
     font-weight: var(--font-weight-semibold);
     font-size: var(--font-size-body1);
     line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-body1-medium {
@@ -125,6 +135,7 @@ body {
     font-weight: var(--font-weight-medium);
     font-size: var(--font-size-body1);
     line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-body2-bold {
@@ -132,6 +143,7 @@ body {
     font-weight: var(--font-weight-bold);
     font-size: var(--font-size-body2);
     line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-body2-semibold {
@@ -139,6 +151,7 @@ body {
     font-weight: var(--font-weight-semibold);
     font-size: var(--font-size-body2);
     line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-body2-medium {
@@ -146,6 +159,7 @@ body {
     font-weight: var(--font-weight-medium);
     font-size: var(--font-size-body2);
     line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-caption-medium {
@@ -163,7 +177,7 @@ body {
 }
 .text-caption-10 {
     font-family: var(--font-family-pretendard);
-    font-weight: var(--font-weight-regular);
+    font-weight: var(--font-weight-medium);
     font-size: var(--font-size-caption-10);
     line-height: var(--line-height-caption);
 }
