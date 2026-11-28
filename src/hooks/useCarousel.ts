@@ -156,7 +156,8 @@ export function useCarousel({
             // 이벤트 스트림 생성
             const start$ = fromEvent(container, EVENTS.start).pipe(
                 map((e: any) => {
-                    e.preventDefault()
+                    // 터치에서 touchstart/touchend를 막으면 카드·참여하기 버튼의 click이 생기지 않는다.
+                    if (!SUPPORT_TOUCH) e.preventDefault()
                     const startX = toPos(e)
                     dragStateRef.current = {
                         startX,
@@ -176,7 +177,7 @@ export function useCarousel({
 
             const end$ = fromEvent(container, EVENTS.end).pipe(
                 map((e: any) => {
-                    e.preventDefault()
+                    if (!SUPPORT_TOUCH) e.preventDefault()
                     return toPos(e)
                 })
             )

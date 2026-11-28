@@ -45,7 +45,6 @@ export function KebabButton({
                 aria-haspopup="menu"
                 aria-expanded={open}
                 onClick={() => setOpen(v => !v)}
-                onTouchStart={() => setOpen(v => !v)}
                 className={`flex flex-row items-center justify-center`}>
                 <KebabIcon />
             </button>
@@ -54,11 +53,17 @@ export function KebabButton({
                 <div
                     ref={menuRef}
                     role="menu"
-                    className="shadow-drop-1 rounded-8 absolute top-full right-0 z-50 mt-8 flex-shrink-0 bg-white px-12 py-6"
-                    onClick={onClick}>
-                    <span className="text-body2-medium text-gray-7 text-nowrap">
+                    className="shadow-drop-1 rounded-8 absolute top-full right-0 z-50 mt-8 flex-shrink-0 bg-white px-12 py-6">
+                    <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => {
+                            setOpen(false)
+                            onClick()
+                        }}
+                        className="text-body2-medium text-gray-7 text-nowrap">
                         삭제하기
-                    </span>
+                    </button>
                 </div>
             )}
         </div>

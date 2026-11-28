@@ -9,24 +9,15 @@ export function ModalTrigger({
     className?: string
     disabled?: boolean
 }) {
+    // 네이티브 popovertarget은 button에서만 동작한다. 클릭·탭은 브라우저가 한 번만 처리한다.
     return (
-        <div
+        <button
+            type="button"
             className={className}
+            disabled={disabled}
             popoverTarget={forId ?? 'notify-popover'}
-            popoverTargetAction="show"
-            onClick={() => {
-                if (disabled) return
-                document
-                    .getElementById(forId ?? 'notify-popover')
-                    ?.showPopover?.()
-            }}
-            onTouchEnd={() => {
-                if (disabled) return
-                document
-                    .getElementById(forId ?? 'notify-popover')
-                    ?.showPopover?.()
-            }}>
+            popoverTargetAction="show">
             {children}
-        </div>
+        </button>
     )
 }
