@@ -23,6 +23,9 @@ export default defineConfig({
         }),
         VitePWA({
             registerType: 'autoUpdate',
+            // 서비스워커는 App.tsx의 register()(src/lib/serviceWorkerRegistration.ts)가 등록한다.
+            // 플러그인이 <head>에 넣는 registerSW.js는 같은 파일을 한 번 더 등록하면서 첫 화면을 막는 동기 스크립트라 끈다.
+            injectRegister: false,
             devOptions: {
                 enabled: true,
                 type: 'module',
