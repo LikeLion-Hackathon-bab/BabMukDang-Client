@@ -1,5 +1,6 @@
 import { ModifyIcon } from '@/assets/icons'
 import { ActionToast, GoodBadChip } from '@/components'
+import { checkUploadFile } from '@/apis/upload'
 import { useHeader } from '@/hooks'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -224,6 +225,12 @@ export function ProfileEditPage() {
                         onChange={e => {
                             const next = e.target.files?.[0]
                             if (!next) return
+                            try {
+                                checkUploadFile(next)
+                            } catch (err) {
+                                setToast((err as Error).message)
+                                return
+                            }
                             setFile(next)
                             setPreviewUrl(URL.createObjectURL(next))
                         }}

@@ -3,6 +3,7 @@ import { AlbumIcon } from '@/assets/icons'
 import { ActionToast, NextButton } from '@/components'
 import { useNavigate } from 'react-router-dom'
 import { useRegisterStore } from '@/store/registerStore'
+import { checkUploadFile } from '@/apis/upload'
 
 export function MakeProfilePage() {
     const navigate = useNavigate()
@@ -24,6 +25,12 @@ export function MakeProfilePage() {
     const onSelectImage = (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
         if (file) {
+            try {
+                checkUploadFile(file)
+            } catch (err) {
+                setToast((err as Error).message)
+                return
+            }
             if (previewUrl) URL.revokeObjectURL(previewUrl)
             const url = URL.createObjectURL(file)
             setPreviewUrl(url)
