@@ -20,7 +20,7 @@ export function FriendProfilePage() {
 
     if (!Number.isInteger(memberId) || memberId <= 0 || isError)
         return (
-            <main className="flex h-full flex-col items-center justify-center gap-12">
+            <div className="flex h-full flex-col items-center justify-center gap-12">
                 <span className="text-body2-medium text-gray-6">
                     친구 프로필을 불러오지 못했어요.
                 </span>
@@ -32,22 +32,22 @@ export function FriendProfilePage() {
                         다시 불러오기
                     </button>
                 )}
-            </main>
+            </div>
         )
     if (isLoading || !profile)
         return (
-            <main className="flex h-full items-center justify-center">
-                <span className="text-body2-medium text-gray-4">
+            <div className="flex h-full items-center justify-center">
+                <span className="text-body2-medium text-gray-5">
                     친구 프로필을 불러오는 중…
                 </span>
-            </main>
+            </div>
         )
 
     const likes = profile.likes.map(like => like.label)
     const dislikes = profile.dislikes.map(dislike => dislike.label)
     const allergies = allergyLabels(profile)
     return (
-        <main className="relative h-full min-h-full">
+        <div className="relative h-full min-h-full">
             {/* 프로필 섹션 */}
             <ProfileSection
                 profileImgUrl={profile.profileImageUrl}
@@ -71,6 +71,6 @@ export function FriendProfilePage() {
                 dislikes={dislikes}
                 allergies={allergies}
             />
-        </main>
+        </div>
     )
 }

@@ -103,6 +103,8 @@ export function SendInvitationPage() {
     return (
         <div
             className={`flex h-full w-full flex-col justify-between gap-20 overflow-y-auto pt-20`}>
+            {/* 보이는 제목이 없는 화면이라 화면낭독기용 제목을 둔다(A5) */}
+            <h1 className="sr-only">초대장 보내기</h1>
             {/* 카드 리스트 */}
             <div className="flex flex-row items-center justify-between gap-10">
                 {cardList.map(

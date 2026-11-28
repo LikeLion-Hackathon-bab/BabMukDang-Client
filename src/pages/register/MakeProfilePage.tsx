@@ -52,9 +52,9 @@ export function MakeProfilePage() {
         <div className="flex h-full w-full flex-col justify-between">
             {/* Title */}
             <div className="pt-24">
-                <span className="text-title2-semibold text-black">
+                <h1 className="text-title2-semibold text-black">
                     프로필을 만들어주세요!
-                </span>
+                </h1>
             </div>
 
             {/* Avatar + album overlay */}
