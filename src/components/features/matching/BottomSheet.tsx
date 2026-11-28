@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useBottomSheet } from '@/hooks'
 import { BOTTOM_NAVIGATION_HEIGHT } from '@/constants/bottomNav'
 import {
@@ -105,6 +105,17 @@ function BottomSheetInner({
         enableBackdrop,
         initialExposure
     })
+    const contentRef = useRef<HTMLDivElement>(null)
+    const handleRef = useRef<HTMLButtonElement>(null)
+    // 시트 안에 초점이 있는 채로 닫히면(배경 누름·끌어내림) inert 때문에 초점이 body로 사라진다. 손잡이로 옮긴다.
+    // 브라우저가 초점을 정리하기 전(그리기 전)에 옮겨야 해서 layout effect.
+    useLayoutEffect(() => {
+        if (isOpen) return
+        const active = document.activeElement
+        if (active && contentRef.current?.contains(active))
+            handleRef.current?.focus()
+    }, [isOpen])
+
     return (
         <>
             {/* 배경 오버레이 */}
@@ -129,6 +140,7 @@ function BottomSheetInner({
                 }}>
                 {/* 드래그 핸들 */}
                 <button
+                    ref={handleRef}
                     type="button"
                     aria-expanded={isOpen}
                     aria-label={isOpen ? '공고 패널 닫기' : '공고 패널 열기'}
@@ -137,9 +149,17 @@ function BottomSheetInner({
                     <div className="bg-gray-5 h-3 w-76 rounded-full" />
                 </button>
 
-                {/* 컨텐츠 */}
-                <div className="h-full w-full flex-1 overflow-y-auto">
-                    {children}
+                {/* 컨텐츠: 닫혀 있을 때는 내비 뒤에 가려진 입력·버튼에 Tab 초점이 가지 않도록 inert.
+                    엿보이는 부분(제목 등)을 누르면 시트를 연다. */}
+                <div
+                    className="h-full w-full flex-1 overflow-y-auto"
+                    onClick={isOpen ? undefined : open}>
+                    <div
+                        ref={contentRef}
+                        inert={!isOpen}
+                        className="h-full w-full">
+                        {children}
+                    </div>
                 </div>
             </div>
         </>
