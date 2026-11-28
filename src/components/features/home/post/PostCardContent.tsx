@@ -29,21 +29,20 @@ export const PostCardContent = ({
     commentCount: number
 }) => {
     const [isLiked, setIsLiked] = useState(likedByMe)
+    const [currentLikeCount, setCurrentLikeCount] = useState(likeCount)
     const onSuccess = (data: LikePostResponse) => {
-        if (data.liked) {
-            setIsLiked(true)
-        } else {
-            setIsLiked(false)
-        }
+        setIsLiked(data.liked)
+        setCurrentLikeCount(data.likeCount)
     }
-    const onError = (e: Error) => {
-        setIsLiked(false)
+    const onError = () => {
+        // 실패하면 서버 상태를 모르므로 화면 값을 바꾸지 않는다.
     }
     const { mutate: likeArticle, isPending: isLikePending } = useLikeArticle(
         onSuccess,
         onError
     )
     const onClickLike = () => {
+        if (isLikePending) return
         likeArticle({ articleId: postId })
     }
 
@@ -69,9 +68,9 @@ export const PostCardContent = ({
                             onClick={onClickLike}
                             className="flex items-center gap-8">
                             <HeartFilledIcon className="size-16" />
-                            {likeCount > 0 && (
+                            {currentLikeCount > 0 && (
                                 <span className="text-body2-semibold text-white">
-                                    {likeCount}
+                                    {currentLikeCount}
                                 </span>
                             )}
                         </div>
@@ -80,9 +79,9 @@ export const PostCardContent = ({
                             onClick={onClickLike}
                             className="flex items-center gap-8">
                             <HeartWhiteIcon className="size-16" />
-                            {likeCount > 0 && (
+                            {currentLikeCount > 0 && (
                                 <span className="text-body2-semibold text-white">
-                                    {likeCount}
+                                    {currentLikeCount}
                                 </span>
                             )}
                         </div>
