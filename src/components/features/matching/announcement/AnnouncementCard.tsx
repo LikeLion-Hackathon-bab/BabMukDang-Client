@@ -28,7 +28,8 @@ export function AnnouncementCard({
     return (
         <div
             ref={currentIndex === index ? cardRef : null}
-            className={`shadow-drop-1 rounded-16 flex h-353 w-full flex-col items-center justify-between gap-12 overflow-y-auto bg-white px-12 py-8 transition-all duration-200 ${
+            // 높이를 고정하면 메시지가 3줄 이상일 때 '함께 하는 친구' 줄이 잘린다. 최소 높이만 둔다
+            className={`shadow-drop-1 rounded-16 flex min-h-353 w-full flex-col items-center justify-between gap-12 bg-white px-12 py-8 transition-all duration-200 ${
                 isActive ? 'cursor-pointer hover:shadow-lg' : 'cursor-pointer'
             }`}>
             {/* Header with creator info and time left */}
@@ -43,7 +44,7 @@ export function AnnouncementCard({
                     ) : (
                         <ProfileDefaultIcon className="size-20" />
                     )}
-                    <span className="text-body1-semibold min-w-0 break-words">
+                    <span className="text-body1-semibold min-w-0 break-words break-keep">
                         {announcement.author.name}
                     </span>
                 </div>
@@ -55,7 +56,7 @@ export function AnnouncementCard({
             {/* Title */}
             <div className="flex w-full max-w-218 flex-col gap-20">
                 <div className="text-center">
-                    <span className="text-title1-bold break-words whitespace-pre-line">
+                    <span className="text-title1-bold break-words break-keep whitespace-pre-line">
                         {announcement.message}
                     </span>
                 </div>
@@ -65,20 +66,20 @@ export function AnnouncementCard({
                     <div className="flex flex-col gap-8">
                         <div className="flex items-start gap-4 [&>svg]:shrink-0">
                             <TimeWhiteIcon />
-                            <span className="text-body2-semibold min-w-0 break-words text-white">
+                            <span className="text-body2-semibold min-w-0 break-words break-keep text-white">
                                 {formatTime(announcement.meetingAt)}
                                 {/* 2025-08-08T22:30 */}
                             </span>
                         </div>
                         <div className="flex items-start gap-4 [&>svg]:shrink-0">
                             <LocationWhiteIcon />
-                            <span className="text-body2-semibold min-w-0 break-words text-white">
+                            <span className="text-body2-semibold min-w-0 break-words break-keep text-white">
                                 {announcement.location}
                             </span>
                         </div>
                         <div className="flex items-start gap-4 [&>svg]:shrink-0">
                             <PeopleWhiteIcon />
-                            <span className="text-body2-semibold min-w-0 break-words text-white">
+                            <span className="text-body2-semibold min-w-0 break-words break-keep text-white">
                                 {announcement.participants.length}/
                                 {isUnlimitedTargetCount(
                                     announcement.targetCount
@@ -111,7 +112,7 @@ export function AnnouncementCard({
                                 ) : (
                                     <ProfileDefaultIcon className="size-20" />
                                 )}
-                                <span className="text-body2-medium min-w-0 break-words">
+                                <span className="text-body2-medium min-w-0 break-words break-keep">
                                     {participant.name}
                                 </span>
                             </div>
