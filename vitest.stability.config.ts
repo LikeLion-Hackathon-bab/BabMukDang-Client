@@ -16,7 +16,8 @@ export default defineConfig({
             'src/components/shared/RestaurantCard.test.tsx',
             'src/components/layout/Header.test.tsx',
             'src/components/features/profile/ProfileSection.test.tsx',
-            'src/components/features/meeting/MeetingCard.test.tsx'
+            'src/components/features/meeting/MeetingCard.test.tsx',
+            'src/pages/match-onboarding/voteRetryGuard.test.tsx'
         ]
     }
 })

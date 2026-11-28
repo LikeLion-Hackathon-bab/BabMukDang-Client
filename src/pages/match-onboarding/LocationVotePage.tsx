@@ -2,7 +2,7 @@ import { LocationVoteItem } from '@/components'
 import { useSocket } from '@/contexts/SocketContext'
 import { myVotedCandidate, voteCount } from '@/lib/voteState'
 import { useAuthStore } from '@/store'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 type VoteState = Record<string, unknown>
 
@@ -13,15 +13,23 @@ export function LocationVotePage() {
     const [selectedLocation, setSelectedLocation] = useState<any>(null)
     // 후보별 표. 새 Socket 은 id 배열(또는 표 수), 옛 Socket 은 Set 이 {} 로 온다(lib/voteState)
     const [voteState, setVoteState] = useState<VoteState | null>(null)
+    // 방금 누른 후보. 서버가 이 표를 반영한 갱신을 보낼 때까지는 늦게 온 이전 갱신이 선택을 되돌리지 않게 한다(#66 리뷰 minor)
+    const pendingRef = useRef<string | null>(null)
     const applyVoteState = (next: VoteState | undefined) => {
         if (!next || typeof next !== 'object') return
         setVoteState(next)
         // 새로고침·재접속 뒤에도 내가 고른 후보를 다시 표시한다
         const mine = myVotedCandidate(next, myId)
+        if (pendingRef.current !== null) {
+            if (mine !== pendingRef.current) return
+            pendingRef.current = null
+        }
         if (mine) setSelectedLocation(mine)
     }
     useEffect(() => {
         if (initialState && initialState.stage === 'location-vote') {
+            // 현재 단계 상태는 서버 기준이다(잠금 거부 뒤 되돌림 포함). 기다리던 내 표는 버린다
+            pendingRef.current = null
             setLocationCandidates(initialState.initialState.candidates)
             applyVoteState(
                 (initialState.initialState as { voteState?: VoteState })
@@ -46,6 +54,7 @@ export function LocationVotePage() {
         newShape ? (voteCount(voteState?.[id]) ?? 0) : undefined
     const handleLocationSelect = (id: string) => {
         setSelectedLocation(id)
+        pendingRef.current = id
         socket?.emit('vote-location', {
             candidateId: id
         })
