@@ -41,6 +41,7 @@ export function OnboardingButton() {
         // 새로운 상태 값으로 소켓 이벤트 발생
         socket?.emit('ready-state', { isReady: next })
 
+        // 완료 화면의 버튼은 '홈으로 가기'다(17번 N8). 준비 신호는 그대로 보내 방 정리를 돕는다
         if (stage === 'finish') {
             navigate('/')
         }
@@ -69,7 +70,9 @@ export function OnboardingButton() {
             <span className="relative z-10 flex w-full items-center justify-center">
                 {isSelfReady
                     ? `${readyCount}/${participantCount}명 준비 완료 ${readyCount === participantCount ? `(${countDown}초 후 이동)` : ''}`
-                    : '선택을 완료할게요'}
+                    : stage === 'finish'
+                      ? '홈으로 가기'
+                      : '선택을 완료할게요'}
             </span>
         </button>
     )

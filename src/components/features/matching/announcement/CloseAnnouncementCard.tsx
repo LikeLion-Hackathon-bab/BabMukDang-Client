@@ -1,6 +1,8 @@
 import { isUnlimitedTargetCount } from './targetCount'
 import { PostResponse } from '@/apis/dto'
 import { formatAnnouncementTimeLeft } from './announcementTime'
+import { formatServerMeetingTime } from '@/lib/serverTime'
+import { useNow } from '@/hooks/useNow'
 import {
     ProfileDefaultIcon,
     LocationWhiteIcon,
@@ -13,6 +15,7 @@ export function CloseAnnouncementCard({
 }: {
     announcement: PostResponse
 }) {
+    const now = useNow()
     return (
         <div
             className={`shadow-drop-1 rounded-16 h-353 w-full bg-white px-12 py-8 transition-all duration-200`}>
@@ -26,7 +29,7 @@ export function CloseAnnouncementCard({
                 </div>
                 <span className="text-caption-medium text-gray-5">
                     {/* 서버 원문 createdAt 대신 남은 시간, 닫혔으면 '기간 만료'/'마감'(N8, TimeToEat#130) */}
-                    {formatAnnouncementTimeLeft(announcement)}
+                    {formatAnnouncementTimeLeft(announcement, now)}
                 </span>
             </div>
 
@@ -43,7 +46,8 @@ export function CloseAnnouncementCard({
                     <div className="flex items-center gap-4">
                         <TimeWhiteIcon />
                         <span className="text-body2-semibold text-white">
-                            {announcement.meetingAt}
+                            {/* 서버 원문 대신 '1월 2일 오후 1시 0분'(14번 A2, 20번 BV2) */}
+                            {formatServerMeetingTime(announcement.meetingAt)}
                         </span>
                     </div>
                     <div className="flex items-center gap-4">

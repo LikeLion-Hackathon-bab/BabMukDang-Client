@@ -6,7 +6,7 @@ import {
 } from './dto'
 
 export interface OnboardingPreferenceRequest extends Onboarding {
-    // 선택지에 없는 직접 입력 항목. Spring 9b5f192에는 없는 필드라 무시된다(spring.patch).
+    // 선택지에 없는 직접 입력 항목. 새 Spring(qa/spring-followups 106fe26)은 customAllergyLabels(최대 50)를 저장하고 프로필 상세로 돌려준다. 나머지 둘은 아직 무시된다.
     customLikedLabels?: string[]
     customDislikedLabels?: string[]
     customAllergyLabels?: string[]

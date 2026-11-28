@@ -2,6 +2,7 @@ import { formatServerMeetingTime } from '@/lib/serverTime'
 import { isUnlimitedTargetCount } from './targetCount'
 import { formatAnnouncementTimeLeft as formatTimeLeft } from './announcementTime'
 import { PostResponse } from '@/apis/dto'
+import { useNow } from '@/hooks/useNow'
 import {
     ProfileDefaultIcon,
     EmptyViewIcon,
@@ -23,6 +24,7 @@ export function AnnouncementCard({
     currentIndex: number
     isActive: boolean
 }) {
+    const now = useNow()
     return (
         <div
             ref={currentIndex === index ? cardRef : null}
@@ -46,7 +48,7 @@ export function AnnouncementCard({
                     </span>
                 </div>
                 <span className="text-caption-medium text-gray-5 shrink-0">
-                    {formatTimeLeft(announcement)}
+                    {formatTimeLeft(announcement, now)}
                 </span>
             </div>
 
@@ -123,7 +125,7 @@ export function AnnouncementCard({
 
 export function EmptyAnnouncementCard() {
     return (
-        <div className="shadow-drop-1 rounded-16 h-353 w-280 origin-center translate-x-[-50%] bg-white px-12 py-8">
+        <div className="shadow-drop-1 rounded-16 h-353 w-280 max-w-full bg-white px-12 py-8">
             <div className="flex h-full flex-col items-center justify-center gap-16">
                 <div className="flex w-136 flex-col items-center gap-16">
                     <EmptyViewIcon />

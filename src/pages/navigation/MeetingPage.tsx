@@ -3,6 +3,10 @@ import { useSearchParams } from 'react-router-dom'
 
 import { useHeader } from '@/hooks'
 import { FilterList, MeetingCard, MeetingHeader } from '@/components'
+import {
+    MeetingDetailView,
+    MeetingEmptyView
+} from '@/components/features/meeting'
 import { MEETING_FILTER_LIST } from '@/constants/filters'
 import { useGetMeetings } from '@/query/meetingQuery'
 import { useQuery } from '@tanstack/react-query'
@@ -41,50 +45,49 @@ export function MeetingPage() {
     }, [])
     if (selected !== null)
         return (
-            <main className="flex flex-col gap-16 py-20">
-                <button
-                    className="text-body2-semibold text-gray-6 min-h-44 self-start"
-                    onClick={() => setSelected(null)}>
-                    밥약 목록으로
-                </button>
-                <h1 className="text-title2-semibold text-black">밥약 상세</h1>
-                {detail.isLoading && (
-                    <p className="text-body2-medium text-gray-5">
-                        불러오는 중…
-                    </p>
-                )}
-                {detail.isError && (
-                    <button
-                        className="rounded-12 text-body2-semibold text-gray-7 min-h-44 bg-white px-16"
-                        onClick={() => detail.refetch()}>
-                        상세 다시 불러오기
-                    </button>
-                )}
-                {detail.data && (
-                    <section className="rounded-12 shadow-drop-1 flex flex-col gap-8 bg-white p-16 break-words">
-                        <h2 className="text-title2-semibold text-black">
-                            {detail.data.restaurant}
-                        </h2>
-                        <p className="text-body2-medium text-gray-7">
-                            {detail.data.location} · {detail.data.time}
-                        </p>
-                        <p className="text-caption-medium text-gray-6">
-                            {detail.data.participants
-                                .map(person => person.name)
-                                .join(', ')}
-                        </p>
-                    </section>
-                )}
-            </main>
+            <MeetingDetailView
+                meeting={selected}
+                detail={detail.data}
+                isLoading={detail.isLoading}
+                isError={detail.isError}
+                onRetry={() => detail.refetch()}
+                onBack={() => setSelected(null)}
+            />
         )
-    if (isLoading) return <p>밥약을 불러오는 중…</p>
+    if (isLoading)
+        return (
+            <p className="text-body2-medium text-gray-5 py-40 text-center">
+                밥약을 불러오는 중…
+            </p>
+        )
     if (error)
-        return <button onClick={() => refetch()}>밥약 다시 불러오기</button>
-    if (!meetingList.length) return <p>아직 확정된 밥약이 없어요.</p>
+        return (
+            <button
+                type="button"
+                className="rounded-12 text-body2-semibold text-gray-7 mt-40 min-h-44 w-full bg-white px-16"
+                onClick={() => refetch()}>
+                밥약을 불러오지 못했어요. 다시 불러오기
+            </button>
+        )
+    // 헤더는 아직 끝나지 않은 가장 앞 밥약(지난 밥약이 앞에 와도 '곧 다가오는 약속'이 되지 않게, 19번 F67)
+    const upcoming = meetingList.find(meeting => !meeting.isCompleted)
+    const filtered = meetingList.filter(
+        meeting =>
+            (activeFilter.key === 'recent' && !meeting.isCompleted) ||
+            (activeFilter.key === 'past' && meeting.isCompleted)
+    )
     return (
-        <div className="flex w-full flex-1 flex-col items-center gap-16 pt-303">
-            {/* MeetingHeader */}
-            <MeetingHeader meeting={meetingList[0]} />
+        <div
+            className={`flex w-full flex-1 flex-col items-center gap-16 ${
+                upcoming ? 'pt-303' : 'pt-24'
+            }`}>
+            {upcoming ? (
+                <MeetingHeader meeting={upcoming} />
+            ) : (
+                <h1 className="text-title2-semibold self-start text-black">
+                    내 밥약
+                </h1>
+            )}
 
             <FilterList
                 filterList={MEETING_FILTER_LIST}
@@ -95,22 +98,32 @@ export function MeetingPage() {
             />
 
             <div className="flex w-full flex-col gap-16">
-                {(meetingList || [])
-                    .filter(
-                        meeting =>
-                            (activeFilter.key === 'recent' &&
-                                !meeting.isCompleted) ||
-                            (activeFilter.key === 'past' && meeting.isCompleted)
-                    )
-                    .map(meeting => (
-                        <MeetingCard
-                            key={meetingKey(meeting)}
-                            meeting={meeting}
-                            onClick={() => {
-                                setSelected(meeting)
-                            }}
-                        />
-                    ))}
+                {/* 빈 상태(19번 V1·V2): 밥약이 하나도 없을 때와 고른 분류에 없을 때 */}
+                {filtered.length === 0 && (
+                    <MeetingEmptyView
+                        title={
+                            meetingList.length === 0
+                                ? '아직 확정된 밥약이 없어요'
+                                : activeFilter.key === 'past'
+                                  ? '지난 밥약이 없어요'
+                                  : '예정된 밥약이 없어요'
+                        }
+                        description={
+                            meetingList.length === 0
+                                ? '매칭에서 공고에 참여하거나 친구를 초대해 보세요.'
+                                : undefined
+                        }
+                    />
+                )}
+                {filtered.map(meeting => (
+                    <MeetingCard
+                        key={meetingKey(meeting)}
+                        meeting={meeting}
+                        onClick={() => {
+                            setSelected(meeting)
+                        }}
+                    />
+                ))}
             </div>
         </div>
     )
