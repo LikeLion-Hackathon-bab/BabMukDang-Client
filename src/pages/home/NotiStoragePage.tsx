@@ -151,10 +151,10 @@ export function NotiStoragePage() {
                     <LocalNewsFeed filterKey={activeFilter.key} />
                 </>
             )}
-            {/* 하단 내비(90px)에 마지막 카드가 가리지 않게 스크롤 끝 여백 */}
+            {/* 하단 내비에 마지막 카드가 가리지 않게 스크롤 끝 여백. 내비 실제 높이(글자 200%면 더 큼)를 Layout 이 --bottom-nav-height 로 알려 준다 */}
             <div
                 aria-hidden
-                className="h-90 shrink-0"
+                className="h-[var(--bottom-nav-height,5.625rem)] shrink-0"
             />
         </div>
     )
