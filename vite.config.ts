@@ -33,6 +33,10 @@ export default defineConfig({
             },
             workbox: {
                 disableDevLogs: true,
+                // injectRegister:false 이면 플러그인이 autoUpdate 기본값(skipWaiting·clientsClaim)을 넣지 않는다.
+                // 빼면 배포 뒤 새 서비스워커가 waiting 에 머물러 옛 청크를 계속 내준다. 5c2fd4d 와 같게 명시한다.
+                skipWaiting: true,
+                clientsClaim: true,
                 // OAuth 콜백·API 내비게이션은 index.html로 돌리지 않고 서버로 보낸다.
                 navigateFallbackDenylist: [
                     /^\/oauth2\//,
