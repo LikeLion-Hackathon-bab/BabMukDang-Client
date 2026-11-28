@@ -32,27 +32,39 @@ export function MeetingPage() {
     }, [])
     if (selected !== null)
         return (
-            <main className="p-20">
-                <button onClick={() => setSelected(null)}>밥약 목록으로</button>
-                <h1>밥약 상세</h1>
-                {detail.isLoading && <p>불러오는 중…</p>}
+            <main className="flex flex-col gap-16 py-20">
+                <button
+                    className="text-body2-semibold text-gray-6 min-h-44 self-start"
+                    onClick={() => setSelected(null)}>
+                    밥약 목록으로
+                </button>
+                <h1 className="text-title2-semibold text-black">밥약 상세</h1>
+                {detail.isLoading && (
+                    <p className="text-body2-medium text-gray-5">
+                        불러오는 중…
+                    </p>
+                )}
                 {detail.isError && (
-                    <button onClick={() => detail.refetch()}>
+                    <button
+                        className="rounded-12 text-body2-semibold text-gray-7 min-h-44 bg-white px-16"
+                        onClick={() => detail.refetch()}>
                         상세 다시 불러오기
                     </button>
                 )}
                 {detail.data && (
-                    <>
-                        <h2>{detail.data.restaurant}</h2>
-                        <p>
+                    <section className="rounded-12 shadow-drop-1 flex flex-col gap-8 bg-white p-16 break-words">
+                        <h2 className="text-title2-semibold text-black">
+                            {detail.data.restaurant}
+                        </h2>
+                        <p className="text-body2-medium text-gray-7">
                             {detail.data.location} · {detail.data.time}
                         </p>
-                        <p>
+                        <p className="text-caption-medium text-gray-6">
                             {detail.data.participants
                                 .map(person => person.name)
                                 .join(', ')}
                         </p>
-                    </>
+                    </section>
                 )}
             </main>
         )
