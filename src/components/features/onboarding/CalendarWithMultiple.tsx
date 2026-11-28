@@ -1,6 +1,7 @@
 import * as React from 'react'
 
 import { Calendar } from '@/components/ui/calendar'
+import { kstParts } from '@/lib/serverTime'
 
 type Props = {
     serverDateSelections?: { userId: string; dates: string[] }[]
@@ -44,10 +45,18 @@ export function CalendarWithMultiple({
             .filter((d): d is Date => !!d)
     }, [serverDateSet])
 
+    // 지난 날짜는 고를 수 없다. 오늘(한국 날짜)부터 가능. 달력 칸은 브라우저 지역 날짜이므로
+    // 한국 연·월·일로 지역 Date를 만든다(UTC 브라우저에서도 같은 날짜가 막힌다).
+    const todayKst = React.useMemo(() => {
+        const { year, month, day } = kstParts(new Date())
+        return new Date(year, month - 1, day)
+    }, [])
+
     return (
         <Calendar
             mode="multiple"
             selected={selectedDates}
+            disabled={{ before: todayKst }}
             modifiers={{ server: serverDates }}
             onSelect={dates => {
                 setSelectedDates(dates)
