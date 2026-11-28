@@ -146,6 +146,11 @@ export function ProfileEditPage() {
             bio: bio.trim(),
             profileImageUrl: me.profileImageUrl ?? null,
             file,
+            saved: {
+                likes: me.likes.map(item => item.code),
+                dislikes: me.dislikes.map(item => item.code),
+                allergies: me.allergies.map(item => item.code)
+            },
             preferences: {
                 likedCodes: liked.codes,
                 dislikedCodes: disliked.codes.filter(

@@ -65,7 +65,17 @@ type SaveProfileVars = {
         customDislikedLabels: string[]
         customAllergyLabels: string[]
     }
+    // 현재 서버에 저장된 코드(프로필 상세에서 읽은 값)
+    saved: { likes: string[]; dislikes: string[]; allergies: string[] }
 }
+
+const keepsSavedCodes = (
+    next: SaveProfileVars['preferences'],
+    saved: SaveProfileVars['saved']
+) =>
+    next.likedCodes.some(code => saved.likes.includes(code)) ||
+    next.dislikedCodes.some(code => saved.dislikes.includes(code)) ||
+    next.allergyCodes.some(code => saved.allergies.includes(code))
 
 // 프로필 수정 저장: 새 사진 업로드 → PATCH /members/me/profile → POST /preferences/onboarding
 export const useSaveMyProfile = (
@@ -78,6 +88,7 @@ export const useSaveMyProfile = (
             file,
             profileImageUrl,
             preferences,
+            saved,
             ...profile
         }: SaveProfileVars) => {
             const imageUrl = file
@@ -87,6 +98,16 @@ export const useSaveMyProfile = (
                 ...profile,
                 profileImageUrl: imageUrl ?? ''
             })
+            // Spring 9b5f192 PreferenceCommandService.replace()는 기존 행 delete보다
+            // 새 행 insert가 먼저 flush되어, 이미 저장된 코드를 다시 보내면 uk_member_food_type
+            // 중복으로 500이 난다(spring.patch). 겹치는 코드가 있으면 먼저 비운 뒤 저장한다.
+            if (keepsSavedCodes(preferences, saved)) {
+                await postOnboardingPreference({
+                    likedCodes: [],
+                    dislikedCodes: [],
+                    allergyCodes: []
+                })
+            }
             await postOnboardingPreference(preferences)
             return { ...profile, profileImageUrl: imageUrl }
         },
