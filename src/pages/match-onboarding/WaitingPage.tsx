@@ -8,7 +8,11 @@ import {
     ProfileDefaultIcon,
     TimeGrayIcon
 } from '@/assets/icons'
-import { useMemo } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { isAxiosError } from 'axios'
+import { BaseModal, type BaseModalChildrenProps } from '@/components'
+import { cancelParticipation } from '@/apis/announcement'
+import { cancelInvitation } from '@/apis/invitation'
 
 export function WaitingPage() {
     const navigate = useNavigate()
@@ -102,19 +106,8 @@ export function WaitingPage() {
                     </div>
                 </div>
 
-                {/* 매칭 취소하기: Socket·Spring에 참여 취소 경로가 없어 아직 막아 둔다. */}
-                <button
-                    type="button"
-                    disabled
-                    aria-describedby="cancel-matching-note"
-                    className="text-body1-medium text-gray-4 disabled:opacity-60">
-                    매칭 취소하기
-                </button>
-                <p
-                    id="cancel-matching-note"
-                    className="text-caption-medium text-gray-4 mt-4">
-                    매칭 취소는 아직 지원하지 않아요.
-                </p>
+                {/* 매칭 취소하기 (F46, contracts/participation-cancel.md §4) */}
+                <CancelMatching />
             </div>
         </div>
     )
@@ -123,4 +116,126 @@ export function WaitingPage() {
 function formatTime(meetingAt: string) {
     // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10시 30분, 브라우저 시간대와 무관
     return formatServerMeetingTime(meetingAt)
+}
+
+// 대기실 나가기: 확인 대화상자 → 공고는 DELETE /participate/{postId}, 초대는 POST /invitations/{id}/cancel.
+// 204·404(이미 나감)는 소켓을 끊고 /matching으로, 409는 서버 문구를 그대로 보여 준다.
+function CancelMatching() {
+    const navigate = useNavigate()
+    const { roomId } = useParams<{ roomId: string }>()
+    const { matchType, socket } = useSocket()
+    const [open, setOpen] = useState(false)
+    const [pending, setPending] = useState(false)
+    const [error, setError] = useState('')
+    const [done, setDone] = useState('')
+    const busy = useRef(false)
+    const id = Number(roomId)
+    const disabled = !Number.isFinite(id) || id <= 0 || Boolean(done)
+
+    const leave = async () => {
+        if (busy.current || disabled) return
+        busy.current = true
+        setPending(true)
+        setError('')
+        try {
+            if (matchType === 'invitation') await cancelInvitation(id)
+            else await cancelParticipation(id)
+            finish('매칭을 취소했어요. 매칭 화면으로 이동해요.')
+        } catch (e) {
+            const status = isAxiosError(e) ? e.response?.status : undefined
+            if (status === 404) {
+                finish('이미 나간 밥약이에요. 매칭 화면으로 이동해요.')
+                return
+            }
+            const message = isAxiosError(e)
+                ? (e.response?.data as { message?: string } | undefined)
+                      ?.message
+                : undefined
+            setError(
+                status === 409 && message
+                    ? message
+                    : '매칭을 취소하지 못했어요. 다시 시도해 주세요.'
+            )
+        } finally {
+            busy.current = false
+            setPending(false)
+            setOpen(false)
+        }
+    }
+    const finish = (message: string) => {
+        setDone(message)
+        socket?.disconnect()
+        setTimeout(() => navigate('/matching', { replace: true }), 1200)
+    }
+
+    return (
+        <>
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                disabled={disabled || pending}
+                onClick={() => setOpen(true)}
+                className="text-body1-medium text-gray-5 min-h-44 px-12 underline-offset-4 hover:underline disabled:opacity-60">
+                매칭 취소하기
+            </button>
+            <p
+                role="status"
+                className="text-caption-medium text-gray-6 mt-4 text-center">
+                {done}
+            </p>
+            {error && (
+                <p
+                    role="alert"
+                    className="text-caption-medium text-primary-700 mt-4 text-center">
+                    {error}
+                </p>
+            )}
+            <BaseModal
+                open={open}
+                id="cancel-matching-modal"
+                onClose={() => setOpen(false)}>
+                <CancelMatchingContent
+                    pending={pending}
+                    onConfirm={leave}
+                />
+            </BaseModal>
+        </>
+    )
+}
+
+function CancelMatchingContent({
+    titleId,
+    onClose,
+    onConfirm,
+    pending
+}: BaseModalChildrenProps & { onConfirm: () => void; pending: boolean }) {
+    return (
+        <div className="shadow-drop-1 rounded-16 mx-auto flex w-full max-w-400 flex-col items-center gap-20 bg-white px-20 py-24">
+            <div className="flex flex-col items-center gap-8">
+                <span
+                    id={titleId}
+                    className="text-title2-bold text-center text-black">
+                    매칭을 취소할까요?
+                </span>
+                <span className="text-body2-semibold text-gray-6 text-center">
+                    나가면 이 대기실로 다시 돌아올 수 없어요.
+                </span>
+            </div>
+            <div className="flex w-full gap-10">
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="bg-gray-2 text-body1-semibold text-gray-7 min-h-44 flex-1 rounded-full">
+                    계속 기다리기
+                </button>
+                <button
+                    type="button"
+                    disabled={pending}
+                    onClick={onConfirm}
+                    className="bg-gray-7 text-body1-semibold min-h-44 flex-1 rounded-full text-white disabled:opacity-60">
+                    {pending ? '취소하는 중…' : '매칭 취소하기'}
+                </button>
+            </div>
+        </div>
+    )
 }
