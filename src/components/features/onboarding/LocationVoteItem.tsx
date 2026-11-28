@@ -8,11 +8,14 @@ const isGeneratedName = (name?: string) =>
 export function LocationVoteItem({
     location,
     handleLocationSelect,
-    isSelected
+    isSelected,
+    voteCount
 }: {
     location: { id: string; address: string; placeName?: string }
     handleLocationSelect: (id: string) => void
     isSelected: boolean
+    // 표 수(location-vote-updated). 모르면 표시하지 않는다
+    voteCount?: number
 }) {
     // 검색으로 넣은 후보는 장소 이름을 앞에, 주소를 아래에(16번 관찰: 같은 주소 후보를 구별할 수 없음, F51)
     const title = isGeneratedName(location.placeName)
@@ -41,7 +44,12 @@ export function LocationVoteItem({
                         </p>
                     )}
                 </div>
-                <div className="flex items-center">
+                <div className="flex items-center gap-6">
+                    {voteCount !== undefined && (
+                        <span className="text-caption-medium text-gray-5">
+                            {voteCount}표
+                        </span>
+                    )}
                     {isSelected ? (
                         <HeartFilledIcon aria-hidden="true" />
                     ) : (

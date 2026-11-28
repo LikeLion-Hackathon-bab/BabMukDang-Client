@@ -40,6 +40,11 @@ type Category = {
     }
     priority?: boolean
 }
+const RESTORE_RETRY_MAX = 5
+// 1초에서 시작해 두 배씩, 5초를 넘지 않게
+export const restoreRetryDelay = (attempt: number) =>
+    Math.min(1000 * 2 ** attempt, 5000)
+
 const SocketContext = createContext<{
     socket: Socket | null
     roomId: string | undefined
@@ -73,6 +78,8 @@ const SocketContext = createContext<{
     meetingAtInitial: string | undefined
     // 단계 재선택·저장 실패 안내(ActionToast). 보이는 동안 결과 토스트(ToastMessage)는 숨긴다
     notice: string | null
+    // 식당 검색 실패(action-rejected search-failed) 뒤 사용자가 누를 때만 다시 연결해 다시 검색한다(§2)
+    reconnect: () => void
 } | null>(null)
 export const useSocket = () => {
     const ctx = useContext(SocketContext)
@@ -244,7 +251,22 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             socket.on(event, handler)
             offs.push(() => socket.off(event, handler))
         }
+        // 재시작 뒤 Redis 복원 전이면 Socket 이 'restore-pending'(retryable)으로 거절한다.
+        // 미들웨어 거절은 socket.io 가 스스로 다시 붙지 않으므로 1·2·4·5·5초 간격으로 5번까지 다시 연결한다(§3, FU-7).
+        let restoreRetries = 0
+        let restoreTimer: ReturnType<typeof setTimeout> | undefined
+        offs.push(() => clearTimeout(restoreTimer))
         on('connect_error', (err?: Error & { data?: { reason?: string } }) => {
+            if (
+                err?.data?.reason === 'restore-pending' &&
+                restoreRetries < RESTORE_RETRY_MAX
+            ) {
+                const delay = restoreRetryDelay(restoreRetries)
+                restoreRetries += 1
+                clearTimeout(restoreTimer)
+                restoreTimer = setTimeout(() => socket.connect(), delay)
+                return
+            }
             // 끝난 방(재시작 뒤 finish 화면 재접속 등): 결과는 Spring 에 있으므로 내 밥약으로 보낸다
             // (contracts/socket-followups.md §3)
             // Socket 이 두 번 재시작돼 표시가 사라지면 finish 화면 재접속은 Forbidden 으로 온다(같은 처리, 권장 보완)
@@ -261,7 +283,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             const token = useAuthStore.getState().accessToken
             if (token && isTokenExpiring(token)) refresh().catch(() => {})
         })
-        on('connect', () => setConnectionFailed(false))
+        on('connect', () => {
+            restoreRetries = 0
+            setConnectionFailed(false)
+        })
         // F46 (contracts/room-leave-events.md): 나간 본인(다른 탭 포함)과 해산된 방. 서버가 소켓을 끊는다.
         const leaveTo = (toast: string) => {
             socket.disconnect()
@@ -297,9 +322,13 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             }
         )
         // §2: 카운트다운·저장 중이라 표·선택이 거부됨. 곧 오는 initial-state-response 로 화면이 되돌아간다
-        on('action-rejected', (data?: { message?: string }) => {
-            if (data?.message) setNotice(data.message)
-        })
+        // search-failed 는 방 전체에 온다. 자동으로 다시 연결하지 않고, 식당 화면의 '다시 검색하기'로만 다시 연결한다
+        on(
+            'action-rejected',
+            (data?: { reason?: string; message?: string }) => {
+                if (data?.message) setNotice(data.message)
+            }
+        )
         on('stage-changed', data => {
             // 동점(tie)·공통 날짜/시간 없음(no-common-date/time)이면 message가 붙어 같은/이전 단계로 돌아온다.
             // 보통 전환이면 이전 단계의 안내를 지운다(16번 R-2: 동점 안내가 완료 화면까지 남음).
@@ -404,6 +433,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     //     }
     // }, [finalState])
 
+    const reconnect = () => {
+        if (!socket) return
+        socket.disconnect()
+        socket.connect()
+    }
+
     return (
         <SocketContext.Provider
             value={{
@@ -431,7 +466,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 timeSelections,
                 locationInitial,
                 meetingAtInitial,
-                notice
+                notice,
+                reconnect
             }}>
             {connectionFailed && (
                 <p role="alert">
