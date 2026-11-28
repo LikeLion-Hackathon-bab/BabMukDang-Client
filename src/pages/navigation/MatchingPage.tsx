@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import { useHeader } from '@/hooks'
 import {
@@ -16,8 +17,9 @@ import { useGetInvitations } from '@/query/invitationQuery'
 import { useFriendMeals } from '@/query/friendsQuery'
 
 export function MatchingPage() {
+    const [params] = useSearchParams()
     const [activeTab, setActiveTab] = useState<'announcement' | 'invitation'>(
-        'announcement'
+        params.get('tab') === 'invitation' ? 'invitation' : 'announcement'
     )
     const { resetHeader, setTitle, showCenterElement, hideLeftButton } =
         useHeader()
