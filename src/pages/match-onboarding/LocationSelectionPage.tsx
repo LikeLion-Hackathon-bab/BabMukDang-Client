@@ -26,10 +26,11 @@ interface LocationOption extends LocationCandidateDto {
 }
 
 export function LocationSelectionPage() {
-    const { socket, initialState, matchType } = useSocket()
+    const { socket, initialState } = useSocket()
 
     const [locationOptions, setLocationOptions] = useState<LocationOption[]>([])
-    const mapRef = useRef<HTMLDivElement>(null)
+    // KakaoMap이 생성한 kakao.maps.Map 인스턴스를 넣어 준다.
+    const mapRef = useRef<unknown>(null)
     const { isLoaded, kakao, createPlaces } = useKakaoMap()
     const [searchResults, setSearchResults] = useState<PlaceResult[]>([])
     const [searchMessage, setSearchMessage] = useState('')
@@ -84,22 +85,39 @@ export function LocationSelectionPage() {
         }
     }, [initialState])
 
+    // 후보 갱신 구독: 소켓이 바뀌면(새로고침·토큰 갱신으로 재생성) 새 소켓에 다시 붙이고 이전 핸들러는 뗀다.
     useEffect(() => {
-        socket?.on('location-candidate-added', (data: any) => {
-            setLocationOptions(data)
-            data.forEach((location: any) => {
-                console.log(location, mapRef.current)
-                const latlng = new window.kakao.maps.LatLng(
-                    location.lat,
-                    location.lng
-                )
-                const marker = new window.kakao.maps.Marker({
-                    position: latlng
-                })
-                marker.setMap(mapRef.current)
+        if (!socket) return
+        const handleCandidateAdded = (data: LocationOption[]) => {
+            if (Array.isArray(data)) setLocationOptions(data)
+        }
+        socket.on('location-candidate-added', handleCandidateAdded)
+        return () => {
+            socket.off('location-candidate-added', handleCandidateAdded)
+        }
+    }, [socket])
+
+    // 후보 마커: 목록이 바뀔 때마다 이전 마커를 지우고 다시 그린다(중복 마커 방지).
+    const markersRef = useRef<{ setMap: (map: unknown) => void }[]>([])
+    useEffect(() => {
+        const map = mapRef.current
+        if (!isLoaded || !kakao || !map) return
+        markersRef.current.forEach(marker => marker.setMap(null))
+        markersRef.current = locationOptions.map(location => {
+            const marker = new kakao.maps.Marker({
+                position: new kakao.maps.LatLng(location.lat, location.lng)
             })
+            marker.setMap(map)
+            return marker
         })
-    }, [])
+    }, [locationOptions, isLoaded, kakao])
+    useEffect(
+        () => () => {
+            markersRef.current.forEach(marker => marker.setMap(null))
+            markersRef.current = []
+        },
+        []
+    )
 
     const handleLocationSelect = (locationId: string) => {
         // setLocationOptions(prev =>
@@ -141,7 +159,6 @@ export function LocationSelectionPage() {
 
             socket?.emit('add-location-candidate', locationData)
             // await locationApi.sendLocationSelection(locationData)
-            console.log('위치 데이터가 서버에 전송되었습니다:', locationData)
         } catch (error) {
             console.error('위치 데이터 전송 실패:', error)
         }

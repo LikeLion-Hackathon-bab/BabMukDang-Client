@@ -1,16 +1,8 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { RestaurantCard } from '@/components'
 import { useSocket } from '@/contexts/SocketContext'
-import { useAuthStore } from '@/store'
 
-interface InitialDto {
-    initialRestaurants: Restaurant[]
-    restaurantUserList: {
-        userId: string
-        restaurantId: string
-    }[]
-}
 interface Restaurant {
     id: string
     place_name: string
@@ -33,7 +25,6 @@ interface RestaurantPickUpdate {
 export function RestaurantPage() {
     const [restaurantList, setRestaurantList] = useState<Restaurant[]>([])
 
-    const { userId } = useAuthStore()
     const { initialState, socket } = useSocket()
     useEffect(() => {
         if (initialState && initialState.stage === 'restaurant') {
@@ -56,30 +47,31 @@ export function RestaurantPage() {
     const onClickRestaurant = (restaurant: any) => {
         socket?.emit('pick-restaurant', { restaurantId: restaurant.id })
     }
+    // 선택 갱신 구독: 소켓이 바뀌면(새로고침·토큰 갱신으로 재생성) 새 소켓에 다시 붙이고 이전 핸들러는 뗀다.
     useEffect(() => {
-        socket?.on(
-            'restaurant-pick-updated',
-            (data: RestaurantPickUpdatedDto) => {
-                setRestaurantList(prev =>
-                    prev.map(restaurant => ({
-                        ...restaurant,
-                        selectUsers: data
-                            .filter(
-                                (item: any) =>
-                                    item.restaurantId === restaurant.id
-                            )
-                            .map((item: any) => item.userId)
-                    }))
-                )
-            }
-        )
-    }, [])
+        if (!socket) return
+        const handlePickUpdated = (data: RestaurantPickUpdatedDto) => {
+            if (!Array.isArray(data)) return
+            setRestaurantList(prev =>
+                prev.map(restaurant => ({
+                    ...restaurant,
+                    selectUsers: data
+                        .filter(item => item.restaurantId === restaurant.id)
+                        .map(item => item.userId)
+                }))
+            )
+        }
+        socket.on('restaurant-pick-updated', handlePickUpdated)
+        return () => {
+            socket.off('restaurant-pick-updated', handlePickUpdated)
+        }
+    }, [socket])
     return (
         <>
             <div className="flex flex-col gap-10">
-                {restaurantList.map((restaurant, index) => (
+                {restaurantList.map(restaurant => (
                     <RestaurantCard
-                        key={index}
+                        key={restaurant.id}
                         restaurant={restaurant}
                         onClick={onClickRestaurant}
                     />
