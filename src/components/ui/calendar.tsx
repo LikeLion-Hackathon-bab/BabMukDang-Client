@@ -228,9 +228,13 @@ function CalendarDayButton({
             data-range-start={modifiers.range_start}
             data-range-end={modifiers.range_end}
             data-range-middle={modifiers.range_middle}
+            // 누르는 영역은 칸 전체(최대 44px, 320px 화면에서는 칸 폭 약 33px)로 넓히고,
+            // 보이는 동그라미는 피그마대로 30px을 before로 그린다(예전에는 버튼 자체가 30×30이었다).
             className={cn(
-                'data-[selected-single=true]:bg-primary-main data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:bg-primary-main data-[range-end=true]:bg-primary-main dark:hover:text-accent-foreground flex aspect-square size-30 w-30 flex-col gap-1 rounded-full leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 data-[selected-single=true]:text-white [&>span]:text-xs [&>span]:opacity-70',
-                modifiers.server && 'bg-primary-200 text-gray-8 rounded-full',
+                'relative isolate flex aspect-square size-full max-h-44 min-h-24 max-w-44 min-w-24 flex-col gap-1 rounded-full leading-none font-normal hover:bg-transparent',
+                "before:absolute before:top-1/2 before:left-1/2 before:-z-10 before:size-30 before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:content-['']",
+                'hover:before:bg-accent data-[selected-single=true]:before:bg-primary-main data-[range-middle=true]:before:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:before:bg-primary-main data-[range-end=true]:before:bg-primary-main dark:hover:text-accent-foreground group-data-[focused=true]/day:z-10 data-[selected-single=true]:text-white [&>span]:text-xs [&>span]:opacity-70',
+                modifiers.server && 'before:bg-primary-200 text-gray-8',
                 defaultClassNames.day,
                 className
             )}
