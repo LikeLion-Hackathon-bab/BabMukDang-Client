@@ -11,7 +11,8 @@ export default defineConfig({
         environment: 'jsdom',
         include: [
             'src/pages/stability.test.tsx',
-            'src/components/shared/RestaurantCard.test.tsx'
+            'src/components/shared/RestaurantCard.test.tsx',
+            'src/components/layout/Header.test.tsx'
         ]
     }
 })
