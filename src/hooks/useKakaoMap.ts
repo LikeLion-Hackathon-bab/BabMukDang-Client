@@ -11,21 +11,55 @@ interface MapOptions {
     level?: number
 }
 
+// 카카오 지도 SDK는 지도를 쓰는 화면에서만 받는다(index.html 의 동기 <script> 대신).
+// autoload=false 로 받은 뒤 kakao.maps.load 가 끝나야 kakao.maps.services 등을 쓸 수 있다.
+const KAKAO_SDK_URL =
+    'https://dapi.kakao.com/v2/maps/sdk.js?appkey=017c64ebee9b1fce961b388572cf503b&libraries=services&autoload=false'
+
+let kakaoSdkPromise: Promise<void> | null = null
+
+export function loadKakaoMapSdk(): Promise<void> {
+    if (kakaoSdkPromise) return kakaoSdkPromise
+    kakaoSdkPromise = new Promise<void>((resolve, reject) => {
+        const finish = () => {
+            const maps = window.kakao?.maps
+            // 시험 대역(window.kakao 를 미리 심어 둔 경우)에는 load 가 없다.
+            if (maps && typeof maps.load === 'function')
+                maps.load(() => resolve())
+            else if (maps) resolve()
+            else reject(new Error('kakao maps sdk missing'))
+        }
+        if (window.kakao?.maps) {
+            finish()
+            return
+        }
+        const script = document.createElement('script')
+        script.src = KAKAO_SDK_URL
+        script.async = true
+        script.onload = finish
+        script.onerror = () => reject(new Error('kakao maps sdk load failed'))
+        document.head.appendChild(script)
+    }).catch(error => {
+        // 네트워크 실패 뒤 다시 들어오면 새로 받도록 비운다.
+        kakaoSdkPromise = null
+        throw error
+    })
+    return kakaoSdkPromise
+}
+
 export function useKakaoMap() {
     const [isLoaded, setIsLoaded] = useState<boolean>(false)
 
     useEffect(() => {
-        if (window.kakao && window.kakao.maps) {
-            setIsLoaded(true)
-            return
+        let active = true
+        loadKakaoMapSdk()
+            .then(() => {
+                if (active) setIsLoaded(true)
+            })
+            .catch(error => console.error(error))
+        return () => {
+            active = false
         }
-        const timer = setInterval(() => {
-            if (window.kakao && window.kakao.maps) {
-                setIsLoaded(true)
-                clearInterval(timer)
-            }
-        }, 50)
-        return () => clearInterval(timer)
     }, [])
 
     const kakao = useMemo(() => (isLoaded ? window.kakao : null), [isLoaded])
