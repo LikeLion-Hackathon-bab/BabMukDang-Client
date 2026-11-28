@@ -1,6 +1,10 @@
 import { useNavigate, Link } from 'react-router-dom'
 import { BackIcon, AlarmIcon } from '@/assets/icons'
-import { useHeader } from '@/hooks'
+import { useHeader, useUnreadNotificationCount } from '@/hooks'
+import {
+    UnreadNotiBadge,
+    unreadNotiLabel
+} from '@/components/features/notification'
 import { COLORS } from '@/constants/colors'
 
 interface HeaderProps {
@@ -14,6 +18,8 @@ export function Header({ title, config }: HeaderProps) {
 
     // config prop이 제공되면 우선 사용, 아니면 Zustand 스토어의 config 사용
     const finalConfig = config || headerConfig
+    // 읽지 않은 알림 수를 종 아이콘에 표시(13번 결함 3, F25). 훅은 early return 앞에서 부른다.
+    const unread = useUnreadNotificationCount()
 
     if (!finalConfig.visible) {
         return null
@@ -49,15 +55,16 @@ export function Header({ title, config }: HeaderProps) {
                 {finalConfig.right || (
                     <Link
                         to="/noti"
-                        aria-label="알림"
+                        aria-label={unreadNotiLabel(unread)}
                         aria-hidden={!finalConfig.showRightButton}
                         tabIndex={finalConfig.showRightButton ? undefined : -1}
-                        className={`${
+                        className={`relative ${
                             finalConfig.showRightButton
                                 ? 'visible'
                                 : 'pointer-events-none invisible'
                         }`}>
                         <AlarmIcon />
+                        <UnreadNotiBadge count={unread} />
                     </Link>
                 )}
             </div>
