@@ -50,7 +50,7 @@ export const PostCardContent = ({
     )
     const onClickLike = () => {
         if (isLikePending) return
-        likeArticle({ articleId: postId })
+        likeArticle({ articleId: postId, like: !isLiked })
     }
 
     const navigate = useNavigate()
