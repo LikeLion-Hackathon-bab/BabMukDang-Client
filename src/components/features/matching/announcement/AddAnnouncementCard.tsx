@@ -1,6 +1,7 @@
 import { Post } from '@/apis/dto'
 import { DownIcon, UpIcon } from '@/assets/icons'
 import { useRef, useState } from 'react'
+import { UNLIMITED_TARGET_COUNT, isUnlimitedTargetCount } from './targetCount'
 
 export function AddAnnouncementCard({
     announcementAddData,
@@ -12,9 +13,21 @@ export function AddAnnouncementCard({
     const [message, setMessage] = useState(announcementAddData.message)
     const [place, setPlace] = useState(announcementAddData.location)
     const [participants, setParticipants] = useState<number>(
-        announcementAddData.targetCount
+        isUnlimitedTargetCount(announcementAddData.targetCount)
+            ? 2
+            : announcementAddData.targetCount
     )
-    const [unlimited, setUnlimited] = useState<boolean>(false)
+    const [unlimited, setUnlimited] = useState<boolean>(
+        isUnlimitedTargetCount(announcementAddData.targetCount)
+    )
+    const toggleUnlimited = () => {
+        const next = !unlimited
+        setUnlimited(next)
+        setAnnouncementAddData({
+            ...announcementAddData,
+            targetCount: next ? UNLIMITED_TARGET_COUNT : participants
+        })
+    }
     const placeRef = useRef<HTMLInputElement>(null)
     const messageRef = useRef<HTMLTextAreaElement>(null)
     const decParticipants = () =>
@@ -140,7 +153,8 @@ export function AddAnnouncementCard({
                     {/* Unlimited */}
                     <button
                         type="button"
-                        onClick={() => setUnlimited(u => !u)}
+                        aria-pressed={unlimited}
+                        onClick={toggleUnlimited}
                         className={`rounded-6 text-body2-medium flex h-32 w-full items-center justify-center ${unlimited ? 'bg-primary-200 text-primary-700' : ''}`}
                         style={{
                             background: unlimited ? undefined : '#F4F5F7'
