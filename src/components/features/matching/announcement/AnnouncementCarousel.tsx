@@ -154,6 +154,9 @@ export function AnnouncementCarousel({
                         }
                         // 사용자 동작(알림 받기) 안에서만 웹 푸시 권한을 묻는다(F87)
                         void enableWebPushFromUserGesture()
+                        // BaseModal 은 알림 받기로 닫을 때 onClose 를 부르지 않는다. 여기서 비워야
+                        // 다음 참여 성공 때 대화상자를 새로 띄운다(3차 리뷰 M1).
+                        setSelectedAnnouncement(null)
                     }}
                     id={JOIN_COMPLETE_MODAL_ID}
                     title="참여하기가 완료되었습니다."
