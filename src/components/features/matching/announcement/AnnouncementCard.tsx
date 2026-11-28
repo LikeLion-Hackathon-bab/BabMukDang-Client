@@ -23,7 +23,7 @@ export function AnnouncementCard({
     return (
         <div
             ref={currentIndex === index ? cardRef : null}
-            className={`shadow-drop-1 rounded-16 flex min-h-353 w-full flex-col items-center justify-between gap-12 bg-white px-12 py-8 transition-all duration-200 ${
+            className={`shadow-drop-1 rounded-16 flex h-353 w-full flex-col items-center justify-between gap-12 overflow-y-auto bg-white px-12 py-8 transition-all duration-200 ${
                 isActive ? 'cursor-pointer hover:shadow-lg' : 'cursor-pointer'
             }`}>
             {/* Header with creator info and time left */}
