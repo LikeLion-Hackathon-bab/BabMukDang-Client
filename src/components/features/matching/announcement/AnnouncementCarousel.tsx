@@ -89,8 +89,7 @@ export function AnnouncementCarousel({
                                     filter: filter,
                                     pointerEvents: isDragging ? 'none' : 'auto' // 드래그 중에는 클릭 방지
                                 }}
-                                onClick={e => handleCardClick(index, e)}
-                                onTouchStart={e => handleCardClick(index, e)}>
+                                onClick={e => handleCardClick(index, e)}>
                                 <AnnouncementCard
                                     announcement={announcement}
                                     cardRef={
