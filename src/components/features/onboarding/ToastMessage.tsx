@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSocket } from '../../../contexts/SocketContext'
 import { useLocation } from 'react-router-dom'
 import { josaRo } from './roomText'
+import { Toast } from '@/components/shared/Toast'
 
 type ToastMessageProps = {
     isOpen: boolean
@@ -88,18 +89,7 @@ export function ToastMessage() {
         return () => clearTimeout(timer)
     }, [isOpen])
 
-    return (
-        <div
-            role="status"
-            aria-live="polite"
-            className={`fixed bottom-114 left-1/2 z-50 w-full -translate-x-1/2 transform px-20 transition-opacity duration-300 ${
-                isOpen && !notice
-                    ? 'opacity-100'
-                    : 'pointer-events-none opacity-0'
-            }`}>
-            <div className="text-14 rounded-12 flex items-center justify-center bg-black/80 px-16 py-21 text-center break-words text-white shadow-lg empty:hidden">
-                {message}
-            </div>
-        </div>
-    )
+    // 동점·재선택 안내(notice)가 뜨면 결과 토스트는 닫는다(16번 R-2). 그 밖에 다른 토스트와
+    // 같은 때 떠도 겹치지 않도록 공용 자리에 쌓는다(components/shared/Toast).
+    return <Toast open={isOpen && !notice && Boolean(message)}>{message}</Toast>
 }

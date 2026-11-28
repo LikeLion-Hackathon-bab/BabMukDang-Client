@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { Toast } from '@/components/shared/Toast'
 
 // 저장 실패 등 짧은 안내. message가 있으면 3초 동안 보이고 onClose로 비운다.
 export function ActionToast({
@@ -18,18 +19,6 @@ export function ActionToast({
         return () => clearTimeout(timer)
     }, [message, durationMs])
 
-    return (
-        <div
-            role="status"
-            aria-live="polite"
-            className={`fixed bottom-114 left-1/2 z-50 w-full -translate-x-1/2 transform px-20 transition-opacity duration-300 ${
-                message ? 'opacity-100' : 'pointer-events-none opacity-0'
-            }`}>
-            {message && (
-                <div className="text-14 rounded-12 flex items-center justify-center bg-black/80 px-16 py-21 text-center text-white shadow-lg">
-                    {message}
-                </div>
-            )}
-        </div>
-    )
+    // 다른 토스트와 겹치지 않도록 공용 자리에 쌓는다(components/shared/Toast).
+    return <Toast open={Boolean(message)}>{message}</Toast>
 }
