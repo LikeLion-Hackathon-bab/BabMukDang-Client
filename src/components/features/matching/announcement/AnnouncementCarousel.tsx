@@ -7,6 +7,8 @@ import { useState } from 'react'
 import { JoinCompleteModal } from '@/components'
 import { useSubscribeAnnouncement } from '@/query'
 
+const JOIN_COMPLETE_MODAL_ID = 'join-complete-modal'
+
 export function AnnouncementCarousel({
     announcements
 }: {
@@ -38,9 +40,16 @@ export function AnnouncementCarousel({
             console.log('subscribeAnnouncement')
         },
         onError: () => {
-            console.log('subscribeAnnouncement error')
+            window.alert('알림을 신청하지 못했어요. 다시 시도해 주세요.')
         }
     })
+    const handleJoined = (announcement: PostResponse) => {
+        setSelectedAnnouncement(announcement)
+        const modal = document.getElementById(JOIN_COMPLETE_MODAL_ID) as
+            | (HTMLElement & { showPopover?: () => void })
+            | null
+        modal?.showPopover?.()
+    }
     return (
         <div
             className="flex w-full flex-row overflow-hidden select-none"
@@ -95,26 +104,9 @@ export function AnnouncementCarousel({
                                     <JoinButton
                                         disabled={isDragging}
                                         announcement={announcement}
-                                        setSelectedAnnouncement={
-                                            setSelectedAnnouncement
-                                        }
+                                        setSelectedAnnouncement={handleJoined}
                                     />
                                 )}
-                                <JoinCompleteModal
-                                    announcementId={
-                                        selectedAnnouncement?.postId.toString() ||
-                                        ''
-                                    }
-                                    onAccept={() => {
-                                        subscribeAnnouncement(
-                                            selectedAnnouncement?.postId || 0
-                                        )
-                                    }}
-                                    id="join-complete-modal"
-                                    title="참여하기가 완료되었습니다."
-                                    description="최종 매칭이 완료되면 알림을 보내드릴게요."
-                                    acceptText="알림 받기"
-                                />
                             </div>
                         )
                     })}
@@ -130,6 +122,18 @@ export function AnnouncementCarousel({
                     <EmptyAnnouncementCard />
                 </div>
             )}
+            <JoinCompleteModal
+                announcementId={selectedAnnouncement?.postId.toString() || ''}
+                onAccept={() => {
+                    if (selectedAnnouncement) {
+                        subscribeAnnouncement(selectedAnnouncement.postId)
+                    }
+                }}
+                id={JOIN_COMPLETE_MODAL_ID}
+                title="참여하기가 완료되었습니다."
+                description="최종 매칭이 완료되면 알림을 보내드릴게요."
+                acceptText="알림 받기"
+            />
         </div>
     )
 }
