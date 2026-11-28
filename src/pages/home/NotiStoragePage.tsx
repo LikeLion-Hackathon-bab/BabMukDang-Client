@@ -7,6 +7,10 @@ import { useNavigate } from 'react-router-dom'
 import { useHeader } from '@/hooks'
 import { TabHeader, FilterList } from '@/components'
 import { LOCAL_NEWS_FILTER_LIST } from '@/constants/filters'
+import {
+    NotificationFeed,
+    LocalNewsFeed
+} from '@/components/features/notification'
 
 export function NotiStoragePage() {
     const navigate = useNavigate()
@@ -76,8 +80,9 @@ export function NotiStoragePage() {
                 activeTab={tab}
                 onTabChange={tab => setTab(tab as 'noti' | 'local')}
             />
+            {tab === 'noti' && <NotificationFeed />}
             {tab === 'noti' && (
-                <div className="flex flex-col gap-12 px-20">
+                <div className="mt-12 flex flex-col gap-12 px-20">
                     {invitations.isError && (
                         <button onClick={() => invitations.refetch()}>
                             초대 알림 다시 불러오기
@@ -130,11 +135,10 @@ export function NotiStoragePage() {
                         setActiveFilter={setActiveFilter}
                         className="my-16 ml-18"
                     />
-                    <p
-                        className="px-20"
-                        role="status">
-                        {activeFilter.label}에 등록된 소식이 없어요.
-                    </p>
+                    <LocalNewsFeed
+                        filterKey={activeFilter.key}
+                        emptyText={`${activeFilter.label}에 등록된 소식이 없어요.`}
+                    />
                 </>
             )}
         </div>

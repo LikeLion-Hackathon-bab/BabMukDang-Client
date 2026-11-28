@@ -34,6 +34,7 @@ import {
 } from '@/pages'
 import { Layout, OnboardingLayout, RegisterLayout } from '@/components'
 import { register } from '@/lib/serviceWorkerRegistration'
+import { MenuRecommendPage } from '@/pages/recommend/MenuRecommendPage'
 import { lazy, Suspense, useEffect } from 'react'
 
 // 테스트 페이지는 개발 서버에서만 라우팅하고 운영 번들에는 넣지 않는다.
@@ -121,6 +122,10 @@ function App() {
                         <Route
                             path="/noti"
                             element={<NotiStoragePage />}
+                        />
+                        <Route
+                            path="/recommend"
+                            element={<MenuRecommendPage />}
                         />
                         <Route
                             path="/upload"
