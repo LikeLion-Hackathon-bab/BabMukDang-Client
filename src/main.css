@@ -1,14 +1,18 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+/* Pretendard(OFL-1.1)를 앱과 함께 배포한다. 유니코드 구간별로 나뉜 가변 글꼴이라 화면에 나온 글자의 조각만 받는다. */
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 
 @custom-variant dark (&:is(.dark *));
 @config '../tailwind.config.js';
 
 @theme {
     /* Typography */
+    /* 자체 호스팅 Pretendard 가 실패해도 기기 한글 글꼴로 이어지도록 한글 대체 글꼴을 명시한다 */
     --font-family-pretendard:
-        'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-        sans-serif;
+        'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
+        'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', '맑은 고딕',
+        'Segoe UI', Roboto, sans-serif;
 
     /* Font Sizes */
     --font-size-title1: 24px;
