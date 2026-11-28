@@ -134,6 +134,8 @@ type FinalState = {
 }
 export function SocketProvider({ children }: { children: React.ReactNode }) {
     const [connectionFailed, setConnectionFailed] = useState(false)
+    // F46: 다른 참여자가 나가 방이 해산됨(Socket 'room-dissolved', 제안 계약 contracts/room-leave-events.md)
+    const [dissolved, setDissolved] = useState(false)
     const [socket, setSocket] = useState<Socket | null>(null)
     const { accessToken, refreshToken, setTokens } = useAuthStore()
     const navigate = useNavigate()
@@ -224,6 +226,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             if (token && isTokenExpiring(token)) refresh().catch(() => {})
         })
         socket.on('connect', () => setConnectionFailed(false))
+        socket.on('room-dissolved', () => {
+            setDissolved(true)
+            socket.disconnect()
+        })
         socket.on('chat-messages', setChatMessages)
         socket?.on(
             'ready-state-changed',
@@ -370,7 +376,24 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                         한국 시간 {finalState.time.split('–')[0]}
                     </p>
                 )}
-            {connectionFailed && (
+            {dissolved && (
+                <div
+                    role="alert"
+                    className="rounded-12 fixed inset-x-20 top-20 z-1000 flex flex-col items-center gap-8 bg-white p-16 text-center shadow-lg">
+                    <span className="text-body1-semibold text-black">
+                        다른 참여자가 나가서 이 밥약이 취소됐어요.
+                    </span>
+                    <button
+                        type="button"
+                        className="bg-gray-7 text-body1-semibold min-h-44 rounded-full px-20 text-white"
+                        onClick={() =>
+                            navigate('/matching', { replace: true })
+                        }>
+                        매칭 화면으로 가기
+                    </button>
+                </div>
+            )}
+            {connectionFailed && !dissolved && (
                 <p role="alert">
                     대기실에 연결하지 못했어요.{' '}
                     <button onClick={() => socket?.connect()}>
