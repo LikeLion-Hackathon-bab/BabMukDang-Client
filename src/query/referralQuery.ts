@@ -1,3 +1,4 @@
+import { parseServerTime } from '@/lib/serverTime'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import {
@@ -22,7 +23,9 @@ export const useEnsureReferral = () => {
             })
             const now = Date.now()
             const usable = mine.data.find(
-                item => !item.used && new Date(item.expiresAt).getTime() > now
+                item =>
+                    !item.used &&
+                    parseServerTime(item.expiresAt).getTime() > now
             )
             if (usable)
                 return { code: usable.code, link: inviteLinkOf(usable.code) }

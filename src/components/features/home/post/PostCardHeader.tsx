@@ -1,3 +1,4 @@
+import { parseServerTime } from '@/lib/serverTime'
 import { useAuthStore } from '@/store'
 import { KebabButton, TagPerson } from '@/components'
 import { ProfileDefaultIcon } from '@/assets/icons'
@@ -75,10 +76,11 @@ const moreTagged = (tags?: number[]) => {
 }
 
 const formatTime = (time: string) => {
-    const date = new Date(time)
+    const date = parseServerTime(time)
     // 24시간 전이 최대
     const now = new Date()
-    const diff = now.getTime() - date.getTime()
+    // 서버 시계가 조금 앞서도 음수(-N시간 전)가 나오지 않게 한다.
+    const diff = Math.max(0, now.getTime() - date.getTime())
     const diffHours = Math.floor(diff / (1000 * 60 * 60))
     if (diffHours < 24) {
         return `${diffHours}시간 전`
@@ -88,6 +90,7 @@ const formatTime = (time: string) => {
         return `${diffDays}일 전`
     }
     return date.toLocaleString('ko-KR', {
+        timeZone: 'Asia/Seoul',
         month: '2-digit',
         day: '2-digit'
     })

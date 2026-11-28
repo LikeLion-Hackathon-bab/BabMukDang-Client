@@ -1,3 +1,4 @@
+import { kstParts, parseServerTime } from '@/lib/serverTime'
 import { CommentIcon, ProfileDefaultIcon } from '@/assets/icons'
 import { KebabButton } from '@/components'
 import { COLORS } from '@/constants/colors'
@@ -44,7 +45,7 @@ export function CommentItem({
                     </span>
                 </div>
                 <span className="text-caption-regular text-gray-3">
-                    {dateFormat(new Date(createdAt))}
+                    {dateFormat(parseServerTime(createdAt))}
                 </span>
             </div>
             <div className="flex flex-row items-center gap-4">
@@ -61,10 +62,6 @@ export function CommentItem({
 }
 
 const dateFormat = (date: Date) => {
-    const year = date.getFullYear()
-    const month = date.getMonth() + 1
-    const day = date.getDate()
-    const hours = date.getHours()
-    const minutes = date.getMinutes()
+    const { year, month, day, hour: hours, minute: minutes } = kstParts(date)
     return `${year}/${month}/${day} ${hours}:${minutes}`
 }
