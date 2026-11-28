@@ -1,3 +1,4 @@
+import { formatServerMeetingTime } from '@/lib/serverTime'
 import type { MeetingResponse } from '@/apis/meeting'
 import { BackIcon } from '@/assets/icons'
 import { COLORS } from '@/constants/colors'
@@ -17,7 +18,7 @@ export function MeetingCard({
             <span className="flex min-w-0 flex-col gap-6 break-words">
                 <strong>{meeting.restaurant}</strong>
                 <span>
-                    {meeting.time} · {meeting.location}
+                    {formatServerMeetingTime(meeting.time)} · {meeting.location}
                 </span>
                 <span className="text-caption-medium text-gray-6">
                     {meeting.participants.map(person => person.name).join(', ')}
