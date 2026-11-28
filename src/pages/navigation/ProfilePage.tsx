@@ -55,7 +55,10 @@ export function ProfilePage() {
     const allergies = profile ? allergyLabels(profile) : []
     const meetingList = meetings ?? []
     return (
-        <main className="relative h-full min-h-full">
+        // Layout이 이미 main을 두므로 여기서는 div로 둔다(A6)
+        <div className="relative h-full min-h-full">
+            {/* 머리 영역을 숨기는 화면이라 화면낭독기용 제목을 둔다(A5) */}
+            <h1 className="sr-only">내 밥그릇</h1>
             {/* 프로필 섹션: 서버 값이 오기 전에는 목업 대신 빈 자리를 둔다 */}
             {profile ? (
                 <ProfileSection
@@ -108,6 +111,6 @@ export function ProfilePage() {
                 dislikes={dislikes}
                 allergies={allergies}
             />
-        </main>
+        </div>
     )
 }
