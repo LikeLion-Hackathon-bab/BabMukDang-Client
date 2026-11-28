@@ -1,9 +1,9 @@
 import { create } from 'zustand'
 import { persist, PersistOptions } from 'zustand/middleware'
 
+// 보안 S2: refresh 토큰은 HttpOnly 쿠키에만 있다. Client는 저장하지도 읽지도 않는다.
 interface AuthState {
     accessToken: string | null
-    refreshToken: string | null
     username: string | null
     userId: string | null
     profile: {
@@ -12,13 +12,7 @@ interface AuthState {
         bio: string | null
         meetingCount: number | null
     }
-    setTokens: ({
-        accessToken,
-        refreshToken
-    }: {
-        accessToken: string
-        refreshToken: string
-    }) => void
+    setTokens: ({ accessToken }: { accessToken: string }) => void
     clearTokens: () => void
     setUsername: (username: string) => void
     setUserId: (userId: string) => void
@@ -34,7 +28,6 @@ interface AuthState {
 // localStorage에 저장될 상태만 정의 (함수 제외)
 interface PersistedAuthState {
     accessToken: string | null
-    refreshToken: string | null
     username: string | null
     userId: string | null
     profile: {
@@ -47,9 +40,16 @@ interface PersistedAuthState {
 
 const persistConfig: PersistOptions<AuthState, PersistedAuthState> = {
     name: 'auth-storage',
+    // version 1: 예전(version 0)에 저장된 refreshToken을 읽어 들이지 않고 버린다.
+    version: 1,
+    migrate: persisted => {
+        const { refreshToken: _legacy, ...rest } = (persisted ??
+            {}) as PersistedAuthState & { refreshToken?: unknown }
+        void _legacy
+        return rest as PersistedAuthState
+    },
     partialize: (state): PersistedAuthState => ({
         accessToken: state.accessToken,
-        refreshToken: state.refreshToken,
         username: state.username,
         userId: state.userId,
         profile: state.profile
@@ -60,7 +60,6 @@ export const useAuthStore = create<AuthState>()(
     persist(
         set => ({
             accessToken: null,
-            refreshToken: null,
             username: null,
             userId: null,
             profile: {
@@ -69,14 +68,9 @@ export const useAuthStore = create<AuthState>()(
                 bio: null,
                 meetingCount: null
             },
-            setTokens: ({
-                accessToken,
-                refreshToken
-            }: {
-                accessToken: string
-                refreshToken: string
-            }) => set({ accessToken, refreshToken }),
-            clearTokens: () => set({ accessToken: null, refreshToken: null }),
+            setTokens: ({ accessToken }: { accessToken: string }) =>
+                set({ accessToken }),
+            clearTokens: () => set({ accessToken: null }),
             setUsername: (username: string) => set({ username }),
             setUserId: (userId: string) => set({ userId }),
             setProfile: (profile: {
@@ -88,7 +82,6 @@ export const useAuthStore = create<AuthState>()(
             logout: () => {
                 set({
                     accessToken: null,
-                    refreshToken: null,
                     username: null,
                     userId: null,
                     profile: {

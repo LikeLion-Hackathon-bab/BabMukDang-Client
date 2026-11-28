@@ -87,8 +87,9 @@ export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
                 { withCredentials: true }
             )
             .then(({ data }) => {
-                const { accessToken, refreshToken } = data.data
-                useAuthStore.getState().setTokens({ accessToken, refreshToken })
+                // 보안 S2: 본문에 refreshToken이 와도(옛 서버) 무시한다. 쿠키만 쓴다.
+                const { accessToken } = data.data
+                useAuthStore.getState().setTokens({ accessToken })
                 proactiveRefreshDisabled = isTokenExpiring(accessToken)
                 return data
             })

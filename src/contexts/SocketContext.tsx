@@ -138,7 +138,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     // 단계 재선택 안내(stage-changed.message, contracts/stage-retry.md)
     const [notice, setNotice] = useState<string | null>(null)
     const [socket, setSocket] = useState<Socket | null>(null)
-    const { accessToken, refreshToken, setTokens } = useAuthStore()
+    const accessToken = useAuthStore(state => state.accessToken)
     const navigate = useNavigate()
     const { roomId } = useParams<{ roomId: string }>()
     const { matchType } = useParams<{
@@ -187,20 +187,16 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
     // token이 설정된 후에 socket 생성
     useEffect(() => {
-        const refreshTokenFunction = async () => {
-            if (!refreshToken) {
-                navigate('/')
-                return
-            }
-            const res = await refresh()
-            setTokens({
-                accessToken: res.data.accessToken,
-                refreshToken: res.data.refreshToken
-            })
-        }
         if (!accessToken) {
-            refreshTokenFunction().catch(() => {})
-            return
+            // 보안 S2: refresh 토큰은 쿠키에만 있어 Client가 유무를 알 수 없다. 먼저 갱신해 보고
+            // 실제로 실패했을 때만 나간다. 성공하면 client.ts가 새 접근 토큰을 넣고 이 effect가 다시 돈다.
+            let active = true
+            refresh().catch(() => {
+                if (active) navigate('/')
+            })
+            return () => {
+                active = false
+            }
         }
         const s = io(`${import.meta.env.VITE_WEBSOCKET_URL}/${matchType}`, {
             query: { roomId: roomId || '' },
