@@ -27,12 +27,21 @@ export function RestaurantPage() {
     // Socket 608d164: 식당 검색 실패면 initialRestaurants: [] + searchFailed: true (옛 Socket 은 없음)
     const [searchFailed, setSearchFailed] = useState<string | null>(null)
     const [loaded, setLoaded] = useState(false)
+    // '다시 검색하기'를 연달아 누르면 그때마다 연결을 끊고 다시 붙어 검색이 겹친다. 다음 상태가 올 때까지 막는다(#66 리뷰 minor)
+    const [retrying, setRetrying] = useState(false)
+    // 다시 붙지 못해 상태가 오지 않아도 버튼이 영영 막히지 않게 10초 뒤 풀어 준다
+    useEffect(() => {
+        if (!retrying) return
+        const timer = setTimeout(() => setRetrying(false), 10_000)
+        return () => clearTimeout(timer)
+    }, [retrying])
 
     const { initialState, socket, reconnect } = useSocket()
     useEffect(() => {
         if (initialState && initialState.stage === 'restaurant') {
             const state = initialState.initialState
             setLoaded(true)
+            setRetrying(false)
             setSearchFailed(
                 state?.searchFailed
                     ? typeof state.message === 'string' && state.message
@@ -94,9 +103,16 @@ export function RestaurantPage() {
                         {searchFailed && (
                             <button
                                 type="button"
-                                onClick={reconnect}
-                                className="text-body2-semibold min-h-44 rounded-full bg-black px-16 text-white">
-                                다시 검색하기
+                                disabled={retrying}
+                                onClick={() => {
+                                    if (retrying) return
+                                    setRetrying(true)
+                                    reconnect()
+                                }}
+                                className="text-body2-semibold min-h-44 rounded-full bg-black px-16 text-white disabled:opacity-50">
+                                {retrying
+                                    ? '다시 검색하는 중…'
+                                    : '다시 검색하기'}
                             </button>
                         )}
                     </div>
