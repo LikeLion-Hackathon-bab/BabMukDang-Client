@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { SocketProvider, useSocket } from '@/contexts/SocketContext'
@@ -105,7 +105,10 @@ const ContentBlocker = () => {
                 <OnboardingHeader isSkipable={false} />
             )}
             {socket ? (
-                <Outlet />
+                // 단계 화면 청크를 받는 동안 이 레이아웃(소켓 Provider)까지 함께 멈추지 않도록 여기서 기다린다
+                <Suspense fallback={null}>
+                    <Outlet />
+                </Suspense>
             ) : (
                 <div className="flex h-full w-full items-center justify-center">
                     오류가 발생했습니다. 다시 시도해주세요.
