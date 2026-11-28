@@ -15,6 +15,7 @@ import {
 } from '@/query'
 import { useMyChallenge } from '@/query/challengeQuery'
 import { logout as logoutAccount } from '@/apis/auth'
+import { unregisterPushTokenBeforeLogout } from '@/apis/push'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store'
@@ -29,7 +30,11 @@ export function ProfilePage() {
     const cache = useQueryClient()
     const navigate = useNavigate()
     const { mutate: logout } = useMutation({
-        mutationFn: logoutAccount,
+        // 푸시 토큰 해제는 최선 노력(최대 1.5초)이고 실패해도 로그아웃은 진행한다(F87)
+        mutationFn: async () => {
+            await unregisterPushTokenBeforeLogout()
+            return logoutAccount()
+        },
         onSuccess: () => {
             clearSession()
             cache.clear()
