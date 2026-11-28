@@ -1,4 +1,10 @@
 {
+    "git": {
+        "deploymentEnabled": {
+            "**": false,
+            "archive/local/legacy/local-main-2025-08": true
+        }
+    },
     "headers": [
         {
             "source": "/(.*)",
