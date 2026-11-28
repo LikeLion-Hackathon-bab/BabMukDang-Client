@@ -195,7 +195,7 @@ export function ProfileEditPage() {
         )
 
     return (
-        <div className="flex w-346 flex-col gap-30 pt-20">
+        <div className="flex w-full max-w-346 flex-col gap-30 pt-20">
             {/* 프로필 이미지 + 수정 아이콘 */}
             <div className="flex items-end justify-center">
                 <div className="relative size-86">
