@@ -1,9 +1,16 @@
 import { CongratsGraphic } from '@/assets/graphics'
-import { MutalButton } from '@/components'
-import { useNavigate } from 'react-router-dom'
+import { ActionToast, MutalButton } from '@/components'
+import { useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 export function FinishRegisterPage() {
     const navigate = useNavigate()
+    const location = useLocation()
+    const [toast, setToast] = useState<string | null>(
+        location.state?.prefsSkipped
+            ? '취향은 저장하지 못했어요. 내 정보 수정에서 다시 골라주세요.'
+            : null
+    )
     return (
         <div className="flex h-screen w-full flex-col items-center justify-between pb-40">
             <div></div>
@@ -20,6 +27,10 @@ export function FinishRegisterPage() {
                     navigate('/matching?tab=invitation', { replace: true })
                 }}
                 hasArrow={true}
+            />
+            <ActionToast
+                message={toast}
+                onClose={() => setToast(null)}
             />
         </div>
     )

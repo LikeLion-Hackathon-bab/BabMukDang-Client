@@ -19,9 +19,9 @@ export function AllergicMenuPage() {
     const [custom, setCustom] = useState<string[]>(draft.customCantEatLabels)
     const [toast, setToast] = useState<string | null>(null)
     const { mutate: submit, isPending } = useSubmitOnboarding(
-        () => {
+        ({ prefsSkipped }) => {
             draft.reset()
-            navigate('/finish-register')
+            navigate('/finish-register', { state: { prefsSkipped } })
         },
         () => setToast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
     )
