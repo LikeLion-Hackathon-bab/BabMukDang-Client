@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlbumIcon } from '@/assets/icons'
-import { checkUploadFile } from '@/apis/upload'
+import { checkPickedFile } from '@/apis/upload'
 import { ActionToast } from '@/components/features/profile/ActionToast'
 import { COLORS } from '@/constants/colors'
 import { useArticleStore } from '@/store'
@@ -57,9 +57,9 @@ export function UploadButton() {
         (method: UploadMethod) => (e: React.ChangeEvent<HTMLInputElement>) => {
             const file = e.target.files?.[0]
             if (!file) return
-            // 10MB 초과·빈 파일은 서버가 400 을 주므로 고르는 순간 알려 준다.
+            // 너무 큰 파일·빈 파일은 고르는 순간 알려 준다. 10MB 상한은 줄인 뒤에 다시 본다.
             try {
-                checkUploadFile(file)
+                checkPickedFile(file)
             } catch (err) {
                 setToast((err as Error).message)
                 return
