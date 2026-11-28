@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import { PostResponse } from '@/apis/dto'
@@ -58,6 +58,8 @@ export function JoinButton({
     const now = useNow()
     const [message, setMessage] = useState('')
     const [failedJoined, setFailedJoined] = useState(false)
+    // 같은 프레임의 두 번째 클릭은 isPending 반영 전에 들어오므로 ref 로 막는다. 실패했을 때만 푼다(F32)
+    const joiningRef = useRef(false)
     const {
         mutate: join,
         isPending,
@@ -71,6 +73,7 @@ export function JoinButton({
             cache.invalidateQueries({ queryKey: ['announcements'] })
         },
         error => {
+            joiningRef.current = false
             const failure = describeJoinFailure(error)
             setMessage(failure.message)
             setFailedJoined(failure.joined)
@@ -87,7 +90,13 @@ export function JoinButton({
             <button
                 type="button"
                 disabled={disabled || isPending || joined || closed}
-                onClick={() => join(announcement.postId)}
+                onClick={() => {
+                    if (joiningRef.current || isPending || joined || closed)
+                        return
+                    joiningRef.current = true
+                    setMessage('')
+                    join(announcement.postId)
+                }}
                 className="min-h-44 rounded-full bg-black px-16 py-8 text-white disabled:opacity-50">
                 {joined
                     ? '참여 완료'

@@ -51,12 +51,10 @@ export function AnnouncementCarousel({
             window.alert('알림을 신청하지 못했어요. 다시 시도해 주세요.')
         }
     })
+    // 참여 완료 대화상자는 2xx 응답 뒤에만 DOM 에 넣고 연다. 미리 숨겨 둔 성공 문구가
+    // 경합에서 진 사람 화면(409)에 읽히지 않게 한다(후보 E2E F32 회귀).
     const handleJoined = (announcement: PostResponse) => {
         setSelectedAnnouncement(announcement)
-        const modal = document.getElementById(JOIN_COMPLETE_MODAL_ID) as
-            | (HTMLElement & { showPopover?: () => void })
-            | null
-        modal?.showPopover?.()
     }
     return (
         <div
@@ -144,18 +142,22 @@ export function AnnouncementCarousel({
                     <EmptyAnnouncementCard />
                 </div>
             )}
-            <JoinCompleteModal
-                announcementId={selectedAnnouncement?.postId.toString() || ''}
-                onAccept={() => {
-                    if (selectedAnnouncement) {
-                        subscribeAnnouncement(selectedAnnouncement.postId)
-                    }
-                }}
-                id={JOIN_COMPLETE_MODAL_ID}
-                title="참여하기가 완료되었습니다."
-                description="최종 매칭이 완료되면 알림을 보내드릴게요."
-                acceptText="알림 받기"
-            />
+            {selectedAnnouncement && (
+                <JoinCompleteModal
+                    open
+                    onClose={() => setSelectedAnnouncement(null)}
+                    announcementId={selectedAnnouncement.postId.toString()}
+                    onAccept={() => {
+                        if (selectedAnnouncement) {
+                            subscribeAnnouncement(selectedAnnouncement.postId)
+                        }
+                    }}
+                    id={JOIN_COMPLETE_MODAL_ID}
+                    title="참여하기가 완료되었습니다."
+                    description="최종 매칭이 완료되면 알림을 보내드릴게요."
+                    acceptText="알림 받기"
+                />
+            )}
         </div>
     )
 }
