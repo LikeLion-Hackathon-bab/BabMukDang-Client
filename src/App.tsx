@@ -1,10 +1,6 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom'
+import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import {
-    TestPage,
-    GPSPage,
-    NotificationPage,
-    PushNotificationPage,
     LocationSelectionPage,
     HomePage,
     ProfilePage,
@@ -37,7 +33,49 @@ import {
 } from '@/pages'
 import { Layout, OnboardingLayout, RegisterLayout } from '@/components'
 import { register } from '@/lib/serviceWorkerRegistration'
-import { useEffect } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
+
+// 테스트 페이지는 개발 서버에서만 라우팅하고 운영 번들에는 넣지 않는다.
+const GPSPage = import.meta.env.DEV
+    ? lazy(() =>
+          import('@/pages/test/GPSPage').then(m => ({ default: m.GPSPage }))
+      )
+    : null
+const NotificationPage = import.meta.env.DEV
+    ? lazy(() =>
+          import('@/pages/test/NotificationPage').then(m => ({
+              default: m.NotificationPage
+          }))
+      )
+    : null
+const PushNotificationPage = import.meta.env.DEV
+    ? lazy(() =>
+          import('@/pages/test/PushNotificationPage').then(m => ({
+              default: m.PushNotificationPage
+          }))
+      )
+    : null
+const TestPage = import.meta.env.DEV
+    ? lazy(() =>
+          import('@/pages/test/TestPage').then(m => ({ default: m.TestPage }))
+      )
+    : null
+
+function NotFoundPage() {
+    return (
+        <div className="flex h-full flex-col items-center justify-center gap-16 pt-100">
+            <p className="text-title2-semibold text-black">
+                페이지를 찾을 수 없어요.
+            </p>
+            <Link
+                to="/"
+                replace
+                className="text-body1-medium text-primary-main underline">
+                홈으로 가기
+            </Link>
+        </div>
+    )
+}
 
 const queryClient = new QueryClient({
     defaultOptions: {
@@ -225,22 +263,50 @@ function App() {
                             />
                         </Route>
 
-                        {/* 테스트 페이지 */}
+                        {/* 테스트 페이지: 개발 서버 전용 */}
+                        {import.meta.env.DEV &&
+                            GPSPage &&
+                            NotificationPage &&
+                            PushNotificationPage &&
+                            TestPage && (
+                                <>
+                                    <Route
+                                        path="/gps"
+                                        element={
+                                            <Suspense>
+                                                <GPSPage />
+                                            </Suspense>
+                                        }
+                                    />
+                                    <Route
+                                        path="/notifications"
+                                        element={
+                                            <Suspense>
+                                                <NotificationPage />
+                                            </Suspense>
+                                        }
+                                    />
+                                    <Route
+                                        path="/push"
+                                        element={
+                                            <Suspense>
+                                                <PushNotificationPage />
+                                            </Suspense>
+                                        }
+                                    />
+                                    <Route
+                                        path="/test"
+                                        element={
+                                            <Suspense>
+                                                <TestPage />
+                                            </Suspense>
+                                        }
+                                    />
+                                </>
+                            )}
                         <Route
-                            path="/gps"
-                            element={<GPSPage />}
-                        />
-                        <Route
-                            path="/notifications"
-                            element={<NotificationPage />}
-                        />
-                        <Route
-                            path="/push"
-                            element={<PushNotificationPage />}
-                        />
-                        <Route
-                            path="/test"
-                            element={<TestPage />}
+                            path="*"
+                            element={<NotFoundPage />}
                         />
                     </Route>
                 </Routes>
