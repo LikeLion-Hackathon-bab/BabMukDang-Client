@@ -1,8 +1,6 @@
 import { useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { MatchingIcon } from '@/assets/icons'
-import { COLORS } from '@/constants/colors'
 import { SwipeableCard, EmptyNotiView } from '@/components'
 import {
     deleteNotification,
@@ -11,7 +9,12 @@ import {
 } from '@/apis/notification'
 
 import { formatNotificationTime } from './notificationTime'
-import { useOpenNotification } from './useOpenNotification'
+import {
+    useMarkAllNotificationsRead,
+    useOpenNotification
+} from './useOpenNotification'
+import { NotificationKindIcon } from './NotificationKindIcon'
+import { notificationKind } from './notificationKinds'
 
 // SCR-25 알림: 서비스 활동 알림 카드 목록(왼쪽으로 밀어 삭제, 누르면 읽음 처리 후 관련 화면).
 export function NotificationFeed() {
@@ -27,6 +30,7 @@ export function NotificationFeed() {
             queryClient.invalidateQueries({ queryKey: ['notifications'] })
     })
     const open = useOpenNotification()
+    const readAll = useMarkAllNotificationsRead()
 
     if (list.isLoading) return <p className="px-20">알림을 불러오는 중…</p>
     if (list.isError)
@@ -44,36 +48,64 @@ export function NotificationFeed() {
                 <EmptyNotiView isMatching />
             </div>
         )
+    const unreadIds = items.filter(n => !n.read).map(n => n.id)
     return (
-        <ul
-            className="flex flex-col"
-            aria-label="알림 목록">
-            {open.isError && (
+        <>
+            <div className="flex min-h-44 flex-row items-center justify-between bg-white px-20">
+                <p
+                    className="text-caption-medium text-gray-5"
+                    aria-live="polite">
+                    {unreadIds.length > 0
+                        ? `읽지 않은 알림 ${unreadIds.length}개`
+                        : '모든 알림을 읽었어요'}
+                </p>
+                {unreadIds.length > 0 && (
+                    <button
+                        type="button"
+                        disabled={readAll.isPending}
+                        onClick={() => readAll.mutate(unreadIds)}
+                        className="text-caption-medium text-primary-main -mr-8 min-h-44 px-8 disabled:opacity-60">
+                        모두 읽음
+                    </button>
+                )}
+            </div>
+            {readAll.isError && (
                 <p
                     role="alert"
-                    className="px-20 py-8">
-                    화면을 열지 못했어요. 다시 눌러 주세요.
+                    className="px-20 pb-8">
+                    알림을 모두 읽음으로 바꾸지 못했어요. 다시 눌러 주세요.
                 </p>
             )}
-            {remove.isError && (
-                <p
-                    role="alert"
-                    className="px-20 py-8">
-                    알림을 삭제하지 못했어요.
-                </p>
-            )}
-            {items.map(noti => (
-                <li key={noti.id}>
-                    <SwipeableCard onDelete={() => remove.mutate(noti.id)}>
-                        <NotificationCard
-                            noti={noti}
-                            disabled={open.isPending}
-                            onClick={() => open.mutate(noti)}
-                        />
-                    </SwipeableCard>
-                </li>
-            ))}
-        </ul>
+            <ul
+                className="flex flex-col"
+                aria-label="알림 목록">
+                {open.isError && (
+                    <p
+                        role="alert"
+                        className="px-20 py-8">
+                        화면을 열지 못했어요. 다시 눌러 주세요.
+                    </p>
+                )}
+                {remove.isError && (
+                    <p
+                        role="alert"
+                        className="px-20 py-8">
+                        알림을 삭제하지 못했어요.
+                    </p>
+                )}
+                {items.map(noti => (
+                    <li key={noti.id}>
+                        <SwipeableCard onDelete={() => remove.mutate(noti.id)}>
+                            <NotificationCard
+                                noti={noti}
+                                disabled={open.isPending}
+                                onClick={() => open.mutate(noti)}
+                            />
+                        </SwipeableCard>
+                    </li>
+                ))}
+            </ul>
+        </>
     )
 }
 
@@ -89,6 +121,7 @@ function NotificationCard({
     // SwipeableCard 는 같은 카드 위에서 mousedown→mouseup 으로 끝나므로, 밀어서 삭제하는 동작이
     // click 으로도 잡혀 화면이 이동해 버린다. 누른 위치에서 8px 넘게 움직였으면 click 을 무시한다.
     const downX = useRef<number | null>(null)
+    const action = notificationKind(noti.type).action
     return (
         <button
             type="button"
@@ -101,27 +134,34 @@ function NotificationCard({
                 if (start !== null && Math.abs(e.clientX - start) > 8) return
                 onClick()
             }}
-            aria-label={`${noti.read ? '' : '읽지 않음 '}${noti.title}`}
-            className={`flex w-full flex-col gap-10 px-20 py-16 text-left ${
+            aria-label={`${noti.read ? '' : '읽지 않음, '}${noti.title}, ${noti.body}${noti.url ? `, ${action}` : ''}`}
+            className={`flex w-full flex-col gap-10 px-20 py-16 text-left disabled:opacity-60 ${
                 noti.read ? 'bg-white' : 'bg-primary-100'
             }`}>
-            <span className="flex w-full flex-row items-center justify-between">
-                <span className="flex flex-row items-center gap-8">
-                    <MatchingIcon
-                        bgcolor={noti.read ? COLORS.primary100 : COLORS.white}
-                        strokecolor={COLORS.primaryMain}
+            <span className="flex w-full flex-row items-center justify-between gap-8">
+                <span className="flex min-w-0 flex-row items-center gap-8">
+                    <NotificationKindIcon
+                        type={noti.type}
+                        read={noti.read}
                     />
-                    <span className="text-body1-semibold text-gray-7">
+                    <span className="text-body1-semibold text-gray-7 min-w-0 break-keep">
                         {noti.title}
                     </span>
                 </span>
-                <span className="text-caption-medium text-gray-3">
+                <span className="text-caption-medium text-gray-3 shrink-0">
                     {formatNotificationTime(noti.createdAt)}
                 </span>
             </span>
-            <span className="text-caption-medium text-gray-5 w-full">
+            <span className="text-caption-medium text-gray-5 w-full break-keep">
                 {noti.body}
             </span>
+            {noti.url && (
+                <span
+                    aria-hidden
+                    className="text-caption-medium text-primary-main">
+                    {action} ›
+                </span>
+            )}
         </button>
     )
 }
