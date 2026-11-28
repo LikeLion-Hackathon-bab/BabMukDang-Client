@@ -48,19 +48,19 @@ export function InvitationCard({
                 }
             </div>
             {/* 초대장 텍스트 */}
-            <div className="flex flex-col items-center gap-8">
+            <div className="flex w-full min-w-0 flex-col items-center gap-8">
                 {isEditing ? (
                     <input
                         ref={inputRef}
                         type="text"
-                        className="text-title1-bold text-white"
+                        className="text-title1-bold w-full min-w-0 bg-transparent text-center text-white"
                         value={editText}
                         onChange={e => setEditText?.(e.target.value)}
                         onKeyDown={handleEnter}
                         onBlur={() => setIsEditing?.(false)}
                     />
                 ) : (
-                    <span className="text-title1-bold text-white">
+                    <span className="text-title1-bold max-w-full text-center break-words text-white">
                         {editText}
                     </span>
                 )}
