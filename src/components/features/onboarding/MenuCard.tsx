@@ -19,6 +19,7 @@ export const MenuCard = ({
         <div
             className="flex cursor-pointer flex-col items-center justify-center gap-2"
             {...pressable(onClick, {
+                label: menuName || '이름 없는 메뉴',
                 selected: Boolean(
                     selectedUsers &&
                         currentUser &&
