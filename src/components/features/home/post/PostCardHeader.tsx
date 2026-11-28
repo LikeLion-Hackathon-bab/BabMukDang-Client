@@ -18,13 +18,13 @@ export const PostCardHeader = ({
     const { data: profiles } = useGetProfiles(tags || [])
     console.log('profiles', profiles)
     return (
-        <div className="flex w-full flex-row items-center justify-between">
+        <div className="flex w-full flex-row items-center justify-between gap-8">
             {/* 프로필 태그 */}
-            <div className="flex flex-row gap-8">
+            <div className="flex min-w-0 flex-row flex-wrap gap-8">
                 {/* 프로필 */}
-                <div className="flex flex-shrink-0 flex-row items-center gap-10">
+                <div className="flex min-w-0 flex-row items-center gap-10 [&>svg]:shrink-0">
                     <ProfileDefaultIcon />
-                    <span className="text-body1-bold text-black">
+                    <span className="text-body1-bold min-w-0 break-words text-black">
                         {authorUsername}
                     </span>
                 </div>
@@ -37,7 +37,7 @@ export const PostCardHeader = ({
                 </div>
             </div>
             {/* 시간 케밥 */}
-            <div className="flex flex-row items-end gap-6">
+            <div className="flex shrink-0 flex-row items-end gap-6">
                 {/* 시간 */}
                 <span className="text-caption-medium text-right text-nowrap text-gray-300">
                     {formatTime(postedAt)}
