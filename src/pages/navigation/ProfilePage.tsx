@@ -89,7 +89,7 @@ export function ProfilePage() {
             />
             <button
                 type="button"
-                className="text-caption-regular text-gray-5 absolute right-0 bottom-90 left-0 min-h-44"
+                className="text-caption-regular text-gray-5 absolute right-0 bottom-90 left-0"
                 onClick={() => {
                     logout()
                 }}>

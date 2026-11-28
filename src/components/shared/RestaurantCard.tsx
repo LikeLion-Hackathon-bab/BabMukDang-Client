@@ -42,6 +42,9 @@ export function RestaurantCard({
                     <button
                         type="button"
                         aria-pressed={selected}
+                        aria-label={
+                            restaurant.place_name ? undefined : '이름 없는 식당'
+                        }
                         onClick={() => onClick(restaurant)}
                         className="text-body1-bold min-w-0 text-left break-words text-black after:absolute after:inset-0 after:rounded-lg after:content-['']">
                         {restaurant.place_name}
