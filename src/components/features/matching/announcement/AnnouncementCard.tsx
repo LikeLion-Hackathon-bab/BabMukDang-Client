@@ -1,3 +1,4 @@
+import { isUnlimitedTargetCount } from './targetCount'
 import { PostResponse } from '@/apis/dto'
 import {
     ProfileDefaultIcon,
@@ -75,7 +76,11 @@ export function AnnouncementCard({
                             <PeopleWhiteIcon />
                             <span className="text-body2-semibold min-w-0 break-words text-white">
                                 {announcement.participants.length}/
-                                {announcement.targetCount}명
+                                {isUnlimitedTargetCount(
+                                    announcement.targetCount
+                                )
+                                    ? '제한 없음'
+                                    : `${announcement.targetCount}명`}
                             </span>
                         </div>
                     </div>
