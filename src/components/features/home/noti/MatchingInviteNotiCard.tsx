@@ -1,5 +1,6 @@
 import { MatchingIcon } from '@/assets/icons'
 import { COLORS } from '@/constants/colors'
+import { pressable } from '@/lib/pressable'
 
 interface MatchingInviteNoti {
     id: number
@@ -20,8 +21,8 @@ export function MatchingInviteNotiCard({
 }) {
     return (
         <div
-            className="flex w-full flex-col gap-10 px-20 py-16"
-            onClick={onClick}>
+            className="flex w-full cursor-pointer flex-col gap-10 px-20 py-16"
+            {...pressable(onClick)}>
             <div className="flex w-full flex-row items-center justify-between">
                 <div className="flex flex-row items-center gap-8">
                     <MatchingIcon

@@ -1,7 +1,5 @@
 import { useEffect } from 'react'
 
-import { BOTTOM_NAVIGATION_HEIGHT } from '@/constants/bottomNav'
-
 import { useHeader } from '@/hooks'
 import {
     FriendInviteModal,
@@ -90,7 +88,8 @@ export function ProfilePage() {
                 challengeCount={challenge?.data.week.completed ?? 0}
             />
             <button
-                className={`text-caption-regular text-gray-3 absolute bottom-${BOTTOM_NAVIGATION_HEIGHT} right-0 left-0`}
+                type="button"
+                className="text-caption-regular text-gray-5 absolute right-0 bottom-90 left-0 min-h-44"
                 onClick={() => {
                     logout()
                 }}>

@@ -13,6 +13,7 @@ export function ModalTrigger({
     return (
         <button
             type="button"
+            aria-haspopup="dialog"
             className={className}
             disabled={disabled}
             popoverTarget={forId ?? 'notify-popover'}

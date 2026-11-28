@@ -3,7 +3,7 @@ import { PostResponse } from '@/apis/dto'
 import { AnnouncementCard, EmptyAnnouncementCard } from './AnnouncementCard'
 import { JoinButton } from './AnnouncementJoinButton'
 import { useAuthStore } from '@/store'
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { JoinCompleteModal } from '@/components'
 import { useSubscribeAnnouncement } from '@/query'
 
@@ -89,7 +89,27 @@ export function AnnouncementCarousel({
                                     filter: filter,
                                     pointerEvents: isDragging ? 'none' : 'auto' // 드래그 중에는 클릭 방지
                                 }}
-                                onClick={e => handleCardClick(index, e)}>
+                                onClick={e => handleCardClick(index, e)}
+                                // 옆 카드는 키보드로도 가운데로 옮길 수 있게 버튼으로 노출한다(가운데 카드는 안의 참여하기 버튼을 쓴다).
+                                role={isActive ? 'group' : 'button'}
+                                aria-roledescription={
+                                    isActive ? '공고 카드' : undefined
+                                }
+                                aria-label={`공고 ${index + 1}/${visibleAnnouncements.length}${isActive ? '' : ', 가운데로 보기'}`}
+                                tabIndex={isActive ? undefined : 0}
+                                onKeyDown={e => {
+                                    if (
+                                        isActive ||
+                                        e.target !== e.currentTarget ||
+                                        (e.key !== 'Enter' && e.key !== ' ')
+                                    )
+                                        return
+                                    e.preventDefault()
+                                    handleCardClick(
+                                        index,
+                                        e as unknown as React.MouseEvent
+                                    )
+                                }}>
                                 <AnnouncementCard
                                     announcement={announcement}
                                     cardRef={

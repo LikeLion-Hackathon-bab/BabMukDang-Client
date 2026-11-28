@@ -89,6 +89,7 @@ export function MakeProfilePage() {
                     <div className="flex justify-between">
                         <input
                             type="text"
+                            aria-label="이름 (6자 이내)"
                             value={name}
                             onChange={e => setName(e.target.value.slice(0, 6))}
                             placeholder="이름을 입력해주세요."

@@ -15,8 +15,8 @@ export function MutalButton({
     return (
         <button
             className={`bg-gray-7 relative flex w-full cursor-pointer items-center justify-center rounded-full py-14 pr-16 pl-17 ${className} `}
-            onClick={onClick}
-            onTouchEnd={onClick}>
+            type="button"
+            onClick={onClick}>
             <span className="text-title2-semibold text-white">{text}</span>
             {hasArrow && (
                 <BackIcon
@@ -40,8 +40,8 @@ export function MutalButtonSmall({
     return (
         <button
             className={`bg-gray-7 flex w-full cursor-pointer items-center justify-center rounded-full py-10 ${className} `}
-            onClick={onClick}
-            onTouchEnd={onClick}>
+            type="button"
+            onClick={onClick}>
             <span className="text-body1-semibold text-white">{text}</span>
         </button>
     )

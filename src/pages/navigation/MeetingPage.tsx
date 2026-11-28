@@ -84,6 +84,7 @@ export function MeetingPage() {
 
             <FilterList
                 filterList={MEETING_FILTER_LIST}
+                ariaLabel="밥약 분류"
                 activeFilter={activeFilter}
                 setActiveFilter={setActiveFilter}
                 className="self-start"

@@ -32,6 +32,7 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
             <div className="flex flex-col gap-12">
                 <FilterList
                     filterList={INVITATION_FILTER_LIST}
+                    ariaLabel="친구 분류"
                     activeFilter={activeFilter}
                     setActiveFilter={setActiveFilter}
                     className="self-start"

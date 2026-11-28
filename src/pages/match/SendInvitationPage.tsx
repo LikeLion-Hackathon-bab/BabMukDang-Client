@@ -1,3 +1,4 @@
+import { pressable } from '@/lib/pressable'
 import { InvitationCard } from '@/components'
 import {
     CardBobGraphic,
@@ -55,6 +56,7 @@ export function SendInvitationPage() {
                             <CardItem
                                 key={index}
                                 {...card}
+                                label={`초대장 디자인 ${index + 1}로 바꾸기`}
                                 onClick={() => setSelectedCard(index)}
                             />
                         )
@@ -93,16 +95,18 @@ export function SendInvitationPage() {
 const CardItem = ({
     graphic,
     bgColor,
+    label,
     onClick
 }: {
     graphic: React.ReactNode
     bgColor: string
+    label: string
     onClick: () => void
 }) => {
     return (
         <div
-            className={`rounded-12 flex aspect-square max-w-111 min-w-0 flex-1 flex-col items-center justify-center overflow-hidden ${bgColor} [&>svg]:max-h-full [&>svg]:max-w-full`}
-            onClick={onClick}>
+            {...pressable(onClick, { label })}
+            className={`rounded-12 flex aspect-square max-w-111 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center overflow-hidden ${bgColor} [&>svg]:max-h-full [&>svg]:max-w-full`}>
             {graphic}
         </div>
     )
