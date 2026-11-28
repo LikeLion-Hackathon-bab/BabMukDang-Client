@@ -1,9 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
+import { Link } from 'react-router-dom'
 
 import { EmptyNotiView } from '@/components'
 import { getNotifications, type LocalNewsType } from '@/apis/notification'
 
 import { formatNotificationTime } from './notificationTime'
+import { isInternalPath, safeExternalUrl } from './notificationKinds'
 
 // 시안 필터 3개 ↔ 기획 문서 §14.3 다섯 분류 매핑(DECISIONS.md 참고).
 export const LOCAL_NEWS_TYPES_BY_FILTER: Record<string, LocalNewsType[]> = {
@@ -24,7 +26,7 @@ const TYPE_LABEL: Record<string, string> = {
 export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
     const types = LOCAL_NEWS_TYPES_BY_FILTER[filterKey] ?? []
     const news = useQuery({
-        queryKey: ['notifications', 'LOCAL_NEWS', filterKey],
+        queryKey: ['notifications', 'LOCAL_NEWS', filterKey, types],
         queryFn: () => getNotifications('LOCAL_NEWS', types)
     })
     if (news.isLoading) return <p className="px-20">소식을 불러오는 중…</p>
@@ -74,6 +76,8 @@ export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
                             </span>
                             {item.imageUrl && (
                                 <img
+                                    loading="lazy"
+                                    decoding="async"
                                     src={item.imageUrl}
                                     alt=""
                                     className="rounded-5 bg-gray-1 h-58 w-58 shrink-0 object-cover"
@@ -86,11 +90,21 @@ export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
                     <li
                         key={item.id}
                         className="border-gray-1 flex flex-col gap-8 border-b px-20 py-16">
-                        {item.url ? (
-                            <a
-                                href={item.url}
+                        {isInternalPath(item.url) ? (
+                            <Link
+                                to={item.url}
                                 className="flex flex-col gap-8">
                                 {body}
+                            </Link>
+                        ) : safeExternalUrl(item.url) ? (
+                            // 외부 소식 페이지는 새 탭으로, 열린 페이지가 이 앱(window.opener)을 건드리지 못하게
+                            <a
+                                href={safeExternalUrl(item.url)!}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="flex flex-col gap-8">
+                                {body}
+                                <span className="sr-only">(새 창)</span>
                             </a>
                         ) : (
                             body
