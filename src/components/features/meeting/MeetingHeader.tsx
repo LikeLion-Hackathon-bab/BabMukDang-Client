@@ -10,7 +10,15 @@ type Meeting = {
     isCompleted: boolean
     restaurantType: string
 }
+const MEETING_STEPS = ['매칭', '약속 잡기', '만남', '식사 완료'] as const
+
+// 목록의 밥약은 모두 확정된 것(매칭·약속 잡기 끝). 끝난 밥약(isCompleted)이면 식사 완료까지.
+export function meetingStep(meeting: Pick<Meeting, 'isCompleted'>) {
+    return meeting.isCompleted ? 4 : 2
+}
+
 export function MeetingHeader({ meeting }: { meeting: Meeting }) {
+    const step = meetingStep(meeting)
     return (
         <div className="absolute top-0 left-0 flex h-287 w-screen flex-col items-center justify-end gap-10 bg-gradient-to-b from-[#FFAE93] to-[#FF7546] px-20 pb-16">
             {/* 상단 섹션 */}
@@ -60,27 +68,35 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
                         </span>
                     </div>
 
-                    {/* todo : 진행상태 추가 */}
-                    {/* 진행 상태 바 */}
+                    {/* 진행 상태(19번 F67): 확정된 밥약은 '약속 잡기'까지, 끝난 밥약은 '식사 완료'까지 */}
                     <div className="flex w-full flex-col items-end justify-center gap-6">
-                        {/* 진행 상태 바 */}
-                        <div className="bg-gray-2 rounded-5 flex h-7 w-full items-center">
-                            <div className="bg-gray-7 rounded-5 h-9 w-116"></div>
+                        <div
+                            role="progressbar"
+                            aria-label="밥약 진행 상태"
+                            aria-valuemin={1}
+                            aria-valuemax={MEETING_STEPS.length}
+                            aria-valuenow={step}
+                            aria-valuetext={MEETING_STEPS[step - 1]}
+                            className="bg-gray-2 rounded-5 flex h-7 w-full items-center">
+                            <div
+                                className="bg-gray-7 rounded-5 h-9 transition-all"
+                                style={{
+                                    width: `${(step / MEETING_STEPS.length) * 100}%`
+                                }}
+                            />
                         </div>
                         <div className="flex w-full justify-between">
-                            {/* 진행 상태 텍스트들 */}
-                            <span className="text-caption-10 text-gray-7">
-                                매칭
-                            </span>
-                            <span className="text-caption-10 text-gray-7">
-                                약속 잡기
-                            </span>
-                            <span className="text-caption-10 text-primary-200">
-                                만남
-                            </span>
-                            <span className="text-caption-10 text-primary-200">
-                                식사 완료
-                            </span>
+                            {MEETING_STEPS.map((label, i) => (
+                                <span
+                                    key={label}
+                                    className={`text-caption-10 ${
+                                        i < step
+                                            ? 'text-gray-7'
+                                            : 'text-primary-200'
+                                    }`}>
+                                    {label}
+                                </span>
+                            ))}
                         </div>
                     </div>
                 </div>
