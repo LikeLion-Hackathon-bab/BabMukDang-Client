@@ -1,7 +1,12 @@
 import { ModalTrigger } from '@/components'
 import { GoodBadChip } from '@/components'
-import { ArrowForwardIcon, ModifyIcon } from '@/assets/icons'
+import {
+    ArrowForwardIcon,
+    ModifyIcon,
+    ProfileDefaultIcon
+} from '@/assets/icons'
 import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 
 export function ProfileSection({
     profileImgUrl,
@@ -12,7 +17,7 @@ export function ProfileSection({
     allergies,
     isFriend
 }: {
-    profileImgUrl: string
+    profileImgUrl: string | null
     name: string
     description: string
     likes: string[]
@@ -21,15 +26,27 @@ export function ProfileSection({
     isFriend: boolean
 }) {
     const navigate = useNavigate()
+    // 사진이 없거나 주소가 깨졌으면 기본 아바타를 보인다
+    const [imgFailed, setImgFailed] = useState(false)
+    const showImg = Boolean(profileImgUrl) && !imgFailed
     return (
         <section className="-ml-20 flex w-screen flex-col items-center gap-12 bg-white px-20 py-20">
             <div className="flex flex-col items-center gap-7">
                 <div className="bg-gray-2 relative size-60 rounded-full">
-                    <img
-                        src={profileImgUrl}
-                        alt="프로필 이미지"
-                        className="bg-gray-2 size-60 rounded-full"
-                    />
+                    {showImg ? (
+                        <img
+                            src={profileImgUrl ?? undefined}
+                            alt={`${name} 프로필 사진`}
+                            onError={() => setImgFailed(true)}
+                            className="bg-gray-2 size-60 rounded-full object-cover"
+                        />
+                    ) : (
+                        <ProfileDefaultIcon
+                            role="img"
+                            aria-label={`${name} 프로필 사진 없음`}
+                            className="size-60"
+                        />
+                    )}
                     {!isFriend && (
                         <button
                             type="button"

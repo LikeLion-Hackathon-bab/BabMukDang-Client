@@ -53,3 +53,22 @@ export const markNotificationRead = async (id: number): Promise<void> => {
 export const deleteNotification = async (id: number): Promise<void> => {
     await client.delete(`${base()}/${id}`)
 }
+
+// 내 ALARM 알림을 모두 읽음으로(계약 notification-types.md: PATCH /read-all → 204).
+// read-all 이 아직 없는 서버(404·405)면 넘겨받은 안 읽은 알림을 하나씩 읽음 처리한다.
+export const markAllNotificationsRead = async (
+    unreadIds: number[]
+): Promise<void> => {
+    try {
+        await client.patch(`${base()}/read-all`)
+    } catch (e) {
+        const status = (e as { response?: { status?: number } }).response
+            ?.status
+        if (status !== 404 && status !== 405) throw e
+        const results = await Promise.allSettled(
+            unreadIds.map(id => markNotificationRead(id))
+        )
+        if (results.some(r => r.status === 'rejected'))
+            throw new Error('일부 알림을 읽음으로 바꾸지 못했어요')
+    }
+}

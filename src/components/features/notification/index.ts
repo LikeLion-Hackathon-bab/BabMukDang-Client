@@ -1,6 +1,15 @@
 export { NotificationFeed } from './NotificationFeed'
 export { LocalNewsFeed, LOCAL_NEWS_TYPES_BY_FILTER } from './LocalNewsFeed'
-export { useOpenNotification } from './useOpenNotification'
+export {
+    useOpenNotification,
+    useMarkAllNotificationsRead
+} from './useOpenNotification'
+export { NotificationKindIcon } from './NotificationKindIcon'
+export {
+    notificationKind,
+    isInternalPath,
+    safeExternalUrl
+} from './notificationKinds'
 export {
     WaitingRoomList,
     roomsWithoutNotification,
