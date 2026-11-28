@@ -205,6 +205,22 @@ vi.mock('@/query', () => ({
     useGetArticle: () => ({ data: undefined })
 }))
 
+const demoMocks = {
+    login: vi.fn(),
+    unregister: vi.fn(async () => undefined)
+}
+vi.mock('@/apis/auth', () => ({
+    DEMO_ACCOUNTS: [
+        { account: 1, name: '김민준' },
+        { account: 2, name: '최서연' }
+    ],
+    demoLogin: (...args: unknown[]) => demoMocks.login(...args),
+    demoLoginErrorMessage: () => '시연 로그인에 실패했어요.'
+}))
+vi.mock('@/apis/push', () => ({
+    unregisterPushTokenBeforeLogout: () => demoMocks.unregister()
+}))
+
 import { LocationSelectionPage } from './match-onboarding/LocationSelectionPage'
 import { RestaurantPage } from './match-onboarding/RestaurantPage'
 import { ReadInvitationPage } from './match/ReadInvitationPage'
@@ -214,6 +230,8 @@ import { AnnouncementCarousel } from '@/components/features/matching/announcemen
 import { SendInvitationPage } from './match/SendInvitationPage'
 import { AxiosError } from 'axios'
 import type { PostResponse } from '@/apis/dto'
+import { DemoLoginSheet } from './register/DemoLoginSheet'
+import { useAuthStore } from '@/store'
 
 const wrap = (ui: ReactNode, path = '/', route = '/') => (
     <QueryClientProvider client={new QueryClient()}>
@@ -561,5 +579,45 @@ describe('(11) 초대장 보내기 연타(F40)', () => {
             ).disabled
         ).toBe(true)
         expect(sendMocks.send).not.toHaveBeenCalled()
+    })
+})
+
+describe('(12) 시연 계정 바꿔 들어오기(3차 리뷰 D1)', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals()
+        useAuthStore.getState().logout()
+    })
+
+    it('이전 사람의 userId·이름·프로필을 비우고 새 토큰만 남긴다', async () => {
+        useAuthStore.setState({
+            accessToken: 'old-token',
+            userId: '101',
+            username: '김민준',
+            profile: {
+                profileImageUrl: 'a.png',
+                userName: '김민준',
+                bio: '안녕',
+                meetingCount: 3
+            }
+        })
+        const replace = vi.fn()
+        vi.stubGlobal('location', { ...window.location, replace })
+        demoMocks.login.mockResolvedValue({
+            data: { accessToken: 'new-token', signupRequired: false }
+        })
+        render(<DemoLoginSheet onClose={() => {}} />)
+        fireEvent.change(screen.getByLabelText('시연 코드'), {
+            target: { value: 'secret' }
+        })
+        fireEvent.click(screen.getByText('최서연'))
+        fireEvent.click(screen.getByRole('button', { name: '시작하기' }))
+        await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/'))
+        expect(demoMocks.login).toHaveBeenCalledWith('secret', 2)
+        expect(demoMocks.unregister).toHaveBeenCalledTimes(1)
+        const state = useAuthStore.getState()
+        expect(state.accessToken).toBe('new-token')
+        expect(state.userId).toBeNull()
+        expect(state.username).toBeNull()
+        expect(state.profile.userName).toBeNull()
     })
 })
