@@ -4,6 +4,16 @@ import { DeleteIcon, ShareIcon } from '@/assets/icons'
 import { RandomCouponGraphic } from '@/assets/graphics'
 
 import { BaseModal, type BaseModalChildrenProps } from '@/components'
+import {
+    clearPendingReferralCode,
+    inviteLinkOf,
+    readPendingReferralCode
+} from '@/apis/referral'
+import {
+    useEnsureReferral,
+    useMyReferrals,
+    useRedeemReferral
+} from '@/query/referralQuery'
 
 export function FriendInviteModal({
     id,
@@ -29,17 +39,60 @@ export function FriendInviteModal({
 
 function FriendInviteModalContent({ onClose }: BaseModalChildrenProps) {
     const [message, setMessage] = useState('')
-    const url = new URL('/login', window.location.origin).href
+    const [invite, setInvite] = useState<{ code: string; link: string }>()
+    const [codeInput, setCodeInput] = useState(
+        () => readPendingReferralCode() ?? ''
+    )
+    const [redeemMessage, setRedeemMessage] = useState('')
+    const { data: referrals } = useMyReferrals()
+    const { mutateAsync: ensureReferral, isPending } = useEnsureReferral()
+    const { mutate: redeem, isPending: isRedeeming } = useRedeemReferral(() => {
+        clearPendingReferralCode()
+        setCodeInput('')
+        setRedeemMessage('초대 코드를 등록했어요.')
+    }, setRedeemMessage)
+    // 이미 만든 코드가 있으면 바로 보여준다(미사용·미만료, 최근 생성 순).
+    const now = Date.now()
+    const existing = referrals?.data.find(
+        item => !item.used && new Date(item.expiresAt).getTime() > now
+    )
+    const shown =
+        invite ??
+        (existing
+            ? { code: existing.code, link: inviteLinkOf(existing.code) }
+            : undefined)
+
+    // 추천 코드가 담긴 링크(Spring POST /api/v1/referrals)를 준비한다.
+    const getLink = async () => {
+        if (shown) return shown.link
+        const next = await ensureReferral()
+        setInvite(next)
+        return next.link
+    }
     const copyLink = async () => {
+        let url: string
+        try {
+            url = await getLink()
+        } catch {
+            setMessage('초대 링크를 만들지 못했어요. 다시 시도해 주세요.')
+            return
+        }
         try {
             await navigator.clipboard.writeText(url)
-            setMessage('밥먹댕 링크를 복사했어요.')
+            setMessage('초대 링크를 복사했어요.')
         } catch {
             setMessage(url)
         }
     }
     const share = async () => {
         if (!navigator.share) return copyLink()
+        let url: string
+        try {
+            url = await getLink()
+        } catch {
+            setMessage('초대 링크를 만들지 못했어요. 다시 시도해 주세요.')
+            return
+        }
         try {
             await navigator.share({ title: '밥먹댕', url })
         } catch (error) {
@@ -63,10 +116,62 @@ function FriendInviteModalContent({ onClose }: BaseModalChildrenProps) {
                     <div className="flex w-full flex-col items-center gap-30">
                         <RandomCouponGraphic />
                         <div className="flex w-full flex-col gap-10">
-                            <CopyLinkButton onClick={copyLink} />
-                            <ShareButton onClick={share} />
+                            <div className="flex items-center justify-between">
+                                <span className="text-body2-semibold text-gray-8">
+                                    내 초대 코드
+                                </span>
+                                <span
+                                    className="text-body1-semibold text-primary-main"
+                                    aria-label="내 초대 코드 값">
+                                    {shown?.code ?? '-'}
+                                </span>
+                            </div>
+                            <CopyLinkButton
+                                onClick={isPending ? undefined : copyLink}
+                            />
+                            <ShareButton
+                                onClick={isPending ? undefined : share}
+                            />
                             <p role="status">{message}</p>
                         </div>
+                        {/* 받은 초대 코드 등록(Spring POST /api/v1/referrals/redeem) */}
+                        <form
+                            className="flex w-full flex-col gap-8"
+                            onSubmit={e => {
+                                e.preventDefault()
+                                const code = codeInput.trim()
+                                if (!code || isRedeeming) return
+                                redeem(code)
+                            }}>
+                            <label
+                                htmlFor="referralCodeInput"
+                                className="text-body2-semibold text-gray-8">
+                                받은 초대 코드 등록
+                            </label>
+                            <div className="rounded-12 border-gray-2 flex w-full items-center gap-10 border bg-white p-12">
+                                <input
+                                    id="referralCodeInput"
+                                    type="text"
+                                    value={codeInput}
+                                    maxLength={16}
+                                    autoCapitalize="characters"
+                                    onChange={e =>
+                                        setCodeInput(
+                                            e.target.value.toUpperCase()
+                                        )
+                                    }
+                                    placeholder="초대 코드를 입력해주세요."
+                                    className="text-body2-medium flex-1 border-none bg-transparent outline-none"
+                                />
+                                <button
+                                    type="submit"
+                                    disabled={isRedeeming}
+                                    className="text-body2-semibold text-primary-main flex-none">
+                                    등록
+                                </button>
+                            </div>
+                            <p role="status">{redeemMessage}</p>
+                        </form>
                     </div>
                 </div>
             </div>

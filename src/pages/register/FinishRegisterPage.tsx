@@ -7,9 +7,14 @@ export function FinishRegisterPage() {
     const navigate = useNavigate()
     const location = useLocation()
     const [toast, setToast] = useState<string | null>(
-        location.state?.prefsSkipped
-            ? '취향은 저장하지 못했어요. 내 정보 수정에서 다시 골라주세요.'
-            : null
+        () =>
+            [
+                location.state?.prefsSkipped &&
+                    '취향은 저장하지 못했어요. 내 정보 수정에서 다시 골라주세요.',
+                location.state?.referral
+            ]
+                .filter(Boolean)
+                .join(' ') || null
     )
     return (
         <div className="flex h-screen w-full flex-col items-center justify-between pb-40">

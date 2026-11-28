@@ -23,7 +23,7 @@ type OnboardingVars = Omit<ProfileOnboardingRequest, 'profileImageUrl'> & {
 
 // 온보딩 마지막 단계에서 이름·사진·선호·알레르기를 Spring POST /api/v1/onboarding으로 저장한다.
 export const useSubmitOnboarding = (
-    onSuccess: (result: { prefsSkipped: boolean }) => void,
+    onSuccess: (result: { prefsSkipped: boolean }) => void | Promise<void>,
     onError: (e: Error) => void
 ) => {
     const cache = useQueryClient()
