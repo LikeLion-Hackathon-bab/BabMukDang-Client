@@ -6,7 +6,10 @@ export default defineConfig({
     resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
     test: {
         environment: 'jsdom',
-        include: ['src/apis/client.auth.test.ts'],
+        include: [
+            'src/apis/client.auth.test.ts',
+            'src/apis/client.tabsync.test.ts'
+        ],
         testTimeout: 120_000,
         env: {
             VITE_SERVER_URL: 'http://api.test',

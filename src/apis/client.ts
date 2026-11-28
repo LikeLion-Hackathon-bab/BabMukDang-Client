@@ -63,6 +63,79 @@ function decodeClaims(token: string): { exp?: number; iat?: number } | null {
     }
 }
 
+/** 토큰의 회원 id(sub). 해석할 수 없으면 null. */
+export function tokenSubject(token: string | null | undefined): string | null {
+    if (!token) return null
+    const sub = (decodeClaims(token) as { sub?: unknown } | null)?.sub
+    return sub === undefined || sub === null ? null : String(sub)
+}
+
+/**
+ * 다른 탭에서 다른 계정으로 로그인하면 refresh 쿠키가 그 계정 것으로 바뀐다.
+ * 이 탭이 갱신하면 새 계정 토큰을 받는데, 화면과 저장된 userId·이름은 이전 계정 그대로 남는다(검증 auth-r2 X1).
+ * 계정이 바뀐 것을 알면 이전 계정 정보를 지우고 페이지를 다시 불러 새 계정으로 맞춘다.
+ */
+function onAccountChanged(accessToken: string) {
+    // logout() 뒤 setTokens()로 나누면 빈 토큰이 한 번 저장되어 다른 탭이 로그아웃으로 오해한다.
+    useAuthStore.getState().switchAccount(accessToken)
+    accountChangedHandler()
+}
+
+function defaultAccountChangedHandler() {
+    if (typeof window === 'undefined') return
+    window.location.replace('/')
+}
+
+let accountChangedHandler: () => void = defaultAccountChangedHandler
+
+/** 갱신 결과 다른 계정 토큰을 받았을 때의 동작을 바꾼다. 시험용. */
+export function setAccountChangedHandler(handler: (() => void) | null) {
+    accountChangedHandler = handler ?? defaultAccountChangedHandler
+}
+
+const AUTH_STORAGE_KEY = 'auth-storage'
+
+/**
+ * 다른 탭이 로그아웃하거나 다른 계정으로 로그인하면 localStorage의 auth-storage가 바뀐다.
+ * 이 탭은 메모리에 이전 토큰을 들고 있어 만료 전까지 이전 계정으로 계속 동작했다. 바로 맞춘다.
+ * 같은 계정의 토큰 갱신(sub 동일)은 무시한다.
+ */
+export function handleAuthStorageChange(newValue: string | null) {
+    const mine = useAuthStore.getState().accessToken
+    if (!mine) return
+    let next: string | null = null
+    try {
+        next = newValue
+            ? (JSON.parse(newValue)?.state?.accessToken ?? null)
+            : null
+    } catch {
+        return
+    }
+    if (!next) {
+        // 다른 탭에서 로그아웃
+        sessionEnded = true
+        useAuthStore.getState().logout()
+        sessionExpiredHandler()
+        return
+    }
+    const mySubject = tokenSubject(mine)
+    const nextSubject = tokenSubject(next)
+    if (mySubject && nextSubject && mySubject !== nextSubject) {
+        onAccountChanged(next)
+    }
+}
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('storage', event => {
+        if (
+            event.key === AUTH_STORAGE_KEY &&
+            event.storageArea === localStorage
+        )
+            handleAuthStorageChange(event.newValue)
+        else if (event.key === null) handleAuthStorageChange(null) // localStorage.clear()
+    })
+}
+
 /** 접근 토큰이 이미 만료됐거나 곧 만료되면 true. 해석할 수 없으면 false. */
 export function isTokenExpiring(token: string, now = Date.now()): boolean {
     const claims = decodeClaims(token)
@@ -108,6 +181,18 @@ export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
                 // 200인데 토큰이 없으면 저장된 토큰을 undefined로 덮지 않고 실패로 처리한다.
                 if (!accessToken)
                     throw new Error('refresh 응답에 accessToken이 없습니다.')
+                const before = useAuthStore.getState()
+                const prevSubject =
+                    tokenSubject(before.accessToken) ?? before.userId
+                const nextSubject = tokenSubject(accessToken)
+                if (
+                    prevSubject &&
+                    nextSubject &&
+                    String(prevSubject) !== nextSubject
+                ) {
+                    onAccountChanged(accessToken)
+                    return data
+                }
                 useAuthStore.getState().setTokens({ accessToken })
                 proactiveRefreshDisabled = isTokenExpiring(accessToken)
                 return data
