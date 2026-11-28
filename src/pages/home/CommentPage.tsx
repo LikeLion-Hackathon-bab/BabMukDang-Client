@@ -5,6 +5,7 @@ import { useLocation, useParams } from 'react-router-dom'
 import {
     useCommentArticle,
     useDeleteArticleComment,
+    useGetArticle,
     useGetArticleComments
 } from '@/query'
 import { CommentResponse } from '@/apis/dto'
@@ -44,6 +45,7 @@ export function CommentPage() {
         error,
         refetch
     } = useGetArticleComments(Number(postId))
+    const { data: article } = useGetArticle(Number(postId))
     const [comments, setComments] = useState<TreeComment[]>([])
     const [totalCommentCount, setTotalCommentCount] = useState(0)
     useEffect(() => {
@@ -85,10 +87,18 @@ export function CommentPage() {
 
     return (
         <div className="flex flex-col gap-48 pt-16">
-            {/* <PostCard
-                post={post}
-                isComment={true}
-            /> */}
+            {article && (
+                <PostCard
+                    post={{
+                        ...article,
+                        mealTime: String(article.mealTime),
+                        restaurantName: article.restaurant?.placeName ?? null,
+                        // 단건 조회 응답에는 태그 목록이 없다.
+                        taggedMemberIds: []
+                    }}
+                    isComment={true}
+                />
+            )}
             {/* 댓글 영역 */}
             <CommentList
                 comments={comments}
