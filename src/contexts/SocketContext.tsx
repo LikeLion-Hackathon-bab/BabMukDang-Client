@@ -1,5 +1,11 @@
 // SocketContext.tsx
-import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
+import React, {
+    createContext,
+    useContext,
+    useEffect,
+    useRef,
+    useState
+} from 'react'
 import type { Socket } from 'socket.io-client'
 import { io } from 'socket.io-client'
 import { useAuthStore } from '@/store/authStore'
@@ -7,6 +13,10 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { refresh } from '@/apis'
 import { isTokenExpiring } from '@/apis/client'
 import { ActionToast } from '@/components/features/profile/ActionToast'
+import {
+    formatRoomDate,
+    STAGE_RESULT_KEY
+} from '@/components/features/onboarding/roomText'
 
 interface ChatMessageDto {
     messageId: string
@@ -61,6 +71,8 @@ const SocketContext = createContext<{
     timeSelections: { userId: string; times: string[] }[]
     locationInitial: string | undefined
     meetingAtInitial: string | undefined
+    // 단계 재선택·저장 실패 안내(ActionToast). 보이는 동안 결과 토스트(ToastMessage)는 숨긴다
+    notice: string | null
 } | null>(null)
 export const useSocket = () => {
     const ctx = useContext(SocketContext)
@@ -287,8 +299,20 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         })
         on('stage-changed', data => {
             // 동점(tie)·공통 날짜/시간 없음(no-common-date/time)이면 message가 붙어 같은/이전 단계로 돌아온다.
+            // 보통 전환이면 이전 단계의 안내를 지운다(16번 R-2: 동점 안내가 완료 화면까지 남음).
             if (typeof data?.message === 'string' && data.message)
                 setNotice(data.message)
+            else setNotice(null)
+            // 동점이면 Socket 이 먼저 보낸 final-state(최다 득표 중 첫 후보)는 결정이 아니다.
+            // 그 단계 값을 태그·토스트에서 뺀다(16번 R-2, F55·F57).
+            if (data?.reason === 'tie') {
+                const key = STAGE_RESULT_KEY[data.stage]
+                if (key)
+                    setFinalStateMessage(prev => ({
+                        ...prev,
+                        [key]: undefined
+                    }))
+            }
             setStage(data.stage)
             navigate(`/${matchType}/${data.stage}/${roomId}`, {
                 replace: true
@@ -342,13 +366,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 const location = data?.location?.address || undefined
                 const menu = data?.menu?.label || undefined
                 const restaurant = data?.restaurant?.place_name || undefined
-                // 초대방에서 정한 날짜(N3). Socket은 Client가 보낸 'YYYY-MM-DD'를 그대로 돌려준다.
-                const dateMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(
-                    data?.date ?? ''
-                )
-                const date = dateMatch
-                    ? `${Number(dateMatch[2])}월 ${Number(dateMatch[3])}일`
-                    : data?.date || undefined
+                // 초대방에서 정한 날짜(N3). Socket 은 'YYYY-MM-DD' 또는 'YY. MM. DD'를 준다(17번 N4).
+                const date = formatRoomDate(data?.date)
                 setFinalStateMessage({
                     date,
                     'exclude-menu': excludeMenu?.length
@@ -408,17 +427,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 dateSelections,
                 timeSelections,
                 locationInitial,
-                meetingAtInitial
+                meetingAtInitial,
+                notice
             }}>
-            {matchType === 'invitation' &&
-                finalState?.time &&
-                stage !== 'finish' && (
-                    <p
-                        role="status"
-                        className="text-center">
-                        한국 시간 {finalState.time.split('–')[0]}
-                    </p>
-                )}
             {connectionFailed && (
                 <p role="alert">
                     대기실에 연결하지 못했어요.{' '}
