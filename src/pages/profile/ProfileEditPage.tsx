@@ -78,7 +78,7 @@ function TagInput({
                         e.preventDefault()
                     }
                 }}
-                className="text-body2-medium min-w-60 flex-1 border-none bg-transparent p-0 outline-none"
+                className="text-body1-medium min-w-60 flex-1 border-none bg-transparent p-0 outline-none"
                 placeholder="입력 후 Enter로 추가"
             />
         </div>
@@ -248,7 +248,7 @@ export function ProfileEditPage() {
                         className="text-body1-semibold text-nowrap text-black">
                         이름
                     </label>
-                    <div className="rounded-12 border-gray-2 flex w-full items-center gap-10 border bg-white p-12">
+                    <div className="rounded-12 border-gray-2 flex w-full min-w-0 items-center gap-10 border bg-white p-12">
                         <input
                             id="profileNameInput"
                             type="text"
@@ -256,7 +256,7 @@ export function ProfileEditPage() {
                             maxLength={6}
                             onChange={e => setName(e.target.value.slice(0, 6))}
                             placeholder="이름을 입력해주세요."
-                            className="text-body2-medium min-w-0 flex-1 border-none bg-transparent outline-none"
+                            className="text-body1-medium min-w-0 flex-1 border-none bg-transparent outline-none"
                         />
                     </div>
                 </div>
@@ -268,7 +268,7 @@ export function ProfileEditPage() {
                         className="text-body1-semibold text-nowrap text-black">
                         소개글
                     </label>
-                    <div className="rounded-12 border-gray-2 flex w-full items-center gap-10 border bg-white p-12">
+                    <div className="rounded-12 border-gray-2 flex w-full min-w-0 items-center gap-10 border bg-white p-12">
                         <input
                             id="profileBioInput"
                             type="text"
@@ -276,7 +276,7 @@ export function ProfileEditPage() {
                             maxLength={150}
                             onChange={e => setBio(e.target.value)}
                             placeholder="나를 한 줄로 소개해 주세요."
-                            className="text-body2-medium min-w-0 flex-1 border-none bg-transparent outline-none"
+                            className="text-body1-medium min-w-0 flex-1 border-none bg-transparent outline-none"
                         />
                     </div>
                 </div>
