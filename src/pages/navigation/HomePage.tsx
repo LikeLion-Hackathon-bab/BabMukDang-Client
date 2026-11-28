@@ -21,6 +21,8 @@ export function HomePage() {
     }, [])
     return (
         <>
+            {/* 머리 영역에 로고만 있어 화면 제목은 화면낭독기용으로 둔다(A5) */}
+            <h1 className="sr-only">홈</h1>
             <HomeRecommendBanner />
             {postList.length === 0 ? (
                 <PostEmptyView />
