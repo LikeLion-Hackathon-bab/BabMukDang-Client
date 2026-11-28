@@ -26,9 +26,10 @@ export function HomePage() {
                 <PostEmptyView />
             ) : (
                 <div className="flex flex-col items-center justify-center gap-48">
-                    {postList.map((post, index) => (
+                    {/* 삭제 뒤 남은 글이 지운 글의 좋아요 상태를 물려받지 않게 글 id 로(12번 D-F2) */}
+                    {postList.map(post => (
                         <PostCard
-                            key={index}
+                            key={post.articleId}
                             post={{ ...post, mealTime: String(post.mealTime) }}
                             isComment={false}
                         />
