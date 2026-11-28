@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { restoreSession } from '@/apis/client'
 import { Header, BottomNavigation } from '@/components'
@@ -11,6 +11,7 @@ export function Layout() {
         useAuthStore()
     const { data: myProfile, refetch } = useGetMyProfile()
     const navigate = useNavigate()
+    const location = useLocation()
     useEffect(() => {
         console.log('myProfile', myProfile, userId, username)
 
@@ -34,7 +35,13 @@ export function Layout() {
         if (useAuthStore.getState().accessToken) return
         let active = true
         restoreSession().catch(() => {
-            if (active) navigate('/login', { replace: true })
+            // 쿼리를 유지한다: Spring이 로그인 실패를 /?error=social_login_failed 처럼 알려 주므로(N4)
+            // 쿼리를 버리면 로그인 화면이 실패 안내를 띄우지 못한다.
+            if (active)
+                navigate(
+                    { pathname: '/login', search: location.search },
+                    { replace: true }
+                )
         })
         return () => {
             active = false
