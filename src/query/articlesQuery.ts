@@ -116,8 +116,13 @@ export const useLikeArticle = (
     onError: (e: Error) => void
 ) => {
     const { mutate, isPending, error } = useMutation({
-        mutationFn: ({ articleId }: { articleId: number }) =>
-            likeArticle(articleId),
+        mutationFn: ({
+            articleId,
+            like
+        }: {
+            articleId: number
+            like: boolean
+        }) => likeArticle(articleId, like),
         onSuccess,
         onError
     })
