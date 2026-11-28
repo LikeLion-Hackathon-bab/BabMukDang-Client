@@ -1,4 +1,5 @@
 import { PostCardContent, PostCardHeader } from '@/components'
+import { PostCardFooter, type PostRestaurant } from './PostCardFooter'
 import { MealTimeText } from '@/constants/post'
 type Post = {
     articleId: number
@@ -8,6 +9,8 @@ type Post = {
     mealDate: string
     mealTime: string
     restaurantName: string | null
+    // 피드 요약은 spring.patch 반영 뒤, 상세는 지금도 restaurant 를 준다.
+    restaurant?: PostRestaurant | null
     likeCount: number
     commentCount: number
     likedByMe: boolean
@@ -41,10 +44,17 @@ export function PostCard({
                 mealTime={post.mealTime as MealTimeText}
                 isComment={isComment}
             />
-            {post.restaurantName && (
-                <p className="text-body2-semibold px-16 py-8">
-                    {post.restaurantName}
-                </p>
+            {(post.restaurant?.placeName || post.restaurantName) && (
+                <div className="w-full">
+                    <PostCardFooter
+                        restaurantInfo={
+                            post.restaurant?.placeName
+                                ? post.restaurant
+                                : { placeName: post.restaurantName }
+                        }
+                        imageUrl={post.imageUrl}
+                    />
+                </div>
             )}
         </div>
     )
