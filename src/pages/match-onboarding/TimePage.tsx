@@ -220,29 +220,34 @@ const TimePicker = ({
             </div>
 
             {/* Track */}
-            <div className="flex flex-row space-y-2 select-none">
-                {/* Hour markers */}
+            <div className="flex flex-row select-none">
+                {/* Hour markers: 칸 목록과 같은 줄 구조(테두리·여백·간격·칸 높이)를 써서
+                    정시 라벨이 그 시각 칸의 윗선에 정확히 맞는다(시안 대조 27번) */}
                 <div
                     aria-hidden="true"
-                    className="relative mt-1 shrink-0 pr-4">
-                    <div
-                        className="text-caption-medium text-gray-6 grid h-full auto-rows-[0px] pt-9 pb-5 [&>div]:-translate-y-1/2 [&>div:first-child]:translate-y-0"
-                        style={{
-                            gridTemplateRows: `repeat(${endHour - startHour}, 1fr)`
-                        }}>
-                        {Array.from({ length: endHour - startHour + 1 }).map(
-                            (_, h) => (
-                                <div
-                                    key={h}
-                                    className={h === 0 ? '' : '-ml-px'}>
-                                    <span>
-                                        {String(startHour + h).padStart(2, '0')}
-                                        :00
-                                    </span>
-                                </div>
-                            )
-                        )}
-                    </div>
+                    className="text-caption-medium text-gray-6 grid shrink-0 gap-0.5 border border-transparent p-1 pr-8"
+                    style={{
+                        gridTemplateRows: `repeat(${totalSlots}, 1fr)`
+                    }}>
+                    {Array.from({ length: totalSlots }).map((_, i) => (
+                        <div
+                            key={i}
+                            className="relative h-24">
+                            {i % slotsPerHour === 0 && (
+                                <span className="invisible">00:00</span>
+                            )}
+                            {i % slotsPerHour === 0 && (
+                                <span className="absolute top-0 right-0 -translate-y-1/2 leading-none">
+                                    {formatTime(i)}
+                                </span>
+                            )}
+                            {i === totalSlots - 1 && (
+                                <span className="absolute right-0 bottom-0 translate-y-1/2 leading-none">
+                                    {formatTime(totalSlots)}
+                                </span>
+                            )}
+                        </div>
+                    ))}
                 </div>
                 {/* Slots Grid */}
                 <div
