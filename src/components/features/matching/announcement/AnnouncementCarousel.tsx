@@ -6,8 +6,17 @@ import { useAuthStore } from '@/store'
 import React, { useState } from 'react'
 import { JoinCompleteModal } from '@/components'
 import { useSubscribeAnnouncement } from '@/query'
+import { enableWebPushFromUserGesture } from '@/lib/webPushOptIn'
 
 const JOIN_COMPLETE_MODAL_ID = 'join-complete-modal'
+
+// 카드 폭 w-280 은 rem(17.5rem)이라 글자를 키우면 함께 커진다. 화면 폭-40px 를 넘지 않게 막고(20번 BV3),
+// 가운데 정렬 위치도 실제 폭으로 계산한다.
+function carouselCardWidth() {
+    const rootPx =
+        parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    return Math.min((280 / 16) * rootPx, window.innerWidth - 40)
+}
 
 export function AnnouncementCarousel({
     announcements
@@ -30,7 +39,7 @@ export function AnnouncementCarousel({
         itemCount: visibleAnnouncements.length,
         threshold: window.innerWidth / 8,
         duration: 300,
-        initialPosition: window.innerWidth / 2 - 280 / 2,
+        initialPosition: window.innerWidth / 2 - carouselCardWidth() / 2,
         clickThreshold: 5 // 5px 이내 움직임만 클릭으로 인정
     })
     const [selectedAnnouncement, setSelectedAnnouncement] =
@@ -43,12 +52,10 @@ export function AnnouncementCarousel({
             window.alert('알림을 신청하지 못했어요. 다시 시도해 주세요.')
         }
     })
+    // 참여 완료 대화상자는 2xx 응답 뒤에만 DOM 에 넣고 연다. 미리 숨겨 둔 성공 문구가
+    // 경합에서 진 사람 화면(409)에 읽히지 않게 한다(후보 E2E F32 회귀).
     const handleJoined = (announcement: PostResponse) => {
         setSelectedAnnouncement(announcement)
-        const modal = document.getElementById(JOIN_COMPLETE_MODAL_ID) as
-            | (HTMLElement & { showPopover?: () => void })
-            | null
-        modal?.showPopover?.()
     }
     return (
         <div
@@ -82,7 +89,7 @@ export function AnnouncementCarousel({
                         return (
                             <div
                                 key={announcement.postId}
-                                className="z-100 flex w-280 flex-col gap-16 transition-all duration-300 ease-out"
+                                className="z-100 flex w-280 max-w-[calc(100vw-40px)] shrink-0 flex-col gap-16 transition-all duration-300 ease-out"
                                 style={{
                                     transform: `scale(${scale}) rotate(${rotate}deg)`,
                                     opacity: opacity,
@@ -131,28 +138,32 @@ export function AnnouncementCarousel({
                     })}
                 </div>
             ) : (
-                <div
-                    style={{
-                        transform: `translateX(${translateX}px)`,
-                        transition: isDragging
-                            ? 'none'
-                            : 'transform 0.3s ease-out'
-                    }}>
+                // 목록이 비면 캐러셀 위치(translateX)와 상관없이 가운데에 둔다(14번 A4)
+                <div className="flex w-full justify-center">
                     <EmptyAnnouncementCard />
                 </div>
             )}
-            <JoinCompleteModal
-                announcementId={selectedAnnouncement?.postId.toString() || ''}
-                onAccept={() => {
-                    if (selectedAnnouncement) {
-                        subscribeAnnouncement(selectedAnnouncement.postId)
-                    }
-                }}
-                id={JOIN_COMPLETE_MODAL_ID}
-                title="참여하기가 완료되었습니다."
-                description="최종 매칭이 완료되면 알림을 보내드릴게요."
-                acceptText="알림 받기"
-            />
+            {selectedAnnouncement && (
+                <JoinCompleteModal
+                    open
+                    onClose={() => setSelectedAnnouncement(null)}
+                    announcementId={selectedAnnouncement.postId.toString()}
+                    onAccept={() => {
+                        if (selectedAnnouncement) {
+                            subscribeAnnouncement(selectedAnnouncement.postId)
+                        }
+                        // 사용자 동작(알림 받기) 안에서만 웹 푸시 권한을 묻는다(F87)
+                        void enableWebPushFromUserGesture()
+                        // BaseModal 은 알림 받기로 닫을 때 onClose 를 부르지 않는다. 여기서 비워야
+                        // 다음 참여 성공 때 대화상자를 새로 띄운다(3차 리뷰 M1).
+                        setSelectedAnnouncement(null)
+                    }}
+                    id={JOIN_COMPLETE_MODAL_ID}
+                    title="참여하기가 완료되었습니다."
+                    description="최종 매칭이 완료되면 알림을 보내드릴게요."
+                    acceptText="알림 받기"
+                />
+            )}
         </div>
     )
 }

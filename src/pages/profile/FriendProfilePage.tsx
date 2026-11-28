@@ -1,3 +1,4 @@
+import { allergyLabels } from '@/apis/profile'
 import { useSearchParams } from 'react-router-dom'
 
 import {
@@ -44,7 +45,7 @@ export function FriendProfilePage() {
 
     const likes = profile.likes.map(like => like.label)
     const dislikes = profile.dislikes.map(dislike => dislike.label)
-    const allergies = profile.allergies.map(allergy => allergy.label)
+    const allergies = allergyLabels(profile)
     return (
         <main className="relative h-full min-h-full">
             {/* 프로필 섹션 */}

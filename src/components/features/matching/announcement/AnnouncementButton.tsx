@@ -7,6 +7,21 @@ import {
 import { useState } from 'react'
 import { Post } from '@/apis/dto'
 import { useNavigate } from 'react-router-dom'
+import { isAxiosError } from 'axios'
+
+import { ANNOUNCEMENT_MESSAGE_MAX } from './announcementRules'
+
+// 등록 전에 알 수 있는 문제(14번 A1). 빈 문자열이면 통과.
+export function announcementFormProblem(data: Post): string {
+    const message = data.message?.trim() ?? ''
+    if (!message) return '친구들에게 전할 메시지를 적어 주세요.'
+    if (message.length > ANNOUNCEMENT_MESSAGE_MAX)
+        return `메시지는 ${ANNOUNCEMENT_MESSAGE_MAX}자까지 쓸 수 있어요.`
+    if (!data.meetingAt) return '만날 날짜와 시간을 골라 주세요.'
+    if (!data.location.trim()) return '만날 장소를 정해 주세요.'
+    if (!(data.targetCount > 0)) return '모집 인원을 정해 주세요.'
+    return ''
+}
 
 export function AddAnnouncementButton({
     announcementAddData
@@ -20,20 +35,44 @@ export function AddAnnouncementButton({
             setError('')
             refetch()
         },
-        () => setError('공고를 등록하지 못했어요. 다시 시도해 주세요.')
+        e => {
+            const status = isAxiosError(e) ? e.response?.status : undefined
+            const message = isAxiosError(e)
+                ? (e.response?.data as { message?: string } | undefined)
+                      ?.message
+                : undefined
+            setError(
+                status === 400 || status === 409
+                    ? message || '입력한 내용을 확인해 주세요.'
+                    : '공고를 등록하지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+            )
+        }
     )
-    const valid =
-        announcementAddData.location.trim() &&
-        announcementAddData.meetingAt &&
-        announcementAddData.targetCount > 0
+    const problem = announcementFormProblem(announcementAddData)
     return (
-        <div>
+        <div className="flex flex-col items-center gap-6">
             <button
-                className="rounded-full bg-black px-16 py-8 text-white disabled:opacity-50"
-                disabled={!valid || isPending}
-                onClick={() => mutate(announcementAddData)}>
-                공고 등록하기
+                type="button"
+                className="min-h-44 rounded-full bg-black px-16 py-8 text-white disabled:opacity-50"
+                disabled={Boolean(problem) || isPending}
+                aria-describedby={
+                    problem ? 'announcement-form-problem' : undefined
+                }
+                onClick={() =>
+                    mutate({
+                        ...announcementAddData,
+                        message: announcementAddData.message.trim()
+                    })
+                }>
+                {isPending ? '등록하는 중…' : '공고 등록하기'}
             </button>
+            {problem && (
+                <p
+                    id="announcement-form-problem"
+                    className="text-caption-medium text-gray-6 text-center">
+                    {problem}
+                </p>
+            )}
             {error && <p role="alert">{error}</p>}
         </div>
     )

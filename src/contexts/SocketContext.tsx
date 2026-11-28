@@ -1,5 +1,11 @@
 // SocketContext.tsx
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, {
+    createContext,
+    useContext,
+    useEffect,
+    useRef,
+    useState
+} from 'react'
 import type { Socket } from 'socket.io-client'
 import { io } from 'socket.io-client'
 import { useAuthStore } from '@/store/authStore'
@@ -7,6 +13,10 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { refresh } from '@/apis'
 import { isTokenExpiring } from '@/apis/client'
 import { ActionToast } from '@/components/features/profile/ActionToast'
+import {
+    formatRoomDate,
+    STAGE_RESULT_KEY
+} from '@/components/features/onboarding/roomText'
 
 interface ChatMessageDto {
     messageId: string
@@ -61,6 +71,8 @@ const SocketContext = createContext<{
     timeSelections: { userId: string; times: string[] }[]
     locationInitial: string | undefined
     meetingAtInitial: string | undefined
+    // 단계 재선택·저장 실패 안내(ActionToast). 보이는 동안 결과 토스트(ToastMessage)는 숨긴다
+    notice: string | null
 } | null>(null)
 export const useSocket = () => {
     const ctx = useContext(SocketContext)
@@ -123,6 +135,9 @@ type StageData =
           initialState: {
               initialRestaurants: Place[]
               restaurantUserList: { userId: string; restaurantId: string }[]
+              // Socket 608d164: 검색 실패 표시와 안내(옛 Socket 은 없음)
+              searchFailed?: boolean
+              message?: string
           }
       }
 type FinalState = {
@@ -151,6 +166,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const [readyCount, setReadyCount] = useState(0)
     const [participantCount, setParticipantCount] = useState(0)
     const [stage, setStage] = useState('waiting')
+    // connect_error 리스너는 소켓을 만들 때 한 번 붙으므로 최신 단계는 ref 로 읽는다
+    const stageRef = useRef(stage)
+    useEffect(() => {
+        stageRef.current = stage
+    }, [stage])
     const [isSelfReady, setIsSelfReady] = useState(false)
     const [finalState, setFinalState] = useState<FinalState | null>(null)
     const [finalStateMessage, setFinalStateMessage] = useState<{
@@ -224,7 +244,18 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             socket.on(event, handler)
             offs.push(() => socket.off(event, handler))
         }
-        on('connect_error', () => {
+        on('connect_error', (err?: Error & { data?: { reason?: string } }) => {
+            // 끝난 방(재시작 뒤 finish 화면 재접속 등): 결과는 Spring 에 있으므로 내 밥약으로 보낸다
+            // (contracts/socket-followups.md §3)
+            // Socket 이 두 번 재시작돼 표시가 사라지면 finish 화면 재접속은 Forbidden 으로 온다(같은 처리, 권장 보완)
+            const finishedForbidden =
+                stageRef.current === 'finish' &&
+                /not a room member/i.test(err?.message ?? '')
+            if (err?.data?.reason === 'room-finished' || finishedForbidden) {
+                socket.disconnect()
+                navigate('/meeting', { replace: true })
+                return
+            }
             setConnectionFailed(true)
             // 만료된 토큰으로 재연결을 반복하지 않도록 갱신한다. 새 토큰이 들어오면 소켓이 다시 만들어진다.
             const token = useAuthStore.getState().accessToken
@@ -251,17 +282,40 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 setParticipantCount(data.participantCount)
             }
         )
-        on('meeting-save-failed', () => {
-            setIsSelfReady(false)
-            setReadyCount(0)
-            window.alert(
-                '밥약을 저장하지 못했어요. 식당을 확인하고 다시 준비해 주세요.'
-            )
+        // contracts/socket-followups.md §1: {reason, message, retryable}. 옛 Socket 은 본문이 없다
+        on(
+            'meeting-save-failed',
+            (data?: { message?: string; retryable?: boolean }) => {
+                setIsSelfReady(false)
+                setReadyCount(0)
+                // retryable=false(운영 설정 문제)는 다시 준비해도 실패하므로 나중에 시도하라고만 안내한다
+                const fallback =
+                    data?.retryable === false
+                        ? '지금은 밥약을 저장할 수 없어요. 잠시 후 다시 시도해 주세요.'
+                        : '밥약을 저장하지 못했어요. 식당을 확인하고 다시 준비해 주세요.'
+                setNotice(data?.message || fallback)
+            }
+        )
+        // §2: 카운트다운·저장 중이라 표·선택이 거부됨. 곧 오는 initial-state-response 로 화면이 되돌아간다
+        on('action-rejected', (data?: { message?: string }) => {
+            if (data?.message) setNotice(data.message)
         })
         on('stage-changed', data => {
             // 동점(tie)·공통 날짜/시간 없음(no-common-date/time)이면 message가 붙어 같은/이전 단계로 돌아온다.
+            // 보통 전환이면 이전 단계의 안내를 지운다(16번 R-2: 동점 안내가 완료 화면까지 남음).
             if (typeof data?.message === 'string' && data.message)
                 setNotice(data.message)
+            else setNotice(null)
+            // 동점이면 Socket 이 먼저 보낸 final-state(최다 득표 중 첫 후보)는 결정이 아니다.
+            // 그 단계 값을 태그·토스트에서 뺀다(16번 R-2, F55·F57).
+            if (data?.reason === 'tie') {
+                const key = STAGE_RESULT_KEY[data.stage]
+                if (key)
+                    setFinalStateMessage(prev => ({
+                        ...prev,
+                        [key]: undefined
+                    }))
+            }
             setStage(data.stage)
             navigate(`/${matchType}/${data.stage}/${roomId}`, {
                 replace: true
@@ -315,13 +369,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 const location = data?.location?.address || undefined
                 const menu = data?.menu?.label || undefined
                 const restaurant = data?.restaurant?.place_name || undefined
-                // 초대방에서 정한 날짜(N3). Socket은 Client가 보낸 'YYYY-MM-DD'를 그대로 돌려준다.
-                const dateMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(
-                    data?.date ?? ''
-                )
-                const date = dateMatch
-                    ? `${Number(dateMatch[2])}월 ${Number(dateMatch[3])}일`
-                    : data?.date || undefined
+                // 초대방에서 정한 날짜(N3). Socket 은 'YYYY-MM-DD' 또는 'YY. MM. DD'를 준다(17번 N4).
+                const date = formatRoomDate(data?.date)
                 setFinalStateMessage({
                     date,
                     'exclude-menu': excludeMenu?.length
@@ -381,17 +430,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 dateSelections,
                 timeSelections,
                 locationInitial,
-                meetingAtInitial
+                meetingAtInitial,
+                notice
             }}>
-            {matchType === 'invitation' &&
-                finalState?.time &&
-                stage !== 'finish' && (
-                    <p
-                        role="status"
-                        className="text-center">
-                        한국 시간 {finalState.time.split('–')[0]}
-                    </p>
-                )}
             {connectionFailed && (
                 <p role="alert">
                     대기실에 연결하지 못했어요.{' '}
