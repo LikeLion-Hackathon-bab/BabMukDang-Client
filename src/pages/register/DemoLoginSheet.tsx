@@ -33,10 +33,9 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
             await unregisterPushTokenBeforeLogout()
             const res = await demoLogin(secret.trim(), account)
             // 다른 시연 계정으로 바꿔 들어올 때 이전 사람의 userId·이름·프로필이 남지 않게
-            // 저장소를 먼저 비운다. Layout 은 userId 가 비었을 때만 내 정보를 다시 채운다(3차 리뷰 D1).
-            const auth = useAuthStore.getState()
-            auth.logout()
-            auth.setTokens({ accessToken: res.data.accessToken })
+            // 비우면서 새 토큰을 넣는다. Layout 은 userId 가 비었을 때만 내 정보를 다시 채운다(3차 리뷰 D1).
+            // 비우기와 넣기를 한 번에 해야 다른 탭이 빈 토큰을 로그아웃으로 오해하지 않는다.
+            useAuthStore.getState().switchAccount(res.data.accessToken)
             // 카카오 로그인 성공 리다이렉트와 같은 경로로 전체 이동(Layout이 refresh 쿠키로 세션을 복원)
             window.location.replace(
                 res.data.signupRequired ? '/onboarding' : '/'
