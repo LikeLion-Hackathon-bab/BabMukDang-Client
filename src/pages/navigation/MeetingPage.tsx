@@ -6,7 +6,11 @@ import { FilterList, MeetingCard, MeetingHeader } from '@/components'
 import { MEETING_FILTER_LIST } from '@/constants/filters'
 import { useGetMeetings } from '@/query/meetingQuery'
 import { useQuery } from '@tanstack/react-query'
-import { getMeeting } from '@/apis/meeting'
+import {
+    getMeetingDetail,
+    meetingKey,
+    type MeetingResponse
+} from '@/apis/meeting'
 
 import { useAuthStore } from '@/store'
 
@@ -21,11 +25,11 @@ export function MeetingPage() {
         MEETING_FILTER_LIST.find(f => f.key === params.get('filter')) ??
             MEETING_FILTER_LIST[0]
     )
-    const [selected, setSelected] = useState<number | null>(null)
+    const [selected, setSelected] = useState<MeetingResponse | null>(null)
     const userId = useAuthStore(state => state.userId)
     const detail = useQuery({
         queryKey: ['meeting-detail', userId, selected],
-        queryFn: () => getMeeting(selected!),
+        queryFn: () => getMeetingDetail(selected!),
         enabled: Boolean(userId) && selected !== null
     })
     const meetingList = meetings ?? []
@@ -100,10 +104,10 @@ export function MeetingPage() {
                     )
                     .map(meeting => (
                         <MeetingCard
-                            key={meeting.id}
+                            key={meetingKey(meeting)}
                             meeting={meeting}
                             onClick={() => {
-                                setSelected(meeting.id)
+                                setSelected(meeting)
                             }}
                         />
                     ))}
