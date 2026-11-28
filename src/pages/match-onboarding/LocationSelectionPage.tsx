@@ -1,13 +1,23 @@
 import { useState, useEffect, useRef } from 'react'
 
 import { useSocket } from '@/contexts/SocketContext'
-import { KakaoMap, LocationCadidateItem } from '@/components'
+import { KakaoMap, LocationCadidateItem, SearchInput } from '@/components'
+import { useKakaoMap } from '@/hooks'
 
 interface LocationCandidateDto {
     placeName: string
     lat: number
     lng: number
     address?: string
+}
+
+interface PlaceResult {
+    id: string
+    place_name: string
+    address_name: string
+    road_address_name: string
+    x: string
+    y: string
 }
 
 interface LocationOption extends LocationCandidateDto {
@@ -20,6 +30,54 @@ export function LocationSelectionPage() {
 
     const [locationOptions, setLocationOptions] = useState<LocationOption[]>([])
     const mapRef = useRef<HTMLDivElement>(null)
+    const { isLoaded, kakao, createPlaces } = useKakaoMap()
+    const [searchResults, setSearchResults] = useState<PlaceResult[]>([])
+    const [searchMessage, setSearchMessage] = useState('')
+
+    // 장소 검색(F49): 카카오 장소 키워드 검색 결과를 골라 후보로 추가한다.
+    const handleSearch = (keyword: string) => {
+        const query = keyword.trim()
+        if (!query) {
+            setSearchResults([])
+            setSearchMessage('')
+            return
+        }
+        if (!isLoaded || !kakao) {
+            setSearchMessage(
+                '지도를 불러오는 중이에요. 잠시 후 다시 검색해 주세요.'
+            )
+            return
+        }
+        createPlaces()?.keywordSearch(
+            query,
+            (data: PlaceResult[], status: string) => {
+                if (status === kakao.maps.services.Status.OK) {
+                    setSearchResults(data)
+                    setSearchMessage('')
+                } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
+                    setSearchResults([])
+                    setSearchMessage('검색 결과가 없어요.')
+                } else {
+                    setSearchResults([])
+                    setSearchMessage(
+                        '장소를 검색하지 못했어요. 다시 시도해 주세요.'
+                    )
+                }
+            }
+        )
+    }
+
+    const handleSelectSearchResult = (place: PlaceResult) => {
+        const locationData: LocationCandidateDto = {
+            placeName: place.place_name,
+            lat: Number(place.y),
+            lng: Number(place.x),
+            address: place.road_address_name || place.address_name
+        }
+        socket?.emit('add-location-candidate', locationData)
+        setSearchResults([])
+        setSearchMessage('')
+    }
     useEffect(() => {
         if (initialState && initialState.stage === 'location') {
             setLocationOptions(initialState.initialState.candidates)
@@ -99,12 +157,43 @@ export function LocationSelectionPage() {
                         boxShadow:
                             '0 -4px 14px 0 rgba(0, 0, 0, 0.10) inset, 0 4px 14px 0 rgba(0, 0, 0, 0.10) inset'
                     }}></div>
-                {/* <div className="absolute top-17 left-0 z-200 w-full">
+                <div className="absolute top-17 left-0 z-200 w-full">
                     <SearchInput
                         handleSearch={handleSearch}
                         placeholder="장소 검색하기"
                     />
-                </div> */}
+                    {searchMessage && (
+                        <p
+                            role="status"
+                            className="text-caption-medium text-gray-6 rounded-12 mt-6 bg-white px-16 py-8">
+                            {searchMessage}
+                        </p>
+                    )}
+                    {searchResults.length > 0 && (
+                        <ul
+                            aria-label="장소 검색 결과"
+                            className="rounded-12 shadow-drop-1 mt-6 max-h-200 overflow-y-auto bg-white">
+                            {searchResults.map(place => (
+                                <li key={place.id}>
+                                    <button
+                                        type="button"
+                                        onClick={() =>
+                                            handleSelectSearchResult(place)
+                                        }
+                                        className="flex w-full flex-col items-start px-16 py-10 text-left">
+                                        <span className="text-body2-semibold text-black">
+                                            {place.place_name}
+                                        </span>
+                                        <span className="text-caption-10 text-gray-500">
+                                            {place.road_address_name ||
+                                                place.address_name}
+                                        </span>
+                                    </button>
+                                </li>
+                            ))}
+                        </ul>
+                    )}
+                </div>
                 <KakaoMap
                     ref={mapRef}
                     onLocationSelect={handleMapLocationSelect}
