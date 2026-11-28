@@ -1,0 +1,116 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import { MatchingIcon } from '@/assets/icons'
+import { COLORS } from '@/constants/colors'
+import { SwipeableCard, EmptyNotiView } from '@/components'
+import {
+    deleteNotification,
+    getNotifications,
+    type NotificationItem
+} from '@/apis/notification'
+
+import { formatNotificationTime } from './notificationTime'
+import { useOpenNotification } from './useOpenNotification'
+
+// SCR-25 알림: 서비스 활동 알림 카드 목록(왼쪽으로 밀어 삭제, 누르면 읽음 처리 후 관련 화면).
+export function NotificationFeed() {
+    const queryClient = useQueryClient()
+    const list = useQuery({
+        queryKey: ['notifications', 'ALARM'],
+        queryFn: () => getNotifications('ALARM'),
+        refetchInterval: 5000
+    })
+    const remove = useMutation({
+        mutationFn: deleteNotification,
+        onSuccess: () =>
+            queryClient.invalidateQueries({ queryKey: ['notifications'] })
+    })
+    const open = useOpenNotification()
+
+    if (list.isLoading) return <p className="px-20">알림을 불러오는 중…</p>
+    if (list.isError)
+        return (
+            <button
+                className="px-20 text-left"
+                onClick={() => list.refetch()}>
+                알림을 불러오지 못했어요. 다시 불러오기
+            </button>
+        )
+    const items = list.data ?? []
+    if (items.length === 0)
+        return (
+            <div className="py-40">
+                <EmptyNotiView isMatching />
+            </div>
+        )
+    return (
+        <ul
+            className="flex flex-col"
+            aria-label="알림 목록">
+            {open.isError && (
+                <p
+                    role="alert"
+                    className="px-20 py-8">
+                    화면을 열지 못했어요. 다시 눌러 주세요.
+                </p>
+            )}
+            {remove.isError && (
+                <p
+                    role="alert"
+                    className="px-20 py-8">
+                    알림을 삭제하지 못했어요.
+                </p>
+            )}
+            {items.map(noti => (
+                <li key={noti.id}>
+                    <SwipeableCard onDelete={() => remove.mutate(noti.id)}>
+                        <NotificationCard
+                            noti={noti}
+                            disabled={open.isPending}
+                            onClick={() => open.mutate(noti)}
+                        />
+                    </SwipeableCard>
+                </li>
+            ))}
+        </ul>
+    )
+}
+
+function NotificationCard({
+    noti,
+    disabled,
+    onClick
+}: {
+    noti: NotificationItem
+    disabled: boolean
+    onClick: () => void
+}) {
+    return (
+        <button
+            type="button"
+            disabled={disabled}
+            onClick={onClick}
+            aria-label={`${noti.read ? '' : '읽지 않음 '}${noti.title}`}
+            className={`flex w-full flex-col gap-10 px-20 py-16 text-left ${
+                noti.read ? 'bg-white' : 'bg-primary-100'
+            }`}>
+            <span className="flex w-full flex-row items-center justify-between">
+                <span className="flex flex-row items-center gap-8">
+                    <MatchingIcon
+                        bgcolor={noti.read ? COLORS.primary100 : COLORS.white}
+                        strokecolor={COLORS.primaryMain}
+                    />
+                    <span className="text-body1-semibold text-gray-7">
+                        {noti.title}
+                    </span>
+                </span>
+                <span className="text-caption-medium text-gray-3">
+                    {formatNotificationTime(noti.createdAt)}
+                </span>
+            </span>
+            <span className="text-caption-medium text-gray-5 w-full">
+                {noti.body}
+            </span>
+        </button>
+    )
+}
