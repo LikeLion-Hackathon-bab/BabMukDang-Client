@@ -28,7 +28,6 @@ export function PreferMenuPage() {
                 </h1>
                 <p className="text-caption-medium text-gray-5">
                     중복 선택 가능해요.
-                    <br />더 추가하고 싶은 메뉴가 있다면 텍스트로 입력해주세요.
                 </p>
             </div>
 
