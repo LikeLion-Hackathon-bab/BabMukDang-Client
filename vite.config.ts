@@ -80,6 +80,8 @@ export default defineConfig({
             },
             workbox: {
                 disableDevLogs: true,
+                // 서비스 워커 소스맵도 배포하지 않는다
+                sourcemap: false,
                 // OAuth 콜백·API 내비게이션은 index.html로 돌리지 않고 서버로 보낸다.
                 navigateFallbackDenylist: [
                     /^\/oauth2\//,
@@ -137,7 +139,8 @@ export default defineConfig({
     build: {
         outDir: 'dist',
         assetsDir: 'assets',
-        sourcemap: true,
+        // 소스맵을 만들지 않는다. 배포물(/assets/*.map)로 원본 코드가 공개되지 않게 한다
+        sourcemap: false,
         minify: true,
         cssCodeSplit: true,
         cssMinify: true
