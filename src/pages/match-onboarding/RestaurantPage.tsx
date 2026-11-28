@@ -28,7 +28,7 @@ export function RestaurantPage() {
     const [searchFailed, setSearchFailed] = useState<string | null>(null)
     const [loaded, setLoaded] = useState(false)
 
-    const { initialState, socket } = useSocket()
+    const { initialState, socket, reconnect } = useSocket()
     useEffect(() => {
         if (initialState && initialState.stage === 'restaurant') {
             const state = initialState.initialState
@@ -83,12 +83,23 @@ export function RestaurantPage() {
             <div className="flex flex-col gap-10">
                 {/* 검색 실패·후보 없음은 빈 목록 대신 안내(D2). action-rejected search-failed 는 SocketContext 토스트 */}
                 {restaurantList.length === 0 && (searchFailed || loaded) && (
-                    <p
-                        role={searchFailed ? 'alert' : 'status'}
-                        className="rounded-12 text-body2-medium text-gray-6 bg-white p-16 text-center break-keep">
-                        {searchFailed ||
-                            '만남 장소 근처에서 식당을 찾지 못했어요.'}
-                    </p>
+                    <div className="rounded-12 flex flex-col items-center gap-12 bg-white p-16">
+                        <p
+                            role={searchFailed ? 'alert' : 'status'}
+                            className="text-body2-medium text-gray-6 text-center break-keep">
+                            {searchFailed ||
+                                '만남 장소 근처에서 식당을 찾지 못했어요.'}
+                        </p>
+                        {/* 검색 실패는 자동으로 다시 연결하지 않는다. 누를 때만 다시 들어가 다시 검색한다(socket-followups §2) */}
+                        {searchFailed && (
+                            <button
+                                type="button"
+                                onClick={reconnect}
+                                className="text-body2-semibold min-h-44 rounded-full bg-black px-16 text-white">
+                                다시 검색하기
+                            </button>
+                        )}
+                    </div>
                 )}
                 {restaurantList.map(restaurant => (
                     <RestaurantCard
