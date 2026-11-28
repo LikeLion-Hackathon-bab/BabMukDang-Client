@@ -139,17 +139,17 @@ const CouponCard = ({
                         <div className="flex flex-col gap-2">
                             {/* 음식점 정보 */}
                             <div className="flex gap-7">
-                                <span className="text-body2-semibold text-black">
-                                    {restaurantName}
+                                {/* 굵은 줄은 쿠폰 이름, 아래 줄은 쓸 수 있는 가게(19번 V5) */}
+                                <span className="text-body2-semibold min-w-0 break-words text-black">
+                                    {coupon.title}
                                 </span>
                                 <GoodBadChip
                                     text={couponType}
                                     isGood={true}
                                 />
                             </div>
-                            {/* 할인 정보 */}
                             <span className="text-caption-medium text-gray-5">
-                                {coupon.title}
+                                {restaurantName}
                             </span>
                         </div>
                         <span className="text-caption-10 text-gray-4">
