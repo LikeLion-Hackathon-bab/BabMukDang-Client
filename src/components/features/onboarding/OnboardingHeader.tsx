@@ -94,9 +94,12 @@ export function OnboardingHeader({
                         </span>
                     )}
                     {/* 메인 타이틀 */}
-                    <h1 className="text-title2-semibold whitespace-pre-line text-black">
-                        {title}
-                    </h1>
+                    {/* 제목이 없는 단계에 빈 제목을 남기지 않는다 */}
+                    {title && (
+                        <h1 className="text-title2-semibold whitespace-pre-line text-black">
+                            {title}
+                        </h1>
+                    )}
                 </div>
                 <div className="flex flex-col gap-12">
                     {/* 투표 제한 수*/}
