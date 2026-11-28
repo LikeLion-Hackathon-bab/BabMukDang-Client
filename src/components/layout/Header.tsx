@@ -28,8 +28,8 @@ export function Header({ title, config }: HeaderProps) {
                         strokecolor={COLORS.black}
                         className={`${
                             finalConfig.showLeftButton
-                                ? 'opacity-100'
-                                : 'opacity-0'
+                                ? 'visible'
+                                : 'invisible'
                         }`}
                     />
                 )}
@@ -48,8 +48,8 @@ export function Header({ title, config }: HeaderProps) {
                         to="/noti"
                         className={`${
                             finalConfig.showRightButton
-                                ? 'opacity-100'
-                                : 'opacity-0'
+                                ? 'visible'
+                                : 'invisible'
                         }`}>
                         <AlarmIcon />
                     </Link>
