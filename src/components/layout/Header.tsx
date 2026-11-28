@@ -23,13 +23,18 @@ export function Header({ title, config }: HeaderProps) {
         <div className="flex flex-row justify-between bg-white px-20 pt-15 pb-10">
             <div className="flex flex-row items-center gap-2">
                 {finalConfig.left || (
-                    <BackIcon
+                    <button
+                        type="button"
+                        aria-label="뒤로 가기"
                         onClick={() => navigate(-1)}
-                        strokecolor={COLORS.black}
-                        className={`${
+                        disabled={!finalConfig.showLeftButton}
+                        aria-hidden={!finalConfig.showLeftButton}
+                        tabIndex={finalConfig.showLeftButton ? undefined : -1}
+                        className={`flex items-center ${
                             finalConfig.showLeftButton ? 'visible' : 'invisible'
-                        }`}
-                    />
+                        }`}>
+                        <BackIcon strokecolor={COLORS.black} />
+                    </button>
                 )}
             </div>
             <div className="flex items-center">
@@ -44,10 +49,13 @@ export function Header({ title, config }: HeaderProps) {
                 {finalConfig.right || (
                     <Link
                         to="/noti"
+                        aria-label="알림"
+                        aria-hidden={!finalConfig.showRightButton}
+                        tabIndex={finalConfig.showRightButton ? undefined : -1}
                         className={`${
                             finalConfig.showRightButton
                                 ? 'visible'
-                                : 'invisible'
+                                : 'pointer-events-none invisible'
                         }`}>
                         <AlarmIcon />
                     </Link>
