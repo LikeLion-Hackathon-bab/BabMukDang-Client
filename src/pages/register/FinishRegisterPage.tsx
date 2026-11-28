@@ -16,7 +16,8 @@ export function FinishRegisterPage() {
             <MutalButton
                 text="친구 추가하러 가기"
                 onClick={() => {
-                    navigate('/')
+                    // 시안 2139:11809 "친구 추가하러 가기": 친구 목록은 매칭 > 초대장 탭에 있다.
+                    navigate('/matching?tab=invitation', { replace: true })
                 }}
                 hasArrow={true}
             />

@@ -9,9 +9,12 @@ import {
     ChallengeDay7,
     RandomCouponGraphic
 } from '@/assets/graphics'
-import { MutalButton } from '@/components'
+import { ActionToast, MutalButton } from '@/components'
 import { useHeader } from '@/hooks'
 import { useEffect, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { isAxiosError } from 'axios'
+import { useClaimChallengeReward, useMyChallenge } from '@/query/challengeQuery'
 
 export function ChallengePage() {
     const { setTitle, resetHeader } = useHeader()
@@ -21,7 +24,31 @@ export function ChallengePage() {
             resetHeader()
         }
     }, [])
-    const [currentDay, setCurrentDay] = useState(1)
+    const navigate = useNavigate()
+    const { data: challenge, isLoading, isError, refetch } = useMyChallenge()
+    const [toast, setToast] = useState<string | null>(null)
+    const [claimed, setClaimed] = useState(false)
+    const { mutate: claim, isPending } = useClaimChallengeReward(
+        () => {
+            setClaimed(true)
+            setToast('쿠폰을 받았어요! 쿠폰 보관함에서 확인해 보세요.')
+        },
+        e => {
+            const status = isAxiosError(e) ? e.response?.status : undefined
+            if (status === 409) {
+                setClaimed(true)
+                setToast('이미 받은 쿠폰이에요.')
+            } else if (status === 400) {
+                setToast('아직 챌린지를 달성하지 않았어요.')
+            } else {
+                setToast('쿠폰을 받지 못했어요. 다시 시도해 주세요.')
+            }
+        }
+    )
+    // Spring week.completed: 오늘 포함 최근 7일 중 밥 인증(게시글)한 날 수
+    const week = challenge?.data.week
+    const currentDay = Math.min(Math.max(week?.completed ?? 0, 0), 7)
+    const rewardAvailable = Boolean(challenge?.data.weekRewardAvailable)
     const challengDays: Record<number, React.ReactNode> = {
         0: <ChallengeDay0 className="h-full w-full max-w-800" />,
         1: <ChallengeDay1 className="h-full w-full max-w-800" />,
@@ -32,27 +59,50 @@ export function ChallengePage() {
         6: <ChallengeDay6 className="h-full w-full max-w-800" />,
         7: <ChallengeDay7 className="h-full w-full max-w-800" />
     }
-    useEffect(() => {
-        const interval = setInterval(() => {
-            setCurrentDay(prev => (prev + 1) % 8)
-        }, 1000)
-        return () => clearInterval(interval)
-    }, [])
     return (
         <div className="flex h-full flex-col items-start justify-between pt-28 pb-24">
             <ChallengeHeader />
-            <div className="flex w-full flex-col items-center justify-center">
-                {challengDays[currentDay]}
+            <div
+                className="flex w-full flex-col items-center justify-center"
+                aria-label={`밥 인증 ${currentDay}/${week?.goal ?? 7}일`}>
+                {isError ? (
+                    <button
+                        type="button"
+                        className="text-body2-medium text-gray-6"
+                        onClick={() => refetch()}>
+                        챌린지를 불러오지 못했어요. 다시 불러오기
+                    </button>
+                ) : isLoading ? (
+                    <span className="text-body2-medium text-gray-4">
+                        챌린지를 불러오는 중…
+                    </span>
+                ) : (
+                    challengDays[currentDay]
+                )}
             </div>
             <div className="flex w-full flex-col items-center justify-center gap-20">
                 <MutalButton
                     text="밥 인증하러 가기"
-                    onClick={() => {}}
+                    onClick={() => navigate('/')}
                     hasArrow={true}
                 />
                 {/* 챌린지 완료 박스 */}
-                {currentDay === 7 && <ChallengeCompleteBox />}
+                {rewardAvailable && (
+                    <ChallengeCompleteBox
+                        claimed={claimed}
+                        disabled={isPending}
+                        onClaim={() => {
+                            if (isPending || claimed) return
+                            claim('WEEK')
+                        }}
+                        onOpenCoupons={() => navigate('/coupon')}
+                    />
+                )}
             </div>
+            <ActionToast
+                message={toast}
+                onClose={() => setToast(null)}
+            />
         </div>
     )
 }
@@ -69,7 +119,17 @@ const ChallengeHeader = () => {
     )
 }
 
-const ChallengeCompleteBox = () => {
+const ChallengeCompleteBox = ({
+    claimed,
+    disabled,
+    onClaim,
+    onOpenCoupons
+}: {
+    claimed: boolean
+    disabled: boolean
+    onClaim: () => void
+    onOpenCoupons: () => void
+}) => {
     return (
         <div className="rounded-12 shadow-drop-1 flex w-full items-center justify-between gap-20 bg-white px-18 py-23">
             <RandomCouponGraphic className="h-96 w-122" />
@@ -79,8 +139,12 @@ const ChallengeCompleteBox = () => {
                     <br />
                     달성했어요!
                 </span>
-                <button className="bg-gray-1 flex w-full items-center justify-center py-5">
-                    쿠폰 받기
+                <button
+                    type="button"
+                    disabled={disabled}
+                    onClick={claimed ? onOpenCoupons : onClaim}
+                    className="bg-gray-1 flex w-full items-center justify-center py-5">
+                    {claimed ? '쿠폰 보관함 보기' : '쿠폰 받기'}
                 </button>
             </div>
         </div>

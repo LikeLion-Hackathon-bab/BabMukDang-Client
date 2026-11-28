@@ -1,12 +1,18 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlbumIcon } from '@/assets/icons'
-import { NextButton } from '@/components'
+import { ActionToast, NextButton } from '@/components'
 import { useNavigate } from 'react-router-dom'
+import { useRegisterStore } from '@/store/registerStore'
 
 export function MakeProfilePage() {
     const navigate = useNavigate()
-    const [name, setName] = useState('')
-    const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+    const draft = useRegisterStore()
+    const [name, setName] = useState(draft.userName)
+    const [file, setFile] = useState<File | null>(draft.file)
+    const [previewUrl, setPreviewUrl] = useState<string | null>(() =>
+        draft.file ? URL.createObjectURL(draft.file) : null
+    )
+    const [toast, setToast] = useState<string | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
 
     useEffect(() => {
@@ -21,7 +27,18 @@ export function MakeProfilePage() {
             if (previewUrl) URL.revokeObjectURL(previewUrl)
             const url = URL.createObjectURL(file)
             setPreviewUrl(url)
+            setFile(file)
         }
+    }
+
+    const onNext = () => {
+        const userName = name.trim()
+        if (!userName) {
+            setToast('프로필 이름을 입력해주세요.')
+            return
+        }
+        draft.setProfileDraft({ userName, file, previewUrl: null })
+        navigate('/prefer-menu')
     }
 
     return (
@@ -79,10 +96,10 @@ export function MakeProfilePage() {
             </div>
             <div></div>
             {/* 다음 버튼 */}
-            <NextButton
-                onClick={() => {
-                    navigate('/prefer-menu')
-                }}
+            <NextButton onClick={onNext} />
+            <ActionToast
+                message={toast}
+                onClose={() => setToast(null)}
             />
         </div>
     )

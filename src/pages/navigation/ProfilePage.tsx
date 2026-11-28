@@ -1,7 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 
 import { BOTTOM_NAVIGATION_HEIGHT } from '@/constants/bottomNav'
-import { MockMyProfileData } from '@/constants/mockData'
 
 import { useHeader } from '@/hooks'
 import {
@@ -10,16 +9,23 @@ import {
     ProfileButtonSection,
     ProfileSection
 } from '@/components'
-import { useGetMyProfileDetail } from '@/query'
+import {
+    useAllFriendMeals,
+    useGetMeetings,
+    useGetMyProfileDetail
+} from '@/query'
+import { useMyChallenge } from '@/query/challengeQuery'
 import { logout as logoutAccount } from '@/apis/auth'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store'
-import { ProfileDetailResponse } from '@/apis/profile'
 
 export function ProfilePage() {
     const { hideHeader, resetHeader } = useHeader()
-    const { data: profileData } = useGetMyProfileDetail()
+    const { data: profileData, isError, refetch } = useGetMyProfileDetail()
+    const { data: friendMeals } = useAllFriendMeals()
+    const { data: meetings } = useGetMeetings()
+    const { data: challenge } = useMyChallenge()
     const clearSession = useAuthStore(state => state.logout)
     const cache = useQueryClient()
     const navigate = useNavigate()
@@ -33,46 +39,55 @@ export function ProfilePage() {
         onError: () =>
             window.alert('로그아웃하지 못했어요. 다시 시도해 주세요.')
     })
-    const [profile, setProfile] = useState<ProfileDetailResponse>(
-        profileData?.data ?? MockMyProfileData
-    )
+    const profile = profileData?.data
     useEffect(() => {
         hideHeader()
         return () => {
             resetHeader()
         }
     }, [])
-    useEffect(() => {
-        if (profileData) {
-            setProfile({
-                memberId: profileData.data.memberId,
-                profileImageUrl: profileData.data.profileImageUrl,
-                userName: profileData.data.userName,
-                bio: profileData.data.bio,
-                meetingCount: profileData.data.meetingCount,
-                likes: profileData.data.likes,
-                allergies: profileData.data.allergies,
-                dislikes: profileData.data.dislikes
-            })
-        }
-    }, [profileData])
+    const likes = (profile?.likes ?? []).map(like => like.label)
+    const dislikes = (profile?.dislikes ?? []).map(dislike => dislike.label)
+    const allergies = (profile?.allergies ?? []).map(allergy => allergy.label)
+    const meetingList = meetings ?? []
     return (
         <main className="relative h-full min-h-full">
-            {/* 프로필 섹션 */}
-            <ProfileSection
-                profileImgUrl={profile.profileImageUrl}
-                name={profile.userName}
-                description={profile.bio}
-                likes={profile.likes.map(like => like.label)}
-                dislikes={profile.dislikes.map(dislike => dislike.label)}
-                allergies={profile.allergies.map(allergy => allergy.label)}
-                isFriend={false}
-            />
+            {/* 프로필 섹션: 서버 값이 오기 전에는 목업 대신 빈 자리를 둔다 */}
+            {profile ? (
+                <ProfileSection
+                    profileImgUrl={profile.profileImageUrl}
+                    name={profile.userName}
+                    description={profile.bio}
+                    likes={likes}
+                    dislikes={dislikes}
+                    allergies={allergies}
+                    isFriend={false}
+                />
+            ) : (
+                <section className="-ml-20 flex h-200 w-screen flex-col items-center justify-center gap-12 bg-white py-20">
+                    {isError ? (
+                        <button
+                            type="button"
+                            className="text-body2-medium text-gray-6"
+                            onClick={() => refetch()}>
+                            프로필을 불러오지 못했어요. 다시 불러오기
+                        </button>
+                    ) : (
+                        <span className="text-body2-medium text-gray-4">
+                            프로필을 불러오는 중…
+                        </span>
+                    )}
+                </section>
+            )}
             <ProfileButtonSection
-                friends={profile.meetingCount}
-                completedMeetings={profile.meetingCount}
-                uncompletedMeetings={profile.meetingCount}
-                challengeCount={profile.meetingCount}
+                friends={friendMeals?.data.length ?? 0}
+                completedMeetings={
+                    meetingList.filter(meeting => meeting.isCompleted).length
+                }
+                uncompletedMeetings={
+                    meetingList.filter(meeting => !meeting.isCompleted).length
+                }
+                challengeCount={challenge?.data.week.completed ?? 0}
             />
             <button
                 className={`text-caption-regular text-gray-3 absolute bottom-${BOTTOM_NAVIGATION_HEIGHT} right-0 left-0`}
@@ -84,9 +99,9 @@ export function ProfilePage() {
             <FriendInviteModal id="friend-invite-notify-modal" />
             <ProfileModal
                 id="profile-notify-modal"
-                likes={profile.likes.map(like => like.label)}
-                dislikes={profile.dislikes.map(dislike => dislike.label)}
-                allergies={profile.allergies.map(allergy => allergy.label)}
+                likes={likes}
+                dislikes={dislikes}
+                allergies={allergies}
             />
         </main>
     )

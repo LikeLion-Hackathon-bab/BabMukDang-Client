@@ -1,5 +1,5 @@
 import { ArrowForwardIcon } from '@/assets/icons'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ModalTrigger } from '@/components'
 import { ChallengeButton } from './ChallengeButton'
 
@@ -14,11 +14,15 @@ export function ProfileButtonSection({
     uncompletedMeetings: number
     challengeCount: number
 }) {
+    const navigate = useNavigate()
     return (
         <section className="flex flex-col gap-10 pt-10">
             {/* 친구, 밥약 관리 버튼 */}
             <div className="flex w-full justify-between gap-12">
-                <button className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
+                <button
+                    type="button"
+                    onClick={() => navigate('/matching?tab=invitation')}
+                    className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
                     <span className="text-body2-semibold text-gray-8 text-center text-nowrap">
                         친구
                     </span>
@@ -26,7 +30,10 @@ export function ProfileButtonSection({
                         {friends}
                     </span>
                 </button>
-                <button className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
+                <button
+                    type="button"
+                    onClick={() => navigate('/meeting?filter=past')}
+                    className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
                     <span className="text-body2-semibold text-gray-8 text-center text-nowrap">
                         완료 밥약
                     </span>
@@ -34,7 +41,10 @@ export function ProfileButtonSection({
                         {completedMeetings}
                     </span>
                 </button>
-                <button className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
+                <button
+                    type="button"
+                    onClick={() => navigate('/meeting?filter=recent')}
+                    className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
                     <span className="text-body2-semibold text-gray-8 text-center text-nowrap">
                         예정 밥약
                     </span>
