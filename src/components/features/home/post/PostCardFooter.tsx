@@ -58,6 +58,7 @@ export const PostCardFooter = ({
                     src={imageUrl}
                     alt=""
                     loading="lazy"
+                    decoding="async"
                     className="h-72 w-72 shrink-0 self-stretch object-cover"
                 />
             ) : (

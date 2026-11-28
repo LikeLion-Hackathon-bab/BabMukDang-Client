@@ -9,6 +9,7 @@ export function StartRegisterPage() {
             <div className="absolute inset-0 bg-[#1F1F1F]/40 backdrop-blur-[2px]" />
             <img
                 src={SplashImg}
+                fetchPriority="high"
                 alt="start-register"
                 className="h-full w-full object-cover"
             />
