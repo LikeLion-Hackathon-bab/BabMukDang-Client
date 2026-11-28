@@ -93,9 +93,8 @@ export function ThumbImg({
                         item.images.src,
                         import.meta.env.VITE_CDN_URL
                     )}
-                    // loading={item.priority ? 'eager' : 'lazy'}
-                    // @ts-ignore
-                    // fetchpriority={item.priority ? 'high' : 'auto'}
+                    loading={item.priority ? 'eager' : 'lazy'}
+                    fetchPriority={item.priority ? 'high' : 'auto'}
                     decoding="async"
                     className="absolute inset-0 h-full w-full object-cover"
                 />

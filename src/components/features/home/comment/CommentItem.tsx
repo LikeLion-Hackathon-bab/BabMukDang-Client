@@ -29,6 +29,8 @@ export function CommentItem({
                     <div className="flex flex-row items-center gap-6">
                         {profileImageUrl ? (
                             <img
+                                loading="lazy"
+                                decoding="async"
                                 src={profileImageUrl}
                                 alt="profile"
                                 className="size-20 rounded-full"

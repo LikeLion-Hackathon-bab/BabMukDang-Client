@@ -39,9 +39,7 @@
         <title>밥은 먹고 댕기나</title>
         <!-- Pretendard 는 src/main.css 에서 npm 패키지로 함께 배포한다(외부 CDN 의존 없음) -->
         <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reset-css@5.0.2/reset.min.css"> -->
-        <script
-            type="text/javascript"
-            src="//dapi.kakao.com/v2/maps/sdk.js?appkey=017c64ebee9b1fce961b388572cf503b&libraries=services"></script>
+        <!-- 카카오 지도 SDK는 지도 화면에서만 받는다(src/hooks/useKakaoMap.ts loadKakaoMapSdk). -->
     </head>
     <body>
         <div id="root"></div>
