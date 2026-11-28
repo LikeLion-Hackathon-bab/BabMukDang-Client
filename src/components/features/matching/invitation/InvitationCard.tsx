@@ -8,7 +8,8 @@ export function InvitationCard({
     showEditButton = false,
     editText,
     setEditText,
-    setIsEditing
+    setIsEditing,
+    maxLength
 }: {
     Graphic: React.ReactElement
     bgColor: string
@@ -18,6 +19,7 @@ export function InvitationCard({
     editText?: string
     setEditText?: (text: string) => void
     setIsEditing?: (isEditing: boolean) => void
+    maxLength?: number
 }) {
     const inputRef = useRef<HTMLInputElement>(null)
     const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -56,6 +58,7 @@ export function InvitationCard({
                         aria-label="초대장 메시지"
                         className="text-title1-bold w-full min-w-0 bg-transparent text-center text-white"
                         value={editText}
+                        maxLength={maxLength}
                         onChange={e => setEditText?.(e.target.value)}
                         onKeyDown={handleEnter}
                         onBlur={() => setIsEditing?.(false)}
