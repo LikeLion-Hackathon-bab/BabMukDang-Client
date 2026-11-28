@@ -40,14 +40,14 @@ export const ChatInput = forwardRef<
                             onClick={() => setNewMessage('')}
                             type="button"
                             aria-label="입력 지우기"
-                            className="-m-14 flex size-44 items-center justify-center">
+                            className="-my-14 flex h-44 w-24 items-center justify-center">
                             <DeleteCircleIcon />
                         </button>
                     )}
                     <button
                         type="button"
                         aria-label="메시지 보내기"
-                        className="-m-12 flex size-44 items-center justify-center"
+                        className="-my-12 flex h-44 w-24 items-center justify-center"
                         onClick={() => handleSendMessage()}>
                         <SendIcon />
                     </button>
