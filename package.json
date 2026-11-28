@@ -8,7 +8,9 @@
         "build": "tsc -b && vite build",
         "lint": "eslint .",
         "preview": "vite preview",
-        "test:auth": "vitest run -c vitest.auth.config.ts"
+        "test:auth": "vitest run -c vitest.auth.config.ts",
+        "test:stability": "vitest run -c vitest.stability.config.ts",
+        "test:unit": "vitest run -c vitest.unit.config.ts"
     },
     "dependencies": {
         "@radix-ui/react-slot": "^1.2.3",
