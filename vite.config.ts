@@ -96,7 +96,8 @@ export default defineConfig({
                 navigateFallbackDenylist: [
                     /^\/oauth2\//,
                     /^\/login\/oauth2\//,
-                    /^\/api\//
+                    /^\/api\//,
+                    /^\/CREDITS-/
                 ]
             },
             srcDir: './src',
