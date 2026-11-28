@@ -11,8 +11,9 @@
     /* 자체 호스팅 Pretendard 가 실패해도 기기 한글 글꼴로 이어지도록 한글 대체 글꼴을 명시한다 */
     --font-family-pretendard:
         'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
-        'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', '맑은 고딕',
-        'Segoe UI', Roboto, sans-serif;
+        system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo',
+        'Noto Sans KR', 'Malgun Gothic', 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', sans-serif;
 
     /* Font Sizes */
     /* 사용자가 브라우저 글자 크기를 키우면 함께 커지도록 rem(16px 기준). 값은 피그마 Text 토큰과 같다 */
