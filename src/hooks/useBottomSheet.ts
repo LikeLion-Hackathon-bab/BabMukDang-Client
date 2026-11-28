@@ -391,6 +391,22 @@ export function useBottomSheet({
                                     currentSnapIndex: targetSnapIndex
                                 }
                             } else {
+                                // 닫힌 시트를 탭(끌지 않고 누름)하면 연다. 닫힌 내용은 inert라 탭이 바깥 div로 가고,
+                                // touchstart의 preventDefault 때문에 click이 생기지 않아 onClick으로는 열 수 없다(리뷰 r3 A-1).
+                                if (store.currentSnapIndex === 0) {
+                                    const openIndex =
+                                        adjustedSnapPoints.length - 1
+                                    const targetTranslateY =
+                                        -adjustedSnapPoints[openIndex]
+                                    setCurrentSnapPoint(openIndex)
+                                    setTranslateY(targetTranslateY)
+                                    setIsDragging(false)
+                                    return {
+                                        ...store,
+                                        currentTranslateY: targetTranslateY,
+                                        currentSnapIndex: openIndex
+                                    }
+                                }
                                 // 클릭 - 초기 위치로
                                 const currentY = Math.abs(
                                     store.currentTranslateY
