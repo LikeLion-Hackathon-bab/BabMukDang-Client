@@ -3,10 +3,13 @@ import { useEffect, useState } from 'react'
 import { useSocket } from '@/contexts/SocketContext'
 import { MenuCard, OnboardingHeader } from '@/components'
 import { useAuthStore } from '@/store'
+import { isAiRecommended } from '@/lib/menuRecommendation'
 
 export interface MenuRecommendationDto {
     code: number
     label: string
+    // 새 Socket: AI 추천이면 true, 기본 메뉴면 false. 없을 수 있다(lib/menuRecommendation)
+    recommended?: boolean
 }
 interface initialState {
     availableMenus: MenuRecommendationDto[]
@@ -15,21 +18,6 @@ interface initialState {
 interface MenuRecommendation extends MenuRecommendationDto {
     selectedUsers?: string[]
 }
-
-// Socket 이 추천 서버 결과 뒤에 채우는 기본 메뉴(BabMukDang-Socket menu ballot 의 FALLBACK_MENUS).
-// 투표 후보가 모두 이 목록이면 추천을 받지 못한 것이라 'AI 추천' 안내를 보이지 않는다.
-const FALLBACK_MENU_CODES = new Set([
-    '01014004',
-    '04017001',
-    '10012003',
-    '02011029',
-    '01015010',
-    '02011013',
-    '08014001',
-    '01016011',
-    '01014001',
-    '02011036'
-])
 
 type MenuPickUpdate = {
     menuId: string
@@ -84,9 +72,7 @@ export function MenuPage() {
             socket.off('menu-pick-updated', onPickUpdated)
         }
     }, [socket])
-    const hasAiPick = menuRecommendations.some(
-        menu => !FALLBACK_MENU_CODES.has(String(menu.code))
-    )
+    const hasAiPick = menuRecommendations.some(isAiRecommended)
     return (
         <>
             {/* 시안 1732:6260 'AI가 메뉴 추천을 했어요!' */}
