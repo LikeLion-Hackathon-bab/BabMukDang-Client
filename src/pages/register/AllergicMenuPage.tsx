@@ -9,6 +9,12 @@ import { useState } from 'react'
 import { ALLERGY_OPTIONS, ALL_FOOD_OPTIONS } from '@/apis/foodCodes'
 import { useRegisterStore } from '@/store/registerStore'
 import { useSubmitOnboarding } from '@/query/registerQuery'
+import {
+    clearPendingReferralCode,
+    readPendingReferralCode,
+    redeemReferral
+} from '@/apis/referral'
+import { redeemErrorMessage } from '@/query/referralQuery'
 
 export function AllergicMenuPage() {
     const navigate = useNavigate()
@@ -19,9 +25,21 @@ export function AllergicMenuPage() {
     const [custom, setCustom] = useState<string[]>(draft.customCantEatLabels)
     const [toast, setToast] = useState<string | null>(null)
     const { mutate: submit, isPending } = useSubmitOnboarding(
-        ({ prefsSkipped }) => {
+        async ({ prefsSkipped }) => {
             draft.reset()
-            navigate('/finish-register', { state: { prefsSkipped } })
+            // 초대 링크(/invite?code=)로 들어왔으면 가입을 마친 지금 코드를 등록한다.
+            const pending = readPendingReferralCode()
+            let referral: string | undefined
+            if (pending) {
+                try {
+                    await redeemReferral(pending)
+                    referral = '초대 코드를 등록했어요.'
+                } catch (e) {
+                    referral = redeemErrorMessage(e)
+                }
+                clearPendingReferralCode()
+            }
+            navigate('/finish-register', { state: { prefsSkipped, referral } })
         },
         () => setToast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
     )
