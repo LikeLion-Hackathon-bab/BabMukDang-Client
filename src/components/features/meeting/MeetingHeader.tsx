@@ -1,5 +1,7 @@
+import { formatServerMeetingTime } from '@/lib/serverTime'
 import { CalendarIcon, LocationWhiteIcon } from '@/assets/icons'
 import { TagPerson } from '@/components'
+import { MEETING_STEPS, meetingStep } from './meetingStep'
 
 type Meeting = {
     id: number
@@ -9,12 +11,6 @@ type Meeting = {
     restaurant: string
     isCompleted: boolean
     restaurantType: string
-}
-const MEETING_STEPS = ['매칭', '약속 잡기', '만남', '식사 완료'] as const
-
-// 목록의 밥약은 모두 확정된 것(매칭·약속 잡기 끝). 끝난 밥약(isCompleted)이면 식사 완료까지.
-export function meetingStep(meeting: Pick<Meeting, 'isCompleted'>) {
-    return meeting.isCompleted ? 4 : 2
 }
 
 export function MeetingHeader({ meeting }: { meeting: Meeting }) {
@@ -28,7 +24,7 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
                     {/* 왼쪽: 제목과 참여자 태그 */}
                     <div className="flex min-w-0 flex-col gap-12">
                         {/* 메인 제목 */}
-                        <span className="text-title2-semibold text-white">
+                        <span className="text-title2-semibold break-keep text-white">
                             곧 다가오는 약속이에요.
                             <br />
                             잊지말고 참여해주세요!
@@ -46,8 +42,11 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
                         </div>
                     </div>
 
-                    {/* 오른쪽: 캘린더 아이콘 */}
-                    <CalendarIcon />
+                    {/* 오른쪽: 캘린더 아이콘. 360px 미만에서는 제목·참여자 자리를 위해 숨긴다(헤더 높이 고정) */}
+                    <CalendarIcon
+                        aria-hidden="true"
+                        className="shrink-0 max-[359px]:hidden"
+                    />
                 </div>
 
                 {/* 하단 섹션 */}
@@ -64,11 +63,11 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
 
                         {/* 시간 정보 */}
                         <span className="text-caption-medium text-primary-200 shrink-0">
-                            {meeting.time}
+                            {formatServerMeetingTime(meeting.time)}
                         </span>
                     </div>
 
-                    {/* 진행 상태(19번 F67): 확정된 밥약은 '약속 잡기'까지, 끝난 밥약은 '식사 완료'까지 */}
+                    {/* 진행 상태(F67): 확정 → '약속 잡기', 약속 날 → '만남', 약속 시각이 지나면 → '식사 완료' */}
                     <div className="flex w-full flex-col items-end justify-center gap-6">
                         <div
                             role="progressbar"
@@ -81,7 +80,8 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
                             <div
                                 className="bg-gray-7 rounded-5 h-9 transition-all"
                                 style={{
-                                    width: `${(step / MEETING_STEPS.length) * 100}%`
+                                    // 이름표가 양 끝 정렬이라 단계 n 의 이름 위치는 (n-1)/(전체-1)
+                                    width: `${((step - 1) / (MEETING_STEPS.length - 1)) * 100}%`
                                 }}
                             />
                         </div>
