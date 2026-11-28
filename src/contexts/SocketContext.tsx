@@ -227,6 +227,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         }
         const s = io(`${import.meta.env.VITE_WEBSOCKET_URL}/${matchType}`, {
             query: { roomId: roomId || '' },
+            // Socket 은 연결되자마자 첫 상태(initial-state-response·chat-messages)를 보낸다.
+            // 리스너를 붙이기 전에 연결되면 그 상태를 놓쳐 대기실이 '0명'으로 남는다.
+            // 그래서 바로 연결하지 않고, 아래 effect 가 리스너를 다 붙인 뒤 connect() 한다.
+            autoConnect: false,
             auth: {
                 token: accessToken
             }
@@ -411,6 +415,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 })
             }
         )
+        // 자식 화면의 effect(같은 커밋에서 먼저 실행)와 위 리스너가 모두 붙은 뒤에 연결한다
+        if (socket.disconnected) socket.connect()
         return () => {
             offs.forEach(off => off())
         }

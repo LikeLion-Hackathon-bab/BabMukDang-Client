@@ -13,6 +13,7 @@ export default defineConfig({
             'src/pages/stability.test.tsx',
             'src/apis/push.test.ts',
             'src/contexts/SocketContext.test.tsx',
+            'src/contexts/SocketContext.connect.test.tsx',
             'src/components/features/notification/useOpenNotification.test.tsx',
             'src/components/shared/RestaurantCard.test.tsx',
             'src/components/layout/Header.test.tsx',
