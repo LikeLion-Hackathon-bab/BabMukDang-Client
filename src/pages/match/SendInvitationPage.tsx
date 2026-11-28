@@ -101,7 +101,7 @@ const CardItem = ({
 }) => {
     return (
         <div
-            className={`rounded-12 flex h-111 w-111 flex-col items-center justify-center ${bgColor}`}
+            className={`rounded-12 flex aspect-square max-w-111 min-w-0 flex-1 flex-col items-center justify-center overflow-hidden ${bgColor} [&>svg]:max-h-full [&>svg]:max-w-full`}
             onClick={onClick}>
             {graphic}
         </div>
