@@ -11,6 +11,8 @@ import {
     NotificationFeed,
     LocalNewsFeed
 } from '@/components/features/notification'
+import { getNotifications } from '@/apis/notification'
+import { NotiEmptyState } from '@/components/features/home/noti/NotiEmptyState'
 
 export function NotiStoragePage() {
     const navigate = useNavigate()
@@ -68,6 +70,19 @@ export function NotiStoragePage() {
             ).data.data,
         refetchInterval: 5000
     })
+    // NotificationFeed 와 같은 키라 요청이 하나로 합쳐진다. 빈 상태를 한 화면으로 모으는 데만 쓴다.
+    const alarms = useQuery({
+        queryKey: ['notifications', 'ALARM'],
+        queryFn: () => getNotifications('ALARM'),
+        refetchInterval: 5000
+    })
+    const noAlarms = alarms.isSuccess && (alarms.data ?? []).length === 0
+    const noRooms =
+        rooms.isSuccess &&
+        (rooms.data ?? []).length === 0 &&
+        invitations.isSuccess &&
+        (invitations.data ?? []).length === 0
+    const allEmpty = noAlarms && noRooms
     const [activeFilter, setActiveFilter] = useState<{
         key: string
         label: string
@@ -80,8 +95,9 @@ export function NotiStoragePage() {
                 activeTab={tab}
                 onTabChange={tab => setTab(tab as 'noti' | 'local')}
             />
-            {tab === 'noti' && <NotificationFeed />}
-            {tab === 'noti' && (
+            {tab === 'noti' && allEmpty && <NotiEmptyState />}
+            {tab === 'noti' && !allEmpty && !noAlarms && <NotificationFeed />}
+            {tab === 'noti' && !allEmpty && (
                 <div className="mt-12 flex flex-col gap-12 px-20">
                     {invitations.isError && (
                         <button onClick={() => invitations.refetch()}>
@@ -107,9 +123,6 @@ export function NotiStoragePage() {
                         <button onClick={() => rooms.refetch()}>
                             알림 다시 불러오기
                         </button>
-                    )}
-                    {rooms.data?.length === 0 && (
-                        <p>입장할 공고 대기실이 없어요.</p>
                     )}
                     {entry.isError && (
                         <p role="alert">
