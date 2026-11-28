@@ -33,7 +33,7 @@ export function FinishPage() {
                 {/* 메인 컨텐츠 */}
                 <div className="flex flex-col items-center">
                     {/* 매칭 완료 메시지 */}
-                    <h1 className="text-title1-semibold mb-32 text-center text-black">
+                    <h1 className="text-title1-semibold mb-32 px-20 text-center break-keep text-black">
                         약속이 확정되었어요! 맛있는 하루되세요🎉
                     </h1>
 
