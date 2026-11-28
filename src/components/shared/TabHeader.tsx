@@ -40,7 +40,7 @@ export function TabHeader({
                         onClick={() => onTabChange(tab.key)}>
                         <span
                             className={`text-title2-bold ${
-                                selected ? 'text-primary-main' : 'text-gray-3'
+                                selected ? 'text-primary-main' : 'text-gray-5'
                             }`}>
                             {tab.label}
                         </span>
