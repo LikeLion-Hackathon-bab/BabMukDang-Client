@@ -369,6 +369,36 @@ describe('(8) 초대장 수락·거절 중복 방지', () => {
         expect(invitationMocks.reject).not.toHaveBeenCalled()
     })
 
+    it('이미 참여한 뒤에도 버튼이 초점을 받아 대화상자를 닫으면 초점이 돌아온다(A3)', () => {
+        render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
+        const button = screen.getByRole('button', { name: '참여하기' })
+        button.focus()
+        fireEvent.click(button)
+        act(() =>
+            joinMocks.onError?.(
+                new AxiosError(
+                    'conflict',
+                    'ERR_BAD_REQUEST',
+                    undefined,
+                    undefined,
+                    {
+                        status: 409,
+                        statusText: 'Conflict',
+                        headers: {},
+                        config: {} as never,
+                        data: { message: '이미 참여한 공고입니다.' }
+                    }
+                )
+            )
+        )
+        const done = screen.getByRole('button', { name: '참여 완료' })
+        expect(done.getAttribute('aria-disabled')).toBe('true')
+        expect((done as HTMLButtonElement).disabled).toBe(false)
+        expect(document.activeElement).toBe(done)
+        fireEvent.click(done)
+        expect(joinMocks.join).toHaveBeenCalledTimes(1)
+    })
+
     it('실패하면 다시 누를 수 있다', () => {
         render(page())
         fireEvent.click(screen.getByRole('button', { name: '수락하기' }))
