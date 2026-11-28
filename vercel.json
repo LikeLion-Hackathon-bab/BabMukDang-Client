@@ -11,6 +11,6 @@
         { "source": "/api/:path*", "destination": "https://api.15-164-212-221.sslip.io/api/:path*" },
         { "source": "/oauth2/:path*", "destination": "https://api.15-164-212-221.sslip.io/oauth2/:path*" },
         { "source": "/login/oauth2/:path*", "destination": "https://api.15-164-212-221.sslip.io/login/oauth2/:path*" },
-        { "source": "/(.*)", "destination": "/" }
+        { "source": "/((?!assets/).*)", "destination": "/" }
     ]
 }
