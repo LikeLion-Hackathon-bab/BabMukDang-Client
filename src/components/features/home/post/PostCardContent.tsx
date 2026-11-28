@@ -52,11 +52,25 @@ export const PostCardContent = ({
     }
     return (
         <div className="relative -ml-20 aspect-square w-screen bg-gray-200">
-            <img
-                src={postImageUrl}
-                alt="restaurant"
-                className="h-full w-full object-cover"
-            />
+            {isComment ? (
+                <img
+                    src={postImageUrl}
+                    alt="restaurant"
+                    className="h-full w-full object-cover"
+                />
+            ) : (
+                <button
+                    type="button"
+                    aria-label="게시물 상세 보기"
+                    onClick={onClickComment}
+                    className="block h-full w-full">
+                    <img
+                        src={postImageUrl}
+                        alt="restaurant"
+                        className="h-full w-full object-cover"
+                    />
+                </button>
+            )}
             <PostTypeChip
                 mealTime={mealTime}
                 className="absolute top-16 left-20 z-10"
