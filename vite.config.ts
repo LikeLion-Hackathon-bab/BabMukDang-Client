@@ -96,7 +96,7 @@ export default defineConfig({
         cssMinify: true,
         rollupOptions: {
             output: {
-                // 잘 바뀌지 않는 라이브러리를 앱 코드와 다른 파일로 나눈다. 배포마다 바뀌는 건 앱 청크뿐이라
+                // 잘 바뀌지 않는 큰 라이브러리를 앱 코드와 다른 파일로 나눈다. 배포마다 바뀌는 건 앱 청크뿐이라
                 // 재방문·서비스워커 갱신 때 라이브러리 청크는 캐시를 그대로 쓴다.
                 manualChunks(id) {
                     // CJS 변환 도우미는 React 청크에 둔다. 다른 청크에 두면 vendor-react ↔ vendor가
@@ -117,7 +117,9 @@ export default defineConfig({
                         )
                     )
                         return 'vendor-socket'
-                    return 'vendor'
+                    // 나머지 라이브러리는 Rollup에 맡긴다. 첫 화면이 쓰면 index에, 한 페이지만 쓰면
+                    // 그 페이지 청크에(exifr → SearchRestaurantPage, react-day-picker → DatePage) 들어간다.
+                    return undefined
                 }
             }
         }
