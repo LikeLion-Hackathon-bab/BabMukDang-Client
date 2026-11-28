@@ -14,6 +14,26 @@ export interface MeetingResponse {
     restaurant: string
     isCompleted: boolean
     restaurantType: string
+    // 공고·초대 밥약 구분과 상세 경로(contracts/invitation-result.md §3). 옛 서버에는 없다.
+    type?: 'ANNOUNCEMENT' | 'INVITATION'
+    detailPath?: string
+}
+
+// 목록 key·상세 조회용 식별자. 공고와 초대가 같은 id를 쓸 수 있어 type을 붙인다.
+export const meetingKey = (meeting: Pick<MeetingResponse, 'id' | 'type'>) =>
+    `${meeting.type ?? 'ANNOUNCEMENT'}:${meeting.id}`
+
+// 상세: detailPath(예: /meetings/invitations/37)를 그대로 쓰고, 없으면(옛 서버) 공고 경로
+export const getMeetingDetail = async (
+    meeting: Pick<MeetingResponse, 'id' | 'detailPath'>
+): Promise<MeetingResponse> => {
+    const path = meeting.detailPath?.startsWith('/meetings/')
+        ? meeting.detailPath
+        : `/meetings/${meeting.id}`
+    const response = await client.get<BaseResponse<MeetingResponse>>(
+        `${import.meta.env.VITE_BASE_API_URL}${path}`
+    )
+    return response.data.data
 }
 
 export const getMeetings = async (): Promise<
