@@ -1,12 +1,17 @@
 import { presignProfile, uploadProfileS3 } from '@/apis'
+import { compressImage } from '@/lib/compressImage'
 import { postOnboarding, ProfileOnboardingRequest } from '@/apis/preference'
 import { useAuthStore } from '@/store'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 
 // 프로필 사진을 presign → S3 PUT 후 CDN 주소를 돌려준다.
-export const uploadProfileImage = async (file: File): Promise<string> => {
-    // 사용자는 Socket 이 access token 으로 정한다(본문 userId 없음). 10MB 초과는 UploadTooLargeError.
+// 프로필은 작게 보이므로 긴 변 800px로 줄인다(P01).
+export const PROFILE_MAX_EDGE = 800
+
+export const uploadProfileImage = async (picked: File): Promise<string> => {
+    // 사용자는 Socket 이 access token 으로 정한다(본문 userId 없음). 줄인 뒤에도 10MB를 넘으면 UploadTooLargeError.
+    const file = await compressImage(picked, { maxEdge: PROFILE_MAX_EDGE })
     const { putUrl, cdnUrl } = await presignProfile(file)
     await uploadProfileS3({ putUrl, file })
     return cdnUrl
