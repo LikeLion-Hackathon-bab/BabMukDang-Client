@@ -43,17 +43,17 @@ function BobCheckHistoryItem({
 }) {
     const date = formatDate(article.createdAt)
     return (
-        <div className="rounded-12 bg-gary-3 relative h-110 w-110 overflow-hidden">
+        <div className="rounded-12 bg-gray-3 relative aspect-square w-full max-w-110 overflow-hidden">
             {article.imageUrl && (
                 <img
-                    className="rounded-12 h-full w-full"
+                    className="rounded-12 h-full w-full object-cover"
                     src={article.imageUrl}
                 />
             )}
             {/* badge_date */}
             {showDate && (
                 <div className="bg-gray-1 absolute top-10 left-10 flex items-center justify-center rounded-full px-8 py-3">
-                    <span className="text-caption-10 text-gary-7">{date}</span>
+                    <span className="text-caption-10 text-gray-7">{date}</span>
                 </div>
             )}
         </div>
