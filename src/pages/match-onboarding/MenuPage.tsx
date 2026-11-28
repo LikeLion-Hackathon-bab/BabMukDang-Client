@@ -91,7 +91,7 @@ export function MenuPage() {
         <>
             {/* 시안 1732:6260 'AI가 메뉴 추천을 했어요!' */}
             {hasAiPick && (
-                <p className="text-body2-semibold text-primary-main mb-16">
+                <p className="text-body2-semibold text-primary-700 mb-16">
                     AI가 메뉴 추천을 했어요!
                 </p>
             )}

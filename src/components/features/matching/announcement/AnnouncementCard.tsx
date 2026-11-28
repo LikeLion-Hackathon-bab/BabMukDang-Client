@@ -64,7 +64,7 @@ export function AnnouncementCard({
                 </div>
 
                 {/* Time and Location Info */}
-                <div className="rounded-12 bg-primary-500 p-16">
+                <div className="rounded-12 bg-primary-700 p-16">
                     <div className="flex flex-col gap-8">
                         <div className="flex items-start gap-4 [&>svg]:shrink-0">
                             <TimeWhiteIcon />
@@ -95,7 +95,7 @@ export function AnnouncementCard({
             </div>
             <div className="flex w-full flex-col gap-8">
                 {/* Participants */}
-                <span className="text-caption-medium text-gray-4">
+                <span className="text-caption-medium text-gray-5">
                     함께 하는 친구
                 </span>
 
@@ -134,7 +134,7 @@ export function EmptyAnnouncementCard() {
             <div className="flex h-full flex-col items-center justify-center gap-16">
                 <div className="flex w-136 flex-col items-center gap-16">
                     <EmptyViewIcon />
-                    <span className="text-body1-semibold text-gray-4 text-center whitespace-pre-line">
+                    <span className="text-body1-semibold text-gray-5 text-center whitespace-pre-line">
                         {'오늘은 아직 올라온\n공고가 없어요'}
                     </span>
                 </div>
