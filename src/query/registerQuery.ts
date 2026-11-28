@@ -1,5 +1,4 @@
 import { presignProfile, uploadProfileS3 } from '@/apis'
-import { getMyProfile } from '@/apis/profile'
 import { postOnboarding, ProfileOnboardingRequest } from '@/apis/preference'
 import { useAuthStore } from '@/store'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
@@ -7,12 +6,8 @@ import { isAxiosError } from 'axios'
 
 // 프로필 사진을 presign → S3 PUT 후 CDN 주소를 돌려준다.
 export const uploadProfileImage = async (file: File): Promise<string> => {
-    let userId = useAuthStore.getState().userId
-    if (!userId) {
-        const me = await getMyProfile()
-        userId = String(me.data.memberId)
-    }
-    const { putUrl, cdnUrl } = await presignProfile(userId, file)
+    // 사용자는 Socket 이 access token 으로 정한다(본문 userId 없음). 10MB 초과는 UploadTooLargeError.
+    const { putUrl, cdnUrl } = await presignProfile(file)
     await uploadProfileS3({ putUrl, file })
     return cdnUrl
 }

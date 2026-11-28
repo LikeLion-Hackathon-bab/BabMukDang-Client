@@ -1,6 +1,8 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlbumIcon } from '@/assets/icons'
+import { checkUploadFile } from '@/apis/upload'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 import { COLORS } from '@/constants/colors'
 import { useArticleStore } from '@/store'
 
@@ -13,6 +15,7 @@ export function UploadButton() {
     const navigate = useNavigate()
     const { setImage, setMethod } = useArticleStore()
     const [open, setOpen] = useState(false)
+    const [toast, setToast] = useState<string | null>(null)
     const menuId = useId()
     const rootRef = useRef<HTMLDivElement>(null)
     const toggleRef = useRef<HTMLButtonElement>(null)
@@ -54,6 +57,13 @@ export function UploadButton() {
         (method: UploadMethod) => (e: React.ChangeEvent<HTMLInputElement>) => {
             const file = e.target.files?.[0]
             if (!file) return
+            // 10MB 초과·빈 파일은 서버가 400 을 주므로 고르는 순간 알려 준다.
+            try {
+                checkUploadFile(file)
+            } catch (err) {
+                setToast((err as Error).message)
+                return
+            }
             setMethod(method)
             setImage(file)
             navigate('/upload')
@@ -162,6 +172,10 @@ export function UploadButton() {
                 hidden
                 data-testid="upload-camera-input"
                 onChange={onFileChange('CAMERA')}
+            />
+            <ActionToast
+                message={toast}
+                onClose={() => setToast(null)}
             />
         </div>
     )

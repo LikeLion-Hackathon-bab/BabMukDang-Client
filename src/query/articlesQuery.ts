@@ -70,10 +70,9 @@ export const useUploadArticle = (
             buildRequest
         }: UploadAndPostVars) => {
             // 1) presign
-            const { putUrl, cdnUrl } = await presignArticle(
-                String(currentUserId),
-                file
-            )
+            // 사용자는 Socket 이 토큰으로 정한다. currentUserId 는 호출부 호환으로만 남긴다.
+            void currentUserId
+            const { putUrl, cdnUrl } = await presignArticle(file)
 
             // 2) S3 업로드
             await uploadArticleS3({ putUrl, file })
