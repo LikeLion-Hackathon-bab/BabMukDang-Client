@@ -64,7 +64,9 @@ export function ChallengePage() {
             <ChallengeHeader />
             <div
                 className="flex w-full flex-col items-center justify-center"
-                aria-label={`밥 인증 ${currentDay}/${week?.goal ?? 7}일`}>
+                aria-label={
+                    week ? `밥 인증 ${currentDay}/${week.goal}일` : undefined
+                }>
                 {isError ? (
                     <button
                         type="button"
