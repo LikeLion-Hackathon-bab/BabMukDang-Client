@@ -160,7 +160,7 @@ const CouponCard = ({
                     <img
                         className="rounded-5 bg-gray-2 size-62 flex-none"
                         src={coupon.thumbnailUrl}
-                        alt={`${restaurantName} 쿠폰 이미지`}
+                        alt=""
                     />
                 </div>
 

@@ -85,7 +85,7 @@ function CouponModalContent({
                     <img
                         className="rounded-5 bg-gray-2 size-62 flex-none"
                         src={couponImageUrl}
-                        alt={`${restaurantName} 쿠폰 이미지`}
+                        alt=""
                     />
                     <div className="flex flex-col items-start gap-6">
                         <span className="text-title2-semibold text-center text-black">
