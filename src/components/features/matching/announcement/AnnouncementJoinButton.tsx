@@ -86,7 +86,7 @@ export function JoinButton({
     const closed = closedLabel !== null
     const joined = isSuccess || failedJoined || joinedByMe(announcement, myId)
     return (
-        <div>
+        <div className="flex flex-col items-center gap-8">
             <button
                 type="button"
                 disabled={disabled || isPending || joined || closed}
@@ -106,7 +106,13 @@ export function JoinButton({
                         ? '참여하는 중…'
                         : '참여하기'}
             </button>
-            {message && <p role="status">{message}</p>}
+            {message && (
+                <p
+                    role="status"
+                    className="text-caption-medium text-center break-keep">
+                    {message}
+                </p>
+            )}
         </div>
     )
 }
