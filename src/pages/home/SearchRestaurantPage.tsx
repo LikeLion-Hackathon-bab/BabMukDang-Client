@@ -75,12 +75,12 @@ export function SearchRestaurantPage() {
     }, [image, isLoaded])
 
     const handleSearch = (searchKeyword: string) => {
-        if (!searchKeyword) {
+        if (!searchKeyword.trim()) {
+            // 빈 검색어는 사진 위치 주변 식당 목록으로 되돌린다.
             if (gps.current?.longitude && gps.current?.latitude) {
                 getGps()
-            } else {
-                return
             }
+            return
         }
         if (!isLoaded) return
         places.current = createPlaces()
