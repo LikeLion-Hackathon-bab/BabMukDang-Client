@@ -93,6 +93,66 @@ describe('장소 투표: 늦게 온 갱신이 방금 고른 후보를 되돌리�
     })
 })
 
+describe('장소 투표: 표가 거절되면 서버 값으로 돌아온다(#70 리뷰 X1, X2)', () => {
+    const candidates = [
+        { id: 'a', name: '신촌역' },
+        { id: 'b', name: '홍대입구역' }
+    ]
+
+    it('X2: 지금 Socket 처럼 voteState 없이 votes [{},{}] 가 오면 마지막으로 확인한 내 표로', () => {
+        ctx.initialState = {
+            stage: 'location-vote',
+            initialState: { candidates, voteState: { a: ['1'], b: [] } }
+        }
+        const { rerender } = render(<LocationVotePage />)
+        expect(pressed('신촌역')).toBe('true')
+        fireEvent.click(screen.getByRole('button', { name: '홍대입구역' }))
+        expect(pressed('홍대입구역')).toBe('true')
+        // 잠금 거절 뒤 Socket 이 보내는 현재 단계 상태
+        ctx.initialState = {
+            stage: 'location-vote',
+            initialState: { candidates, votes: [{}, {}], maxCandidates: 4 }
+        }
+        rerender(<LocationVotePage />)
+        expect(pressed('신촌역')).toBe('true')
+        expect(pressed('홍대입구역')).toBe('false')
+    })
+
+    it('X1: 아직 표가 없을 때 거절되고 voteState 가 비어 오면 선택을 지운다', () => {
+        ctx.initialState = {
+            stage: 'location-vote',
+            initialState: { candidates, voteState: { a: [], b: [] } }
+        }
+        const { rerender } = render(<LocationVotePage />)
+        fireEvent.click(screen.getByRole('button', { name: '홍대입구역' }))
+        expect(pressed('홍대입구역')).toBe('true')
+        ctx.initialState = {
+            stage: 'location-vote',
+            initialState: { candidates, voteState: { a: [], b: [] } }
+        }
+        rerender(<LocationVotePage />)
+        expect(pressed('홍대입구역')).toBe('false')
+        expect(pressed('신촌역')).toBe('false')
+    })
+
+    it('늦은 갱신으로 확인된 표도 거절 복귀에 쓴다', () => {
+        ctx.initialState = {
+            stage: 'location-vote',
+            initialState: { candidates, votes: [{}, {}] }
+        }
+        const { rerender } = render(<LocationVotePage />)
+        fire('location-vote-updated', { voteState: { a: ['1'], b: [] } })
+        expect(pressed('신촌역')).toBe('true')
+        fireEvent.click(screen.getByRole('button', { name: '홍대입구역' }))
+        ctx.initialState = {
+            stage: 'location-vote',
+            initialState: { candidates, votes: [{}, {}] }
+        }
+        rerender(<LocationVotePage />)
+        expect(pressed('신촌역')).toBe('true')
+    })
+})
+
 describe("식당 검색 실패: '다시 검색하기' 연타", () => {
     const failed = {
         stage: 'restaurant',
