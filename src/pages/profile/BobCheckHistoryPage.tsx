@@ -82,6 +82,8 @@ function BobCheckHistoryItem({
         <div className="rounded-12 bg-gray-3 relative aspect-square w-full max-w-110 overflow-hidden">
             {article.imageUrl && (
                 <img
+                    loading="lazy"
+                    decoding="async"
                     className="rounded-12 h-full w-full object-cover"
                     src={article.imageUrl}
                     alt={`${date} 밥 인증 사진`}
