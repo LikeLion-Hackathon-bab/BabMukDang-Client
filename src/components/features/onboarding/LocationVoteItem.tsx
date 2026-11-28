@@ -34,7 +34,7 @@ export function LocationVoteItem({
             })}>
             <div className="flex items-center justify-between">
                 <div className="min-w-0 flex-1 break-words">
-                    <h3 className="text-body1-medium text-black">{title}</h3>
+                    <h2 className="text-body1-medium text-black">{title}</h2>
                     {subtitle && (
                         <p className="text-caption-medium text-gray-5 mt-4">
                             {subtitle}
