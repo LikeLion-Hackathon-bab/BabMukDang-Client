@@ -28,11 +28,12 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
         setPending(true)
         setError(null)
         try {
+            // 이전 사람의 기기 토큰은 그 사람의 세션(refresh 쿠키)이 살아 있을 때 해제한다.
+            // demoLogin 뒤에는 쿠키가 새 계정으로 바뀌어 새 계정 이름으로 DELETE 가 갈 수 있다(r4-m2, F87, 실패해도 진행).
+            await unregisterPushTokenBeforeLogout()
             const res = await demoLogin(secret.trim(), account)
             // 다른 시연 계정으로 바꿔 들어올 때 이전 사람의 userId·이름·프로필이 남지 않게
             // 저장소를 먼저 비운다. Layout 은 userId 가 비었을 때만 내 정보를 다시 채운다(3차 리뷰 D1).
-            // 이전 사람 기기 토큰도 새 사람에게 넘어가지 않게 먼저 해제한다(F87, 실패해도 진행).
-            await unregisterPushTokenBeforeLogout()
             const auth = useAuthStore.getState()
             auth.logout()
             auth.setTokens({ accessToken: res.data.accessToken })

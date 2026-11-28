@@ -9,6 +9,6 @@ export default defineConfig({
     resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
     test: {
         environment: 'jsdom',
-        include: ['src/pages/stability.test.tsx']
+        include: ['src/pages/stability.test.tsx', 'src/apis/push.test.ts']
     }
 })

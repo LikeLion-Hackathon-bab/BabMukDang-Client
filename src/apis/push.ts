@@ -38,6 +38,7 @@ export const hasRegisteredPushToken = (): boolean => {
  * 로그아웃 전에 이 브라우저의 푸시 토큰을 Spring 에서 지운다(DELETE /push/tokens).
  * 최선 노력: 실패하거나 timeoutMs 안에 끝나지 않아도 로그아웃은 그대로 진행한다.
  * 접근 토큰이 필요하므로 세션을 지우기 전에 부른다.
+ * 기억해 둔 토큰은 DELETE 가 성공했을 때만 지운다. 실패·시간 초과면 남겨서 다음에 다시 지울 수 있게 한다(r4-m1).
  */
 export const unregisterPushTokenBeforeLogout = async (
     timeoutMs = 1500
@@ -45,13 +46,23 @@ export const unregisterPushTokenBeforeLogout = async (
     let token: string | null = null
     try {
         token = localStorage.getItem(PUSH_TOKEN_KEY)
-        localStorage.removeItem(PUSH_TOKEN_KEY)
     } catch {
         return
     }
     if (!token) return
+    const removed = unregisterPushToken(token).then(
+        () => {
+            try {
+                if (localStorage.getItem(PUSH_TOKEN_KEY) === token)
+                    localStorage.removeItem(PUSH_TOKEN_KEY)
+            } catch {
+                // 저장소를 못 쓰면 남겨 둘 수밖에 없다
+            }
+        },
+        () => undefined
+    )
     await Promise.race([
-        unregisterPushToken(token).catch(() => undefined),
+        removed,
         new Promise(resolve => setTimeout(resolve, timeoutMs))
     ])
 }
