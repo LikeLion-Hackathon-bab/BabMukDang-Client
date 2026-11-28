@@ -4,11 +4,14 @@ import { pressable } from '@/lib/pressable'
 export function LocationVoteItem({
     location,
     handleLocationSelect,
-    isSelected
+    isSelected,
+    voteCount
 }: {
     location: any
     handleLocationSelect: (id: string) => void
     isSelected: boolean
+    // 표 수(location-vote-updated). 모르면 표시하지 않는다
+    voteCount?: number
 }) {
     return (
         <div
@@ -29,7 +32,12 @@ export function LocationVoteItem({
                         {location.placeName}
                     </p> */}
                 </div>
-                <div className="flex items-center">
+                <div className="flex items-center gap-6">
+                    {voteCount !== undefined && (
+                        <span className="text-caption-medium text-gray-5">
+                            {voteCount}표
+                        </span>
+                    )}
                     {isSelected ? (
                         <HeartFilledIcon aria-hidden="true" />
                     ) : (
