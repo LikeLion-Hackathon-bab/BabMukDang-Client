@@ -1,5 +1,6 @@
 import { isUnlimitedTargetCount } from './targetCount'
 import { PostResponse } from '@/apis/dto'
+import { formatAnnouncementTimeLeft } from './announcementTime'
 import {
     ProfileDefaultIcon,
     LocationWhiteIcon,
@@ -24,7 +25,8 @@ export function CloseAnnouncementCard({
                     </span>
                 </div>
                 <span className="text-caption-medium text-gray-5">
-                    {announcement.createdAt}
+                    {/* 서버 원문 createdAt 대신 남은 시간, 닫혔으면 '기간 만료'/'마감'(N8, TimeToEat#130) */}
+                    {formatAnnouncementTimeLeft(announcement)}
                 </span>
             </div>
 

@@ -26,6 +26,8 @@ export interface PostResponse extends Post {
     // 모집 마감 시각(KST, 오프셋 없음). 새 공고는 createdAt+2h, 다시 모집한 공고는 min(다시 연 시각+2h, meetingAt).
     // 옛 서버에는 없다(contracts/post-status.md).
     expiredAt?: string
+    // 지금 목록 응답에는 없다. 오면 수동 마감을 구분하는 데 쓴다(N8).
+    status?: 'OPEN' | 'CLOSED' | 'COMPLETED'
     participants: {
         name: string
         profileImageUrl: string

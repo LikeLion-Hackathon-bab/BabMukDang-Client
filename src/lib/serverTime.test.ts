@@ -75,3 +75,45 @@ describe('announcementTimeLeft (N1, post-status.md)', async () => {
         ).toBe(60 * 60000)
     })
 })
+
+describe('announcementClosedLabel (N8, TimeToEat#130)', async () => {
+    const { announcementClosedLabel, formatAnnouncementTimeLeft } =
+        await import(
+            '@/components/features/matching/announcement/announcementTime'
+        )
+    const now = parseServerTime('2026-11-28T16:00:00').getTime()
+    it('expiredAt이 지난 CLOSED는 기간 만료', () => {
+        expect(
+            announcementClosedLabel(
+                {
+                    createdAt: '2026-11-28T13:00:00',
+                    expiredAt: '2026-11-28T15:00:00',
+                    status: 'CLOSED'
+                },
+                now
+            )
+        ).toBe('기간 만료')
+    })
+    it('시간이 남은 CLOSED는 마감, OPEN은 null', () => {
+        const post = {
+            createdAt: '2026-11-28T15:00:00',
+            expiredAt: '2026-11-28T17:00:00'
+        }
+        expect(
+            announcementClosedLabel({ ...post, status: 'CLOSED' }, now)
+        ).toBe('마감')
+        expect(
+            announcementClosedLabel({ ...post, status: 'OPEN' }, now)
+        ).toBeNull()
+        expect(announcementClosedLabel(post, now)).toBeNull()
+        expect(formatAnnouncementTimeLeft(post, now)).toBe('1시간 0분 후 종료')
+    })
+    it('status가 없어도 기간이 지났으면 기간 만료', () => {
+        expect(
+            formatAnnouncementTimeLeft(
+                { createdAt: '2026-11-28T13:00:00' },
+                now
+            )
+        ).toBe('기간 만료')
+    })
+})

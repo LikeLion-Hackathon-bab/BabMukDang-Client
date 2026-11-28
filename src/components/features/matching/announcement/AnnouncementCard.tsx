@@ -1,6 +1,6 @@
 import { formatServerMeetingTime } from '@/lib/serverTime'
 import { isUnlimitedTargetCount } from './targetCount'
-import { announcementTimeLeft } from './announcementTime'
+import { formatAnnouncementTimeLeft as formatTimeLeft } from './announcementTime'
 import { PostResponse } from '@/apis/dto'
 import {
     ProfileDefaultIcon,
@@ -134,18 +134,6 @@ export function EmptyAnnouncementCard() {
             </div>
         </div>
     )
-}
-
-function formatTimeLeft(
-    announcement: Pick<PostResponse, 'createdAt' | 'expiredAt'>
-) {
-    const timeLeft = announcementTimeLeft(announcement)
-    // 만료와 수동 마감은 같은 문구(F36)
-    if (!(timeLeft > 0)) return '마감'
-    const hours = Math.floor(timeLeft / (1000 * 60 * 60))
-    const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60))
-    const timeLeftString = `${hours}시간 ${minutes}분 후 종료`
-    return timeLeftString
 }
 
 function formatTime(meetingAt: string) {
