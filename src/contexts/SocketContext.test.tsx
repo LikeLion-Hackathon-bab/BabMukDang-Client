@@ -145,4 +145,19 @@ describe('Socket 후속 계약(socket-followups)', () => {
         expect(fake.disconnect).toHaveBeenCalledTimes(1)
         expect(fake.connect).toHaveBeenCalledTimes(1)
     })
+
+    it('location-candidate-replaced 의 message 를 안내로 보여 준다(§11, F48)', () => {
+        renderProvider()
+        const message =
+            '장소 후보는 한 사람당 2개까지예요. 마지막에 넣은 후보를 새 장소로 바꿨어요.'
+        act(() =>
+            fake.emit('location-candidate-replaced', {
+                removedCandidateId: '1',
+                removedPlaceName: '망원',
+                placeName: '상수',
+                message
+            })
+        )
+        expect(screen.getByText(message)).toBeTruthy()
+    })
 })
