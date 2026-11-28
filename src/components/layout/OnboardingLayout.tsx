@@ -48,17 +48,10 @@ export const OnboardingLayout = () => {
     return (
         <SocketProvider>
             <ContentBlocker />
-            <div className="fixed bottom-38 left-0 z-50 flex h-60 w-full flex-row gap-20 rounded-full pr-94 pl-20">
-                {/* Next Button */}
-                <OnboardingButton />
-            </div>
-            <div className="fixed right-20 bottom-38 z-50">
-                {/* Chat Button */}
-                <ChatButton
-                    onClick={() => setIsChatOpen(true)}
-                    isOpen={isChatOpen}
-                />
-            </div>
+            <RoomActions
+                isChatOpen={isChatOpen}
+                onOpenChat={() => setIsChatOpen(true)}
+            />
             {/* Chat Modal */}
             <ChatModal
                 isOpen={isChatOpen}
@@ -67,6 +60,32 @@ export const OnboardingLayout = () => {
             <ToastMessage />
             <SocketInner setStage={setStage} />
         </SocketProvider>
+    )
+}
+// 완료 화면에는 더 고를 것이 없어 '선택을 완료할게요'·채팅 버튼을 숨긴다(시안 완료 화면은 '내 밥약에서 확인하기'만)
+const RoomActions = ({
+    isChatOpen,
+    onOpenChat
+}: {
+    isChatOpen: boolean
+    onOpenChat: () => void
+}) => {
+    const { pathname } = useLocation()
+    if (pathname.split('/')[2] === 'finish') return null
+    return (
+        <>
+            <div className="fixed bottom-38 left-0 z-50 flex h-60 w-full flex-row gap-20 rounded-full pr-94 pl-20">
+                {/* Next Button */}
+                <OnboardingButton />
+            </div>
+            <div className="fixed right-20 bottom-38 z-50">
+                {/* Chat Button */}
+                <ChatButton
+                    onClick={onOpenChat}
+                    isOpen={isChatOpen}
+                />
+            </div>
+        </>
     )
 }
 const ContentBlocker = () => {
