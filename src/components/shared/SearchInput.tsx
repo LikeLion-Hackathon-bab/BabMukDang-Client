@@ -29,12 +29,12 @@ export function SearchInput({
             <input
                 type="text"
                 placeholder={placeholder}
-                className="text-body1-medium text-gray-7 placeholder:text-gray-3 flex-1 bg-transparent focus:outline-none"
+                className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 bg-transparent focus:outline-none"
                 value={searchKeyword}
                 onChange={e => setSearchKeyword(e.target.value)}
                 onKeyDown={handleKeyPress}
             />
-            <div className="flex items-center gap-10">
+            <div className="flex shrink-0 items-center gap-10">
                 {searchKeyword && (
                     <button
                         onClick={clearSearch}

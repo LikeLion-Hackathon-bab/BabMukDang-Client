@@ -27,13 +27,13 @@ export const ChatInput = forwardRef<
                     ref={inputRef}
                     type="text"
                     placeholder="메시지를 입력해 주세요."
-                    className="text-body1-medium text-gray-7 placeholder:text-gray-3 flex-1 bg-transparent focus:outline-none"
+                    className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 bg-transparent focus:outline-none"
                     value={newMessage}
                     onChange={e => setNewMessage(e.target.value)}
                     onKeyDown={handleKeyPress}
                 />
                 {/* 스크롤된 상태로 채팅창 표시 */}
-                <div className="flex items-center gap-10">
+                <div className="flex shrink-0 items-center gap-10">
                     {newMessage && (
                         <button
                             onClick={() => setNewMessage('')}
