@@ -5,6 +5,7 @@ import { useArticleStore } from '@/store'
 import { useBottomNav, useHeader } from '@/hooks'
 import { MutalButton } from '@/components'
 import { mealTimeMap, mealTimeTextArr } from '@/constants/post'
+import { useFriendMeals } from '@/query/friendsQuery'
 
 export function UploadPage() {
     const {
@@ -12,12 +13,22 @@ export function UploadPage() {
         mealDate,
         mealTime,
         setMealTime,
+        taggedMemberIds,
         setTaggedMemberIds
     } = useArticleStore()
     const [image, setImage] = useState<string | null>(null)
     const { showBottomNav, hideBottomNav } = useBottomNav()
     const { setTitle, resetHeader } = useHeader()
-    const [tagPerson, setTagPerson] = useState<string[]>(['태그+', '태그+'])
+    const [isTagPickerOpen, setIsTagPickerOpen] = useState(false)
+    const { data: friendMeals, isError: isFriendError } = useFriendMeals()
+    const friends = friendMeals?.data ?? []
+    const toggleTag = (memberId: number) => {
+        setTaggedMemberIds(
+            taggedMemberIds.includes(memberId)
+                ? taggedMemberIds.filter(id => id !== memberId)
+                : [...taggedMemberIds, memberId]
+        )
+    }
     useEffect(() => {
         if (!imageFile) return
         const reader = new FileReader()
@@ -41,7 +52,8 @@ export function UploadPage() {
     useEffect(() => {
         hideBottomNav()
         setTitle('사진 업로드')
-        setTaggedMemberIds([1, 2])
+        // 이전 업로드에서 고른 태그가 남지 않게 비운다.
+        setTaggedMemberIds([])
         return () => {
             showBottomNav()
             resetHeader()
@@ -60,10 +72,61 @@ export function UploadPage() {
                     </>
                 )}
                 <div className="flex w-full flex-wrap gap-10 px-20">
-                    {tagPerson.map(person => (
-                        <TagPerson name={person} />
+                    {taggedMemberIds.map(memberId => (
+                        <TagPerson
+                            key={memberId}
+                            name={`@${
+                                friends.find(f => f.memberId === memberId)
+                                    ?.userName ?? memberId
+                            } ×`}
+                            label="태그 해제"
+                            onClick={() => toggleTag(memberId)}
+                        />
                     ))}
+                    <TagPerson
+                        name="태그+"
+                        label="친구 태그하기"
+                        expanded={isTagPickerOpen}
+                        onClick={() => setIsTagPickerOpen(open => !open)}
+                    />
                 </div>
+                {isTagPickerOpen && (
+                    <div className="w-full px-20">
+                        {isFriendError ? (
+                            <p role="alert">친구 목록을 불러오지 못했어요.</p>
+                        ) : friends.length === 0 ? (
+                            <p className="text-body2-medium text-gray-6">
+                                태그할 친구가 없어요.
+                            </p>
+                        ) : (
+                            <ul
+                                aria-label="태그할 친구"
+                                className="rounded-12 flex max-h-200 flex-col overflow-y-auto bg-white">
+                                {friends.map(friend => (
+                                    <li key={friend.memberId}>
+                                        <button
+                                            type="button"
+                                            aria-pressed={taggedMemberIds.includes(
+                                                friend.memberId
+                                            )}
+                                            onClick={() =>
+                                                toggleTag(friend.memberId)
+                                            }
+                                            className={`text-body1-semibold flex w-full px-16 py-10 text-left ${
+                                                taggedMemberIds.includes(
+                                                    friend.memberId
+                                                )
+                                                    ? 'bg-primary-100 text-primary-700'
+                                                    : 'text-gray-7'
+                                            }`}>
+                                            {friend.userName}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                )}
             </div>
             <div className="flex w-full flex-col items-start justify-center px-20">
                 <div className="mb-15 flex w-full gap-16">
@@ -105,10 +168,25 @@ function UploadButton({ disabled }: { disabled?: boolean }) {
     )
 }
 
-function TagPerson({ name }: { name: string }) {
+function TagPerson({
+    name,
+    label,
+    expanded,
+    onClick
+}: {
+    name: string
+    label: string
+    expanded?: boolean
+    onClick: () => void
+}) {
     return (
-        <div className="bg-gray-2 flex w-fit flex-col items-center justify-center rounded-full px-12 py-6">
+        <button
+            type="button"
+            aria-label={`${name} ${label}`}
+            aria-expanded={expanded}
+            onClick={onClick}
+            className="bg-gray-2 flex w-fit flex-col items-center justify-center rounded-full px-12 py-6">
             <span className="text-body1-semibold text-gray-7">{name}</span>
-        </div>
+        </button>
     )
 }
