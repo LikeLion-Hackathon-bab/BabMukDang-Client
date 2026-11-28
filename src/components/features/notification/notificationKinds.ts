@@ -39,13 +39,30 @@ export function notificationKind(type: string) {
 }
 
 // 서버가 준 url 중 앱 안 경로만 navigate 로 연다. 그 밖(외부 주소·javascript: 등)은 열지 않는다.
-export function isInternalPath(url: string | null | undefined): url is string {
-    return (
-        typeof url === 'string' &&
-        url.startsWith('/') &&
-        !url.startsWith('//') &&
-        !url.startsWith('/\\')
-    )
+// 브라우저는 주소 속 탭·줄바꿈을 지우고 \ 를 / 로 바꾼다. 그래서 '/\t/evil.example' 같은 값이
+// '//evil.example' 이 되어 밖으로 나갈 수 있다. 제어 문자와 \ 가 있으면 거절하고,
+// 실제로 해석한 주소의 origin 이 앱과 같은지도 확인한다.
+const hasUnsafeChar = (url: string) =>
+    [...url].some(ch => {
+        const code = ch.charCodeAt(0)
+        return code <= 0x1f || code === 0x7f || ch === '\\'
+    })
+const FALLBACK_ORIGIN = 'https://app.invalid'
+
+export function isInternalPath(
+    url: string | null | undefined,
+    origin: string = typeof window === 'undefined'
+        ? FALLBACK_ORIGIN
+        : window.location.origin
+): url is string {
+    if (typeof url !== 'string') return false
+    if (!url.startsWith('/') || url.startsWith('//')) return false
+    if (hasUnsafeChar(url)) return false
+    try {
+        return new URL(url, origin).origin === origin
+    } catch {
+        return false
+    }
 }
 
 // 동네 소식 링크: 앱 안 경로 또는 http(s) 외부 주소만 링크로 만든다.

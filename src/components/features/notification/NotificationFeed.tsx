@@ -2,6 +2,7 @@ import { useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { SwipeableCard, EmptyNotiView } from '@/components'
+import { useUnreadNotificationCount } from '@/hooks'
 import {
     deleteNotification,
     getNotifications,
@@ -31,6 +32,8 @@ export function NotificationFeed() {
     })
     const open = useOpenNotification()
     const readAll = useMarkAllNotificationsRead()
+    // 헤더 배지와 같은 수를 보여 준다. 목록은 최근 50개까지라 배지 수가 더 정확하다.
+    const unreadCount = useUnreadNotificationCount()
 
     if (list.isLoading) return <p className="px-20">알림을 불러오는 중…</p>
     if (list.isError)
@@ -49,17 +52,18 @@ export function NotificationFeed() {
             </div>
         )
     const unreadIds = items.filter(n => !n.read).map(n => n.id)
+    const shownUnread = Math.max(unreadCount, unreadIds.length)
     return (
         <>
             <div className="flex min-h-44 flex-row items-center justify-between bg-white px-20">
                 <p
                     className="text-caption-medium text-gray-5"
                     aria-live="polite">
-                    {unreadIds.length > 0
-                        ? `읽지 않은 알림 ${unreadIds.length}개`
+                    {shownUnread > 0
+                        ? `읽지 않은 알림 ${shownUnread}개`
                         : '모든 알림을 읽었어요'}
                 </p>
-                {unreadIds.length > 0 && (
+                {shownUnread > 0 && (
                     <button
                         type="button"
                         disabled={readAll.isPending}
