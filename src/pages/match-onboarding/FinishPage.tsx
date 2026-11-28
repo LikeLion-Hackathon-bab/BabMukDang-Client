@@ -1,3 +1,4 @@
+import { formatServerMeetingTime } from '@/lib/serverTime'
 import { useNavigate } from 'react-router-dom'
 import { useSocket } from '@/contexts/SocketContext'
 import { LocationGrayIcon, PeopleGrayIcon, TimeGrayIcon } from '@/assets/icons'
@@ -82,14 +83,6 @@ function formatTime(meetingAt: string) {
     const range = /^(\d{2}):(\d{2})–\d{2}:\d{2}$/.exec(meetingAt)
     if (range)
         return `한국 시간 ${Number(range[1])}시${range[2] === '00' ? '' : ' ' + Number(range[2]) + '분'}`
-    // 2025-08-08T22:30 -> 8월 7일 오후 7시 30분
-    const date = new Date(meetingAt)
-    const month = date.getMonth() + 1
-    const day = date.getDate()
-    const hours = date.getHours() > 12 ? date.getHours() - 12 : date.getHours()
-    const minutes = date.getMinutes()
-
-    const ampm = date.getHours() >= 12 ? '오후' : '오전'
-    const timeString = `${month}월 ${day}일 ${ampm} ${hours}시 ${minutes}분`
-    return timeString
+    // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10시 30분, 브라우저 시간대와 무관
+    return formatServerMeetingTime(meetingAt)
 }
