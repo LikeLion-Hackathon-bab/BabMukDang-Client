@@ -50,6 +50,7 @@ const SocketContext = createContext<{
     finalState: FinalState | null
     setFinalState: (finalState: FinalState | null) => void
     finalStateMessage: {
+        date?: string
         location?: string
         'exclude-menu'?: string[]
         menu?: string
@@ -150,6 +151,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const [isSelfReady, setIsSelfReady] = useState(false)
     const [finalState, setFinalState] = useState<FinalState | null>(null)
     const [finalStateMessage, setFinalStateMessage] = useState<{
+        date?: string
         location?: string
         menu?: string
         restaurant?: string
@@ -284,12 +286,25 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 const data =
                     event && 'finalState' in event ? event.finalState : event
                 setFinalState(data)
-                const excludeMenu = data?.excludeMenu?.map(menu => menu.label)
-                const location = data?.location?.address
-                const menu = data?.menu?.label
-                const restaurant = data?.restaurant?.place_name
+                // 빈 값(제외 메뉴 없음, 날짜 미정)은 태그·토스트에 넣지 않는다(N2).
+                const excludeMenu = data?.excludeMenu
+                    ?.map(menu => menu.label)
+                    .filter(Boolean)
+                const location = data?.location?.address || undefined
+                const menu = data?.menu?.label || undefined
+                const restaurant = data?.restaurant?.place_name || undefined
+                // 초대방에서 정한 날짜(N3). Socket은 Client가 보낸 'YYYY-MM-DD'를 그대로 돌려준다.
+                const dateMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(
+                    data?.date ?? ''
+                )
+                const date = dateMatch
+                    ? `${Number(dateMatch[2])}월 ${Number(dateMatch[3])}일`
+                    : data?.date || undefined
                 setFinalStateMessage({
-                    'exclude-menu': excludeMenu,
+                    date,
+                    'exclude-menu': excludeMenu?.length
+                        ? excludeMenu
+                        : undefined,
                     location,
                     menu,
                     restaurant
