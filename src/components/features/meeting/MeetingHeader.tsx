@@ -76,7 +76,8 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
                             <div
                                 className="bg-gray-7 rounded-5 h-9 transition-all"
                                 style={{
-                                    width: `${(step / MEETING_STEPS.length) * 100}%`
+                                    // 이름표가 양 끝 정렬이라 단계 n 의 이름 위치는 (n-1)/(전체-1)
+                                    width: `${((step - 1) / (MEETING_STEPS.length - 1)) * 100}%`
                                 }}
                             />
                         </div>
