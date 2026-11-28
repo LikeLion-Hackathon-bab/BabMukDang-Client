@@ -42,12 +42,30 @@ vi.mock('@/hooks', () => ({
         createPlaces: () => null
     }),
     useHeader: () => ({ setTitle: () => {}, resetHeader: () => {} }),
-    useBottomNav: () => ({ hideBottomNav: () => {}, resetBottomNav: () => {} })
+    useBottomNav: () => ({ hideBottomNav: () => {}, resetBottomNav: () => {} }),
+    useCarousel: () => ({
+        containerRef: { current: null },
+        cardRef: { current: null },
+        translateX: 0,
+        currentIndex: 0,
+        isDragging: false,
+        handleCardClick: () => {}
+    })
 }))
 vi.mock('@/assets/graphics', () => ({
     CardPlateGraphic: () => <svg />,
-    CardBobGraphic: () => <svg />
+    CardBobGraphic: () => <svg />,
+    CardGiftboxGraphic: () => <svg />,
+    CardMailGraphic: () => <svg />
 }))
+// 아이콘은 svg 주소 import 라 jsdom 에서 그릴 수 없다. 어떤 이름이든 빈 svg 로.
+vi.mock('@/assets/icons', async () => {
+    const actual =
+        await vi.importActual<Record<string, unknown>>('@/assets/icons')
+    return Object.fromEntries(
+        Object.keys(actual).map(key => [key, () => <svg />])
+    )
+})
 vi.mock('@/lib', () => ({ buildCommentTree: (c: unknown[]) => c }))
 vi.mock('@/components', () => ({
     KakaoMap: () => <div />,
@@ -70,6 +88,9 @@ vi.mock('@/components', () => ({
         <div>{editText}</div>
     ),
     PostCard: () => <div />,
+    JoinCompleteModal: ({ title }: { title: string }) => (
+        <div role="dialog">{title}</div>
+    ),
     CommentList: () => <div />,
     ChatInput: ({
         newMessage,
@@ -100,7 +121,17 @@ const invitationMocks = {
     acceptPending: false,
     list: [{ invitationId: 7, inviterName: '친구2', message: '같이 밥 먹자' }]
 }
+const sendMocks: {
+    send: ReturnType<typeof vi.fn>
+    isPending: boolean
+    isSuccess: boolean
+} = { send: vi.fn(), isPending: false, isSuccess: false }
 vi.mock('@/query/invitationQuery', () => ({
+    useSendInvitation: () => ({
+        mutate: sendMocks.send,
+        isPending: sendMocks.isPending,
+        isSuccess: sendMocks.isSuccess
+    }),
     useGetInvitations: () => ({
         data: { data: invitationMocks.list },
         isLoading: false
@@ -121,7 +152,21 @@ const commentMocks: {
 } = { send: vi.fn(), hookOnError: null }
 const NO_COMMENTS: unknown[] = []
 const refetchComments = vi.fn()
+const joinMocks: {
+    join: ReturnType<typeof vi.fn>
+    onSuccess: (() => void) | null
+    onError: ((e: unknown) => void) | null
+} = { join: vi.fn(), onSuccess: null, onError: null }
 vi.mock('@/query', () => ({
+    useJoinAnnouncement: (
+        onSuccess: () => void,
+        onError: (e: unknown) => void
+    ) => {
+        joinMocks.onSuccess = onSuccess
+        joinMocks.onError = onError
+        return { mutate: joinMocks.join, isPending: false, isSuccess: false }
+    },
+    useSubscribeAnnouncement: () => ({ mutate: vi.fn() }),
     useCommentArticle: (_s: () => void, onError: () => void) => {
         commentMocks.hookOnError = onError
         return { mutate: commentMocks.send, isPending: false }
@@ -139,6 +184,10 @@ import { RestaurantPage } from './match-onboarding/RestaurantPage'
 import { ReadInvitationPage } from './match/ReadInvitationPage'
 import { CommentPage } from './home/CommentPage'
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary'
+import { AnnouncementCarousel } from '@/components/features/matching/announcement/AnnouncementCarousel'
+import { SendInvitationPage } from './match/SendInvitationPage'
+import { AxiosError } from 'axios'
+import type { PostResponse } from '@/apis/dto'
 
 const wrap = (ui: ReactNode, path = '/', route = '/') => (
     <QueryClientProvider client={new QueryClient()}>
@@ -341,5 +390,122 @@ describe('(9) 댓글 전송 실패', () => {
         expect(commentMocks.send).not.toHaveBeenCalled()
         fireEvent.keyDown(input, { key: 'Enter' })
         expect(commentMocks.send).toHaveBeenCalledTimes(1)
+    })
+})
+
+const in1h = () => {
+    // 서버 KST 벽시계(오프셋 없음)로 1시간 뒤
+    const d = new Date(Date.now() + 60 * 60 * 1000 + 9 * 60 * 60 * 1000)
+    return d.toISOString().slice(0, 19)
+}
+const lastSeat = (): PostResponse => ({
+    postId: 1,
+    message: '함께 점심 먹어요',
+    meetingAt: '2027-01-02T13:00:00',
+    location: '검증로',
+    targetCount: 2,
+    author: { authorId: 99, name: '김민준', profileImageUrl: '' },
+    createdAt: in1h(),
+    expiredAt: in1h(),
+    participants: [{ name: '최서연', profileImageUrl: '' }]
+})
+const conflict409 = () =>
+    new AxiosError('conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 409,
+        statusText: 'Conflict',
+        headers: {},
+        config: {} as never,
+        data: { message: '모집이 마감된 공고입니다.' }
+    })
+
+describe('(10) 공고 마지막 자리 경합(F32)', () => {
+    it('응답 전에는 성공 대화상자가 없고, 진 쪽(409)에는 실패 안내만 나온다', () => {
+        render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
+        const button = screen.getByRole('button', { name: '참여하기' })
+        fireEvent.click(button)
+        fireEvent.click(button)
+        expect(joinMocks.join).toHaveBeenCalledTimes(1)
+        expect(screen.queryByText('참여하기가 완료되었습니다.')).toBeNull()
+        act(() => joinMocks.onError?.(conflict409()))
+        expect(screen.queryByText('참여하기가 완료되었습니다.')).toBeNull()
+        expect(screen.queryByRole('dialog')).toBeNull()
+        expect(screen.getByRole('status').textContent).toContain(
+            '모집이 마감된 공고입니다.'
+        )
+    })
+
+    it('2xx 응답 뒤에만 성공 대화상자를 띄운다', () => {
+        render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
+        fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
+        expect(screen.queryByRole('dialog')).toBeNull()
+        act(() => joinMocks.onSuccess?.())
+        expect(screen.getByRole('dialog').textContent).toContain(
+            '참여하기가 완료되었습니다.'
+        )
+    })
+
+    it('실패하면 다시 누를 수 있다', () => {
+        render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
+        fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
+        act(() => joinMocks.onError?.(new AxiosError('network')))
+        fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
+        expect(joinMocks.join).toHaveBeenCalledTimes(2)
+    })
+})
+
+describe('(11) 초대장 보내기 연타(F40)', () => {
+    const page = () =>
+        wrap(
+            <SendInvitationPage />,
+            '/send-invitation/2',
+            '/send-invitation/:userId'
+        )
+    it('같은 순간 두 번 눌러도 요청은 1건', () => {
+        render(page())
+        const button = screen.getByRole('button', { name: '초대장 보내기' })
+        fireEvent.click(button)
+        fireEvent.click(button)
+        expect(sendMocks.send).toHaveBeenCalledTimes(1)
+    })
+    it('다시 시도할 수 있는 실패면 잠금을 풀고, 409면 막는다', () => {
+        render(page())
+        fireEvent.click(screen.getByRole('button', { name: '초대장 보내기' }))
+        const first = sendMocks.send.mock.calls[0][1] as {
+            onError: (e: unknown) => void
+        }
+        act(() => first.onError(new AxiosError('network')))
+        fireEvent.click(screen.getByRole('button', { name: '초대장 보내기' }))
+        expect(sendMocks.send).toHaveBeenCalledTimes(2)
+        const second = sendMocks.send.mock.calls[1][1] as {
+            onError: (e: unknown) => void
+        }
+        act(() => second.onError(conflict409()))
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: '초대장 보내기'
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(true)
+        expect(screen.getByRole('alert').textContent).toContain(
+            '이미 이 친구에게 보낸 초대장이 있어요.'
+        )
+    })
+    it('시연용 친구(음수 id)에게는 보낼 수 없다', () => {
+        render(
+            wrap(
+                <SendInvitationPage />,
+                '/send-invitation/-3',
+                '/send-invitation/:userId'
+            )
+        )
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: '초대장 보내기'
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(true)
+        expect(sendMocks.send).not.toHaveBeenCalled()
     })
 })
