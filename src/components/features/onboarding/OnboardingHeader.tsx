@@ -57,7 +57,7 @@ export function OnboardingHeader({
             <div className="flex flex-col gap-10 px-20">
                 <div className="flex flex-col gap-12">
                     {/* 태그 목록 */}
-                    <div className="flex flex-row gap-8">
+                    <div className="flex flex-row flex-wrap gap-8">
                         {finalTags.map(tag => finalTag(tag))}
                     </div>
                     {/* 서브 타이틀 */}
@@ -67,7 +67,7 @@ export function OnboardingHeader({
                         </span>
                     )}
                     {/* 메인 타이틀 */}
-                    <span className="text-title2-semibold text-black">
+                    <span className="text-title2-semibold whitespace-pre-line text-black">
                         {title}
                     </span>
                 </div>
@@ -109,7 +109,9 @@ const getByMatchType = (map1: any, map2: any) => {
 const finalTag = (text: string) => {
     return (
         <div
-            className={cn('box-border rounded-full bg-white px-6 py-5')}
+            className={cn(
+                'box-border max-w-full rounded-12 bg-white px-6 py-5 break-words'
+            )}
             style={{
                 // @ts-expect-error: Non-standard CSS property used for text-box trimming support
                 textBox: 'trim-both cap alphabetic'
