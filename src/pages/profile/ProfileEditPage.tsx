@@ -248,7 +248,7 @@ export function ProfileEditPage() {
                             maxLength={6}
                             onChange={e => setName(e.target.value.slice(0, 6))}
                             placeholder="이름을 입력해주세요."
-                            className="text-body2-medium flex-1 border-none bg-transparent outline-none"
+                            className="text-body2-medium min-w-0 flex-1 border-none bg-transparent outline-none"
                         />
                     </div>
                 </div>
@@ -268,7 +268,7 @@ export function ProfileEditPage() {
                             maxLength={150}
                             onChange={e => setBio(e.target.value)}
                             placeholder="나를 한 줄로 소개해 주세요."
-                            className="text-body2-medium flex-1 border-none bg-transparent outline-none"
+                            className="text-body2-medium min-w-0 flex-1 border-none bg-transparent outline-none"
                         />
                     </div>
                 </div>
