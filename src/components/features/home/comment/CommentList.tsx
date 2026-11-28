@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { CommentResponse } from '@/apis/dto'
 import { CommentItem, ReplyCommentItem } from '@/components'
 
@@ -23,7 +24,6 @@ export function CommentList({
     onClickReply: (commentId: number, authorUsername: string) => void
     onDelete: (commentId: number) => void
 }) {
-    console.log(comments)
     return (
         <div className="flex flex-col gap-20">
             <div className="flex flex-row items-center gap-4">
@@ -34,9 +34,8 @@ export function CommentList({
             </div>
             <div className="flex flex-col gap-15">
                 {comments.map(comment => (
-                    <>
+                    <Fragment key={comment.commentId}>
                         <CommentItem
-                            key={comment.commentId}
                             profileImageUrl={comment?.profileImageUrl}
                             commentAuthorName={comment.authorUsername}
                             comment={comment.content}
@@ -70,7 +69,7 @@ export function CommentList({
                                 />
                             ))}
                         <Separator />
-                    </>
+                    </Fragment>
                 ))}
             </div>
         </div>
