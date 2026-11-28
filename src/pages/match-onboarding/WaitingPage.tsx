@@ -29,13 +29,14 @@ export function WaitingPage() {
         profileImage: undefined
     }
 
+    // 참가자는 소켓 입장 뒤에 들어오므로 participants.length 도 의존성에 둔다(13번 검증 결함 1, F24)
     const meetingInfo = useMemo(
         () => ({
             location: locationInitial,
             time: meetingAtInitial,
             maxParticipants: participants.length
         }),
-        [locationInitial, meetingAtInitial]
+        [locationInitial, meetingAtInitial, participants.length]
     )
     return (
         <div className="relative flex h-full w-full flex-col items-center justify-baseline pt-100">
@@ -84,19 +85,23 @@ export function WaitingPage() {
                 {/* Time and Location Info */}
                 <div className="rounded-12 border-primary-400 mb-14 border p-16">
                     <div className="flex flex-col gap-4">
-                        <div className="flex items-center gap-4">
-                            <TimeGrayIcon />
-                            <span className="text-body2-semibold text-black">
-                                {meetingInfo.time &&
-                                    formatTime(meetingInfo.time)}
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <LocationGrayIcon />
-                            <span className="text-body2-semibold text-black">
-                                {meetingInfo.location}
-                            </span>
-                        </div>
+                        {/* 초대 대기실은 아직 시간·장소가 없으므로 값이 있을 때만 줄을 보인다 */}
+                        {meetingInfo.time && (
+                            <div className="flex items-center gap-4">
+                                <TimeGrayIcon aria-hidden="true" />
+                                <span className="text-body2-semibold text-black">
+                                    {formatTime(meetingInfo.time)}
+                                </span>
+                            </div>
+                        )}
+                        {meetingInfo.location && (
+                            <div className="flex items-center gap-4">
+                                <LocationGrayIcon aria-hidden="true" />
+                                <span className="text-body2-semibold text-black">
+                                    {meetingInfo.location}
+                                </span>
+                            </div>
+                        )}
                         <div className="flex items-center gap-4">
                             <PeopleGrayIcon />
                             <span className="text-body2-semibold text-black">
