@@ -54,21 +54,10 @@ export function WaitingPage() {
                                 <li
                                     key={participant.userId}
                                     className="shadow-drop-1 -ml-10 size-[min(120px,26vw)] overflow-hidden rounded-full bg-white">
-                                    {participant.userProfileImageURL ? (
-                                        <img
-                                            src={
-                                                participant.userProfileImageURL
-                                            }
-                                            alt={`${participant.username} 프로필`}
-                                            className="bg-gray-3 h-full w-full object-cover"
-                                        />
-                                    ) : (
-                                        <ProfileDefaultIcon
-                                            role="img"
-                                            aria-label={`${participant.username} 프로필`}
-                                            className="size-full"
-                                        />
-                                    )}
+                                    <ParticipantAvatar
+                                        name={participant.username}
+                                        src={participant.userProfileImageURL}
+                                    />
                                 </li>
                             ))}
                         </ul>
@@ -114,6 +103,27 @@ export function WaitingPage() {
                 <CancelMatching />
             </div>
         </div>
+    )
+}
+
+// 사진 주소가 없거나 불러오지 못하면 기본 프로필 그림(빈 흰 원이 보이지 않게)
+function ParticipantAvatar({ name, src }: { name: string; src?: string }) {
+    const [failed, setFailed] = useState(false)
+    if (!src || failed)
+        return (
+            <ProfileDefaultIcon
+                role="img"
+                aria-label={`${name} 프로필`}
+                className="size-full"
+            />
+        )
+    return (
+        <img
+            src={src}
+            alt={`${name} 프로필`}
+            onError={() => setFailed(true)}
+            className="bg-gray-3 h-full w-full object-cover"
+        />
     )
 }
 
