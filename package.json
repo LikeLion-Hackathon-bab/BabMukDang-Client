@@ -10,7 +10,10 @@
         "preview": "vite preview",
         "test:auth": "vitest run -c vitest.auth.config.ts",
         "test:stability": "vitest run -c vitest.stability.config.ts",
-        "test:unit": "vitest run -c vitest.unit.config.ts"
+        "test:unit": "vitest run -c vitest.unit.config.ts",
+        "test:regress:unit": "vitest run -c vitest.regress.config.ts",
+        "test:regress:e2e": "playwright test -c playwright.regress.config.ts",
+        "test:regress": "npm run test:regress:unit && npm run test:regress:e2e"
     },
     "dependencies": {
         "@radix-ui/react-slot": "^1.2.3",
