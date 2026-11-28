@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store/authStore'
 import { useNavigate, useParams } from 'react-router-dom'
 import { refresh } from '@/apis'
 import { isTokenExpiring } from '@/apis/client'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 
 interface ChatMessageDto {
     messageId: string
@@ -134,6 +135,8 @@ type FinalState = {
 }
 export function SocketProvider({ children }: { children: React.ReactNode }) {
     const [connectionFailed, setConnectionFailed] = useState(false)
+    // 단계 재선택 안내(stage-changed.message, contracts/stage-retry.md)
+    const [notice, setNotice] = useState<string | null>(null)
     const [socket, setSocket] = useState<Socket | null>(null)
     const { accessToken, refreshToken, setTokens } = useAuthStore()
     const navigate = useNavigate()
@@ -252,6 +255,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             )
         })
         socket?.on('stage-changed', data => {
+            // 동점(tie)·공통 날짜/시간 없음(no-common-date/time)이면 message가 붙어 같은/이전 단계로 돌아온다.
+            if (typeof data?.message === 'string' && data.message)
+                setNotice(data.message)
             setStage(data.stage)
             navigate(`/${matchType}/${data.stage}/${roomId}`, {
                 replace: true
@@ -391,6 +397,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 </p>
             )}
             {children}
+            <ActionToast
+                message={notice}
+                onClose={() => setNotice(null)}
+                durationMs={5000}
+            />
         </SocketContext.Provider>
     )
 }
