@@ -1,6 +1,5 @@
 import { formatServerMeetingTime } from '@/lib/serverTime'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useMatchStore } from '@/store/matchStore'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useSocket } from '@/contexts/SocketContext'
 import {
     LocationGrayIcon,
@@ -15,19 +14,8 @@ import { cancelParticipation } from '@/apis/announcement'
 import { cancelInvitation } from '@/apis/invitation'
 
 export function WaitingPage() {
-    const navigate = useNavigate()
-    const {
-        matchType,
-        participants,
-        stage,
-        locationInitial,
-        meetingAtInitial
-    } = useSocket()
-    const matchedUser = {
-        id: '1',
-        name: '김사자',
-        profileImage: undefined
-    }
+    const { matchType, participants, locationInitial, meetingAtInitial } =
+        useSocket()
 
     // 참가자는 소켓 입장 뒤에 들어오므로 participants.length 도 의존성에 둔다(13번 검증 결함 1, F24)
     const meetingInfo = useMemo(
@@ -43,7 +31,10 @@ export function WaitingPage() {
             {/* 메인 컨텐츠 */}
             <div className="flex flex-col items-center">
                 {/* 매칭 완료 메시지 */}
-                <h1 className="text-title1-semibold mb-32 text-center text-black">
+                <h1
+                    className={`text-title1-semibold text-center text-black ${
+                        participants.length > 0 ? 'mb-24' : 'mb-32'
+                    }`}>
                     {matchType === 'announcement'
                         ? '오늘의 한끼 멤버'
                         : '한끼 제안,'}
@@ -53,34 +44,42 @@ export function WaitingPage() {
                         : '약속이 성사됐어요🎉'}
                 </h1>
 
-                {/* 프로필 이미지 */}
-                <div className="ml-10 flex items-center justify-center">
-                    {/* {stage === 'waiting' &&
-                        participants.length > 0 &&
-                        participants?.map(participant => (
-                            <div
-                                key={participant.userId}
-                                className="shadow-drop-1 mb-20 -ml-10 size-120 overflow-hidden rounded-full">
-                                {participant?.userProfileImageURL ? (
-                                    <img
-                                        src={participant.userProfileImageURL}
-                                        alt={`${participant.username} 프로필`}
-                                        className="bg-gray-3 h-full w-full object-cover"
-                                    />
-                                ) : (
-                                    <ProfileDefaultIcon className="size-full" />
-                                )}
-                            </div>
-                        ))} */}
-                </div>
-
-                {/* 사용자 이름 */}
-                {/* <h2 className="text-title1-semibold mb-32 text-black">
-                        {participants
-                            .map(participant => participant.username)
-                            .join(', ')}{' '}
-                        님
-                    </h2> */}
+                {/* 참여자 프로필·이름(시안 1881:13900, 34번 F45). 좁은 화면에서도 한 줄에 들어가게 크기를 줄인다 */}
+                {participants.length > 0 && (
+                    <>
+                        <ul
+                            aria-label="참여자"
+                            className="mb-20 ml-10 flex items-center justify-center">
+                            {participants.slice(0, 4).map(participant => (
+                                <li
+                                    key={participant.userId}
+                                    className="shadow-drop-1 -ml-10 size-[min(120px,26vw)] overflow-hidden rounded-full bg-white">
+                                    {participant.userProfileImageURL ? (
+                                        <img
+                                            src={
+                                                participant.userProfileImageURL
+                                            }
+                                            alt={`${participant.username} 프로필`}
+                                            className="bg-gray-3 h-full w-full object-cover"
+                                        />
+                                    ) : (
+                                        <ProfileDefaultIcon
+                                            role="img"
+                                            aria-label={`${participant.username} 프로필`}
+                                            className="size-full"
+                                        />
+                                    )}
+                                </li>
+                            ))}
+                        </ul>
+                        <h2 className="text-title1-semibold mb-32 px-20 text-center break-keep text-black">
+                            {participants
+                                .map(participant => participant.username)
+                                .join(', ')}{' '}
+                            님
+                        </h2>
+                    </>
+                )}
 
                 {/* Time and Location Info */}
                 <div className="rounded-12 border-primary-400 mb-14 border p-16">
