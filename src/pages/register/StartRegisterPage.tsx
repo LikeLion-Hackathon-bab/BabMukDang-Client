@@ -1,6 +1,6 @@
 import { CardBobGraphic } from '@/assets/graphics'
 import { KakaoIcon, LogoTextIcon } from '@/assets/icons'
-import SplashImg from '@/assets/images/SplashImg.png'
+import SplashImg from '@/assets/images/SplashImg.webp'
 
 export function StartRegisterPage() {
     return (
