@@ -28,6 +28,8 @@ export function LocalNewsNotiCard({ noti }: { noti: LocalNewsNoti }) {
                     </span>
                 </div>
                 <img
+                    loading="lazy"
+                    decoding="async"
                     src={noti.imageUrl}
                     alt="local news"
                     className="rounded-5 bg-gray-1 h-58 w-58"

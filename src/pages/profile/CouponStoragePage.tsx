@@ -159,6 +159,8 @@ const CouponCard = ({
 
                     {/* 음식점 이미지 */}
                     <img
+                        loading="lazy"
+                        decoding="async"
                         className="rounded-5 bg-gray-2 size-62 flex-none"
                         src={coupon.thumbnailUrl}
                         alt=""
