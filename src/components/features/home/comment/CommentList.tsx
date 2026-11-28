@@ -28,7 +28,7 @@ export function CommentList({
         <div className="flex flex-col gap-20">
             <div className="flex flex-row items-center gap-4">
                 <span className="text-title2-semibold text-gray-5">댓글</span>
-                <span className="text-body2-medium text-gray-3">
+                <span className="text-body2-medium text-gray-5">
                     · {totalCommentCount}
                 </span>
             </div>
