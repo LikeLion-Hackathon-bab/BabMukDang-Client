@@ -58,6 +58,8 @@ export function SendInvitationPage() {
     const { userId } = useParams()
     const inviteeId = Number(userId)
     const myId = useAuthStore(state => state.userId)
+    // 받는 사람이 보게 될 모습 그대로 보낸 사람 이름을 보인다(20번 BV5)
+    const myName = useAuthStore(state => state.username)
     // 보내기 전에 알 수 있는 실패는 버튼을 막고 바로 알려 준다
     const precheck =
         !Number.isFinite(inviteeId) || inviteeId <= 0
@@ -119,7 +121,7 @@ export function SendInvitationPage() {
             <InvitationCard
                 Graphic={cardList[selectedCard].graphic}
                 bgColor={cardList[selectedCard].bgColor}
-                from="초대장"
+                from={myName || '나'}
                 showEditButton={true}
                 isEditing={isEditing}
                 editText={editText}
