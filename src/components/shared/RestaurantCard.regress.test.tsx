@@ -72,9 +72,8 @@ describe('식당 카드 거리(F10)', () => {
     })
 
     // 공백만 있는 값('  ')은 Number('  ') === 0 이라 숫자 검사를 통과하고, formatDistance 의 parseInt 가 NaN 을 내
-    // 지금 'NaNkm'으로 보인다. 카카오는 좌표 없이 찾으면 ''을 주므로 드물지만 빈 값과 같게 숨겨야 한다.
-    // RestaurantCard 를 고치면(trim 뒤 빈 값 검사) it.fails 를 it 으로 바꾼다.
-    it.fails('공백만 있는 값도 거리를 숨긴다(지금은 NaNkm, 수정 대기)', () => {
+    // 'NaNkm'으로 보였다(#69에서 고침). 카카오는 좌표 없이 찾으면 ''을 주므로 드물지만 빈 값과 같게 숨겨야 한다.
+    it('공백만 있는 값도 거리를 숨긴다', () => {
         draw('  ')
         expect(distanceTexts()).toEqual([])
     })
