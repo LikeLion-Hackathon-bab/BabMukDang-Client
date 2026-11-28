@@ -2,7 +2,10 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
 import { client } from '@/apis/client'
-import { markNotificationRead, type NotificationItem } from '@/apis/notification'
+import {
+    markNotificationRead,
+    type NotificationItem
+} from '@/apis/notification'
 
 // 대기실 경로는 입장 API(enter)를 먼저 불러야 열린다(NotiStoragePage 의 입장 버튼과 같은 순서).
 const WAITING = /^\/(announcement|invitation)\/waiting\/(\d+)$/

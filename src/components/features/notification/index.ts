@@ -7,3 +7,4 @@ export {
     type WaitingRoom
 } from './WaitingRoomList'
 export { UnreadNotiBadge, unreadNotiLabel } from './UnreadNotiBadge'
+export { PushOptInCard } from './PushOptInCard'

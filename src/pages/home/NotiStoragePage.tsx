@@ -11,6 +11,7 @@ import {
     NotificationFeed,
     LocalNewsFeed,
     WaitingRoomList,
+    PushOptInCard,
     roomsWithoutNotification,
     type WaitingRoom
 } from '@/components/features/notification'
@@ -104,6 +105,7 @@ export function NotiStoragePage() {
                 activeTab={tab}
                 onTabChange={tab => setTab(tab as 'noti' | 'local')}
             />
+            {tab === 'noti' && <PushOptInCard />}
             {tab === 'noti' && allEmpty && <NotiEmptyState />}
             {tab === 'noti' && !allEmpty && !noAlarms && <NotificationFeed />}
             {tab === 'noti' && !allEmpty && (
