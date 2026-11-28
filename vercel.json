@@ -1,7 +1,7 @@
 {
     "git": {
         "deploymentEnabled": {
-            "*": false,
+            "**": false,
             "archive/local/legacy/local-main-2025-08": true
         }
     },
