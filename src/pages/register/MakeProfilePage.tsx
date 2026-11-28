@@ -94,7 +94,7 @@ export function MakeProfilePage() {
                             value={name}
                             onChange={e => setName(e.target.value.slice(0, 6))}
                             placeholder="이름을 입력해주세요."
-                            className="text-body2-medium text-gray-6 w-full min-w-0 flex-1 bg-transparent focus:outline-none"
+                            className="text-body1-medium text-gray-6 w-full min-w-0 flex-1 bg-transparent focus:outline-none"
                         />
                         <span
                             aria-hidden="true"

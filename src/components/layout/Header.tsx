@@ -18,7 +18,7 @@ export function Header({ title, config }: HeaderProps) {
 
     // config prop이 제공되면 우선 사용, 아니면 Zustand 스토어의 config 사용
     const finalConfig = config || headerConfig
-    // 읽지 않은 알림 수 배지(13번 검증 결함 3, F25). 로그인 전에는 요청하지 않고 0
+    // 읽지 않은 알림 수를 종 아이콘에 표시(13번 결함 3, F25). 훅은 early return 앞에서 부른다.
     const unread = useUnreadNotificationCount()
 
     if (!finalConfig.visible) {

@@ -167,7 +167,7 @@ function FriendInviteModalContent({
                                         )
                                     }
                                     placeholder="초대 코드를 입력해주세요."
-                                    className="text-body2-medium flex-1 border-none bg-transparent outline-none"
+                                    className="text-body1-medium min-w-0 flex-1 border-none bg-transparent outline-none"
                                 />
                                 <button
                                     type="submit"

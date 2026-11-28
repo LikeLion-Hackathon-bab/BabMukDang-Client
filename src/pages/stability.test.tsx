@@ -614,6 +614,10 @@ describe('(12) 시연 계정 바꿔 들어오기(3차 리뷰 D1)', () => {
         await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/'))
         expect(demoMocks.login).toHaveBeenCalledWith('secret', 2)
         expect(demoMocks.unregister).toHaveBeenCalledTimes(1)
+        // 이전 사람의 세션이 살아 있을 때 해제해야 하므로 demoLogin 보다 먼저(r4-m2)
+        expect(demoMocks.unregister.mock.invocationCallOrder[0]).toBeLessThan(
+            demoMocks.login.mock.invocationCallOrder[0]
+        )
         const state = useAuthStore.getState()
         expect(state.accessToken).toBe('new-token')
         expect(state.userId).toBeNull()

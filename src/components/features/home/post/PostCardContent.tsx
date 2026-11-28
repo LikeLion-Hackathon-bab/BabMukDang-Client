@@ -61,6 +61,8 @@ export const PostCardContent = ({
         <div className="relative -ml-20 aspect-square w-screen bg-gray-200">
             {isComment ? (
                 <img
+                    loading="lazy"
+                    decoding="async"
                     src={postImageUrl}
                     alt="restaurant"
                     className="h-full w-full object-cover"
@@ -72,6 +74,8 @@ export const PostCardContent = ({
                     onClick={onClickComment}
                     className="block h-full w-full">
                     <img
+                        loading="lazy"
+                        decoding="async"
                         src={postImageUrl}
                         alt="restaurant"
                         className="h-full w-full object-cover"
