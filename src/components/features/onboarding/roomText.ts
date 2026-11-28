@@ -1,0 +1,41 @@
+// 매칭 단계 안내·태그 문구 도우미(16번 R-2, 17번 N1·N4, F57)
+
+// 'YYYY-MM-DD' 또는 Socket 이 쓰는 'YY. MM. DD' → 'M월 D일'. 모르는 형식은 그대로.
+export function formatRoomDate(value?: string | null): string | undefined {
+    if (!value) return undefined
+    const m = /^(\d{2}|\d{4})\s*[-.]\s*(\d{1,2})\s*[-.]\s*(\d{1,2})/.exec(
+        value.trim()
+    )
+    if (!m) return value
+    return `${Number(m[2])}월 ${Number(m[3])}일`
+}
+
+// 'HH:mm–HH:mm' 또는 'HH:mm' → '한국 시간 13시' / '한국 시간 13시 30분'
+export function formatRoomTime(value?: string | null): string | undefined {
+    if (!value) return undefined
+    const m = /^(\d{1,2}):(\d{2})/.exec(value.trim())
+    if (!m) return undefined
+    const minute = Number(m[2])
+    return `한국 시간 ${Number(m[1])}시${minute ? ` ${minute}분` : ''}`
+}
+
+// 받침 유무에 따른 '로/으로'(ㄹ 받침은 '로')
+export function josaRo(word: string): string {
+    const trimmed = word.trim()
+    const last = trimmed[trimmed.length - 1]
+    if (!last) return '로'
+    const code = last.charCodeAt(0) - 0xac00
+    if (code < 0 || code > 11171) return '로'
+    const jong = code % 28
+    return jong === 0 || jong === 8 ? '로' : '으로'
+}
+
+// 화면 단계(주소의 두 번째 조각) → finalStateMessage 키. 그 단계에서 아직 정하는 중인 값은 태그로 붙이지 않는다.
+export const STAGE_RESULT_KEY: Record<string, string> = {
+    date: 'date',
+    location: 'location',
+    'location-vote': 'location',
+    'exclude-menu': 'exclude-menu',
+    menu: 'menu',
+    restaurant: 'restaurant'
+}
