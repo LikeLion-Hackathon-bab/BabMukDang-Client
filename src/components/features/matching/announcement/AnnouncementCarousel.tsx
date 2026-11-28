@@ -6,6 +6,7 @@ import { useAuthStore } from '@/store'
 import React, { useState } from 'react'
 import { JoinCompleteModal } from '@/components'
 import { useSubscribeAnnouncement } from '@/query'
+import { enableWebPushFromUserGesture } from '@/lib/webPushOptIn'
 
 const JOIN_COMPLETE_MODAL_ID = 'join-complete-modal'
 
@@ -147,6 +148,7 @@ export function AnnouncementCarousel({
                     if (selectedAnnouncement) {
                         subscribeAnnouncement(selectedAnnouncement.postId)
                     }
+                    void enableWebPushFromUserGesture()
                 }}
                 id={JOIN_COMPLETE_MODAL_ID}
                 title="참여하기가 완료되었습니다."
