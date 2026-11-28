@@ -2,6 +2,7 @@ import { FormEvent, useEffect, useRef, useState } from 'react'
 import { AxiosError } from 'axios'
 
 import { DEMO_ACCOUNTS, demoLogin, demoLoginErrorMessage } from '@/apis/auth'
+import { unregisterPushTokenBeforeLogout } from '@/apis/push'
 import { useAuthStore } from '@/store'
 
 /** 카카오 계정 없이 시연 회원으로 들어가는 시트. VITE_DEMO_LOGIN=true 빌드에서만 보인다. */
@@ -28,9 +29,13 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
         setError(null)
         try {
             const res = await demoLogin(secret.trim(), account)
-            useAuthStore
-                .getState()
-                .setTokens({ accessToken: res.data.accessToken })
+            // 다른 시연 계정으로 바꿔 들어올 때 이전 사람의 userId·이름·프로필이 남지 않게
+            // 저장소를 먼저 비운다. Layout 은 userId 가 비었을 때만 내 정보를 다시 채운다(3차 리뷰 D1).
+            // 이전 사람 기기 토큰도 새 사람에게 넘어가지 않게 먼저 해제한다(F87, 실패해도 진행).
+            await unregisterPushTokenBeforeLogout()
+            const auth = useAuthStore.getState()
+            auth.logout()
+            auth.setTokens({ accessToken: res.data.accessToken })
             // 카카오 로그인 성공 리다이렉트와 같은 경로로 전체 이동(Layout이 refresh 쿠키로 세션을 복원)
             window.location.replace(
                 res.data.signupRequired ? '/onboarding' : '/'
