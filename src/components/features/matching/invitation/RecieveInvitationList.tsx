@@ -20,12 +20,24 @@ export function RecieveInvitationList({
                 </span> */}
             </div>
             {/* 하단 */}
-            <div className="flex flex-row justify-between gap-18 overflow-x-auto">
+            {invitations.length === 0 && (
+                <p
+                    role="status"
+                    className="text-body2-medium text-gray-5 py-8 text-center">
+                    아직 받은 초대장이 없어요.
+                </p>
+            )}
+            <div className="flex flex-row justify-start gap-18 overflow-x-auto">
                 {invitations.map(invitation => (
                     <Link
+                        key={invitation.invitationId}
+                        aria-label={`${invitation.inviterName}님이 보낸 초대장 열기`}
                         to={`/read-invitation/${invitation.invitationId}`}
                         className="flex flex-col items-center justify-center gap-4">
-                        <ProfileDefaultIcon className="size-50" />
+                        <ProfileDefaultIcon
+                            className="size-50"
+                            aria-hidden="true"
+                        />
                         <span className="text-caption-medium text-gray-5 text-center">
                             {invitation.inviterName}
                         </span>
