@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import {
     useAcceptInvitation,
+    useGetInvitations,
     useRejectInvitation
 } from '@/query/invitationQuery'
 
@@ -13,6 +14,11 @@ export function ReadInvitationPage() {
     const { invitationId } = useParams()
     const [error, setError] = useState('')
     const navigate = useNavigate()
+    // 단건 조회 API가 없어 받은 초대장 목록에서 찾는다.
+    const { data: invitations, isLoading } = useGetInvitations()
+    const invitation = invitations?.data?.find(
+        item => item.invitationId === Number(invitationId)
+    )
     const { mutate: acceptInvitation } = useAcceptInvitation({
         onSuccess: () => {
             navigate('/noti')
@@ -34,11 +40,14 @@ export function ReadInvitationPage() {
     return (
         <div className="flex h-full w-full flex-col justify-center gap-18">
             {error && <p role="alert">{error}</p>}
+            {!isLoading && !invitation && (
+                <p role="alert">초대장을 찾을 수 없어요.</p>
+            )}
             <InvitationCard
                 Graphic={<CardBobGraphic />}
-                editText=""
+                editText={invitation?.message ?? ''}
                 bgColor="bg-gradient-to-b to-[#FF5E27] from-[#FFA484]"
-                from="초대장"
+                from={invitation?.inviterName ?? ''}
             />
             <div className="flex flex-row gap-10">
                 <AcceptButton
