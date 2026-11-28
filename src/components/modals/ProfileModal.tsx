@@ -40,12 +40,14 @@ function ProfileModalContent({
 }: BaseModalChildrenProps & ProfileModalProps) {
     return (
         <div className="rounded-16 relative bg-white px-16 py-16">
+            {/* 아이콘 자리(위·오른쪽 16px)는 그대로, 누르는 영역만 44px(A4) */}
             <button
+                type="button"
                 onClick={onClose}
-                className="absolute top-16 right-16"
+                className="absolute top-4 right-4 flex size-44 items-center justify-center"
                 aria-label="닫기">
                 <DeleteIcon
-                    strokecolor={COLORS.gray4}
+                    strokecolor={COLORS.gray5}
                     className="size-20"
                 />
             </button>
