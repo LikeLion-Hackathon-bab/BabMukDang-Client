@@ -75,7 +75,7 @@ export function ChallengePage() {
                         챌린지를 불러오지 못했어요. 다시 불러오기
                     </button>
                 ) : isLoading ? (
-                    <span className="text-body2-medium text-gray-4">
+                    <span className="text-body2-medium text-gray-5">
                         챌린지를 불러오는 중…
                     </span>
                 ) : (

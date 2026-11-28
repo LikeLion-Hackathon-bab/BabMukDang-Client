@@ -28,6 +28,8 @@ export function AnnouncementCard({
     return (
         <div
             ref={currentIndex === index ? cardRef : null}
+            // 옆 카드는 흐리게 보이는 미리보기다. 이름은 바깥 버튼의 aria-label이 주고, 안 내용은 비활성으로 둔다
+            inert={!isActive}
             // 높이를 고정하면 메시지가 3줄 이상일 때 '함께 하는 친구' 줄이 잘린다. 최소 높이만 둔다
             className={`shadow-drop-1 rounded-16 flex min-h-353 w-full flex-col items-center justify-between gap-12 bg-white px-12 py-8 transition-all duration-200 ${
                 isActive ? 'cursor-pointer hover:shadow-lg' : 'cursor-pointer'
@@ -64,7 +66,7 @@ export function AnnouncementCard({
                 </div>
 
                 {/* Time and Location Info */}
-                <div className="rounded-12 bg-primary-500 p-16">
+                <div className="rounded-12 bg-primary-700 p-16">
                     <div className="flex flex-col gap-8">
                         <div className="flex items-start gap-4 [&>svg]:shrink-0">
                             <TimeWhiteIcon />
@@ -95,7 +97,7 @@ export function AnnouncementCard({
             </div>
             <div className="flex w-full flex-col gap-8">
                 {/* Participants */}
-                <span className="text-caption-medium text-gray-4">
+                <span className="text-caption-medium text-gray-5">
                     함께 하는 친구
                 </span>
 
@@ -134,7 +136,7 @@ export function EmptyAnnouncementCard() {
             <div className="flex h-full flex-col items-center justify-center gap-16">
                 <div className="flex w-136 flex-col items-center gap-16">
                     <EmptyViewIcon />
-                    <span className="text-body1-semibold text-gray-4 text-center whitespace-pre-line">
+                    <span className="text-body1-semibold text-gray-5 text-center whitespace-pre-line">
                         {'오늘은 아직 올라온\n공고가 없어요'}
                     </span>
                 </div>

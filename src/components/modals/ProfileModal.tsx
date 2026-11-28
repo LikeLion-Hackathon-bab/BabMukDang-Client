@@ -52,14 +52,14 @@ function ProfileModalContent({
             <div className="flex flex-col gap-32">
                 {/* 좋아하는 메뉴 */}
                 <div className="flex flex-col items-baseline gap-9">
-                    <span className="text-caption-medium text-primary-500">
+                    <span className="text-caption-medium text-primary-700">
                         좋아해요!
                     </span>
                     <div className="flex flex-wrap justify-center gap-4">
                         {likes.map((menu, index) => (
                             <span
                                 key={index}
-                                className="text-caption-10 text-primary-500 bg-primary-200 rounded-full border px-8 py-3"
+                                className="text-caption-10 text-primary-800 bg-primary-200 rounded-full border px-8 py-3"
                                 style={{ fontSize: 13 }}>
                                 {menu}
                             </span>
@@ -75,7 +75,7 @@ function ProfileModalContent({
                         {[...dislikes, ...allergies].map((menu, index) => (
                             <span
                                 key={index}
-                                className="text-caption-10 text-gray-4 bg-gray-2 rounded-full border px-8 py-3"
+                                className="text-caption-10 text-gray-6 bg-gray-2 rounded-full border px-8 py-3"
                                 style={{ fontSize: 13 }}>
                                 {menu}
                             </span>

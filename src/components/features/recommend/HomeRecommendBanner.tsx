@@ -9,7 +9,7 @@ export function HomeRecommendBanner() {
             <span className="text-body2-semibold text-gray-7">
                 오늘은 뭐 먹을까요?
             </span>
-            <span className="text-caption-medium text-primary-main">
+            <span className="text-caption-medium text-primary-700">
                 AI 메뉴 추천 보기
             </span>
         </Link>

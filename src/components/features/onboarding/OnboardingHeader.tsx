@@ -89,7 +89,7 @@ export function OnboardingHeader({
                     </div>
                     {/* 서브 타이틀 */}
                     {subTitle && (
-                        <span className="text-body2-medium text-primary-500">
+                        <span className="text-body2-medium text-primary-700">
                             {subTitle}
                         </span>
                     )}
@@ -100,7 +100,7 @@ export function OnboardingHeader({
                 </div>
                 <div className="flex flex-col gap-12">
                     {/* 투표 제한 수*/}
-                    <span className="text-primary-500 text-body2-medium">
+                    <span className="text-primary-700 text-body2-medium">
                         {voteLimit}
                     </span>
                     {/* 설명 */}
