@@ -37,7 +37,7 @@ const defaultConfig: HeaderConfig = {
     title: ''
 }
 
-export const useHeaderStore = create<HeaderStore>((set, get) => ({
+export const useHeaderStore = create<HeaderStore>(set => ({
     config: defaultConfig,
 
     updateHeader: (newConfig: Partial<HeaderConfig>) => {

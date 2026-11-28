@@ -2,7 +2,7 @@ import { create } from 'zustand'
 
 interface PhaseDataBroadcastPayload {
     phase: number
-    data: any
+    data: unknown
 }
 
 interface UserInfo {
