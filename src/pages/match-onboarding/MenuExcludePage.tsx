@@ -104,6 +104,7 @@ const MenuExcludeList = ({
                                 )}
                                 size={120}
                                 onClick={() => handleClick(menu)}
+                                ariaLabel={`${menu.label} 제외`}
                                 isExcluded={excludedMenuList?.includes(menu)}
                             />
                         </div>

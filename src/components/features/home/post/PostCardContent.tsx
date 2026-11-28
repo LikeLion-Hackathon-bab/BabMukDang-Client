@@ -76,40 +76,41 @@ export const PostCardContent = ({
                 className="absolute top-16 left-20 z-10"
             />
             <div className="absolute bottom-16 left-16 flex flex-row items-center gap-14">
-                <div className="flex items-center justify-center rounded-full bg-white/30 px-12 py-12">
+                <button
+                    type="button"
+                    aria-pressed={isLiked}
+                    aria-label={`좋아요 ${currentLikeCount}개`}
+                    onClick={onClickLike}
+                    className="relative flex min-h-40 items-center justify-center gap-8 rounded-full bg-white/30 px-12 py-12 before:absolute before:-inset-2 before:content-['']">
                     {isLiked ? (
-                        <div
-                            onClick={onClickLike}
-                            className="flex items-center gap-8">
-                            <HeartFilledIcon className="size-16" />
-                            {currentLikeCount > 0 && (
-                                <span className="text-body2-semibold text-white">
-                                    {currentLikeCount}
-                                </span>
-                            )}
-                        </div>
+                        <HeartFilledIcon
+                            aria-hidden="true"
+                            className="size-16"
+                        />
                     ) : (
-                        <div
-                            onClick={onClickLike}
-                            className="flex items-center gap-8">
-                            <HeartWhiteIcon className="size-16" />
-                            {currentLikeCount > 0 && (
-                                <span className="text-body2-semibold text-white">
-                                    {currentLikeCount}
-                                </span>
-                            )}
-                        </div>
+                        <HeartWhiteIcon
+                            aria-hidden="true"
+                            className="size-16"
+                        />
                     )}
-                </div>
+                    {currentLikeCount > 0 && (
+                        <span className="text-body2-semibold text-white">
+                            {currentLikeCount}
+                        </span>
+                    )}
+                </button>
                 {!isComment && (
-                    <div
-                        className="flex size-40 items-center justify-center rounded-full bg-white/30 p-12"
+                    <button
+                        type="button"
+                        aria-label="댓글 보기"
+                        className="relative flex size-40 items-center justify-center rounded-full bg-white/30 p-12 before:absolute before:-inset-2 before:content-['']"
                         onClick={onClickComment}>
                         <CommentIcon
+                            aria-hidden="true"
                             strokecolor={COLORS.white}
                             className="size-16"
                         />
-                    </div>
+                    </button>
                 )}
             </div>
         </div>

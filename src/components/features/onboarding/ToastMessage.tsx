@@ -72,6 +72,8 @@ export function ToastMessage() {
 
     return (
         <div
+            role="status"
+            aria-live="polite"
             className={`fixed bottom-114 left-1/2 z-50 w-full -translate-x-1/2 transform px-20 transition-opacity duration-300 ${
                 isOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}>

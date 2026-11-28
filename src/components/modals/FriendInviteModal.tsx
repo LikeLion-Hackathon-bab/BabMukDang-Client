@@ -37,7 +37,10 @@ export function FriendInviteModal({
     )
 }
 
-function FriendInviteModalContent({ onClose }: BaseModalChildrenProps) {
+function FriendInviteModalContent({
+    titleId,
+    onClose
+}: BaseModalChildrenProps) {
     const [message, setMessage] = useState('')
     const [invite, setInvite] = useState<{ code: string; link: string }>()
     const [codeInput, setCodeInput] = useState(
@@ -110,7 +113,9 @@ function FriendInviteModalContent({ onClose }: BaseModalChildrenProps) {
                     <DeleteIcon strokecolor={COLORS.gray4} />
                 </button>
                 <div className="flex w-full flex-col items-center gap-23">
-                    <span className="text-title1-semibold text-gray-8 text-center">
+                    <span
+                        id={titleId}
+                        className="text-title1-semibold text-gray-8 text-center">
                         친구에게 밥먹댕을 공유해요
                     </span>
                     <div className="flex w-full flex-col items-center gap-30">

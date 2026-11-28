@@ -1,4 +1,5 @@
 import { HeartDefaultIcon, HeartFilledIcon } from '@/assets/icons'
+import { pressable } from '@/lib/pressable'
 
 export function LocationVoteItem({
     location,
@@ -16,7 +17,9 @@ export function LocationVoteItem({
                     ? 'bg-primary-100 border-primary-main border'
                     : 'bg-white'
             }`}
-            onClick={() => handleLocationSelect(location.id)}>
+            {...pressable(() => handleLocationSelect(location.id), {
+                selected: isSelected
+            })}>
             <div className="flex items-center justify-between">
                 <div className="flex-1">
                     <h3 className="text-body1-medium text-black">
@@ -27,7 +30,11 @@ export function LocationVoteItem({
                     </p> */}
                 </div>
                 <div className="flex items-center">
-                    {isSelected ? <HeartFilledIcon /> : <HeartDefaultIcon />}
+                    {isSelected ? (
+                        <HeartFilledIcon aria-hidden="true" />
+                    ) : (
+                        <HeartDefaultIcon aria-hidden="true" />
+                    )}
                 </div>
             </div>
         </div>

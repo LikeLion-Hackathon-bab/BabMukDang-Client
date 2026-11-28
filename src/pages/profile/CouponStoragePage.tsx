@@ -55,6 +55,7 @@ export function CouponStoragePage() {
         <div className="flex w-full flex-col gap-16 pt-16">
             <FilterList
                 filterList={COUPON_FILTER_LIST}
+                ariaLabel="쿠폰 분류"
                 activeFilter={activeFilter}
                 setActiveFilter={setActiveFilter}
                 className="self-start"

@@ -10,7 +10,6 @@ import {
     AnnouncementBottomSheet,
     FriendListSection
 } from '@/components'
-import { BOTTOM_NAVIGATION_HEIGHT } from '@/constants/bottomNav'
 import { useGetAnnouncements } from '@/query'
 import { useAuthStore } from '@/store'
 import { useGetInvitations } from '@/query/invitationQuery'
@@ -41,6 +40,7 @@ export function MatchingPage() {
         <div className="absolute top-0 left-0 flex h-full w-screen flex-col">
             <TabHeader
                 tabs={tabs}
+                ariaLabel="매칭 종류"
                 activeTab={activeTab}
                 onTabChange={tab =>
                     setActiveTab(tab as 'announcement' | 'invitation')
@@ -88,8 +88,7 @@ function InvitationTab() {
     console.log('invitations', invitations)
     console.log('friendMeals', friendMeals)
     return (
-        <div
-            className={`flex flex-col gap-40 px-20 pt-18 pb-${BOTTOM_NAVIGATION_HEIGHT}`}>
+        <div className="flex flex-col gap-40 px-20 pt-18 pb-90">
             {/* 식사 상태 토글 버튼 */}
             <div className="flex flex-col gap-16">
                 <InvitationToggleButton />

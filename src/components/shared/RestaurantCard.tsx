@@ -31,16 +31,21 @@ export function RestaurantCard({
     gps
 }: RestaurantCardProps) {
     const { userId } = useAuthStore()
+    const selected = Boolean(restaurant?.selectUsers?.includes(userId!))
     return (
+        // 카드 전체를 누르는 범위는 이름 버튼의 ::after가 덮는다(카드 안 '식당 정보 보러가기' 링크와 겹치지 않게 링크는 위층).
         <div
-            className={`shadow-drop-1 flex w-full justify-between gap-8 rounded-lg p-12 ${className} ${restaurant?.selectUsers?.includes(userId!) ? 'border-primary-main bg-primary-100 border' : 'bg-white'}`}
-            onClick={() => onClick(restaurant)}>
+            className={`shadow-drop-1 relative flex w-full cursor-pointer justify-between gap-8 rounded-lg p-12 ${className} ${selected ? 'border-primary-main bg-primary-100 border' : 'bg-white'}`}>
             <div className="flex min-w-0 flex-1 flex-col gap-11">
                 {/* 레스토랑 이름과 카테고리 */}
                 <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
-                    <span className="text-body1-bold min-w-0 break-words text-black">
+                    <button
+                        type="button"
+                        aria-pressed={selected}
+                        onClick={() => onClick(restaurant)}
+                        className="text-body1-bold min-w-0 text-left break-words text-black after:absolute after:inset-0 after:rounded-lg after:content-['']">
                         {restaurant.place_name}
-                    </span>
+                    </button>
                     <span className="text-caption-medium text-gray-3 shrink-0">
                         {restaurant.category_name?.split(' > ').pop() ||
                             restaurant.category_group_name}
@@ -82,7 +87,7 @@ export function RestaurantCard({
                         <Link
                             to={restaurant.place_url}
                             target="_blank"
-                            className="flex items-center gap-2">
+                            className="relative z-10 flex min-h-24 items-center gap-2">
                             <ShareIcon
                                 strokecolor={COLORS.gray5}
                                 className="size-16"

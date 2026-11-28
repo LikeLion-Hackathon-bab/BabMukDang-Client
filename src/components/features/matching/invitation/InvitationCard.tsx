@@ -53,6 +53,7 @@ export function InvitationCard({
                     <input
                         ref={inputRef}
                         type="text"
+                        aria-label="초대장 메시지"
                         className="text-title1-bold w-full min-w-0 bg-transparent text-center text-white"
                         value={editText}
                         onChange={e => setEditText?.(e.target.value)}
@@ -70,6 +71,8 @@ export function InvitationCard({
             </div>
             {showEditButton && (
                 <button
+                    type="button"
+                    aria-pressed={isEditing}
                     className="rounded-5 border-primary-100/60 w-full border-1 px-27 py-5"
                     onClick={() => setIsEditing?.(!isEditing)}>
                     <span className="text-body2-medium text-primary-100">

@@ -20,6 +20,7 @@ export function ProfileModal({
     return (
         <BaseModal
             id={id}
+            ariaLabel="음식 취향 전체 보기"
             onClose={onClose}
             onAccept={onAccept}>
             <ProfileModalContent
