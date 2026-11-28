@@ -14,7 +14,7 @@ export interface Post {
     message: string
 }
 
-export interface PostRequest extends Post {}
+export type PostRequest = Post
 export interface PostResponse extends Post {
     postId: number
     author: {
@@ -160,8 +160,8 @@ export interface Onboarding {
     dislikedCodes: string[]
     allergyCodes: string[]
 }
-export interface OnboardingPreferenceRequest extends Onboarding {}
-export interface OnboardingPreferenceResponse extends Onboarding {}
+export type OnboardingPreferenceRequest = Onboarding
+export type OnboardingPreferenceResponse = Onboarding
 
 export interface PreferenceSummaryResponse {
     likes: Menu[]
@@ -188,5 +188,4 @@ export interface FriendMealFilter {
     filter: 'ALL'
 }
 
-export interface FriendMealListResponse
-    extends BaseResponse<FriendMealResponse[]> {}
+export type FriendMealListResponse = BaseResponse<FriendMealResponse[]>
