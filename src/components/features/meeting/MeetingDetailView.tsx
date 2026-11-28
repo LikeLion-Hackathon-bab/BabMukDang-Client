@@ -1,3 +1,4 @@
+import { formatServerMeetingTime } from '@/lib/serverTime'
 import {
     BackIcon,
     LocationGrayIcon,
@@ -67,7 +68,7 @@ export function MeetingDetailView({
                             <span className="sr-only">시각</span>
                         </dt>
                         <dd className="text-body2-semibold min-w-0 text-black">
-                            {data.time}
+                            {formatServerMeetingTime(data.time)}
                         </dd>
                     </div>
                     <div className="flex items-start gap-6">

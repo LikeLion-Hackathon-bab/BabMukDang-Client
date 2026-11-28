@@ -9,6 +9,11 @@ export default defineConfig({
     resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
     test: {
         environment: 'jsdom',
-        include: ['src/pages/stability.test.tsx', 'src/apis/push.test.ts']
+        include: [
+            'src/pages/stability.test.tsx',
+            'src/apis/push.test.ts',
+            'src/components/features/profile/ProfileSection.test.tsx',
+            'src/components/features/meeting/MeetingCard.test.tsx'
+        ]
     }
 })

@@ -39,3 +39,48 @@ export const STAGE_RESULT_KEY: Record<string, string> = {
     menu: 'menu',
     restaurant: 'restaurant'
 }
+
+// SocketContext finalStateMessage 중 결과 토스트가 쓰는 값
+export type StageResult = {
+    date?: string
+    location?: string
+    'exclude-menu'?: string[]
+    menu?: string
+    restaurant?: string
+}
+
+// 끝난 단계의 결과 문구. undefined 면 결과(final-state)가 아직 안 온 것이라 기다린다. null 이면 알릴 결과가 없는 단계.
+export function stageResultMessage(
+    doneStage: string,
+    result: StageResult
+): string | null | undefined {
+    switch (doneStage) {
+        case 'date':
+            // 시안 F57 '8월 17일로 날짜가 정해졌어요!'
+            return result.date
+                ? `${result.date}${josaRo(result.date)} 날짜가 정해졌어요!`
+                : undefined
+        case 'location-vote':
+            return result.location
+                ? `${result.location}에서 만나요!`
+                : undefined
+        case 'exclude-menu': {
+            // 아무도 빼지 않은 것도 결과다(단계가 끝난 뒤에만 알린다)
+            const excluded = result['exclude-menu'] ?? []
+            return excluded.length > 0
+                ? `${excluded.join(', ')} 메뉴는 빼고 골라요!`
+                : '메뉴 제외 없이 진행해요!'
+        }
+        case 'menu':
+            // 시안 F57 '‘햄버거’로 메뉴가 정해졌어요!'
+            return result.menu
+                ? `‘${result.menu}’${josaRo(result.menu)} 메뉴가 정해졌어요!`
+                : undefined
+        case 'restaurant':
+            return result.restaurant
+                ? `${result.restaurant} 식당에서 만나요!`
+                : undefined
+        default:
+            return null
+    }
+}

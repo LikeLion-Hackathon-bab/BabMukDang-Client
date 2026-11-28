@@ -1,6 +1,6 @@
 import { CardBobGraphic } from '@/assets/graphics'
 import { KakaoIcon, LogoTextIcon } from '@/assets/icons'
-import SplashImg from '@/assets/images/SplashImg.png'
+import SplashImg from '@/assets/images/SplashImg.webp'
 import { useState } from 'react'
 
 import { isDemoLoginEnabled, socialLoginErrorMessage } from '@/apis/auth'
@@ -18,6 +18,7 @@ export function StartRegisterPage() {
             <div className="absolute inset-0 bg-[#1F1F1F]/40 backdrop-blur-[2px]" />
             <img
                 src={SplashImg}
+                fetchPriority="high"
                 alt="start-register"
                 className="h-full w-full object-cover"
             />
