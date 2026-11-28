@@ -45,11 +45,21 @@ describe('isInternalPath', () => {
         ['/meeting?type=INVITATION&id=4', true],
         ['//evil.example/x', false],
         ['/\\evil.example', false],
+        ['/\t/evil.example/x', false],
+        ['/\n/evil.example/x', false],
+        ['/\r/evil.example/x', false],
+        ['/post/1\u0000', false],
+        ['/post/1\\..\\x', false],
         ['https://example.org', false],
         ['javascript:alert(1)', false],
         [null, false]
-    ])('%s → %s', (url, expected) => {
+    ])('%j → %s', (url, expected) => {
         expect(isInternalPath(url)).toBe(expected)
+    })
+    it('해석한 주소의 origin 이 앱과 같아야 한다', () => {
+        expect(
+            isInternalPath('/post/7', 'https://babmuckdang.vercel.app')
+        ).toBe(true)
     })
 })
 
