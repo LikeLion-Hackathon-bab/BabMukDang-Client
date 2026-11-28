@@ -5,7 +5,7 @@ import { useHeader } from '@/hooks'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGetMyProfileDetail, useSaveMyProfile } from '@/query/profileQuery'
-import { PreferenceItem } from '@/apis/profile'
+import { PreferenceItem, allergyLabels } from '@/apis/profile'
 import { knownLabelMap, labelsToCodes } from '@/apis/foodCodes'
 
 type ChipVariant = 'good' | 'bad'
@@ -115,7 +115,8 @@ export function ProfileEditPage() {
         setBio(me.bio ?? '')
         setFavoriteFoods(labels(me.likes))
         setDislikedFoods(labels(me.dislikes))
-        setAllergies(labels(me.allergies))
+        // 직접 입력 알레르기도 함께 채워야 저장할 때 지워지지 않는다(F07)
+        setAllergies(allergyLabels(me))
         setLoaded(true)
     }, [detail, loaded])
 

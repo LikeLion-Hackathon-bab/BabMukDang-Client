@@ -21,13 +21,7 @@ const TYPE_LABEL: Record<string, string> = {
 }
 
 // SCR-26 동네 소식: 선택한 필터의 소식 카드.
-export function LocalNewsFeed({
-    filterKey,
-    emptyText
-}: {
-    filterKey: string
-    emptyText?: string
-}) {
+export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
     const types = LOCAL_NEWS_TYPES_BY_FILTER[filterKey] ?? []
     const news = useQuery({
         queryKey: ['notifications', 'LOCAL_NEWS', filterKey],
@@ -44,13 +38,7 @@ export function LocalNewsFeed({
         )
     const items = news.data ?? []
     if (items.length === 0)
-        return emptyText ? (
-            <p
-                className="px-20"
-                role="status">
-                {emptyText}
-            </p>
-        ) : (
+        return (
             <div className="py-40">
                 <EmptyNotiView isMatching={false} />
             </div>

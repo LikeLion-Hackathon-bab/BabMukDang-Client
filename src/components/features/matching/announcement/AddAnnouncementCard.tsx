@@ -1,6 +1,7 @@
 import { Post } from '@/apis/dto'
 import { DownIcon, UpIcon } from '@/assets/icons'
 import { useRef, useState } from 'react'
+import { ANNOUNCEMENT_MESSAGE_MAX } from './announcementRules'
 import { UNLIMITED_TARGET_COUNT, isUnlimitedTargetCount } from './targetCount'
 
 export function AddAnnouncementCard({
@@ -56,7 +57,9 @@ export function AddAnnouncementCard({
                 <div className="rounded-12 border-gray-2 h-90 border px-12 py-12">
                     <textarea
                         id="message"
-                        aria-label="친구들에게 전할 메시지 (20자 이내)"
+                        aria-label={`친구들에게 전할 메시지 (${ANNOUNCEMENT_MESSAGE_MAX}자 이내)`}
+                        aria-describedby="message-count"
+                        maxLength={ANNOUNCEMENT_MESSAGE_MAX}
                         value={message}
                         ref={messageRef}
                         onChange={e => {
@@ -67,7 +70,7 @@ export function AddAnnouncementCard({
                                 message: val
                             })
                         }}
-                        placeholder={`친구들에게 전할 메시지를 적어보세요\n(20자 내)`}
+                        placeholder={`친구들에게 전할 메시지를 적어보세요\n(${ANNOUNCEMENT_MESSAGE_MAX}자 내)`}
                         className="text-body2-medium h-full w-full resize-none"
                         style={{
                             color: message ? '#1C1C1C' : '#E4E4E4',
@@ -78,6 +81,11 @@ export function AddAnnouncementCard({
                         rows={3}
                     />
                 </div>
+                <span
+                    id="message-count"
+                    className="text-caption-medium text-gray-5 absolute right-8 bottom-4">
+                    {message.length}/{ANNOUNCEMENT_MESSAGE_MAX}자
+                </span>
             </div>
 
             <label className="mb-16 flex w-full flex-col gap-6">

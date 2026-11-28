@@ -17,9 +17,21 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
         label: string
     }>(INVITATION_FILTER_LIST[0])
     const [search, handleSearch] = useState('')
-    const filteredFriendList = friendList.filter(friend =>
-        friend.userName.includes(search)
-    )
+    const keyword = search.trim()
+    const visibleFriends = friendList
+        .filter(friend => friend.userName.includes(keyword))
+        .filter(friend =>
+            activeFilter.key === 'all'
+                ? true
+                : friend.hungry === (activeFilter.key === 'hungry')
+        )
+    // 빈 상태 문구(15번 검증 결함 5)
+    const emptyText =
+        friendList.length === 0
+            ? '아직 친구가 없어요.'
+            : keyword
+              ? '검색 결과가 없어요.'
+              : `${activeFilter.label} 친구가 없어요.`
     return (
         <div className="flex w-full flex-col gap-16">
             <div className="flex flex-col gap-16">
@@ -38,19 +50,20 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                     className="self-start"
                 />
                 <div className="flex flex-col gap-10">
-                    {filteredFriendList
-                        .filter(friend =>
-                            activeFilter.key === 'all'
-                                ? true
-                                : friend.hungry ===
-                                  (activeFilter.key === 'hungry')
-                        )
-                        .map(friend => (
+                    {visibleFriends.length === 0 ? (
+                        <p
+                            role="status"
+                            className="text-body2-medium text-gray-5 py-24 text-center">
+                            {emptyText}
+                        </p>
+                    ) : (
+                        visibleFriends.map(friend => (
                             <FriendCard
                                 friend={friend}
                                 key={friend.memberId}
                             />
-                        ))}
+                        ))
+                    )}
                 </div>
             </div>
         </div>

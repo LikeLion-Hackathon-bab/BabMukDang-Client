@@ -11,6 +11,7 @@ import {
     invitationRouteVoteLimitMap
 } from '@/constants/onboardingRoute'
 import { cn } from '@/lib/utils'
+import { STAGE_RESULT_KEY, formatRoomTime } from './roomText'
 export function OnboardingHeader({
     isSkipable = false,
     subTitle = ''
@@ -18,7 +19,7 @@ export function OnboardingHeader({
     isSkipable?: boolean
     subTitle?: string
 }) {
-    const { participants, finalStateMessage, finalState, stage } = useSocket()
+    const { finalStateMessage, finalState, stage, matchType } = useSocket()
     const [finalTags, setFinalTags] = useState<string[]>([])
     const pathname = useLocation()
     useEffect(() => {
@@ -30,18 +31,33 @@ export function OnboardingHeader({
                         value !== '' &&
                         !(Array.isArray(value) && value.length === 0)
                 )
-                .filter(
-                    ([key, value]) => key !== pathname.pathname.split('/')[2]
-                )
-                .map(([key, value]) => {
+                // 지금 정하는 중인 값은 붙이지 않는다. 주소 'location-vote'의 값 키는 'location'(16번 R-2)
+                .filter(([key]) => {
+                    const current = pathname.pathname.split('/')[2]
+                    return key !== (STAGE_RESULT_KEY[current] ?? current)
+                })
+                .flatMap(([key, value]) => {
                     if (key === 'exclude-menu') {
-                        return (value as string[]).join(', ') + ' 제외'
+                        return [(value as string[]).join(', ') + ' 제외']
                     }
-                    return value as string
+                    // 초대방은 날짜 태그 옆에 정한 시간을 붙인다(17번 N3: 예전엔 스타일 없는 문단)
+                    if (key === 'date' && matchType === 'invitation') {
+                        const time = formatRoomTime(finalState?.time)
+                        return time
+                            ? [value as string, time]
+                            : [value as string]
+                    }
+                    return [value as string]
                 })
         )
         // 결정 결과(final-state-response)가 단계 전환보다 늦게 와도 태그에 반영한다(N2).
-    }, [stage, finalStateMessage, pathname.pathname])
+    }, [
+        stage,
+        finalStateMessage,
+        finalState?.time,
+        matchType,
+        pathname.pathname
+    ])
 
     const title = getByMatchType(
         announcementRouteTitleMap,
@@ -64,7 +80,12 @@ export function OnboardingHeader({
                 <div className="flex flex-col gap-12">
                     {/* 태그 목록 */}
                     <div className="flex flex-row flex-wrap gap-8">
-                        {finalTags.map(tag => finalTag(tag))}
+                        {finalTags.map(tag => (
+                            <FinalTag
+                                key={tag}
+                                text={tag}
+                            />
+                        ))}
                     </div>
                     {/* 서브 타이틀 */}
                     {subTitle && (
@@ -112,7 +133,7 @@ const getByMatchType = (map1: any, map2: any) => {
         ? getText(map1, pathname)
         : getText(map2, pathname)
 }
-const finalTag = (text: string) => {
+const FinalTag = ({ text }: { text: string }) => {
     return (
         <div
             className={cn(

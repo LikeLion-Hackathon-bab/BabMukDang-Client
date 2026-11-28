@@ -1,9 +1,9 @@
 import { useState, useEffect } from 'react'
 import {
     initializeFirebase,
-    getFCMToken,
+    isPushConfigured,
     onForegroundMessage,
-    firebaseConfig
+    subscribeToPush
 } from '../../firebase'
 
 interface DeviceInfo {
@@ -66,7 +66,8 @@ export function PushNotificationPage() {
     }
 
     const setupForegroundMessageHandler = () => {
-        // 포그라운드 메시지 처리
+        // 포그라운드 메시지 처리(설정이 없으면 아무것도 하지 않는다)
+        initializeFirebase()
         const unsubscribe = onForegroundMessage(payload => {
             console.log('포그라운드 메시지 수신:', payload)
 
@@ -82,7 +83,7 @@ export function PushNotificationPage() {
                             payload.notification?.body ||
                             '새로운 알림이 있습니다.',
                         icon: payload.notification?.icon || '/icon-192.png',
-                        badge: payload.notification?.badge || '/icon-192.png',
+                        badge: '/icon-192.png',
                         tag: payload.data?.tag || 'fcm-notification',
                         data: payload.data || {}
                     }
@@ -146,9 +147,11 @@ export function PushNotificationPage() {
             return
         }
 
-        // Firebase 설정 검증
-        if (!firebaseConfig.apiKey || !firebaseConfig.projectId) {
-            setError('Firebase 설정을 입력해주세요.')
+        // Firebase 설정 검증(VITE_FIREBASE_* 와 VAPID 키)
+        if (!isPushConfigured()) {
+            setError(
+                'Firebase 설정이 없습니다. .env.local 에 VITE_FIREBASE_* 값을 넣어주세요.'
+            )
             return
         }
 
@@ -162,23 +165,8 @@ export function PushNotificationPage() {
                 return
             }
 
-            // Firebase 초기화
-            initializeFirebase(firebaseConfig)
-
-            // Service Worker 등록
-            if (!('serviceWorker' in navigator)) {
-                throw new Error('Service Worker가 지원되지 않습니다.')
-            }
-
-            const registration = await navigator.serviceWorker.register(
-                '/firebase-messaging-sw.js'
-            )
-            console.log('Service Worker 등록됨:', registration)
-
-            // FCM 토큰 가져오기
-            const token = await getFCMToken(
-                'BFVVkU8icq66AXThnZDilKAT6lDyA-ou_k512ugWbFGrTtmKVJ50QlZG9FGU0535y_CS-hBy13dcx_U3du8AFfs'
-            )
+            // Firebase 서비스 워커 등록 → FCM 토큰 → Spring 저장
+            const token = await subscribeToPush()
             if (!token) {
                 throw new Error('FCM 토큰을 가져올 수 없습니다.')
             }
@@ -198,8 +186,6 @@ export function PushNotificationPage() {
                 'fcm-subscription',
                 JSON.stringify(fcmSubscription)
             )
-
-            // 서버에 구독 정보 전송
 
             console.log('FCM 구독 성공:', fcmSubscription)
         } catch (error) {

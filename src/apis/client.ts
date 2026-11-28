@@ -20,6 +20,19 @@ const MAX_EXPIRY_SKEW_MS = 5_000
 let refreshPromise: Promise<BaseResponse<TokenResponse>> | null = null
 // 받은 토큰이 받자마자 만료로 보이면 기기 시계가 어긋난 것이므로 선제 갱신을 끈다.
 let proactiveRefreshDisabled = false
+// 갱신이 확정적으로 실패해 세션을 끝냈으면, 다시 로그인해 새 접근 토큰이 들어올 때까지 갱신을 시도하지 않는다.
+// 대기 중이던 요청이 토큰 없이 나가 401 → 또 갱신하던 반복을 막는다(검증 11 항목 1).
+let sessionEnded = false
+useAuthStore.subscribe(state => {
+    if (state.accessToken) sessionEnded = false
+})
+
+function sessionEndedError() {
+    return new AxiosError(
+        '세션이 끝나 다시 로그인해야 합니다.',
+        'ERR_SESSION_ENDED'
+    )
+}
 
 function defaultSessionExpiredHandler() {
     if (typeof window === 'undefined') return
@@ -70,6 +83,7 @@ function isDefinitiveRefreshFailure(error: unknown) {
 }
 
 function expireSession() {
+    sessionEnded = true
     useAuthStore.getState().logout()
     sessionExpiredHandler()
 }
@@ -79,6 +93,8 @@ function expireSession() {
  * 서버가 갱신을 거절했을 때만 로그아웃하고, 네트워크 오류는 토큰을 지우지 않는다.
  */
 export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
+    if (sessionEnded && !refreshPromise)
+        return Promise.reject(sessionEndedError())
     if (!refreshPromise) {
         refreshPromise = axios
             .post<BaseResponse<TokenResponse>>(
@@ -90,7 +106,8 @@ export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
                 // 보안 S2: 본문에 refreshToken이 와도(옛 서버) 무시한다. 쿠키만 쓴다.
                 const accessToken = data?.data?.accessToken
                 // 200인데 토큰이 없으면 저장된 토큰을 undefined로 덮지 않고 실패로 처리한다.
-                if (!accessToken) throw new Error('refresh 응답에 accessToken이 없습니다.')
+                if (!accessToken)
+                    throw new Error('refresh 응답에 accessToken이 없습니다.')
                 useAuthStore.getState().setTokens({ accessToken })
                 proactiveRefreshDisabled = isTokenExpiring(accessToken)
                 return data
@@ -144,7 +161,8 @@ client.interceptors.response.use(
             error.response?.status !== 401 ||
             !request ||
             request._retry ||
-            isRefreshRequest(request.url)
+            isRefreshRequest(request.url) ||
+            sessionEnded
         ) {
             throw error
         }

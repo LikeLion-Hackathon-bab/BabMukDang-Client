@@ -1,3 +1,4 @@
+import { allergyLabels } from '@/apis/profile'
 import { useEffect } from 'react'
 
 import { useHeader } from '@/hooks'
@@ -14,6 +15,7 @@ import {
 } from '@/query'
 import { useMyChallenge } from '@/query/challengeQuery'
 import { logout as logoutAccount } from '@/apis/auth'
+import { unregisterPushTokenBeforeLogout } from '@/apis/push'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store'
@@ -28,7 +30,11 @@ export function ProfilePage() {
     const cache = useQueryClient()
     const navigate = useNavigate()
     const { mutate: logout } = useMutation({
-        mutationFn: logoutAccount,
+        // 푸시 토큰 해제는 최선 노력(최대 1.5초)이고 실패해도 로그아웃은 진행한다(F87)
+        mutationFn: async () => {
+            await unregisterPushTokenBeforeLogout()
+            return logoutAccount()
+        },
         onSuccess: () => {
             clearSession()
             cache.clear()
@@ -46,7 +52,7 @@ export function ProfilePage() {
     }, [])
     const likes = (profile?.likes ?? []).map(like => like.label)
     const dislikes = (profile?.dislikes ?? []).map(dislike => dislike.label)
-    const allergies = (profile?.allergies ?? []).map(allergy => allergy.label)
+    const allergies = profile ? allergyLabels(profile) : []
     const meetingList = meetings ?? []
     return (
         <main className="relative h-full min-h-full">

@@ -1,8 +1,17 @@
 import { CardBobGraphic } from '@/assets/graphics'
 import { KakaoIcon, LogoTextIcon } from '@/assets/icons'
 import SplashImg from '@/assets/images/SplashImg.webp'
+import { useState } from 'react'
+
+import { isDemoLoginEnabled, socialLoginErrorMessage } from '@/apis/auth'
+import { DemoLoginSheet } from './DemoLoginSheet'
 
 export function StartRegisterPage() {
+    const [demoOpen, setDemoOpen] = useState(false)
+    // 첫 렌더에서 읽어 둔다. Layout의 세션 복원 실패 처리가 곧바로 /login(쿼리 없음)으로 replace 하기 때문.
+    const [loginError] = useState(() =>
+        socialLoginErrorMessage(window.location.search)
+    )
     return (
         <div className="fixed inset-0 z-2000 flex h-screen w-screen flex-col items-center justify-center">
             {/* 딤드 배경 */}
@@ -22,12 +31,28 @@ export function StartRegisterPage() {
                     <LogoTextIcon fillcolor="#fff" />
                 </div>
                 <div className="flex w-full flex-col items-center gap-20">
+                    {loginError && (
+                        <p
+                            role="alert"
+                            className="text-caption-medium rounded-8 bg-[#1F1F1F]/70 px-12 py-8 text-white">
+                            {loginError}
+                        </p>
+                    )}
                     <KakaoLoginButton />
+                    {isDemoLoginEnabled() && (
+                        <button
+                            type="button"
+                            onClick={() => setDemoOpen(true)}
+                            className="text-body1-semibold w-full rounded-full border border-white py-14 text-white">
+                            시연 계정으로 시작
+                        </button>
+                    )}
                     <span className="text-caption-medium text-primary-100">
                         로그인 후 식사 취향 테스트를 완료해주세요
                     </span>
                 </div>
             </div>
+            {demoOpen && <DemoLoginSheet onClose={() => setDemoOpen(false)} />}
         </div>
     )
 }

@@ -1,12 +1,62 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { configDefaults } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 import svgr from 'vite-plugin-svgr'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { firebasePushSettingsFromEnv } from './src/lib/firebaseEnv'
+
+// 서비스 워커는 import.meta.env 를 못 읽는다. src/firebase-messaging-sw.js 템플릿에
+// VITE_FIREBASE_* 설정과 firebase 버전을 넣어 /firebase-messaging-sw.js 로 내보낸다(빌드: 산출물 파일, 개발: 미들웨어).
+// 설정이 하나라도 비면 null 을 넣어 서비스 워커가 Firebase 초기화를 건너뛴다.
+const FIREBASE_SW_FILE = 'firebase-messaging-sw.js'
+const firebaseMessagingSw = (): Plugin => {
+    let source = ''
+    const render = (env: Record<string, unknown>) => {
+        const template = readFileSync(
+            new URL(`./src/${FIREBASE_SW_FILE}`, import.meta.url),
+            'utf8'
+        )
+        const settings = firebasePushSettingsFromEnv(env)
+        const version = (
+            createRequire(import.meta.url)('firebase/package.json') as {
+                version: string
+            }
+        ).version
+        const configJson = JSON.stringify(settings ? settings.config : null)
+        const versionJson = JSON.stringify(version)
+        // 치환 문자열 대신 함수를 넘긴다. 문자열이면 값 안의 $&·$' 같은 패턴을 String.replace 가 해석한다(보안 리뷰 N6).
+        return template
+            .replace('= __FIREBASE_CONFIG__', () => `= ${configJson}`)
+            .replace('= __FIREBASE_VERSION__', () => `= ${versionJson}`)
+    }
+    return {
+        name: 'firebase-messaging-sw',
+        configResolved(config) {
+            source = render(config.env)
+        },
+        configureServer(server) {
+            server.middlewares.use(`/${FIREBASE_SW_FILE}`, (_req, res) => {
+                res.setHeader('Content-Type', 'text/javascript')
+                res.setHeader('Cache-Control', 'no-cache')
+                res.end(render(server.config.env))
+            })
+        },
+        generateBundle() {
+            this.emitFile({
+                type: 'asset',
+                fileName: FIREBASE_SW_FILE,
+                source
+            })
+        }
+    }
+}
 
 export default defineConfig({
     plugins: [
+        firebaseMessagingSw(),
         react(),
         tailwindcss(),
         svgr({
@@ -37,6 +87,9 @@ export default defineConfig({
                 // 빼면 배포 뒤 새 서비스워커가 waiting 에 머물러 옛 청크를 계속 내준다. 5c2fd4d 와 같게 명시한다.
                 skipWaiting: true,
                 clientsClaim: true,
+                // Firebase 서비스워커는 자기 scope(/firebase-cloud-messaging-push-scope)로 따로 등록·갱신된다.
+                // 앱 서비스워커(scope /)의 precache 에 넣을 이유가 없어 뺀다.
+                globIgnores: ['**/node_modules/**/*', FIREBASE_SW_FILE],
                 // OAuth 콜백·API 내비게이션은 index.html로 돌리지 않고 서버로 보낸다.
                 navigateFallbackDenylist: [
                     /^\/oauth2\//,
