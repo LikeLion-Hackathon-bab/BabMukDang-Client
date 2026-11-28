@@ -1,36 +1,100 @@
 import { useAuthStore } from '@/store'
-import axios from 'axios'
+import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
+import type { BaseResponse, TokenResponse } from './dto'
 
 export const client = axios.create({
     baseURL: import.meta.env.VITE_SERVER_URL,
     withCredentials: true
 })
 
-let refreshPromise: Promise<string> | null = null
+type AuthRequestConfig = InternalAxiosRequestConfig & {
+    _retry?: boolean
+    _sentToken?: string | null
+}
 
-// JWT access_token을 Authorization 헤더에 자동으로 추가하는 인터셉터
-client.interceptors.request.use(
-    config => {
-        const { accessToken } = useAuthStore.getState()
-        if (accessToken) {
-            config.headers = config.headers || {}
-            config.headers.Authorization = `Bearer ${accessToken}`
-        }
-        return config
-    },
-    error => Promise.reject(error)
-)
+const REFRESH_PATH = '/auth/refresh'
+const MAX_EXPIRY_SKEW_MS = 5_000
 
-export function restoreSession(): Promise<string> {
+// 갱신 요청은 탭 안에서 하나만 보낸다. Spring은 refresh 토큰을 회전하므로
+// 같은 쿠키로 두 번 보내면 늦게 끝난 쪽이 DB와 쿠키를 어긋나게 만들 수 있다.
+let refreshPromise: Promise<BaseResponse<TokenResponse>> | null = null
+// 받은 토큰이 받자마자 만료로 보이면 기기 시계가 어긋난 것이므로 선제 갱신을 끈다.
+let proactiveRefreshDisabled = false
+
+function defaultSessionExpiredHandler() {
+    if (typeof window === 'undefined') return
+    if (window.location.pathname.startsWith('/login')) return
+    window.location.replace('/login')
+}
+
+let sessionExpiredHandler: () => void = defaultSessionExpiredHandler
+
+/** 갱신이 확정적으로 실패했을 때(쿠키 없음·무효) 호출할 동작을 바꾼다. 시험용. */
+export function setSessionExpiredHandler(handler: (() => void) | null) {
+    sessionExpiredHandler = handler ?? defaultSessionExpiredHandler
+}
+
+function isRefreshRequest(url?: string) {
+    return !!url && url.endsWith(REFRESH_PATH)
+}
+
+function decodeClaims(token: string): { exp?: number; iat?: number } | null {
+    const part = token.split('.')[1]
+    if (!part) return null
+    try {
+        const base64 = part.replace(/-/g, '+').replace(/_/g, '/')
+        const padded = base64 + '='.repeat((4 - (base64.length % 4)) % 4)
+        return JSON.parse(atob(padded))
+    } catch {
+        return null
+    }
+}
+
+/** 접근 토큰이 이미 만료됐거나 곧 만료되면 true. 해석할 수 없으면 false. */
+export function isTokenExpiring(token: string, now = Date.now()): boolean {
+    const claims = decodeClaims(token)
+    if (!claims || typeof claims.exp !== 'number') return false
+    const expMs = claims.exp * 1000
+    const lifetimeMs =
+        typeof claims.iat === 'number' ? expMs - claims.iat * 1000 : 0
+    const skew = Math.min(
+        MAX_EXPIRY_SKEW_MS,
+        lifetimeMs > 0 ? lifetimeMs / 10 : 0
+    )
+    return now >= expMs - skew
+}
+
+function isDefinitiveRefreshFailure(error: unknown) {
+    const status = (error as AxiosError)?.response?.status
+    return status === 400 || status === 401 || status === 403
+}
+
+function expireSession() {
+    useAuthStore.getState().logout()
+    sessionExpiredHandler()
+}
+
+/**
+ * refresh 쿠키로 새 토큰을 받는다. 동시에 여러 곳에서 불러도 요청은 하나만 나간다.
+ * 서버가 갱신을 거절했을 때만 로그아웃하고, 네트워크 오류는 토큰을 지우지 않는다.
+ */
+export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
     if (!refreshPromise) {
         refreshPromise = axios
-            .post(`${import.meta.env.VITE_BASE_API_URL}/auth/refresh`, null, {
-                withCredentials: true
-            })
+            .post<BaseResponse<TokenResponse>>(
+                `${import.meta.env.VITE_BASE_API_URL}${REFRESH_PATH}`,
+                null,
+                { withCredentials: true }
+            )
             .then(({ data }) => {
                 const { accessToken, refreshToken } = data.data
                 useAuthStore.getState().setTokens({ accessToken, refreshToken })
-                return accessToken as string
+                proactiveRefreshDisabled = isTokenExpiring(accessToken)
+                return data
+            })
+            .catch(error => {
+                if (isDefinitiveRefreshFailure(error)) expireSession()
+                throw error
             })
             .finally(() => {
                 refreshPromise = null
@@ -39,20 +103,56 @@ export function restoreSession(): Promise<string> {
     return refreshPromise
 }
 
+export function restoreSession(): Promise<string> {
+    return refreshTokens().then(data => data.data.accessToken)
+}
+
+// JWT access_token을 Authorization 헤더에 자동으로 추가하는 인터셉터
+client.interceptors.request.use(
+    async (config: AuthRequestConfig) => {
+        if (isRefreshRequest(config.url)) return config
+        let { accessToken } = useAuthStore.getState()
+        if (refreshPromise) {
+            // 진행 중인 갱신이 있으면 낡은 토큰으로 보내지 않고 결과를 기다린다.
+            await refreshPromise
+            accessToken = useAuthStore.getState().accessToken
+        } else if (
+            accessToken &&
+            !proactiveRefreshDisabled &&
+            isTokenExpiring(accessToken)
+        ) {
+            // 새로고침으로 만료된 토큰이 복원된 경우: 요청을 401로 흩뿌리기 전에 한 번만 갱신한다.
+            accessToken = await restoreSession()
+        }
+        if (accessToken) {
+            config.headers.Authorization = `Bearer ${accessToken}`
+        }
+        config._sentToken = accessToken
+        return config
+    },
+    error => Promise.reject(error)
+)
+
 client.interceptors.response.use(
     response => response,
     async error => {
-        const request = error.config
+        const request = error.config as AuthRequestConfig | undefined
         if (
             error.response?.status !== 401 ||
             !request ||
             request._retry ||
-            request.url?.endsWith('/auth/refresh')
+            isRefreshRequest(request.url)
         ) {
             throw error
         }
         request._retry = true
-        await restoreSession()
+        const current = useAuthStore.getState().accessToken
+        const alreadyRefreshed =
+            !!current &&
+            current !== request._sentToken &&
+            !isTokenExpiring(current)
+        // 이 요청이 낡은 토큰으로 나간 사이 다른 요청이 이미 갱신했다면 다시 갱신하지 않는다.
+        if (!alreadyRefreshed) await restoreSession()
         return client(request)
     }
 )
