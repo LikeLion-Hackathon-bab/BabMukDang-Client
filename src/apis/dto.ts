@@ -29,9 +29,13 @@ export interface PostResponse extends Post {
     // 지금 목록 응답에는 없다. 오면 수동 마감을 구분하는 데 쓴다(N8).
     status?: 'OPEN' | 'CLOSED' | 'COMPLETED'
     participants: {
+        // 새 Spring 이 주면 '이미 참여' 판단에 쓴다(14번 A3). 옛 응답에는 없다.
+        memberId?: number
         name: string
         profileImageUrl: string
     }[]
+    // 새 Spring 이 주면 우선한다(14번 A3)
+    joinedByMe?: boolean
 }
 
 export interface TokenResponse {
