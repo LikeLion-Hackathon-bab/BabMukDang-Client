@@ -135,6 +135,9 @@ type StageData =
           initialState: {
               initialRestaurants: Place[]
               restaurantUserList: { userId: string; restaurantId: string }[]
+              // Socket 608d164: 검색 실패 표시와 안내(옛 Socket 은 없음)
+              searchFailed?: boolean
+              message?: string
           }
       }
 type FinalState = {
