@@ -1,5 +1,5 @@
 // SocketContext.tsx
-import React, { createContext, useContext, useEffect, useState } from 'react'
+import React, { createContext, useContext, useEffect, useRef, useState } from 'react'
 import type { Socket } from 'socket.io-client'
 import { io } from 'socket.io-client'
 import { useAuthStore } from '@/store/authStore'
@@ -151,6 +151,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const [readyCount, setReadyCount] = useState(0)
     const [participantCount, setParticipantCount] = useState(0)
     const [stage, setStage] = useState('waiting')
+    // connect_error 리스너는 소켓을 만들 때 한 번 붙으므로 최신 단계는 ref 로 읽는다
+    const stageRef = useRef(stage)
+    useEffect(() => {
+        stageRef.current = stage
+    }, [stage])
     const [isSelfReady, setIsSelfReady] = useState(false)
     const [finalState, setFinalState] = useState<FinalState | null>(null)
     const [finalStateMessage, setFinalStateMessage] = useState<{
@@ -224,7 +229,18 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             socket.on(event, handler)
             offs.push(() => socket.off(event, handler))
         }
-        on('connect_error', () => {
+        on('connect_error', (err?: Error & { data?: { reason?: string } }) => {
+            // 끝난 방(재시작 뒤 finish 화면 재접속 등): 결과는 Spring 에 있으므로 내 밥약으로 보낸다
+            // (contracts/socket-followups.md §3)
+            // Socket 이 두 번 재시작돼 표시가 사라지면 finish 화면 재접속은 Forbidden 으로 온다(같은 처리, 권장 보완)
+            const finishedForbidden =
+                stageRef.current === 'finish' &&
+                /not a room member/i.test(err?.message ?? '')
+            if (err?.data?.reason === 'room-finished' || finishedForbidden) {
+                socket.disconnect()
+                navigate('/meeting', { replace: true })
+                return
+            }
             setConnectionFailed(true)
             // 만료된 토큰으로 재연결을 반복하지 않도록 갱신한다. 새 토큰이 들어오면 소켓이 다시 만들어진다.
             const token = useAuthStore.getState().accessToken
@@ -251,12 +267,23 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 setParticipantCount(data.participantCount)
             }
         )
-        on('meeting-save-failed', () => {
-            setIsSelfReady(false)
-            setReadyCount(0)
-            window.alert(
-                '밥약을 저장하지 못했어요. 식당을 확인하고 다시 준비해 주세요.'
-            )
+        // contracts/socket-followups.md §1: {reason, message, retryable}. 옛 Socket 은 본문이 없다
+        on(
+            'meeting-save-failed',
+            (data?: { message?: string; retryable?: boolean }) => {
+                setIsSelfReady(false)
+                setReadyCount(0)
+                // retryable=false(운영 설정 문제)는 다시 준비해도 실패하므로 나중에 시도하라고만 안내한다
+                const fallback =
+                    data?.retryable === false
+                        ? '지금은 밥약을 저장할 수 없어요. 잠시 후 다시 시도해 주세요.'
+                        : '밥약을 저장하지 못했어요. 식당을 확인하고 다시 준비해 주세요.'
+                setNotice(data?.message || fallback)
+            }
+        )
+        // §2: 카운트다운·저장 중이라 표·선택이 거부됨. 곧 오는 initial-state-response 로 화면이 되돌아간다
+        on('action-rejected', (data?: { message?: string }) => {
+            if (data?.message) setNotice(data.message)
         })
         on('stage-changed', data => {
             // 동점(tie)·공통 날짜/시간 없음(no-common-date/time)이면 message가 붙어 같은/이전 단계로 돌아온다.
