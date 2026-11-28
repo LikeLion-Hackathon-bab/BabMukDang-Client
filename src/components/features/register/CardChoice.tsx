@@ -13,6 +13,9 @@ export function CardChoice({
 }) {
     return (
         <button
+            type="button"
+            // 스크린리더가 선택 여부를 알 수 있게(검증 11 항목 6)
+            aria-pressed={selected}
             className={cn(
                 'rounded-12 flex aspect-square w-full max-w-110 flex-col items-center justify-center',
                 selected
