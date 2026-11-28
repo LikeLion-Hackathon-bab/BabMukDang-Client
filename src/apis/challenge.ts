@@ -11,6 +11,8 @@ export interface ChallengeStatusResponse {
     month: { count: number; goal: number }
     weekRewardAvailable: boolean
     monthRewardAvailable: boolean
+    // 7일 연속을 채웠고 이번 주기 쿠폰을 이미 받았으면 true. 옛 서버에는 없다.
+    weekRewardClaimed?: boolean
 }
 
 export type RewardType = 'WEEK' | 'MONTH'

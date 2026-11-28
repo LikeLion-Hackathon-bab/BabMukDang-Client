@@ -27,16 +27,17 @@ export function ChallengePage() {
     const navigate = useNavigate()
     const { data: challenge, isLoading, isError, refetch } = useMyChallenge()
     const [toast, setToast] = useState<string | null>(null)
-    const [claimed, setClaimed] = useState(false)
+    // 이 화면에서 받았거나(409 포함) 서버가 이미 받았다고 알려 주면 '쿠폰 보관함 보기'
+    const [claimedHere, setClaimedHere] = useState(false)
     const { mutate: claim, isPending } = useClaimChallengeReward(
         () => {
-            setClaimed(true)
+            setClaimedHere(true)
             setToast('쿠폰을 받았어요! 쿠폰 보관함에서 확인해 보세요.')
         },
         e => {
             const status = isAxiosError(e) ? e.response?.status : undefined
             if (status === 409) {
-                setClaimed(true)
+                setClaimedHere(true)
                 setToast('이미 받은 쿠폰이에요.')
             } else if (status === 400) {
                 setToast('아직 챌린지를 달성하지 않았어요.')
@@ -49,6 +50,7 @@ export function ChallengePage() {
     const week = challenge?.data.week
     const currentDay = Math.min(Math.max(week?.completed ?? 0, 0), 7)
     const rewardAvailable = Boolean(challenge?.data.weekRewardAvailable)
+    const claimed = claimedHere || Boolean(challenge?.data.weekRewardClaimed)
     const challengDays: Record<number, React.ReactNode> = {
         0: <ChallengeDay0 className="h-full w-full max-w-800" />,
         1: <ChallengeDay1 className="h-full w-full max-w-800" />,
@@ -88,7 +90,7 @@ export function ChallengePage() {
                     onClick={() => navigate('/')}
                     hasArrow={true}
                 />
-                {/* 챌린지 완료 박스: 받은 뒤 서버가 weekRewardAvailable=false 를 줘도 '쿠폰 보관함 보기'는 남긴다 */}
+                {/* 챌린지 완료 박스: 받은 뒤(새로고침 포함)에도 '쿠폰 보관함 보기'를 남긴다 */}
                 {(rewardAvailable || claimed) && (
                     <ChallengeCompleteBox
                         claimed={claimed}
