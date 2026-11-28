@@ -12,6 +12,7 @@ export default defineConfig({
         include: [
             'src/pages/stability.test.tsx',
             'src/apis/push.test.ts',
+            'src/components/features/profile/ProfileSection.test.tsx',
             'src/components/features/meeting/MeetingCard.test.tsx'
         ]
     }
