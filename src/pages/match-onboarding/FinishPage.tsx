@@ -9,8 +9,14 @@ import { LocationGrayIcon, PeopleGrayIcon, TimeGrayIcon } from '@/assets/icons'
 
 export function FinishPage() {
     const navigate = useNavigate()
-    const { matchType, participants, finalState, meetingAtInitial } =
+    const { socket, matchType, participants, finalState, meetingAtInitial } =
         useSocket()
+    // 완료 화면에는 준비 버튼이 없으므로, 나갈 때 준비 신호를 보내
+    // Socket이 모두 준비된 방을 정리할 수 있게 한다.
+    const handleConfirm = () => {
+        socket?.emit('ready-state', { isReady: true })
+        navigate('/meeting')
+    }
     // 공고방은 시간 단계가 없어 공고 시각(meetingAtInitial)을 쓴다(16번 R-5).
     // 초대방은 정한 날짜와 시간을 함께 보인다(17번 N1).
     const timeText =
@@ -33,14 +39,14 @@ export function FinishPage() {
                 {/* 메인 컨텐츠 */}
                 <div className="flex flex-col items-center">
                     {/* 매칭 완료 메시지 */}
-                    <h1 className="text-title1-semibold mb-32 text-center text-black">
+                    <h1 className="text-title1-semibold mb-32 px-20 text-center break-keep text-black">
                         약속이 확정되었어요! 맛있는 하루되세요🎉
                     </h1>
 
                     {/* 초대 결과도 /meeting 에 저장되므로 두 종류 모두 보인다(17번 N2) */}
                     <button
                         type="button"
-                        onClick={() => navigate('/meeting')}
+                        onClick={handleConfirm}
                         className="rounded-12 text-body1-semibold mb-24 min-h-44 bg-black px-24 py-12 text-white">
                         내 밥약에서 확인하기
                     </button>
