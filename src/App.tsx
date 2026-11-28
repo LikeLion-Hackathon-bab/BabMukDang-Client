@@ -28,6 +28,7 @@ import {
     MakeProfilePage,
     StartRegisterPage,
     FinishRegisterPage,
+    InvitePage,
     ChallengePage,
     FriendProfilePage
 } from '@/pages'
@@ -183,6 +184,10 @@ function App() {
                             <Route
                                 path="/finish-register"
                                 element={<FinishRegisterPage />}
+                            />
+                            <Route
+                                path="/invite"
+                                element={<InvitePage />}
                             />
                         </Route>
 
