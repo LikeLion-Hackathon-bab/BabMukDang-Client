@@ -37,7 +37,7 @@ export function FriendProfilePage() {
     if (isLoading || !profile)
         return (
             <div className="flex h-full items-center justify-center">
-                <span className="text-body2-medium text-gray-4">
+                <span className="text-body2-medium text-gray-5">
                     친구 프로필을 불러오는 중…
                 </span>
             </div>
