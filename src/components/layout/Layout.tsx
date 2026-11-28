@@ -45,7 +45,8 @@ export function Layout() {
             {/* Header */}
             <Header />
             {/* Main Content */}
-            <main className="relative flex-1 overflow-x-hidden overflow-y-auto px-20 pb-90">
+            {/* 아래 여백 = 실제 하단 내비 높이(BottomNavigation이 알림). 없으면 예전 값 5.625rem. */}
+            <main className="relative flex-1 overflow-x-hidden overflow-y-auto px-20 pb-[var(--bottom-nav-height,5.625rem)]">
                 <Outlet />
             </main>
             {/* Bottom Navigation */}
