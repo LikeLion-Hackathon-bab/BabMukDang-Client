@@ -267,6 +267,22 @@ describe('(6) 단계 화면 소켓 리스너', () => {
         )
         expect(screen.getByText('확정 초밥집:3')).toBeTruthy()
     })
+
+    it('식당: 검색 실패(searchFailed)면 빈 목록 대신 안내를 보인다', () => {
+        socketState.socket = new FakeSocket()
+        socketState.initialState = {
+            stage: 'restaurant',
+            initialState: {
+                initialRestaurants: [],
+                restaurantUserList: [],
+                searchFailed: true
+            }
+        }
+        render(wrap(<RestaurantPage />))
+        expect(screen.getByRole('alert').textContent).toBe(
+            '식당을 찾지 못했어요. 잠시 뒤 다시 시도해 주세요'
+        )
+    })
 })
 
 describe('(7) 전역 오류 경계', () => {
