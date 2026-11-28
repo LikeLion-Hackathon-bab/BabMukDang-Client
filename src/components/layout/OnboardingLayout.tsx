@@ -63,7 +63,6 @@ export const OnboardingLayout = () => {
             <ChatModal
                 isOpen={isChatOpen}
                 onClose={() => setIsChatOpen(false)}
-                roomId={undefined}
             />
             <ToastMessage />
             <SocketInner setStage={setStage} />
