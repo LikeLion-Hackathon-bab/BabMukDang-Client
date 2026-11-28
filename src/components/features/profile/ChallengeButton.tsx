@@ -16,7 +16,7 @@ export function ChallengeButton({
             <div className="flex items-center justify-between">
                 <span className="text-body1-semibold text-gray-8">챌린지</span>
                 <div className="flex items-center gap-4">
-                    <span className="text-body2-medium text-gray-4">
+                    <span className="text-body2-medium text-gray-5">
                         {challengeCount}/7일
                     </span>
                     <ArrowForwardIcon />
