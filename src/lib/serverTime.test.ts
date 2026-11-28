@@ -52,3 +52,26 @@ describe('serverTime', () => {
         )
     })
 })
+
+describe('announcementTimeLeft (N1, post-status.md)', async () => {
+    const { announcementTimeLeft } = await import(
+        '@/components/features/matching/announcement/announcementTime'
+    )
+    const now = new Date('2026-11-28T06:00:00Z').getTime() // KST 15:00
+    it('expiredAt이 있으면 그 값', () => {
+        expect(
+            announcementTimeLeft(
+                {
+                    createdAt: '2026-11-28T10:00:00',
+                    expiredAt: '2026-11-28T16:30:00'
+                },
+                now
+            )
+        ).toBe(90 * 60000)
+    })
+    it('없으면 createdAt+2h(KST)', () => {
+        expect(
+            announcementTimeLeft({ createdAt: '2026-11-28T14:00:00' }, now)
+        ).toBe(60 * 60000)
+    })
+})

@@ -1,5 +1,6 @@
-import { formatServerMeetingTime, parseServerTime } from '@/lib/serverTime'
+import { formatServerMeetingTime } from '@/lib/serverTime'
 import { isUnlimitedTargetCount } from './targetCount'
+import { announcementTimeLeft } from './announcementTime'
 import { PostResponse } from '@/apis/dto'
 import {
     ProfileDefaultIcon,
@@ -45,7 +46,7 @@ export function AnnouncementCard({
                     </span>
                 </div>
                 <span className="text-caption-medium text-gray-5 shrink-0">
-                    {calculateTimeLeft(announcement.createdAt)}
+                    {formatTimeLeft(announcement)}
                 </span>
             </div>
 
@@ -135,11 +136,12 @@ export function EmptyAnnouncementCard() {
     )
 }
 
-function calculateTimeLeft(createdAt: string) {
-    // 2025-08-08T22:30(서버 KST) -> 1시간 30분 후 종료. 예전에는 브라우저 시간대 차이를 빼서
-    // 서버가 UTC 벽시계를 줄 때만 맞았다(계약 time-format.md: 이제 KST).
-    const expiresAt = parseServerTime(createdAt).getTime() + 2 * 60 * 60 * 1000
-    const timeLeft = Math.max(0, expiresAt - Date.now())
+function formatTimeLeft(
+    announcement: Pick<PostResponse, 'createdAt' | 'expiredAt'>
+) {
+    const timeLeft = announcementTimeLeft(announcement)
+    // 만료와 수동 마감은 같은 문구(F36)
+    if (!(timeLeft > 0)) return '마감'
     const hours = Math.floor(timeLeft / (1000 * 60 * 60))
     const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60))
     const timeLeftString = `${hours}시간 ${minutes}분 후 종료`

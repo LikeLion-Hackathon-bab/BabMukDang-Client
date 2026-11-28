@@ -52,3 +52,10 @@ export const getInvitations = async (): Promise<
     )
     return response.data
 }
+
+// F46: 수락된 초대 취소·대기실 나가기 (contracts/participation-cancel.md §2). 204(재전송도 204), 404, 409
+export const cancelInvitation = async (invitationId: number): Promise<void> => {
+    await client.post(
+        `${import.meta.env.VITE_BASE_API_URL}/invitations/${invitationId}/cancel`
+    )
+}
