@@ -93,6 +93,33 @@ export default defineConfig({
         sourcemap: true,
         minify: true,
         cssCodeSplit: true,
-        cssMinify: true
+        cssMinify: true,
+        rollupOptions: {
+            output: {
+                // 잘 바뀌지 않는 라이브러리를 앱 코드와 다른 파일로 나눈다. 배포마다 바뀌는 건 앱 청크뿐이라
+                // 재방문·서비스워커 갱신 때 라이브러리 청크는 캐시를 그대로 쓴다.
+                manualChunks(id) {
+                    // CJS 변환 도우미는 React 청크에 둔다. 다른 청크에 두면 vendor-react ↔ vendor가
+                    // 서로 import하는 순환이 생겨 첫 화면이 하얗게 멈춘다(2026-11-28 측정 중 재현).
+                    if (id.includes('commonjsHelpers')) return 'vendor-react'
+                    if (!id.includes('/node_modules/')) return undefined
+                    if (
+                        /\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(
+                            id
+                        )
+                    )
+                        return 'vendor-react'
+                    if (/\/node_modules\/(@firebase|firebase|idb)\//.test(id))
+                        return 'vendor-firebase'
+                    if (
+                        /\/node_modules\/(socket\.io-client|socket\.io-parser|engine\.io-client|engine\.io-parser|@socket\.io)\//.test(
+                            id
+                        )
+                    )
+                        return 'vendor-socket'
+                    return 'vendor'
+                }
+            }
+        }
     }
 })
