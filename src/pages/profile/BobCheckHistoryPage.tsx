@@ -40,7 +40,7 @@ export function BobCheckHistoryPage() {
                 role="status"
                 className="flex flex-col items-center gap-10 py-80">
                 <EmptyViewIcon aria-hidden="true" />
-                <span className="text-body1-semibold text-gray-4 text-center break-keep">
+                <span className="text-body1-semibold text-gray-5 text-center break-keep">
                     아직 밥 인증 내역이 없어요
                 </span>
                 <span className="text-caption-medium text-gray-5 text-center break-keep">

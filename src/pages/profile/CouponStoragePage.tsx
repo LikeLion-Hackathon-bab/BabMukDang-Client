@@ -61,7 +61,7 @@ export function CouponStoragePage() {
                 className="self-start"
             />
             {isLoading && (
-                <span className="text-body2-medium text-gray-4">
+                <span className="text-body2-medium text-gray-5">
                     쿠폰을 불러오는 중…
                 </span>
             )}
@@ -152,7 +152,7 @@ const CouponCard = ({
                                 {restaurantName}
                             </span>
                         </div>
-                        <span className="text-caption-10 text-gray-4">
+                        <span className="text-caption-10 text-gray-5">
                             사용기한: {expirationDate}
                         </span>
                     </div>
