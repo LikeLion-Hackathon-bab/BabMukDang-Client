@@ -163,9 +163,9 @@ const TimePicker = ({
             {/* Track */}
             <div className="flex flex-row space-y-2 select-none">
                 {/* Hour markers */}
-                <div className="relative mt-1">
+                <div className="relative mt-1 shrink-0 pr-4">
                     <div
-                        className="text-caption-medium text-gray-6 grid"
+                        className="text-caption-medium text-gray-6 grid h-full auto-rows-[0px] pt-9 pb-5 [&>div]:-translate-y-1/2 [&>div:first-child]:translate-y-0"
                         style={{
                             gridTemplateRows: `repeat(${endHour - startHour}, 1fr)`
                         }}>
