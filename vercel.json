@@ -1,4 +1,12 @@
 {
+    "headers": [
+        {
+            "source": "/assets/(.*)",
+            "headers": [
+                { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+            ]
+        }
+    ],
     "rewrites": [
         { "source": "/api/:path*", "destination": "https://api.15-164-212-221.sslip.io/api/:path*" },
         { "source": "/oauth2/:path*", "destination": "https://api.15-164-212-221.sslip.io/oauth2/:path*" },
