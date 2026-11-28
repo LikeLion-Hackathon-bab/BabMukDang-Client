@@ -21,7 +21,8 @@ export function UploadPage() {
     const { setTitle, resetHeader } = useHeader()
     const [isTagPickerOpen, setIsTagPickerOpen] = useState(false)
     const { data: friendMeals, isError: isFriendError } = useFriendMeals()
-    const friends = friendMeals?.data ?? []
+    // 시연용 친구(memberId<=0)는 실제 계정이 아니라 태그할 수 없다(12번 D-F3, Spring 도 400)
+    const friends = (friendMeals?.data ?? []).filter(f => f.memberId > 0)
     const toggleTag = (memberId: number) => {
         setTaggedMemberIds(
             taggedMemberIds.includes(memberId)
