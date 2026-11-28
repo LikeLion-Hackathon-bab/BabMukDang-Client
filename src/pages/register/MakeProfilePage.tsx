@@ -85,17 +85,20 @@ export function MakeProfilePage() {
                     />
                 </div>
                 {/* 이름 입력 */}
-                <div className="mx-auto flex w-219 flex-col gap-6">
-                    <div className="flex justify-between">
+                {/* 초점 테두리가 글자 수를 덮지 않게 간격을 두고, 글자를 키워도 글자 수가 화면 밖으로 나가지 않게(11번 항목 4, 20번 BV4) */}
+                <div className="mx-auto flex w-219 max-w-full flex-col gap-6">
+                    <div className="flex items-center justify-between gap-8">
                         <input
                             type="text"
                             aria-label="이름 (6자 이내)"
                             value={name}
                             onChange={e => setName(e.target.value.slice(0, 6))}
                             placeholder="이름을 입력해주세요."
-                            className="text-body2-medium text-gray-6 w-full bg-transparent focus:outline-none"
+                            className="text-body2-medium text-gray-6 w-full min-w-0 flex-1 bg-transparent focus:outline-none"
                         />
-                        <span className="text-body2-medium text-gray-4 text-nowrap">
+                        <span
+                            aria-hidden="true"
+                            className="text-body2-medium text-gray-4 shrink-0 text-nowrap">
                             ({name.length}/6자)
                         </span>
                     </div>

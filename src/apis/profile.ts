@@ -18,7 +18,20 @@ export interface ProfileDetailResponse {
     likes: PreferenceItem[]
     dislikes: PreferenceItem[]
     allergies: PreferenceItem[]
+    // 선택지에 없는 직접 입력 알레르기(F07, TimeToEat qa/spring-followups 106fe26). 옛 서버에는 없다.
+    customAllergyLabels?: string[]
 }
+
+// 화면에 보일 알레르기 라벨: 선택지 + 직접 입력(같은 라벨은 한 번)
+export const allergyLabels = (
+    profile: Pick<ProfileDetailResponse, 'allergies' | 'customAllergyLabels'>
+): string[] =>
+    Array.from(
+        new Set([
+            ...(profile.allergies ?? []).map(item => item.label),
+            ...(profile.customAllergyLabels ?? [])
+        ])
+    )
 
 export interface PreferenceItem {
     code: string

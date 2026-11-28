@@ -5,7 +5,7 @@ import {
     HeartWhiteIcon
 } from '@/assets/icons'
 import { useLikeArticle } from '@/query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { COLORS } from '@/constants/colors'
 import { mealTimeMapReverse, MealTimeText } from '@/constants/post'
@@ -30,6 +30,13 @@ export const PostCardContent = ({
 }) => {
     const [isLiked, setIsLiked] = useState(likedByMe)
     const [currentLikeCount, setCurrentLikeCount] = useState(likeCount)
+    // 목록을 다시 불러와 서버 값이 바뀌면 화면 값도 맞춘다(12번 D-F2)
+    useEffect(() => {
+        setIsLiked(likedByMe)
+    }, [likedByMe])
+    useEffect(() => {
+        setCurrentLikeCount(likeCount)
+    }, [likeCount])
     const onSuccess = (data: LikePostResponse) => {
         setIsLiked(data.liked)
         setCurrentLikeCount(data.likeCount)

@@ -39,14 +39,14 @@ export function CustomFoodInput({
                     ))}
                 </div>
             )}
-            <div className="shadow-drop-1 flex w-full items-center justify-between rounded-full bg-white px-16 py-8">
+            <div className="shadow-drop-1 flex w-full min-w-0 items-center justify-between gap-8 rounded-full bg-white px-16 py-8">
                 <input
                     type="text"
                     value={text}
                     maxLength={20}
                     placeholder={placeholder}
                     aria-label={placeholder}
-                    className="text-body1-medium text-gray-7 placeholder:text-gray-3 flex-1 bg-transparent focus:outline-none"
+                    className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 bg-transparent focus:outline-none"
                     onChange={e => setText(e.target.value)}
                     onKeyDown={e => {
                         if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
@@ -57,7 +57,7 @@ export function CustomFoodInput({
                 />
                 <button
                     type="button"
-                    className="text-body2-semibold text-primary-main flex-none"
+                    className="text-body2-semibold text-primary-main min-h-44 flex-none"
                     onClick={submit}>
                     추가
                 </button>

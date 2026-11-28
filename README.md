@@ -40,7 +40,7 @@ Vite 빌드 때 번들에 박히는 공개 값이다. 비밀을 넣지 않는다
 
 - 운영에서 `VITE_SERVER_URL`을 비우는 이유: 비우면 API와 로그인이 같은 출처(`babmuckdang.vercel.app`)로 가고, `vercel.json` rewrite가 Spring으로 넘긴다. 절대 URL을 넣으면 rewrite를 건너뛰어 쿠키가 서드파티가 된다. 그러면 Safari 등에서 토큰 갱신이 실패해 `/login`으로 계속 돌아간다.
 - `VITE_CDN_URL`의 `categories.json`은 `fetch`로 읽으므로 CDN에 Client 출처 CORS가 있어야 한다. `.avif`는 `Content-Type: image/avif`로 올린다.
-- 환경변수가 아닌 공개 키도 있다. 카카오 지도 JavaScript 키는 `index.html`, Firebase(웹 푸시) 설정은 `src/firebase.ts`에 있다. 카카오 콘솔의 "JavaScript SDK 도메인"에 `http://localhost:3001`과 운영 주소를 등록해야 지도가 뜬다.
+- 환경변수가 아닌 공개 키도 있다. 카카오 지도 JavaScript 키는 `index.html`, Firebase(웹 푸시) 설정은 `VITE_FIREBASE_*` 환경변수로 넣는다(`.env.example`). 비우면 웹 푸시를 켜지 않는다. 카카오 콘솔의 "JavaScript SDK 도메인"에 `http://localhost:3001`과 운영 주소를 등록해야 지도가 뜬다.
 
 ## 시험
 

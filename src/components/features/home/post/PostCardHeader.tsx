@@ -49,7 +49,12 @@ export const PostCardHeader = ({
                     {tags &&
                         profiles
                             ?.map(profile => profile.username)
-                            .map(tag => <TagPerson name={tag} />)}
+                            .map((tag, i) => (
+                                <TagPerson
+                                    key={`${tag}-${i}`}
+                                    name={tag}
+                                />
+                            ))}
                 </div>
             </div>
             {/* 시간 케밥 */}

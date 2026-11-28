@@ -16,6 +16,8 @@ import {
 } from '@/apis/referral'
 import { redeemErrorMessage } from '@/query/referralQuery'
 
+const CUSTOM_ALLERGY_MAX = 50
+
 export function AllergicMenuPage() {
     const navigate = useNavigate()
     const draft = useRegisterStore()
@@ -60,7 +62,17 @@ export function AllergicMenuPage() {
             setSelectedKeys(prev => new Set(prev).add(option.code))
             return
         }
-        setCustom(prev => (prev.includes(label) ? prev : [...prev, label]))
+        setCustom(prev => {
+            if (prev.includes(label)) return prev
+            // Spring customAllergyLabels 최대 50개(F07)
+            if (prev.length >= CUSTOM_ALLERGY_MAX) {
+                setToast(
+                    `직접 입력은 ${CUSTOM_ALLERGY_MAX}개까지 할 수 있어요.`
+                )
+                return prev
+            }
+            return [...prev, label]
+        })
     }
 
     const onNext = () => {

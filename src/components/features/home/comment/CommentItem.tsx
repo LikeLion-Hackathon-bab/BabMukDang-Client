@@ -51,10 +51,17 @@ export function CommentItem({
                 </span>
             </div>
             <div className="flex flex-row items-center gap-4">
-                <CommentIcon
-                    strokecolor={COLORS.gray5}
+                {/* 키보드로도 누를 수 있게 버튼으로(12번 검증) */}
+                <button
+                    type="button"
+                    aria-label={`${commentAuthorName}님에게 답글 달기`}
                     onClick={onClickReply}
-                />
+                    className="flex min-h-44 min-w-44 items-center justify-center">
+                    <CommentIcon
+                        strokecolor={COLORS.gray5}
+                        aria-hidden="true"
+                    />
+                </button>
                 {Number(userId) === authorId && (
                     <KebabButton onClick={onDelete} />
                 )}
