@@ -1,3 +1,4 @@
+import { formatServerMeetingTime } from '@/lib/serverTime'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useMatchStore } from '@/store/matchStore'
 import { useSocket } from '@/contexts/SocketContext'
@@ -120,14 +121,6 @@ export function WaitingPage() {
 }
 
 function formatTime(meetingAt: string) {
-    // 2025-08-08T22:30 -> 8월 7일 오후 7시 30분
-    const date = new Date(meetingAt)
-    const month = date.getMonth() + 1
-    const day = date.getDate()
-    const hours = date.getHours() > 12 ? date.getHours() - 12 : date.getHours()
-    const minutes = date.getMinutes()
-
-    const ampm = date.getHours() >= 12 ? '오후' : '오전'
-    const timeString = `${month}월 ${day}일 ${ampm} ${hours}시 ${minutes}분`
-    return timeString
+    // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10시 30분, 브라우저 시간대와 무관
+    return formatServerMeetingTime(meetingAt)
 }

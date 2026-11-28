@@ -1,3 +1,4 @@
+import { parseServerTime } from '@/lib/serverTime'
 import { useState } from 'react'
 import { COLORS } from '@/constants/colors'
 import { DeleteIcon, ShareIcon } from '@/assets/icons'
@@ -57,7 +58,7 @@ function FriendInviteModalContent({
     // 이미 만든 코드가 있으면 바로 보여준다(미사용·미만료, 최근 생성 순).
     const now = Date.now()
     const existing = referrals?.data.find(
-        item => !item.used && new Date(item.expiresAt).getTime() > now
+        item => !item.used && parseServerTime(item.expiresAt).getTime() > now
     )
     const shown =
         invite ??

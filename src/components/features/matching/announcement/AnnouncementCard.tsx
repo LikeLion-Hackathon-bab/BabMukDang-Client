@@ -1,3 +1,4 @@
+import { formatServerMeetingTime, parseServerTime } from '@/lib/serverTime'
 import { isUnlimitedTargetCount } from './targetCount'
 import { PostResponse } from '@/apis/dto'
 import {
@@ -135,14 +136,10 @@ export function EmptyAnnouncementCard() {
 }
 
 function calculateTimeLeft(createdAt: string) {
-    // 2025-08-08T22:30 ->1시간 30분 후 종료
-    // GMT+0 기준
-    const now = new Date()
-    const GMTNow = now.getTime() + now.getTimezoneOffset() * 60 * 1000
-    const createdAtDate = new Date(createdAt)
-    const expiresAtDate = new Date(createdAtDate.getTime() + 2 * 60 * 60 * 1000)
-    const expiresAtGMT = expiresAtDate.getTime()
-    const timeLeft = expiresAtGMT - GMTNow
+    // 2025-08-08T22:30(서버 KST) -> 1시간 30분 후 종료. 예전에는 브라우저 시간대 차이를 빼서
+    // 서버가 UTC 벽시계를 줄 때만 맞았다(계약 time-format.md: 이제 KST).
+    const expiresAt = parseServerTime(createdAt).getTime() + 2 * 60 * 60 * 1000
+    const timeLeft = Math.max(0, expiresAt - Date.now())
     const hours = Math.floor(timeLeft / (1000 * 60 * 60))
     const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60))
     const timeLeftString = `${hours}시간 ${minutes}분 후 종료`
@@ -150,14 +147,6 @@ function calculateTimeLeft(createdAt: string) {
 }
 
 function formatTime(meetingAt: string) {
-    // 2025-08-08T22:30 -> 8월 7일 오후 7시 30분
-    const date = new Date(meetingAt)
-    const month = date.getMonth() + 1
-    const day = date.getDate()
-    const hours = date.getHours() > 12 ? date.getHours() - 12 : date.getHours()
-    const minutes = date.getMinutes()
-
-    const ampm = date.getHours() >= 12 ? '오후' : '오전'
-    const timeString = `${month}월 ${day}일 ${ampm} ${hours}시 ${minutes}분`
-    return timeString
+    // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10시 30분, 브라우저 시간대와 무관
+    return formatServerMeetingTime(meetingAt)
 }
