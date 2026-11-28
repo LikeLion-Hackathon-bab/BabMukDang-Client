@@ -60,6 +60,8 @@ function BobCheckHistoryItem({ imageUrl }: { imageUrl: string }) {
     return (
         <div className="rounded-12 bg-gray-3 relative h-110 w-110 overflow-hidden">
             <img
+                loading="lazy"
+                decoding="async"
                 className="rounded-12 h-full w-full object-cover"
                 src={imageUrl}
                 alt="밥 인증 사진"></img>

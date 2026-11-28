@@ -34,6 +34,8 @@ export function AnnouncementCard({
                 <div className="flex min-w-0 items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
                     {announcement.author.profileImageUrl ? (
                         <img
+                            loading="lazy"
+                            decoding="async"
                             src={announcement.author.profileImageUrl}
                             alt="profile"
                             className="size-20 rounded-full"
@@ -102,6 +104,8 @@ export function AnnouncementCard({
                                 className="flex min-w-0 items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
                                 {participant.profileImageUrl ? (
                                     <img
+                                        loading="lazy"
+                                        decoding="async"
                                         src={participant.profileImageUrl}
                                         alt="profile"
                                         className="size-20 rounded-full"
