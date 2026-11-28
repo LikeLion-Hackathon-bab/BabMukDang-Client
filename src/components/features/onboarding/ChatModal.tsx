@@ -27,12 +27,8 @@ interface ChatModalProps {
     roomId?: string
 }
 
-export function ChatModal({
-    isOpen,
-    onClose,
-    roomId = 'default-room'
-}: ChatModalProps) {
-    const { socket, chatMessages } = useSocket()
+export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
+    const { socket, chatMessages, roomId: socketRoomId } = useSocket()
     const { userId } = useAuthStore()
     const [messages, setMessages] = useState<ChatMessageDto[]>(
         chatMessages || []
@@ -55,7 +51,7 @@ export function ChatModal({
         if (newMessage.trim()) {
             const message: ChatMessageDto = {
                 messageId: Date.now().toString(),
-                roomId: roomId,
+                roomId: roomId ?? socketRoomId ?? '',
                 user: {
                     userId: userId,
                     username: '나'
@@ -84,12 +80,19 @@ export function ChatModal({
         })
     }
     useEffect(() => {
-        socket?.on('chat-message', message => {
+        if (!socket) return
+        const handleChatMessage = (message: ChatMessageDto) => {
             setMessages(prev => [...prev, message])
-        })
-        socket?.on('chat-messages', messages => {
+        }
+        const handleChatMessages = (messages: ChatMessageDto[]) => {
             setMessages(messages)
-        })
+        }
+        socket.on('chat-message', handleChatMessage)
+        socket.on('chat-messages', handleChatMessages)
+        return () => {
+            socket.off('chat-message', handleChatMessage)
+            socket.off('chat-messages', handleChatMessages)
+        }
     }, [socket])
     useEffect(() => {
         scrollToBottom()
