@@ -9,6 +9,14 @@ import { useSubscribeAnnouncement } from '@/query'
 
 const JOIN_COMPLETE_MODAL_ID = 'join-complete-modal'
 
+// 카드 폭 w-280 은 rem(17.5rem)이라 글자를 키우면 함께 커진다. 화면 폭-40px 를 넘지 않게 막고(20번 BV3),
+// 가운데 정렬 위치도 실제 폭으로 계산한다.
+function carouselCardWidth() {
+    const rootPx =
+        parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    return Math.min((280 / 16) * rootPx, window.innerWidth - 40)
+}
+
 export function AnnouncementCarousel({
     announcements
 }: {
@@ -30,7 +38,7 @@ export function AnnouncementCarousel({
         itemCount: visibleAnnouncements.length,
         threshold: window.innerWidth / 8,
         duration: 300,
-        initialPosition: window.innerWidth / 2 - 280 / 2,
+        initialPosition: window.innerWidth / 2 - carouselCardWidth() / 2,
         clickThreshold: 5 // 5px 이내 움직임만 클릭으로 인정
     })
     const [selectedAnnouncement, setSelectedAnnouncement] =
@@ -82,7 +90,7 @@ export function AnnouncementCarousel({
                         return (
                             <div
                                 key={announcement.postId}
-                                className="z-100 flex w-280 flex-col gap-16 transition-all duration-300 ease-out"
+                                className="z-100 flex w-280 max-w-[calc(100vw-40px)] shrink-0 flex-col gap-16 transition-all duration-300 ease-out"
                                 style={{
                                     transform: `scale(${scale}) rotate(${rotate}deg)`,
                                     opacity: opacity,
