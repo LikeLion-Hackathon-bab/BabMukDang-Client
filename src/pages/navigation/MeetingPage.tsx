@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useLocation, useSearchParams } from 'react-router-dom'
 
 import { useHeader } from '@/hooks'
 import { FilterList, MeetingCard, MeetingHeader } from '@/components'
@@ -22,6 +22,8 @@ export function MeetingPage() {
     const { resetHeader, hideHeader } = useHeader()
     const { data: meetings, isLoading, error, refetch } = useGetMeetings()
     const [params] = useSearchParams()
+    // 다른 화면에서 넘겨준 안내(예: 끝난 대기실 알림을 눌렀을 때)
+    const notice = (useLocation().state as { notice?: string } | null)?.notice
     const [activeFilter, setActiveFilter] = useState<{
         key: string
         label: string
@@ -87,6 +89,14 @@ export function MeetingPage() {
                 <h1 className="text-title2-semibold self-start text-black">
                     내 밥약
                 </h1>
+            )}
+
+            {notice && (
+                <p
+                    role="status"
+                    className="rounded-12 text-body2-medium text-gray-7 w-full bg-white px-16 py-12 break-keep">
+                    {notice}
+                </p>
             )}
 
             <FilterList

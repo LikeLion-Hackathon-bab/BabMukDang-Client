@@ -12,6 +12,7 @@ export default defineConfig({
         include: [
             'src/pages/stability.test.tsx',
             'src/apis/push.test.ts',
+            'src/components/features/notification/useOpenNotification.test.tsx',
             'src/components/shared/RestaurantCard.test.tsx',
             'src/components/layout/Header.test.tsx',
             'src/components/features/profile/ProfileSection.test.tsx',
