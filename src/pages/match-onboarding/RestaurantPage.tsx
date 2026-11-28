@@ -24,12 +24,24 @@ interface RestaurantPickUpdate {
 
 export function RestaurantPage() {
     const [restaurantList, setRestaurantList] = useState<Restaurant[]>([])
+    // Socket 608d164: 식당 검색 실패면 initialRestaurants: [] + searchFailed: true (옛 Socket 은 없음)
+    const [searchFailed, setSearchFailed] = useState<string | null>(null)
+    const [loaded, setLoaded] = useState(false)
 
     const { initialState, socket } = useSocket()
     useEffect(() => {
         if (initialState && initialState.stage === 'restaurant') {
+            const state = initialState.initialState
+            setLoaded(true)
+            setSearchFailed(
+                state?.searchFailed
+                    ? typeof state.message === 'string' && state.message
+                        ? state.message
+                        : '식당을 찾지 못했어요. 잠시 뒤 다시 시도해 주세요'
+                    : null
+            )
             setRestaurantList(
-                initialState.initialState.initialRestaurants.map(
+                (initialState.initialState.initialRestaurants ?? []).map(
                     (restaurant: Restaurant) => ({
                         ...restaurant,
                         selectUsers:
@@ -69,6 +81,15 @@ export function RestaurantPage() {
     return (
         <>
             <div className="flex flex-col gap-10">
+                {/* 검색 실패·후보 없음은 빈 목록 대신 안내(D2). action-rejected search-failed 는 SocketContext 토스트 */}
+                {restaurantList.length === 0 && (searchFailed || loaded) && (
+                    <p
+                        role={searchFailed ? 'alert' : 'status'}
+                        className="rounded-12 text-body2-medium text-gray-6 bg-white p-16 text-center break-keep">
+                        {searchFailed ||
+                            '만남 장소 근처에서 식당을 찾지 못했어요.'}
+                    </p>
+                )}
                 {restaurantList.map(restaurant => (
                     <RestaurantCard
                         key={restaurant.id}
