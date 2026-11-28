@@ -1,3 +1,4 @@
+import { formatServerMeetingTime } from '@/lib/serverTime'
 import { CalendarIcon, LocationWhiteIcon } from '@/assets/icons'
 import { TagPerson } from '@/components'
 import { MEETING_STEPS, meetingStep } from './meetingStep'
@@ -62,7 +63,7 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
 
                         {/* 시간 정보 */}
                         <span className="text-caption-medium text-primary-200 shrink-0">
-                            {meeting.time}
+                            {formatServerMeetingTime(meeting.time)}
                         </span>
                     </div>
 
