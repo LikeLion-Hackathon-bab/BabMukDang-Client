@@ -29,7 +29,7 @@ export function MeetingDetailView({
     // 상세가 오기 전에는 목록에서 받은 값을 먼저 보인다
     const data = detail ?? meeting
     return (
-        <main className="flex flex-col gap-20 py-16">
+        <div className="flex flex-col gap-20 py-16">
             <div className="flex items-center gap-8">
                 <button
                     type="button"
@@ -106,6 +106,6 @@ export function MeetingDetailView({
                     </ul>
                 </div>
             </section>
-        </main>
+        </div>
     )
 }

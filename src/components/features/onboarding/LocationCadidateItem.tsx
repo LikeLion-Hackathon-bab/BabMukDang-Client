@@ -16,9 +16,9 @@ export function LocationCadidateItem({
             {...pressable(onClick, { selected: Boolean(location.isSelected) })}>
             <div className="flex items-center justify-between">
                 <div className="flex-1">
-                    <h3 className="text-body1-medium text-black">
+                    <h2 className="text-body1-medium text-black">
                         {location.placeName}
-                    </h3>
+                    </h2>
                     <p className="text-caption-10 text-gray-500">
                         {location.address}
                     </p>

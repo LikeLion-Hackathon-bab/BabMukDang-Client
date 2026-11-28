@@ -26,7 +26,8 @@ export function Header({ title, config }: HeaderProps) {
     }
 
     return (
-        <div className="flex flex-row justify-between bg-white px-20 pt-15 pb-10">
+        // 화면 위 머리 영역(banner)과 화면 제목(h1). 제목이 없는 화면은 각 페이지가 h1을 둔다(A5)
+        <header className="flex flex-row justify-between bg-white px-20 pt-15 pb-10">
             <div className="flex flex-row items-center gap-2">
                 {finalConfig.left || (
                     <button
@@ -45,10 +46,10 @@ export function Header({ title, config }: HeaderProps) {
             </div>
             <div className="flex items-center">
                 {finalConfig.center ||
-                    (finalConfig.showCenterElement && (
-                        <span className="text-title2-semibold">
-                            {finalConfig.title || ''}
-                        </span>
+                    (finalConfig.showCenterElement && finalConfig.title && (
+                        <h1 className="text-title2-semibold">
+                            {finalConfig.title}
+                        </h1>
                     ))}
             </div>
             <div className="flex items-center">
@@ -68,6 +69,6 @@ export function Header({ title, config }: HeaderProps) {
                     </Link>
                 )}
             </div>
-        </div>
+        </header>
     )
 }
