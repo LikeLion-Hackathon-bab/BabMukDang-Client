@@ -94,9 +94,9 @@ export function OnboardingHeader({
                         </span>
                     )}
                     {/* 메인 타이틀 */}
-                    <span className="text-title2-semibold whitespace-pre-line text-black">
+                    <h1 className="text-title2-semibold whitespace-pre-line text-black">
                         {title}
-                    </span>
+                    </h1>
                 </div>
                 <div className="flex flex-col gap-12">
                     {/* 투표 제한 수*/}
