@@ -1,3 +1,4 @@
+import { useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
 import { MatchingIcon } from '@/assets/icons'
@@ -85,11 +86,21 @@ function NotificationCard({
     disabled: boolean
     onClick: () => void
 }) {
+    // SwipeableCard 는 같은 카드 위에서 mousedown→mouseup 으로 끝나므로, 밀어서 삭제하는 동작이
+    // click 으로도 잡혀 화면이 이동해 버린다. 누른 위치에서 8px 넘게 움직였으면 click 을 무시한다.
+    const downX = useRef<number | null>(null)
     return (
         <button
             type="button"
             disabled={disabled}
-            onClick={onClick}
+            onMouseDown={e => (downX.current = e.clientX)}
+            onTouchStart={e => (downX.current = e.touches[0]?.clientX ?? null)}
+            onClick={e => {
+                const start = downX.current
+                downX.current = null
+                if (start !== null && Math.abs(e.clientX - start) > 8) return
+                onClick()
+            }}
             aria-label={`${noti.read ? '' : '읽지 않음 '}${noti.title}`}
             className={`flex w-full flex-col gap-10 px-20 py-16 text-left ${
                 noti.read ? 'bg-white' : 'bg-primary-100'
