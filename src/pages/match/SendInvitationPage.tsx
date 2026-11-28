@@ -22,7 +22,10 @@ export function describeSendFailure(error: unknown): {
 } {
     const status = isAxiosError(error) ? error.response?.status : undefined
     if (status === 409)
-        return { message: '이미 이 친구에게 보낸 초대장이 있어요.', retry: false }
+        return {
+            message: '이미 이 친구에게 보낸 초대장이 있어요.',
+            retry: false
+        }
     if (status === 404)
         return { message: '친구를 찾을 수 없어요.', retry: false }
     if (status === 400)
@@ -139,7 +142,8 @@ export function SendInvitationPage() {
                     type="button"
                     disabled={
                         isPending ||
-                        (!isSuccess && (Boolean(precheck) || !trimmed || blocked))
+                        (!isSuccess &&
+                            (Boolean(precheck) || !trimmed || blocked))
                     }
                     aria-busy={isPending}
                     className="rounded-12 min-h-44 bg-black p-12 text-white disabled:opacity-50"
