@@ -20,7 +20,7 @@ export function Filter({
             <span
                 className={`flex min-h-32 flex-row items-center gap-10 rounded-full px-12 py-6 ${selected ? 'border-primary-main border bg-white' : 'bg-gray-2'}`}>
                 <span
-                    className={`text-body2-semibold ${selected ? 'text-primary-main' : 'text-gray-4'}`}>
+                    className={`text-body2-semibold ${selected ? 'text-primary-700' : 'text-gray-6'}`}>
                     {filter.label}
                 </span>
             </span>
