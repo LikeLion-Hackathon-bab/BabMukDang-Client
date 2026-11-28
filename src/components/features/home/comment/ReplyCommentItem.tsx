@@ -9,7 +9,8 @@ export function ReplyCommentItem({
     comment,
     createdAt,
     authorId,
-    onClickReply
+    onClickReply,
+    onDelete
 }: {
     profileImageUrl?: string
     commentAuthorName: string
@@ -17,6 +18,7 @@ export function ReplyCommentItem({
     createdAt: string
     authorId: number
     onClickReply: () => void
+    onDelete: () => void
 }) {
     const { userId } = useAuthStore()
     return (
@@ -53,7 +55,7 @@ export function ReplyCommentItem({
                         onClick={onClickReply}
                     />
                     {Number(userId) === authorId && (
-                        <KebabButton onClick={() => {}} />
+                        <KebabButton onClick={onDelete} />
                     )}
                 </div>
             </div>

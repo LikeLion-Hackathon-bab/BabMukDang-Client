@@ -3,7 +3,8 @@ export {
     postAnnouncement,
     closeAnnouncement,
     joinAnnouncement,
-    subscribeAnnouncement
+    subscribeAnnouncement,
+    deleteAnnouncement
 } from './announcement'
 export { client } from './client'
 export { login, logout, refresh } from './auth'

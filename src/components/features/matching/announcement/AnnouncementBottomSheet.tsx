@@ -8,6 +8,8 @@ import { CloseAnnouncementCard } from './CloseAnnouncementCard'
 import { KebabButton } from '@/components'
 import { Post, PostResponse } from '@/apis/dto'
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
+import { useDeleteAnnouncement } from '@/query'
 
 export function AnnouncementBottomSheet({
     isAdd,
@@ -22,13 +24,24 @@ export function AnnouncementBottomSheet({
         targetCount: 2,
         meetingAt: ''
     })
+    const cache = useQueryClient()
+    const { mutate: deleteAnnouncement, isPending: isDeleting } =
+        useDeleteAnnouncement(
+            () => cache.invalidateQueries({ queryKey: ['announcements'] }),
+            () => window.alert('공고를 삭제하지 못했어요. 다시 시도해 주세요.')
+        )
+    const handleDelete = () => {
+        if (!myAnnouncement?.postId || isDeleting) return
+        if (!window.confirm('공고를 삭제할까요?')) return
+        deleteAnnouncement(myAnnouncement.postId)
+    }
     return (
         <BottomSheet initialExposure={75}>
             <div className="relative flex h-full w-full flex-col items-center justify-baseline gap-35 bg-gradient-to-b from-white to-[#FED9CB] pt-12">
                 {!isAdd && (
                     <KebabButton
                         className="absolute top-8 right-20"
-                        onClick={() => {}}
+                        onClick={handleDelete}
                     />
                 )}
                 <span

@@ -1,14 +1,17 @@
 import { useAuthStore } from '@/store'
 import { KebabButton, TagPerson } from '@/components'
 import { ProfileDefaultIcon } from '@/assets/icons'
-import { useGetProfiles } from '@/query'
+import { useDeleteArticle, useGetProfiles } from '@/query'
+import { useQueryClient } from '@tanstack/react-query'
 
 export const PostCardHeader = ({
+    postId,
     authorId,
     authorUsername,
     tags,
     postedAt
 }: {
+    postId: number
     authorId: number
     authorUsername: string
     tags?: number[]
@@ -16,7 +19,19 @@ export const PostCardHeader = ({
 }) => {
     const { userId } = useAuthStore()
     const { data: profiles } = useGetProfiles(tags || [])
-    console.log('profiles', profiles)
+    const cache = useQueryClient()
+    const { mutate: deletePost, isPending: isDeleting } = useDeleteArticle(
+        () => {
+            cache.invalidateQueries({ queryKey: ['homeArticles'] })
+            cache.invalidateQueries({ queryKey: ['myArticles'] })
+        },
+        () => window.alert('게시물을 삭제하지 못했어요. 다시 시도해 주세요.')
+    )
+    const handleDelete = () => {
+        if (isDeleting) return
+        if (!window.confirm('게시물을 삭제할까요?')) return
+        deletePost({ articleId: postId })
+    }
     return (
         <div className="flex w-full flex-row items-center justify-between gap-8">
             {/* 프로필 태그 */}
@@ -44,7 +59,7 @@ export const PostCardHeader = ({
                 </span>
                 {/* 케밥 버튼 */}
                 {Number(userId) === authorId && (
-                    <KebabButton onClick={() => {}} />
+                    <KebabButton onClick={handleDelete} />
                 )}
             </div>
         </div>

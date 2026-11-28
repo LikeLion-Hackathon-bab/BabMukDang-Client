@@ -15,11 +15,13 @@ interface Comment {
 export function CommentList({
     comments,
     totalCommentCount,
-    onClickReply
+    onClickReply,
+    onDelete
 }: {
     comments: Comment[]
     totalCommentCount: number
     onClickReply: (commentId: number, authorUsername: string) => void
+    onDelete: (commentId: number) => void
 }) {
     console.log(comments)
     return (
@@ -46,6 +48,7 @@ export function CommentList({
                                     comment.authorUsername
                                 )
                             }
+                            onDelete={() => onDelete(comment.commentId)}
                         />
                         {comment?.replies &&
                             comment.replies.length > 0 &&
@@ -63,6 +66,7 @@ export function CommentList({
                                             reply.authorUsername
                                         )
                                     }
+                                    onDelete={() => onDelete(reply.commentId)}
                                 />
                             ))}
                         <Separator />

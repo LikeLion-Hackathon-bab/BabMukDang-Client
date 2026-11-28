@@ -4,7 +4,8 @@ import {
     postAnnouncement,
     closeAnnouncement,
     joinAnnouncement,
-    subscribeAnnouncement
+    subscribeAnnouncement,
+    deleteAnnouncement
 } from '@/apis'
 
 export const useGetAnnouncements = () => {
@@ -60,6 +61,18 @@ export const useSubscribeAnnouncement = ({
 }) => {
     const { mutate, isPending, error } = useMutation({
         mutationFn: subscribeAnnouncement,
+        onSuccess,
+        onError
+    })
+    return { mutate, isPending, error }
+}
+
+export const useDeleteAnnouncement = (
+    onSuccess: () => void,
+    onError: (error: Error) => void
+) => {
+    const { mutate, isPending, error } = useMutation({
+        mutationFn: deleteAnnouncement,
         onSuccess,
         onError
     })
