@@ -24,7 +24,12 @@ export function OnboardingHeader({
     useEffect(() => {
         setFinalTags(
             Object.entries(finalStateMessage)
-                .filter(([key, value]) => value !== undefined)
+                .filter(
+                    ([, value]) =>
+                        value !== undefined &&
+                        value !== '' &&
+                        !(Array.isArray(value) && value.length === 0)
+                )
                 .filter(
                     ([key, value]) => key !== pathname.pathname.split('/')[2]
                 )
@@ -35,7 +40,8 @@ export function OnboardingHeader({
                     return value as string
                 })
         )
-    }, [stage])
+        // 결정 결과(final-state-response)가 단계 전환보다 늦게 와도 태그에 반영한다(N2).
+    }, [stage, finalStateMessage, pathname.pathname])
 
     const title = getByMatchType(
         announcementRouteTitleMap,

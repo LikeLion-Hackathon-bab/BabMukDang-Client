@@ -18,6 +18,13 @@ export function ToastMessage() {
     useEffect(() => {
         const currentStage = pathname.pathname.split('/')[2]
         switch (currentStage) {
+            case 'location':
+                if (finalStateMessage.date) {
+                    setMessage(`${finalStateMessage.date}에 만나요!`)
+                } else {
+                    setMessage('')
+                }
+                break
             case 'location-vote':
                 if (finalStateMessage.location) {
                     setMessage(`${finalStateMessage.location}에서 만나요!`)
