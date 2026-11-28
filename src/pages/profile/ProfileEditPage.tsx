@@ -209,7 +209,7 @@ export function ProfileEditPage() {
                     />
                     <button
                         type="button"
-                        className="rounded-15 bg-gray-2 absolute top-66 left-66 flex size-20 items-center justify-center"
+                        className="rounded-15 bg-gray-2 absolute top-66 left-66 flex size-20 items-center justify-center before:absolute before:-inset-12 before:content-['']"
                         aria-label="프로필 사진 수정"
                         onClick={() => fileInputRef.current?.click()}>
                         <div className="relative size-10">
@@ -275,9 +275,11 @@ export function ProfileEditPage() {
 
                 {/* 좋아하는 음식 */}
                 <div className="flex flex-col gap-12">
-                    <div className="text-body1-semibold text-black">
+                    <label
+                        htmlFor="favoriteFoodsInput"
+                        className="text-body1-semibold text-black">
                         좋아하는 음식
-                    </div>
+                    </label>
                     <TagInput
                         id="favoriteFoodsInput"
                         value={favoriteFoods}
@@ -288,9 +290,11 @@ export function ProfileEditPage() {
 
                 {/* 못먹는 음식 */}
                 <div className="flex flex-col gap-12">
-                    <div className="text-body1-semibold text-black">
+                    <label
+                        htmlFor="dislikedFoodsInput"
+                        className="text-body1-semibold text-black">
                         못먹는 음식
-                    </div>
+                    </label>
                     <TagInput
                         id="dislikedFoodsInput"
                         value={dislikedFoods}
@@ -301,7 +305,11 @@ export function ProfileEditPage() {
 
                 {/* 알러지 */}
                 <div className="flex flex-col gap-12">
-                    <div className="text-body1-semibold text-black">알러지</div>
+                    <label
+                        htmlFor="allergiesInput"
+                        className="text-body1-semibold text-black">
+                        알러지
+                    </label>
                     <TagInput
                         id="allergiesInput"
                         value={allergies}

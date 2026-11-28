@@ -57,6 +57,7 @@ export function CouponModal({
 }
 
 function CouponModalContent({
+    titleId,
     onClose,
     onAccept,
     restaurantName,
@@ -88,7 +89,9 @@ function CouponModalContent({
                         alt=""
                     />
                     <div className="flex flex-col items-start gap-6">
-                        <span className="text-title2-semibold text-center text-black">
+                        <span
+                            id={titleId}
+                            className="text-title2-semibold text-center text-black">
                             {restaurantName}
                         </span>
                         <div className="flex items-start gap-6">

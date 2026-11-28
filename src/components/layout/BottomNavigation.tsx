@@ -1,6 +1,7 @@
 import { Link, useLocation } from 'react-router-dom'
 import { useBottomNavStore } from '@/store/bottomNavStore'
-import { BOTTOM_NAVIGATION_HEIGHT } from '@/constants/bottomNav'
+import { COLORS } from '@/constants/colors'
+import { useVirtualKeyboardOpen } from '@/hooks/useVirtualKeyboardOpen'
 
 interface BottomNavigationProps {
     items?: Array<{
@@ -12,45 +13,50 @@ interface BottomNavigationProps {
 export function BottomNavigation({ items }: BottomNavigationProps) {
     const location = useLocation()
     const bottomNavConfig = useBottomNavStore(state => state.config)
+    // 가상 키보드가 열리면 고정 내비가 입력란을 가리지 않도록 숨긴다.
+    const keyboardOpen = useVirtualKeyboardOpen()
 
     // items prop이 제공되면 우선 사용, 아니면 Zustand 스토어의 items 사용
     const finalItems = items || bottomNavConfig.items || []
 
-    if (!bottomNavConfig.visible) {
+    if (!bottomNavConfig.visible || keyboardOpen) {
         return null
     }
 
-    const bgcolor = (path: string) =>
-        location.pathname === path ? '#FFE2D9' : 'white'
-    const strokecolor = (path: string) =>
-        location.pathname === path ? '#FF480B' : '#B7B7B7'
-    const textColor = (path: string) =>
-        location.pathname === path ? 'text-primary-main' : 'text-gray-600'
-
     return (
+        // 높이는 rem(h-90 = 5.625rem, BOTTOM_NAVIGATION_HEIGHT와 같은 값)이라 글자 크기를 키우면 함께 커진다.
         <nav
-            className={`fixed right-0 bottom-0 left-0 z-500 border-t border-gray-200 bg-white px-36 pt-10`}
-            style={{ height: `${BOTTOM_NAVIGATION_HEIGHT}px` }}>
+            aria-label="주요 메뉴"
+            className="fixed right-0 bottom-0 left-0 z-500 h-90 border-t border-gray-200 bg-white px-36 pt-10">
             <div className="flex justify-between">
-                {finalItems.map((item, index) => (
-                    <Link
-                        replace
-                        key={index}
-                        to={item.path}
-                        className={`flex min-w-45 flex-col items-center gap-4 rounded-lg`}>
-                        <item.icon
-                            className="size-24 min-h-24 min-w-24"
-                            strokecolor={strokecolor(item.path)}
-                            bgcolor={bgcolor(item.path)}
-                        />
-                        <span
-                            className={`text-caption-medium ${textColor(
-                                item.path
-                            )}`}>
-                            {item.label}
-                        </span>
-                    </Link>
-                ))}
+                {finalItems.map(item => {
+                    const active = location.pathname === item.path
+                    return (
+                        <Link
+                            replace
+                            key={item.path}
+                            to={item.path}
+                            aria-current={active ? 'page' : undefined}
+                            className="flex min-h-44 min-w-45 flex-col items-center gap-4 rounded-lg">
+                            <item.icon
+                                aria-hidden="true"
+                                className="size-24 min-h-24 min-w-24"
+                                strokecolor={
+                                    active ? COLORS.primaryMain : COLORS.gray3
+                                }
+                                bgcolor={
+                                    active ? COLORS.primary200 : COLORS.white
+                                }
+                            />
+                            <span
+                                className={`text-caption-medium ${
+                                    active ? 'text-primary-main' : 'text-gray-5'
+                                }`}>
+                                {item.label}
+                            </span>
+                        </Link>
+                    )
+                })}
             </div>
         </nav>
     )

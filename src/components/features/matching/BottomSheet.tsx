@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { useBottomSheet } from '@/hooks'
 import { BOTTOM_NAVIGATION_HEIGHT } from '@/constants/bottomNav'
 
@@ -17,9 +17,55 @@ interface BottomSheetProps {
 }
 const HEIGHT = 644
 
-export function BottomSheet({
+// 시트를 열었을 때 손잡이가 화면 위로 나가지 않게 시트 높이를 화면 높이에 맞춰 줄이고(320×640에서 644px이면 75px 나감),
+// 하단 내비 높이는 rem(5.625rem)이라 글자 크기에 맞춰 px로 다시 계산한다.
+// useBottomSheet가 처음 값만 쓰므로, 폭이 바뀌거나(회전) 화면이 커지면 시트를 다시 만든다.
+const measure = () => {
+    const rootFont =
+        parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    return {
+        width: window.innerWidth,
+        viewport: window.innerHeight,
+        nav: Math.round((BOTTOM_NAVIGATION_HEIGHT / 16) * rootFont)
+    }
+}
+
+export function BottomSheet(props: BottomSheetProps) {
+    const [size, setSize] = useState(measure)
+    useEffect(() => {
+        const onResize = () =>
+            setSize(prev => {
+                const next = measure()
+                // 키보드로 높이만 줄어든 경우는 무시한다.
+                return next.width !== prev.width ||
+                    next.viewport > prev.viewport ||
+                    next.nav !== prev.nav
+                    ? next
+                    : prev
+            })
+        window.addEventListener('resize', onResize)
+        return () => window.removeEventListener('resize', onResize)
+    }, [])
+    // 열린 시트의 위쪽 = 화면 높이 - 시트 높이 - 처음 노출 높이(useBottomSheet 스냅 계산). 이 값이 0 이상이 되게 한다.
+    const height = Math.min(
+        props.height ?? HEIGHT,
+        size.viewport - (props.initialExposure ?? 30)
+    )
+    return (
+        <BottomSheetInner
+            key={`${size.width}x${height}x${size.nav}`}
+            {...props}
+            height={height}
+            navHeight={size.nav}
+        />
+    )
+}
+
+function BottomSheetInner({
     children,
-    snapPoints = [0, HEIGHT - BOTTOM_NAVIGATION_HEIGHT],
+    navHeight = BOTTOM_NAVIGATION_HEIGHT,
+    height = HEIGHT,
+    snapPoints = [0, height - navHeight],
     initialSnapPoint = 0,
     initialExposure = 30,
     threshold = 200,
@@ -27,9 +73,8 @@ export function BottomSheet({
     dragResistance = 0.2,
     enableBackdrop = true,
     className = '',
-    backdropClassName = '',
-    height = HEIGHT
-}: BottomSheetProps) {
+    backdropClassName = ''
+}: BottomSheetProps & { navHeight?: number }) {
     const {
         isOpen,
         open,
@@ -67,7 +112,7 @@ export function BottomSheet({
                 className={`fixed right-0 left-0 z-50 origin-top transform rounded-t-3xl bg-white shadow-2xl transition-transform duration-300 ease-out ${className}`}
                 style={{
                     transform: `translateY(${translateY}px)`,
-                    bottom: `${-height + BOTTOM_NAVIGATION_HEIGHT + initialExposure}px`,
+                    bottom: `${-height + navHeight + initialExposure}px`,
                     height: `${height}px`
                 }}>
                 {/* 드래그 핸들 */}
@@ -76,7 +121,7 @@ export function BottomSheet({
                     aria-expanded={isOpen}
                     aria-label={isOpen ? '공고 패널 닫기' : '공고 패널 열기'}
                     onClick={isOpen ? close : open}
-                    className="flex w-full justify-center pt-14 pb-2">
+                    className="flex w-full justify-center pt-14 pb-11">
                     <div className="bg-gray-5 h-3 w-76 rounded-full" />
                 </button>
 

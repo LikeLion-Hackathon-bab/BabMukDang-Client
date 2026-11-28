@@ -31,13 +31,18 @@ export function ProfileSection({
                         className="bg-gray-2 size-60 rounded-full"
                     />
                     {!isFriend && (
-                        <div
-                            className="bg-gray-1 absolute right-0 bottom-0 flex size-20 cursor-pointer items-center justify-center rounded-full"
+                        <button
+                            type="button"
+                            aria-label="내 정보 수정"
+                            className="bg-gray-1 absolute right-0 bottom-0 flex size-20 cursor-pointer items-center justify-center rounded-full before:absolute before:-inset-12 before:content-['']"
                             onClick={() => {
                                 navigate('/profile-edit')
                             }}>
-                            <ModifyIcon className="size-10" />
-                        </div>
+                            <ModifyIcon
+                                aria-hidden="true"
+                                className="size-10"
+                            />
+                        </button>
                     )}
                 </div>
 

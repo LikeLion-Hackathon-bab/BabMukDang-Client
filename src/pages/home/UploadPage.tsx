@@ -135,13 +135,15 @@ export function UploadPage() {
                             {mealDate}
                         </span>
                     </div>
-                    <div
-                        className="rounded-12 bg-gray-2 flex w-full items-center justify-center py-8"
+                    <button
+                        type="button"
+                        aria-label={`식사 시간 ${mealTimeTextArr[mealTimeNumber]}, 눌러서 바꾸기`}
+                        className="rounded-12 bg-gray-2 flex min-h-44 w-full items-center justify-center py-8"
                         onClick={handleMealTimeText}>
                         <span className="text-body1-semibold text-gray-7">
                             {mealTimeTextArr[mealTimeNumber]}
                         </span>
-                    </div>
+                    </button>
                 </div>
                 <UploadButton disabled={false} />
             </div>

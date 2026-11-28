@@ -1,4 +1,5 @@
 import { ModifyIcon } from '@/assets/icons'
+import { pressable } from '@/lib/pressable'
 
 export function LocationCadidateItem({
     location,
@@ -12,7 +13,7 @@ export function LocationCadidateItem({
             className={`rounded-12 cursor-pointer p-16 transition-colors ${
                 location.isSelected ? 'bg-primary-main' : 'bg-white'
             }`}
-            onClick={onClick}>
+            {...pressable(onClick, { selected: Boolean(location.isSelected) })}>
             <div className="flex items-center justify-between">
                 <div className="flex-1">
                     <h3 className="text-body1-medium text-black">

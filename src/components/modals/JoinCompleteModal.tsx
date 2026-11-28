@@ -42,6 +42,7 @@ export function JoinCompleteModal({
 }
 
 function JoinCompleteModalContent({
+    titleId,
     onClose,
     onAccept,
     title,
@@ -61,7 +62,9 @@ function JoinCompleteModalContent({
                 </button>
 
                 <div className="flex flex-col items-center gap-8">
-                    <span className="text-title2-bold text-center text-black">
+                    <span
+                        id={titleId}
+                        className="text-title2-bold text-center text-black">
                         {title}
                     </span>
                     <span className="text-body2-semibold text-gray-6 text-center">

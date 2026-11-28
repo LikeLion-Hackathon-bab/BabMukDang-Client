@@ -27,6 +27,7 @@ export const ChatInput = forwardRef<
                     ref={inputRef}
                     type="text"
                     placeholder="메시지를 입력해 주세요."
+                    aria-label="메시지 입력"
                     className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 bg-transparent focus:outline-none"
                     value={newMessage}
                     onChange={e => setNewMessage(e.target.value)}
@@ -37,15 +38,19 @@ export const ChatInput = forwardRef<
                     {newMessage && (
                         <button
                             onClick={() => setNewMessage('')}
-                            className="flex h-13 w-13 items-center justify-center">
+                            type="button"
+                            aria-label="입력 지우기"
+                            className="-m-14 flex size-44 items-center justify-center">
                             <DeleteCircleIcon />
                         </button>
                     )}
-                    <div
-                        className="flex h-20 w-20 items-center justify-center"
+                    <button
+                        type="button"
+                        aria-label="메시지 보내기"
+                        className="-m-12 flex size-44 items-center justify-center"
                         onClick={() => handleSendMessage()}>
                         <SendIcon />
-                    </div>
+                    </button>
                 </div>
             </div>
         )

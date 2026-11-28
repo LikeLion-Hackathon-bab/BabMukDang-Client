@@ -77,6 +77,7 @@ export function NotiStoragePage() {
         <div className="absolute top-0 left-0 flex h-full w-screen flex-col">
             <TabHeader
                 tabs={tabs}
+                ariaLabel="알림 종류"
                 activeTab={tab}
                 onTabChange={tab => setTab(tab as 'noti' | 'local')}
             />
@@ -131,6 +132,7 @@ export function NotiStoragePage() {
                 <>
                     <FilterList
                         filterList={LOCAL_NEWS_FILTER_LIST}
+                        ariaLabel="동네소식 분류"
                         activeFilter={activeFilter}
                         setActiveFilter={setActiveFilter}
                         className="my-16 ml-18"

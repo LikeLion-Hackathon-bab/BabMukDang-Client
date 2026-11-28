@@ -56,6 +56,7 @@ export function AddAnnouncementCard({
                 <div className="rounded-12 border-gray-2 h-90 border px-12 py-12">
                     <textarea
                         id="message"
+                        aria-label="친구들에게 전할 메시지 (20자 이내)"
                         value={message}
                         ref={messageRef}
                         onChange={e => {
@@ -115,11 +116,17 @@ export function AddAnnouncementCard({
 
             {/* 인원 수 */}
             <div className="flex w-full flex-col gap-6">
-                <span className="text-body2-medium text-gray-6">인원 수</span>
+                <span
+                    id="announcement-participants-label"
+                    className="text-body2-medium text-gray-6">
+                    인원 수
+                </span>
                 <div className="flex items-center gap-8">
                     {/* Stepper */}
                     {!unlimited && (
                         <div
+                            role="group"
+                            aria-labelledby="announcement-participants-label"
                             className="rounded-6 flex items-center"
                             style={{
                                 background: '#F4F5F7',
@@ -130,20 +137,26 @@ export function AddAnnouncementCard({
                             }}>
                             <button
                                 type="button"
-                                aria-label="decrease"
+                                aria-label="인원 한 명 줄이기"
+                                disabled={participants <= 0}
                                 onClick={decParticipants}
-                                className="text-gray-4"
+                                className="text-gray-4 relative before:absolute before:top-1/2 before:left-1/2 before:size-44 before:-translate-1/2 before:content-[''] disabled:opacity-40"
                                 style={{ width: 14, height: 14 }}>
                                 <DownIcon />
                             </button>
-                            <span className="text-body2-medium">
+                            <span
+                                className="text-body2-medium"
+                                aria-live="polite"
+                                aria-atomic="true">
+                                <span className="sr-only">인원 </span>
                                 {participants}
+                                <span className="sr-only">명</span>
                             </span>
                             <button
                                 type="button"
-                                aria-label="increase"
+                                aria-label="인원 한 명 늘리기"
                                 onClick={incParticipants}
-                                className="text-gray-4"
+                                className="text-gray-4 relative before:absolute before:top-1/2 before:left-1/2 before:size-44 before:-translate-1/2 before:content-['']"
                                 style={{ width: 14, height: 14 }}>
                                 <UpIcon />
                             </button>

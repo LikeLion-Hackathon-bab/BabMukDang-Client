@@ -1,10 +1,8 @@
 import { EmptyViewNotiIcon } from '@/assets/icons'
-import { BOTTOM_NAVIGATION_HEIGHT } from '@/constants/bottomNav'
 
 export function EmptyNotiView({ isMatching }: { isMatching: boolean }) {
     return (
-        <div
-            className={`pb-${BOTTOM_NAVIGATION_HEIGHT} flex h-full flex-col items-center justify-center`}>
+        <div className="flex h-full flex-col items-center justify-center pb-90">
             <EmptyViewNotiIcon className="mb-17" />
             <span className="text-body1-semibold text-gray-4 mb-6 text-center">
                 {isMatching

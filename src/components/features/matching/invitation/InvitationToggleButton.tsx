@@ -26,7 +26,7 @@ export function InvitationToggleButton() {
                 aria-checked={isOn}
                 aria-label={isOn ? '배고파요' : '배불러요'}
                 disabled={!data}
-                className={`rounded-20 flex h-32 w-60 cursor-pointer items-center p-3 transition-all duration-200 ${
+                className={`rounded-20 relative flex h-32 w-60 cursor-pointer items-center p-3 transition-all duration-200 before:absolute before:inset-x-0 before:-inset-y-6 before:content-[''] ${
                     isOn ? 'bg-primary-500' : 'bg-gray-3'
                 }`}
                 onClick={handleToggle}>
