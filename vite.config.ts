@@ -29,7 +29,13 @@ export default defineConfig({
                 navigateFallback: 'index.html'
             },
             workbox: {
-                disableDevLogs: true
+                disableDevLogs: true,
+                // OAuth 콜백·API 내비게이션은 index.html로 돌리지 않고 서버로 보낸다.
+                navigateFallbackDenylist: [
+                    /^\/oauth2\//,
+                    /^\/login\/oauth2\//,
+                    /^\/api\//
+                ]
             },
             srcDir: './src',
             filename: 'service-worker.js',
