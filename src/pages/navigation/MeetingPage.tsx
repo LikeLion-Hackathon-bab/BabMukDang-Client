@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 
 import { useHeader } from '@/hooks'
 import { FilterList, MeetingCard, MeetingHeader } from '@/components'
@@ -12,10 +13,14 @@ import { useAuthStore } from '@/store'
 export function MeetingPage() {
     const { resetHeader, hideHeader } = useHeader()
     const { data: meetings, isLoading, error, refetch } = useGetMeetings()
+    const [params] = useSearchParams()
     const [activeFilter, setActiveFilter] = useState<{
         key: string
         label: string
-    }>(MEETING_FILTER_LIST[0])
+    }>(
+        MEETING_FILTER_LIST.find(f => f.key === params.get('filter')) ??
+            MEETING_FILTER_LIST[0]
+    )
     const [selected, setSelected] = useState<number | null>(null)
     const userId = useAuthStore(state => state.userId)
     const detail = useQuery({
