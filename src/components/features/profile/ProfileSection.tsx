@@ -22,7 +22,7 @@ export function ProfileSection({
 }) {
     const navigate = useNavigate()
     return (
-        <section className="-ml-20 flex w-screen flex-col items-center gap-12 bg-white py-20">
+        <section className="-ml-20 flex w-screen flex-col items-center gap-12 bg-white px-20 py-20">
             <div className="flex flex-col items-center gap-7">
                 <div className="bg-gray-2 relative size-60 rounded-full">
                     <img
@@ -41,7 +41,7 @@ export function ProfileSection({
                     )}
                 </div>
 
-                <div className="flex flex-col items-center gap-6">
+                <div className="flex max-w-full flex-col items-center gap-6 text-center break-words">
                     <div className="text-title2-semibold text-black">
                         {name}
                     </div>
@@ -53,14 +53,14 @@ export function ProfileSection({
             {/* 선호도 */}
             <ModalTrigger
                 forId="profile-notify-modal"
-                className="rounded-12 bg-gray-1 flex items-center gap-10 p-12">
-                <div className="flex flex-col gap-8">
+                className="rounded-12 bg-gray-1 flex max-w-full items-center gap-10 p-12 [&>svg]:shrink-0">
+                <div className="flex min-w-0 flex-col gap-8">
                     {/* 좋아하는 메뉴 */}
                     <div className="flex items-center gap-8">
-                        <span className="text-caption-medium text-primary-500">
+                        <span className="text-caption-medium text-primary-500 shrink-0">
                             좋아해요!
                         </span>
-                        <div className="flex flex-wrap justify-center gap-4">
+                        <div className="flex min-w-0 flex-wrap justify-start gap-4">
                             {likes.map(
                                 (menu, index) =>
                                     index < 3 && (
@@ -75,10 +75,10 @@ export function ProfileSection({
                     </div>
                     {/* 못먹는 메뉴 */}
                     <div className="flex items-center gap-8">
-                        <span className="text-caption-medium text-gray-6">
+                        <span className="text-caption-medium text-gray-6 shrink-0">
                             못먹어요!
                         </span>
-                        <div className="flex flex-wrap justify-center gap-4">
+                        <div className="flex min-w-0 flex-wrap justify-start gap-4">
                             {[...dislikes, ...allergies].map(
                                 (menu, index) =>
                                     index < 3 && (
