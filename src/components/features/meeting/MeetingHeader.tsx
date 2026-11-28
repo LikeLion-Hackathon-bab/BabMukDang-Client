@@ -18,7 +18,7 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
                 {/* 제목과 참여자 태그, 캘린더 아이콘 */}
                 <div className="flex w-full items-center justify-between">
                     {/* 왼쪽: 제목과 참여자 태그 */}
-                    <div className="flex flex-col gap-12">
+                    <div className="flex min-w-0 flex-col gap-12">
                         {/* 메인 제목 */}
                         <span className="text-title2-semibold text-white">
                             곧 다가오는 약속이에요.
@@ -27,7 +27,7 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
                         </span>
 
                         {/* 참여자 태그들 */}
-                        <div className="flex items-center gap-8">
+                        <div className="flex flex-wrap items-center gap-8">
                             {meeting.participants.map((participant, idx) => (
                                 <TagPerson
                                     key={idx}
@@ -47,15 +47,15 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
                     {/* 위치와 시간 정보 */}
                     <div className="flex w-full items-center justify-between gap-16">
                         {/* 위치 정보 */}
-                        <div className="flex items-center gap-4">
+                        <div className="flex min-w-0 items-start gap-4 [&>svg]:shrink-0">
                             <LocationWhiteIcon />
-                            <span className="text-caption-medium text-gray-1">
+                            <span className="text-caption-medium text-gray-1 min-w-0 break-words">
                                 {meeting.location}
                             </span>
                         </div>
 
                         {/* 시간 정보 */}
-                        <span className="text-caption-medium text-primary-200">
+                        <span className="text-caption-medium text-primary-200 shrink-0">
                             {meeting.time}
                         </span>
                     </div>
