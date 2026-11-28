@@ -53,12 +53,14 @@ export const postArticle = async (data: ArticlePostRequest): Promise<void> => {
     return res.data as void
 }
 
+// 좋아요는 원하는 상태를 보낸다(PUT 좋아요 / DELETE 취소). 같은 요청이 두 번 가도 결과가 같아서
+// 빠른 더블탭이나 재시도 때 좋아요가 취소되지 않는다.
 export const likeArticle = async (
-    articleId: number
+    articleId: number,
+    like: boolean
 ): Promise<LikePostResponse> => {
-    const res = await client.post(
-        `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}/like`
-    )
+    const url = `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}/like`
+    const res = like ? await client.put(url) : await client.delete(url)
     return res.data
 }
 
