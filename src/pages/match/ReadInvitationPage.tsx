@@ -36,7 +36,10 @@ export function ReadInvitationPage() {
     const { mutate: acceptInvitation, isPending: isAccepting } =
         useAcceptInvitation({ onSuccess: onDone('/noti'), onError: onFail })
     const { mutate: rejectInvitation, isPending: isRejecting } =
-        useRejectInvitation({ onSuccess: onDone('/matching?tab=invitation'), onError: onFail })
+        useRejectInvitation({
+            onSuccess: onDone('/matching?tab=invitation'),
+            onError: onFail
+        })
     const isPending = isAccepting || isRejecting
     const canRespond = !!invitation && !isPending
     const respond = (action: typeof acceptInvitation) => {
