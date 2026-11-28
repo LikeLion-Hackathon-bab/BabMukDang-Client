@@ -88,7 +88,9 @@ export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
             )
             .then(({ data }) => {
                 // 보안 S2: 본문에 refreshToken이 와도(옛 서버) 무시한다. 쿠키만 쓴다.
-                const { accessToken } = data.data
+                const accessToken = data?.data?.accessToken
+                // 200인데 토큰이 없으면 저장된 토큰을 undefined로 덮지 않고 실패로 처리한다.
+                if (!accessToken) throw new Error('refresh 응답에 accessToken이 없습니다.')
                 useAuthStore.getState().setTokens({ accessToken })
                 proactiveRefreshDisabled = isTokenExpiring(accessToken)
                 return data
