@@ -27,10 +27,19 @@ export function FriendCard({ friend }: { friend: Friend }) {
                     </span>
                 </div>
             </Link>
-            {/* 초대장 아이콘 */}
-            <Link to={`/send-invitation/${friend.memberId}`}>
-                <InviteIcon />
-            </Link>
+            {/* 초대장 아이콘. 시연용 친구(memberId<=0)는 실제 계정이 아니라 초대할 수 없다(15번 검증 결함 3) */}
+            {friend.memberId > 0 ? (
+                <Link
+                    to={`/send-invitation/${friend.memberId}`}
+                    aria-label={`${friend.userName}에게 초대장 보내기`}
+                    className="flex min-h-44 min-w-44 items-center justify-center">
+                    <InviteIcon aria-hidden="true" />
+                </Link>
+            ) : (
+                <span className="text-caption-medium text-gray-4 shrink-0">
+                    시연용 친구예요
+                </span>
+            )}
         </div>
     )
 }
