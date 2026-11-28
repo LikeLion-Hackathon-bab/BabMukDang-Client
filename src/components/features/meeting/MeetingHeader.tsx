@@ -23,7 +23,7 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
                     {/* 왼쪽: 제목과 참여자 태그 */}
                     <div className="flex min-w-0 flex-col gap-12">
                         {/* 메인 제목 */}
-                        <span className="text-title2-semibold text-white">
+                        <span className="text-title2-semibold break-keep text-white">
                             곧 다가오는 약속이에요.
                             <br />
                             잊지말고 참여해주세요!
@@ -41,8 +41,11 @@ export function MeetingHeader({ meeting }: { meeting: Meeting }) {
                         </div>
                     </div>
 
-                    {/* 오른쪽: 캘린더 아이콘 */}
-                    <CalendarIcon />
+                    {/* 오른쪽: 캘린더 아이콘. 360px 미만에서는 제목·참여자 자리를 위해 숨긴다(헤더 높이 고정) */}
+                    <CalendarIcon
+                        aria-hidden="true"
+                        className="shrink-0 max-[359px]:hidden"
+                    />
                 </div>
 
                 {/* 하단 섹션 */}
