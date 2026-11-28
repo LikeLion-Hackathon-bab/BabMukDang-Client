@@ -25,12 +25,12 @@ const firebaseMessagingSw = (): Plugin => {
                 version: string
             }
         ).version
+        const configJson = JSON.stringify(settings ? settings.config : null)
+        const versionJson = JSON.stringify(version)
+        // 치환 문자열 대신 함수를 넘긴다. 문자열이면 값 안의 $&·$' 같은 패턴을 String.replace 가 해석한다(보안 리뷰 N6).
         return template
-            .replace(
-                '= __FIREBASE_CONFIG__',
-                `= ${JSON.stringify(settings ? settings.config : null)}`
-            )
-            .replace('= __FIREBASE_VERSION__', `= ${JSON.stringify(version)}`)
+            .replace('= __FIREBASE_CONFIG__', () => `= ${configJson}`)
+            .replace('= __FIREBASE_VERSION__', () => `= ${versionJson}`)
     }
     return {
         name: 'firebase-messaging-sw',
@@ -73,6 +73,9 @@ export default defineConfig({
         }),
         VitePWA({
             registerType: 'autoUpdate',
+            // 서비스워커는 App.tsx의 register()(src/lib/serviceWorkerRegistration.ts)가 등록한다.
+            // 플러그인이 <head>에 넣는 registerSW.js는 같은 파일을 한 번 더 등록하면서 첫 화면을 막는 동기 스크립트라 끈다.
+            injectRegister: false,
             devOptions: {
                 enabled: true,
                 type: 'module',
@@ -80,6 +83,15 @@ export default defineConfig({
             },
             workbox: {
                 disableDevLogs: true,
+                // 서비스워커(service-worker.js, workbox-*.js)의 .map 도 만들지 않는다.
+                sourcemap: false,
+                // injectRegister:false 이면 플러그인이 autoUpdate 기본값(skipWaiting·clientsClaim)을 넣지 않는다.
+                // 빼면 배포 뒤 새 서비스워커가 waiting 에 머물러 옛 청크를 계속 내준다. 5c2fd4d 와 같게 명시한다.
+                skipWaiting: true,
+                clientsClaim: true,
+                // Firebase 서비스워커는 자기 scope(/firebase-cloud-messaging-push-scope)로 따로 등록·갱신된다.
+                // 앱 서비스워커(scope /)의 precache 에 넣을 이유가 없어 뺀다.
+                globIgnores: ['**/node_modules/**/*', FIREBASE_SW_FILE],
                 // OAuth 콜백·API 내비게이션은 index.html로 돌리지 않고 서버로 보낸다.
                 navigateFallbackDenylist: [
                     /^\/oauth2\//,
@@ -137,9 +149,40 @@ export default defineConfig({
     build: {
         outDir: 'dist',
         assetsDir: 'assets',
-        sourcemap: true,
+        // 소스맵을 만들지 않는다. 'hidden' 이어도 .map 파일이 dist 에 남아 /assets/*.js.map 으로 공개된다(5차 리뷰 minor).
+        // 소스맵을 올리는 오류 추적 도구가 없다. 붙이게 되면 'hidden' 으로 만든 뒤 업로드하고 dist 에서 지운다.
+        sourcemap: false,
         minify: true,
         cssCodeSplit: true,
-        cssMinify: true
+        cssMinify: true,
+        rollupOptions: {
+            output: {
+                // 잘 바뀌지 않는 큰 라이브러리를 앱 코드와 다른 파일로 나눈다. 배포마다 바뀌는 건 앱 청크뿐이라
+                // 재방문·서비스워커 갱신 때 라이브러리 청크는 캐시를 그대로 쓴다.
+                manualChunks(id) {
+                    // CJS 변환 도우미는 React 청크에 둔다. 다른 청크에 두면 vendor-react ↔ vendor가
+                    // 서로 import하는 순환이 생겨 첫 화면이 하얗게 멈춘다(2026-11-28 측정 중 재현).
+                    if (id.includes('commonjsHelpers')) return 'vendor-react'
+                    if (!id.includes('/node_modules/')) return undefined
+                    if (
+                        /\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(
+                            id
+                        )
+                    )
+                        return 'vendor-react'
+                    if (/\/node_modules\/(@firebase|firebase|idb)\//.test(id))
+                        return 'vendor-firebase'
+                    if (
+                        /\/node_modules\/(socket\.io-client|socket\.io-parser|engine\.io-client|engine\.io-parser|@socket\.io)\//.test(
+                            id
+                        )
+                    )
+                        return 'vendor-socket'
+                    // 나머지 라이브러리는 Rollup에 맡긴다. 첫 화면이 쓰면 index에, 한 페이지만 쓰면
+                    // 그 페이지 청크에(exifr → SearchRestaurantPage, react-day-picker → DatePage) 들어간다.
+                    return undefined
+                }
+            }
+        }
     }
 })
