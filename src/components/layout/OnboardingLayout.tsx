@@ -48,7 +48,7 @@ export const OnboardingLayout = () => {
     return (
         <SocketProvider>
             <ContentBlocker />
-            <div className="fixed bottom-38 left-0 z-50 flex h-60 w-full flex-row gap-20 rounded-full px-20">
+            <div className="fixed bottom-38 left-0 z-50 flex h-60 w-full flex-row gap-20 rounded-full pr-94 pl-20">
                 {/* Next Button */}
                 <OnboardingButton />
             </div>
@@ -77,7 +77,7 @@ const ContentBlocker = () => {
     const isFinish = pathname.split('/')[2] === 'finish'
     const navigate = useNavigate()
     return (
-        <div className={isSelfReady ? 'pointer-events-none' : ''}>
+        <div className={`pb-120 ${isSelfReady ? 'pointer-events-none' : ''}`}>
             {!(isWaiting || isFinish) && (
                 <OnboardingHeader isSkipable={false} />
             )}
