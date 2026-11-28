@@ -364,4 +364,28 @@ describe('토큰 만료 직후 새로고침 + 동시 목록 조회', () => {
         stats.G = { restored: true, expiredWithoutCookie: page2.expired() }
         expect(page2.expired()).toBe(true)
     })
+
+    it('H. 갱신이 확정 실패한 뒤에는 다시 로그인할 때까지 갱신을 더 보내지 않는다', async () => {
+        const server = new FakeSpring({ accessTtlMs: 20_000, graceMs: 0 })
+        server.jar = 'r.revoked'
+        persistToken(server.expiredAccess())
+        const page = await loadPage(server)
+        // 첫 묶음: 선제 갱신 1회 → 401 → 세션 종료
+        await loadLists(page)
+        expect(page.expired()).toBe(true)
+        const afterFirst = server.refreshCalls
+        expect(afterFirst).toBe(1)
+        // 종료 뒤 화면에 남은 요청(토큰 없음)이 401 을 받아도 갱신하지 않는다
+        await loadLists(page)
+        const { restoreSession } = await import('./client')
+        await expect(restoreSession()).rejects.toBeTruthy()
+        stats.H = { refreshCalls: server.refreshCalls }
+        expect(server.refreshCalls).toBe(afterFirst)
+        // 다시 로그인(새 토큰)하면 갱신이 다시 가능하다
+        const { useAuthStore } = await import('@/store')
+        server.jar = server.current
+        useAuthStore.getState().setTokens({ accessToken: server.access() })
+        await expect(restoreSession()).resolves.toBeTruthy()
+        expect(server.refreshCalls).toBe(afterFirst + 1)
+    })
 })
