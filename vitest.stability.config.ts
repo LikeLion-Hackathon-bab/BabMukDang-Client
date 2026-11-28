@@ -13,6 +13,7 @@ export default defineConfig({
             'src/pages/stability.test.tsx',
             'src/apis/push.test.ts',
             'src/components/features/notification/useOpenNotification.test.tsx',
+            'src/components/features/profile/ProfileSection.test.tsx',
             'src/components/features/meeting/MeetingCard.test.tsx'
         ]
     }
