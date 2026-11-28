@@ -1,0 +1,14 @@
+import { defineConfig } from 'vitest/config'
+import react from '@vitejs/plugin-react'
+import path from 'node:path'
+
+// 화면 안정성 회귀 전용 설정(소켓 리스너 정리·오류 경계·중복 클릭·댓글 실패).
+// 실행: npx vitest run -c vitest.stability.config.ts
+export default defineConfig({
+    plugins: [react()],
+    resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
+    test: {
+        environment: 'jsdom',
+        include: ['src/pages/stability.test.tsx']
+    }
+})
