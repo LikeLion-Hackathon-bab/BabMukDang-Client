@@ -94,7 +94,8 @@ export default defineConfig({
     build: {
         outDir: 'dist',
         assetsDir: 'assets',
-        sourcemap: true,
+        // 소스맵은 만들되(오류 추적용) 배포 JS에 sourceMappingURL 을 넣지 않는다.
+        sourcemap: 'hidden',
         minify: true,
         cssCodeSplit: true,
         cssMinify: true,
