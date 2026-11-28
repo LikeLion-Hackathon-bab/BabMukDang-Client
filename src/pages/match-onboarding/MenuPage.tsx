@@ -16,6 +16,21 @@ interface MenuRecommendation extends MenuRecommendationDto {
     selectedUsers?: string[]
 }
 
+// Socket 이 추천 서버 결과 뒤에 채우는 기본 메뉴(BabMukDang-Socket menu ballot 의 FALLBACK_MENUS).
+// 투표 후보가 모두 이 목록이면 추천을 받지 못한 것이라 'AI 추천' 안내를 보이지 않는다.
+const FALLBACK_MENU_CODES = new Set([
+    '01014004',
+    '04017001',
+    '10012003',
+    '02011029',
+    '01015010',
+    '02011013',
+    '08014001',
+    '01016011',
+    '01014001',
+    '02011036'
+])
+
 type MenuPickUpdate = {
     menuId: string
     selectedUsers: string[]
@@ -69,8 +84,17 @@ export function MenuPage() {
             socket.off('menu-pick-updated', onPickUpdated)
         }
     }, [socket])
+    const hasAiPick = menuRecommendations.some(
+        menu => !FALLBACK_MENU_CODES.has(String(menu.code))
+    )
     return (
         <>
+            {/* 시안 1732:6260 'AI가 메뉴 추천을 했어요!' */}
+            {hasAiPick && (
+                <p className="text-body2-semibold text-primary-main mb-16">
+                    AI가 메뉴 추천을 했어요!
+                </p>
+            )}
             <div className="grid grid-cols-3 gap-10">
                 {menuRecommendations.map((menu, index) => (
                     <MenuCard
