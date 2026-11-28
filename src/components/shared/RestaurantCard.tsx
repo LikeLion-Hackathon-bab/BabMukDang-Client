@@ -60,12 +60,8 @@ export function RestaurantCard({
                     {/* 위치 정보 */}
                     <div className="flex min-w-0 items-start gap-3">
                         <LocationGrayIcon className="shrink-0" />
-                        {gps?.current?.latitude && gps?.current?.longitude && (
-                            <span className="text-caption-medium text-gray-5 shrink-0">
-                                {formatDistance(restaurant.distance)}{' '}
-                            </span>
-                        )}
-                        {restaurant?.distance && (
+                        {/* 카카오 distance 는 문자열(m). 한 번만, 비었거나 숫자가 아니면 표시하지 않는다(12번 D-F1, F10) */}
+                        {hasDistance(restaurant?.distance) && (
                             <span className="text-caption-medium text-gray-5 shrink-0">
                                 {formatDistance(restaurant.distance)}{' '}
                             </span>
@@ -110,6 +106,11 @@ export function RestaurantCard({
         </div>
     )
 }
+
+const hasDistance = (distance?: string) =>
+    distance !== undefined &&
+    distance.trim() !== '' &&
+    Number.isFinite(parseInt(distance))
 
 // 거리를 미터 단위로 포맷팅하는 함수
 const formatDistance = (distance: string) => {
