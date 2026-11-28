@@ -23,6 +23,8 @@ interface AuthState {
         meetingCount: number | null
     }) => void
     logout: () => void
+    /** 다른 계정 토큰으로 바꾼다. 이전 계정의 userId·이름·프로필을 한 번에 비운다(중간에 빈 토큰을 저장하지 않음). */
+    switchAccount: (accessToken: string) => void
 }
 
 // localStorage에 저장될 상태만 정의 (함수 제외)
@@ -79,6 +81,18 @@ export const useAuthStore = create<AuthState>()(
                 bio: string | null
                 meetingCount: number | null
             }) => set({ profile }),
+            switchAccount: (accessToken: string) =>
+                set({
+                    accessToken,
+                    username: null,
+                    userId: null,
+                    profile: {
+                        profileImageUrl: null,
+                        userName: null,
+                        bio: null,
+                        meetingCount: null
+                    }
+                }),
             logout: () => {
                 set({
                     accessToken: null,
