@@ -87,8 +87,9 @@ export function ThumbImg({
                     )}
                     sizes={item.images.sizes}
                 />
+                {/* 카드 이름이 이미 메뉴명이라 사진은 다시 읽지 않는다(A7) */}
                 <img
-                    alt={item.name}
+                    alt=""
                     src={withCdnSrcset(
                         item.images.src,
                         import.meta.env.VITE_CDN_URL
