@@ -5,6 +5,7 @@ import { io } from 'socket.io-client'
 import { useAuthStore } from '@/store/authStore'
 import { useNavigate, useParams } from 'react-router-dom'
 import { refresh } from '@/apis'
+import { isTokenExpiring } from '@/apis/client'
 
 interface ChatMessageDto {
     messageId: string
@@ -193,7 +194,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             })
         }
         if (!accessToken) {
-            refreshTokenFunction()
+            refreshTokenFunction().catch(() => {})
             return
         }
         const s = io(`${import.meta.env.VITE_WEBSOCKET_URL}/${matchType}`, {
@@ -214,7 +215,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     }, [accessToken, roomId, matchType]) // token과 roomId가 변경될 때마다 재생성
     useEffect(() => {
         if (!socket) return
-        socket.on('connect_error', () => setConnectionFailed(true))
+        socket.on('connect_error', () => {
+            setConnectionFailed(true)
+            // 만료된 토큰으로 재연결을 반복하지 않도록 갱신한다. 새 토큰이 들어오면 소켓이 다시 만들어진다.
+            const token = useAuthStore.getState().accessToken
+            if (token && isTokenExpiring(token)) refresh().catch(() => {})
+        })
         socket.on('connect', () => setConnectionFailed(false))
         socket.on('chat-messages', setChatMessages)
         socket?.on(
