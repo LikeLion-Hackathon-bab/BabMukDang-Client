@@ -60,7 +60,7 @@ export const PostCardHeader = ({
             {/* 시간 케밥 */}
             <div className="flex shrink-0 flex-row items-end gap-6">
                 {/* 시간 */}
-                <span className="text-caption-medium text-right text-nowrap text-gray-300">
+                <span className="text-caption-medium text-gray-5 text-right text-nowrap">
                     {formatTime(postedAt)}
                 </span>
                 {/* 케밥 버튼 */}
