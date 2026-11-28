@@ -546,3 +546,12 @@ body {
         @apply bg-background text-foreground;
     }
 }
+
+/*
+ * 키보드 초점 표시. 여러 입력·버튼이 outline-none 을 쓰므로 레이어 밖(우선순위가 더 높은 곳)에 둔다.
+ * 마우스·터치에는 나타나지 않고(:focus-visible) 키보드로 옮길 때만 보인다.
+ */
+:focus-visible {
+    outline: 2px solid var(--color-primary-main) !important;
+    outline-offset: 2px;
+}
