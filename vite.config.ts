@@ -1,12 +1,62 @@
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { configDefaults } from 'vitest/config'
 import { VitePWA } from 'vite-plugin-pwa'
 import svgr from 'vite-plugin-svgr'
+import { readFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { firebasePushSettingsFromEnv } from './src/lib/firebaseEnv'
+
+// 서비스 워커는 import.meta.env 를 못 읽는다. src/firebase-messaging-sw.js 템플릿에
+// VITE_FIREBASE_* 설정과 firebase 버전을 넣어 /firebase-messaging-sw.js 로 내보낸다(빌드: 산출물 파일, 개발: 미들웨어).
+// 설정이 하나라도 비면 null 을 넣어 서비스 워커가 Firebase 초기화를 건너뛴다.
+const FIREBASE_SW_FILE = 'firebase-messaging-sw.js'
+const firebaseMessagingSw = (): Plugin => {
+    let source = ''
+    const render = (env: Record<string, unknown>) => {
+        const template = readFileSync(
+            new URL(`./src/${FIREBASE_SW_FILE}`, import.meta.url),
+            'utf8'
+        )
+        const settings = firebasePushSettingsFromEnv(env)
+        const version = (
+            createRequire(import.meta.url)('firebase/package.json') as {
+                version: string
+            }
+        ).version
+        return template
+            .replace(
+                '= __FIREBASE_CONFIG__',
+                `= ${JSON.stringify(settings ? settings.config : null)}`
+            )
+            .replace('= __FIREBASE_VERSION__', `= ${JSON.stringify(version)}`)
+    }
+    return {
+        name: 'firebase-messaging-sw',
+        configResolved(config) {
+            source = render(config.env)
+        },
+        configureServer(server) {
+            server.middlewares.use(`/${FIREBASE_SW_FILE}`, (_req, res) => {
+                res.setHeader('Content-Type', 'text/javascript')
+                res.setHeader('Cache-Control', 'no-cache')
+                res.end(render(server.config.env))
+            })
+        },
+        generateBundle() {
+            this.emitFile({
+                type: 'asset',
+                fileName: FIREBASE_SW_FILE,
+                source
+            })
+        }
+    }
+}
 
 export default defineConfig({
     plugins: [
+        firebaseMessagingSw(),
         react(),
         tailwindcss(),
         svgr({
