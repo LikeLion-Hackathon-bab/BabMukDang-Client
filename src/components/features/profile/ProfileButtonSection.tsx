@@ -83,6 +83,16 @@ export function ProfileButtonSection({
                 <ArrowForwardIcon />
             </Link>
 
+            {/* 내 식사 통계 */}
+            <Link
+                to="/my-stats"
+                className="rounded-12 flex items-center justify-between bg-white px-16 py-18">
+                <span className="text-body1-semibold text-gray-8">
+                    내 식사 통계
+                </span>
+                <ArrowForwardIcon aria-hidden="true" />
+            </Link>
+
             {/* 지난 밥 인증 내역 */}
             <Link
                 to="/bob-check-history"

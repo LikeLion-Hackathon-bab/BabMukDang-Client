@@ -1,6 +1,6 @@
-import { allergyLabels } from '@/apis/profile'
+import { allergyLabels, dislikeLabels, likeLabels } from '@/apis/profile'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { isAxiosError } from 'axios'
 
 import {
@@ -10,6 +10,11 @@ import {
 } from '@/components'
 import { useGetMemberProfileDetail } from '@/query/profileQuery'
 import { useGetArticlesByMember } from '@/query/articlesQuery'
+import { KebabButton } from '@/components/shared/KebabButton'
+import { useBlockFlow } from '@/components/features/report/useBlockFlow'
+import { useReportFlow } from '@/components/features/report/useReportFlow'
+import { useHeader } from '@/hooks'
+import { useAuthStore } from '@/store'
 import { useRemoveFriend } from '@/query/friendsQuery'
 
 // /friend-profile?memberId=… (친구 목록의 친구 이름에서 진입)
@@ -20,6 +25,34 @@ export function FriendProfilePage() {
         useGetMemberProfileDetail(memberId)
     const articles = useGetArticlesByMember(memberId)
     const profile = data?.data
+    const { userId } = useAuthStore()
+    const isMe = Number(userId) === memberId
+    const name = profile?.userName ?? '이 회원'
+    const { openReport, reportUi } = useReportFlow()
+    const { blockLabel, openBlock, blockUi } = useBlockFlow(
+        memberId,
+        name,
+        Boolean(profile) && !isMe
+    )
+    // 머리 오른쪽 ⋯: 신고하기·차단하기(내 프로필이면 두지 않는다)
+    const { setRightElement, resetHeader } = useHeader()
+    useEffect(() => {
+        if (!profile || isMe) return
+        setRightElement(
+            <KebabButton
+                label={`${name}님 더보기`}
+                items={[
+                    {
+                        label: '신고하기',
+                        onSelect: () =>
+                            openReport({ type: 'MEMBER', id: memberId })
+                    },
+                    { label: blockLabel, onSelect: openBlock, danger: true }
+                ]}
+            />
+        )
+    }, [profile, isMe, name, memberId, blockLabel])
+    useEffect(() => () => resetHeader(), [])
     const navigate = useNavigate()
     const goToFriendList = (toast: string) =>
         navigate('/matching?tab=invitation', {
@@ -97,8 +130,8 @@ export function FriendProfilePage() {
             </div>
         )
 
-    const likes = profile.likes.map(like => like.label)
-    const dislikes = profile.dislikes.map(dislike => dislike.label)
+    const likes = likeLabels(profile)
+    const dislikes = dislikeLabels(profile)
     const allergies = allergyLabels(profile)
     return (
         <div className="relative h-full min-h-full">
@@ -144,6 +177,8 @@ export function FriendProfilePage() {
                 dislikes={dislikes}
                 allergies={allergies}
             />
+            {reportUi}
+            {blockUi}
         </div>
     )
 }

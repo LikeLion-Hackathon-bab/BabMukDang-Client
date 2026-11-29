@@ -1,4 +1,4 @@
-import { allergyLabels } from '@/apis/profile'
+import { allergyLabels, dislikeLabels, likeLabels } from '@/apis/profile'
 import { useEffect } from 'react'
 
 import { useHeader } from '@/hooks'
@@ -31,8 +31,8 @@ export function ProfilePage() {
             resetHeader()
         }
     }, [])
-    const likes = (profile?.likes ?? []).map(like => like.label)
-    const dislikes = (profile?.dislikes ?? []).map(dislike => dislike.label)
+    const likes = profile ? likeLabels(profile) : []
+    const dislikes = profile ? dislikeLabels(profile) : []
     const allergies = profile ? allergyLabels(profile) : []
     const meetingList = meetings ?? []
     return (
@@ -123,14 +123,6 @@ export function ProfilePage() {
                 }}>
                 로그아웃
             </button>
-            {/* 메뉴 사진은 CC BY·CC BY-SA 사진이라 앱 안에서 출처 표로 가는 길을 둔다 */}
-            <a
-                href="/CREDITS-menu-images.md"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-caption-regular text-gray-5 mx-auto flex min-h-44 w-fit items-center px-12 underline">
-                메뉴 사진 출처
-            </a>
             <FriendInviteModal id="friend-invite-notify-modal" />
             <ProfileModal
                 id="profile-notify-modal"
