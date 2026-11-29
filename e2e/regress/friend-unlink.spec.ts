@@ -1,0 +1,95 @@
+// 친구 끊기: 친구 프로필 맨 아래 "친구 끊기" → 확인 → DELETE /friends/{id} 한 번 → 친구 목록으로 가서 안내.
+// 취소하면 요청이 나가지 않고, 이미 친구가 아니면(404) 끊은 것과 같게 안내한다.
+import { expect, test } from '@playwright/test'
+import { json, mockBackend, ok, signIn } from './support'
+
+const friend = {
+    memberId: 2,
+    userName: '최서연',
+    profileImageUrl: null,
+    bio: '점심 같이 먹어요',
+    likes: [],
+    dislikes: [],
+    allergies: []
+}
+
+async function setup(
+    context: import('@playwright/test').BrowserContext,
+    deleteStatus: number,
+    calls: string[]
+) {
+    await mockBackend(context, async (route, { method, path }) => {
+        if (path === '/api/v1/members/2/profile/detail')
+            return json(route, ok(friend))
+        if (path === '/api/v1/articles/by-author/2')
+            return json(route, ok({ content: [], totalElements: 0 }))
+        if (method === 'DELETE' && path === '/api/v1/friends/2') {
+            calls.push(path)
+            await new Promise(r => setTimeout(r, 200))
+            if (deleteStatus === 204)
+                return route
+                    .fulfill({
+                        status: 204,
+                        headers: {
+                            'access-control-allow-origin':
+                                'http://127.0.0.1:4317',
+                            'access-control-allow-credentials': 'true'
+                        }
+                    })
+                    .then(() => true)
+            return json(
+                route,
+                { code: 'FRIEND_NOT_FOUND', message: '친구가 아니에요.' },
+                deleteStatus
+            )
+        }
+    })
+    await signIn(context)
+}
+
+test('확인하면 한 번만 끊고 친구 목록으로 가서 안내한다', async ({
+    context,
+    page
+}) => {
+    const calls: string[] = []
+    await setup(context, 204, calls)
+    await page.goto('/friend-profile?memberId=2')
+    await expect(page.getByText('최서연', { exact: true })).toBeVisible()
+
+    let message = ''
+    page.on('dialog', d => {
+        message = d.message()
+        void d.accept()
+    })
+    const button = page.getByRole('button', { name: '친구 끊기' })
+    await button.click()
+    await expect(page).toHaveURL(/\/matching\?tab=invitation/)
+    expect(message).toContain('최서연님과 친구를 끊을까요?')
+    expect(message).toContain('상대에게 알림은 가지 않아요')
+    expect(calls).toEqual(['/api/v1/friends/2'])
+    await expect(page.getByText('친구를 끊었어요.')).toBeVisible()
+})
+
+test('취소하면 요청이 나가지 않는다', async ({ context, page }) => {
+    const calls: string[] = []
+    await setup(context, 204, calls)
+    await page.goto('/friend-profile?memberId=2')
+    page.on('dialog', d => void d.dismiss())
+    await page.getByRole('button', { name: '친구 끊기' }).click()
+    await page.waitForTimeout(400)
+    expect(calls).toEqual([])
+    await expect(page).toHaveURL(/\/friend-profile\?memberId=2/)
+})
+
+test('이미 친구가 아니면(404) 친구 목록으로 가서 알린다', async ({
+    context,
+    page
+}) => {
+    const calls: string[] = []
+    await setup(context, 404, calls)
+    await page.goto('/friend-profile?memberId=2')
+    page.on('dialog', d => void d.accept())
+    await page.getByRole('button', { name: '친구 끊기' }).click()
+    await expect(page).toHaveURL(/\/matching\?tab=invitation/)
+    await expect(page.getByText('이미 친구가 아니에요.')).toBeVisible()
+})
