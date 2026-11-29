@@ -25,3 +25,12 @@ export function takeResumePath(now = Date.now()): string | null {
         return null
     }
 }
+
+/** 로그아웃·탈퇴 때 지운다(다음 로그인에서 엉뚱한 화면으로 가지 않게). */
+export function clearResumePath() {
+    try {
+        sessionStorage.removeItem(KEY)
+    } catch {
+        // 무시
+    }
+}

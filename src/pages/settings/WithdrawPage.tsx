@@ -5,7 +5,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useHeader } from '@/hooks'
 import { useAuthStore } from '@/store'
 import { apiErrorOf } from '@/lib/serverCopy'
-import { rememberResumePath } from '@/lib/resumeAfterLogin'
+import { clearResumePath, rememberResumePath } from '@/lib/resumeAfterLogin'
 import {
     getWithdrawalPreview,
     withdraw,
@@ -73,6 +73,7 @@ export function WithdrawPage() {
     })
 
     const done = () => {
+        clearResumePath()
         clearSession()
         cache.clear()
         navigate('/login', {

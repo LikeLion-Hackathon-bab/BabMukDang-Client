@@ -34,6 +34,8 @@ export const getWithdrawalPreview = async (): Promise<
 
 export const withdraw = async (reason?: WithdrawalReason): Promise<void> => {
     await client.delete(`${import.meta.env.VITE_BASE_API_URL}/members/me`, {
-        data: { confirmed: true, reason }
+        data: { confirmed: true, reason },
+        // 응답을 놓친 재시도가 '이미 탈퇴됨'을 받으면 화면이 탈퇴 완료로 처리한다
+        handlesWithdrawn: true
     })
 }

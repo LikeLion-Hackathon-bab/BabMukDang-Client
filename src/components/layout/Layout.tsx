@@ -31,7 +31,12 @@ export function Layout() {
         }
     }, [myProfile])
     useEffect(() => {
-        if (useAuthStore.getState().accessToken) return
+        if (useAuthStore.getState().accessToken) {
+            // 저장된 토큰으로 바로 시작한 경우에도(재인증 뒤 돌아온 탭) 맡겨 둔 화면으로 보낸다
+            const resume = takeResumePath()
+            if (resume) navigate(resume, { replace: true })
+            return
+        }
         let active = true
         restoreSession()
             .then(() => {
