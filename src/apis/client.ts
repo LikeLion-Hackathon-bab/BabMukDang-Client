@@ -37,6 +37,8 @@ function sessionEndedError() {
 function defaultSessionExpiredHandler() {
     if (typeof window === 'undefined') return
     if (window.location.pathname.startsWith('/login')) return
+    // 약관 보기(/terms, /terms/SERVICE)는 로그인 없이 연다. 공유 링크로 들어와도 로그인으로 보내지 않는다.
+    if (/^\/terms(\/|$)/.test(window.location.pathname)) return
     window.location.replace('/login')
 }
 

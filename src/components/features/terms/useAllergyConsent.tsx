@@ -16,7 +16,7 @@ import { TermsDocumentSheet } from './TermsDocumentSheet'
 export function useAllergyConsent() {
     const loggedIn = useAuthStore(s => !!s.accessToken)
     const { data: status } = useMyAgreements(loggedIn)
-    const { data: terms } = useTerms()
+    const { data: terms, refetch: refetchTerms } = useTerms()
     const [open, setOpen] = useState(false)
     const pending = useRef<((ok: boolean) => void) | null>(null)
     const { mutate, isPending } = useSaveAgreements()
@@ -31,15 +31,22 @@ export function useAllergyConsent() {
         pending.current = null
     }
 
-    const ensure = () =>
-        agreed
-            ? Promise.resolve(true)
-            : new Promise<boolean>(resolve => {
-                  pending.current = resolve
-                  setOpen(true)
-              })
-
     const doc = terms?.find(t => t.type === 'ALLERGY') ?? null
+
+    const ensure = () => {
+        if (agreed) return Promise.resolve(true)
+        // 약관 본문을 못 받았으면 동의 화면을 띄울 수 없다. 다시 받아 두고 이번에는 고르지 않는다.
+        if (!doc) {
+            refetchTerms()
+            return Promise.resolve(false)
+        }
+        // 이미 떠 있는 요청은 거절로 끝내고 새 요청을 받는다(약속이 남지 않게).
+        pending.current?.(false)
+        return new Promise<boolean>(resolve => {
+            pending.current = resolve
+            setOpen(true)
+        })
+    }
     const sheet = (
         <TermsDocumentSheet
             doc={open ? doc : null}

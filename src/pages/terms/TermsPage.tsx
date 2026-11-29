@@ -21,12 +21,19 @@ export function TermsPage() {
     const { data: terms, isError, refetch } = useTerms()
     const { data: status } = useMyAgreements(loggedIn)
     const [toast, setToast] = useState<string | null>(null)
+    // 알레르기 동의를 끄면 저장된 알레르기를 지운다. 한 번 더 확인받는다.
+    const [confirmAllergyOff, setConfirmAllergyOff] = useState(false)
     const { mutate, isPending } = useSaveAgreements()
 
     const optional = (status?.items ?? []).filter(i => !i.required)
 
     const change = (item: AgreementItem, agreed: boolean) => {
         if (isPending) return
+        if (item.type === 'ALLERGY' && !agreed && !confirmAllergyOff) {
+            setConfirmAllergyOff(true)
+            return
+        }
+        setConfirmAllergyOff(false)
         mutate([{ type: item.type, version: item.currentVersion, agreed }], {
             onSuccess: saved => {
                 const after = saved.items.find(i => i.type === item.type)
@@ -111,6 +118,34 @@ export function TermsPage() {
                             </li>
                         ))}
                     </ul>
+                    {confirmAllergyOff && (
+                        <div
+                            role="alert"
+                            className="rounded-12 flex flex-col gap-8 bg-white px-16 py-12">
+                            <p className="text-body2-medium text-gray-7">
+                                철회하면 저장된 알레르기 정보가 지워져요.
+                            </p>
+                            <div className="flex gap-8">
+                                <button
+                                    type="button"
+                                    onClick={() => {
+                                        const item = optional.find(
+                                            i => i.type === 'ALLERGY'
+                                        )
+                                        if (item) change(item, false)
+                                    }}
+                                    className="text-body2-medium text-primary-700 min-h-44 px-8 underline">
+                                    철회하기
+                                </button>
+                                <button
+                                    type="button"
+                                    onClick={() => setConfirmAllergyOff(false)}
+                                    className="text-body2-medium text-gray-6 min-h-44 px-8">
+                                    취소
+                                </button>
+                            </div>
+                        </div>
+                    )}
                     <p className="text-caption-medium text-gray-5">
                         필수 약관 동의는 회원 탈퇴로 철회할 수 있어요.
                     </p>
