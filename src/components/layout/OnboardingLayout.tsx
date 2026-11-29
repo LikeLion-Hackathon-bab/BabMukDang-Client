@@ -77,13 +77,13 @@ const RoomActions = ({
             {/* 버튼 뒤로 목록이 비쳐 글자가 겹쳐 보이지 않게 화면 바탕색으로 덮는다(시안 대조 27번 ②) */}
             <div
                 aria-hidden="true"
-                className="from-gray-1 pointer-events-none fixed bottom-0 left-0 z-40 h-[130px] w-full bg-gradient-to-t from-75% to-transparent"
+                className="from-gray-1 inset-x-app pointer-events-none fixed bottom-0 z-40 h-[130px] bg-gradient-to-t from-75% to-transparent"
             />
-            <div className="fixed bottom-38 left-0 z-50 flex h-60 w-full flex-row gap-20 rounded-full pr-94 pl-20">
+            <div className="inset-x-app fixed bottom-38 z-50 flex h-60 flex-row gap-20 rounded-full pr-94 pl-20">
                 {/* Next Button */}
                 <OnboardingButton />
             </div>
-            <div className="fixed right-20 bottom-38 z-50">
+            <div className="right-app-20 fixed bottom-38 z-50">
                 {/* Chat Button */}
                 <ChatButton
                     onClick={onOpenChat}

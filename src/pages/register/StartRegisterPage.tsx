@@ -13,7 +13,7 @@ export function StartRegisterPage() {
         socialLoginErrorMessage(window.location.search)
     )
     return (
-        <div className="fixed inset-0 z-2000 flex h-screen w-screen flex-col items-center justify-center">
+        <div className="inset-x-app fixed inset-y-0 z-2000 flex flex-col items-center justify-center">
             {/* 딤드 배경 */}
             <div className="absolute inset-0 bg-[#1F1F1F]/40 backdrop-blur-[2px]" />
             <img

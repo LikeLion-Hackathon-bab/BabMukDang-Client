@@ -12,7 +12,7 @@ function getRegion(): HTMLElement | null {
         region = document.createElement('div')
         region.id = REGION_ID
         region.className =
-            'pointer-events-none fixed bottom-114 left-1/2 z-50 flex w-full -translate-x-1/2 flex-col px-20'
+            'pointer-events-none w-app fixed bottom-114 left-1/2 z-50 flex -translate-x-1/2 flex-col px-20'
         document.body.appendChild(region)
     }
     return region

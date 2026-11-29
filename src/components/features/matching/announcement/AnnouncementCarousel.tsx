@@ -8,15 +8,16 @@ import { JoinCompleteModal } from '@/components'
 import { useSubscribeAnnouncement } from '@/query'
 import { enableWebPushFromUserGesture } from '@/lib/webPushOptIn'
 import { ActionToast } from '@/components/features/profile/ActionToast'
+import { appWidth } from '@/lib/appFrame'
 
 const JOIN_COMPLETE_MODAL_ID = 'join-complete-modal'
 
 // 카드 폭 w-280 은 rem(17.5rem)이라 글자를 키우면 함께 커진다. 화면 폭-40px 를 넘지 않게 막고(20번 BV3),
-// 가운데 정렬 위치도 실제 폭으로 계산한다.
+// 가운데 정렬 위치도 실제 폭으로 계산한다. 폭 기준은 화면이 아니라 앱 틀(태블릿·PC에서는 가운데 휴대폰 폭, MB-05).
 function carouselCardWidth() {
     const rootPx =
         parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
-    return Math.min((280 / 16) * rootPx, window.innerWidth - 40)
+    return Math.min((280 / 16) * rootPx, appWidth() - 40)
 }
 
 export function AnnouncementCarousel({
@@ -38,9 +39,9 @@ export function AnnouncementCarousel({
         handleCardClick
     } = useCarousel({
         itemCount: visibleAnnouncements.length,
-        threshold: window.innerWidth / 8,
+        threshold: appWidth() / 8,
         duration: 300,
-        initialPosition: window.innerWidth / 2 - carouselCardWidth() / 2,
+        initialPosition: appWidth() / 2 - carouselCardWidth() / 2,
         clickThreshold: 5 // 5px 이내 움직임만 클릭으로 인정
     })
     const [selectedAnnouncement, setSelectedAnnouncement] =
@@ -93,7 +94,7 @@ export function AnnouncementCarousel({
                         return (
                             <div
                                 key={announcement.postId}
-                                className="z-100 flex w-280 max-w-[calc(100vw-40px)] shrink-0 flex-col gap-16 transition-all duration-300 ease-out"
+                                className="z-100 flex w-280 max-w-[calc(var(--app-width)-40px)] shrink-0 flex-col gap-16 transition-all duration-300 ease-out"
                                 style={{
                                     transform: `scale(${scale}) rotate(${rotate}deg)`,
                                     opacity: opacity,

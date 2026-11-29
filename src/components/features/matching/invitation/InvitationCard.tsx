@@ -45,7 +45,8 @@ export function InvitationCard({
                             props: any
                         ) => React.ReactElement
                     )(Graphic, {
-                        className: 'size-full max-h-[60vh] max-w-[60vw]'
+                        className:
+                            'size-full max-h-[60vh] max-w-[calc(var(--app-width)*0.6)]'
                     })
                 }
             </div>

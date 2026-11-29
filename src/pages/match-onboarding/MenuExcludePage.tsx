@@ -102,7 +102,7 @@ const MenuExcludeList = ({
                     최근에 먹은 메뉴 기록이 없어요.
                 </p>
             )}
-            <div className="-ml-20 flex h-fit w-screen gap-10 overflow-x-auto pl-20">
+            <div className="w-app -ml-20 flex h-fit gap-10 overflow-x-auto pl-20">
                 {menuList.map(menu => (
                     <div
                         key={menu.code}
