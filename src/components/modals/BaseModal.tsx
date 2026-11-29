@@ -99,7 +99,8 @@ export function BaseModal({
             aria-label={ariaLabel}
             tabIndex={-1}
             className={cn(
-                'popover-overlay w-full bg-transparent px-35',
+                // 폭은 앱 틀까지만. 화면 전체 폭이면 PC에서 하단 시트 모양 모달이 화면 끝까지 펼쳐진다(MB-05)
+                'popover-overlay w-app bg-transparent px-35',
                 className
             )}
             style={style}
