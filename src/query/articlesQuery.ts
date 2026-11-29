@@ -49,7 +49,8 @@ export const useGetHomeArticles = () => {
         hasNextPage,
         fetchNextPage,
         isFetchingNextPage,
-        isFetchNextPageError
+        isFetchNextPageError,
+        isFetching
     } = useInfiniteQuery({
         queryKey: ['homeArticles'],
         queryFn: ({ pageParam }) => getHomeArticles(pageParam),
@@ -65,7 +66,8 @@ export const useGetHomeArticles = () => {
         hasNextPage,
         fetchNextPage,
         isFetchingNextPage,
-        isFetchNextPageError
+        isFetchNextPageError,
+        isFetching
     }
 }
 
