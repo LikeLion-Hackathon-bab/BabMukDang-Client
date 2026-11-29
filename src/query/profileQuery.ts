@@ -127,6 +127,8 @@ export const useSaveMyProfile = (
             })
             cache.invalidateQueries({ queryKey: ['myProfile'] })
             cache.invalidateQueries({ queryKey: ['myProfileDetail'] })
+            // 취향이 바뀌면 메뉴 추천도 새로 받는다.
+            cache.invalidateQueries({ queryKey: ['menu-recommendation'] })
             onSuccess()
         },
         onError
