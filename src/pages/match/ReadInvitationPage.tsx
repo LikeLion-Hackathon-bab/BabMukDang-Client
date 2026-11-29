@@ -13,6 +13,9 @@ import {
 } from '@/query/invitationQuery'
 
 const HANDLED_MESSAGE = '이미 처리됐거나 취소된 초대장이에요.'
+// 초대를 받은 뒤 친구를 끊은 경우. 수락은 안 되고 거절만 된다(TimeToEat#324)
+const NO_LONGER_FRIEND_MESSAGE =
+    '친구가 아니어서 이 초대를 수락할 수 없어요. 거절만 할 수 있어요.'
 
 export function ReadInvitationPage() {
     const { setTitle, resetHeader } = useHeader()
@@ -43,11 +46,13 @@ export function ReadInvitationPage() {
     }
     // 취소됐거나 이미 처리한 초대장은 다시 해도 안 되므로 따로 알린다(CE-16).
     const onFail = (action: '수락' | '거절') => (e: unknown) => {
-        const { status } = apiErrorOf(e)
+        const { status, code } = apiErrorOf(e)
         setError(
-            status === 404 || status === 409
-                ? HANDLED_MESSAGE
-                : `${action}하지 못했어요. 잠시 후 다시 시도해 주세요.`
+            code === 'INVITATION_NO_LONGER_FRIEND'
+                ? NO_LONGER_FRIEND_MESSAGE
+                : status === 404 || status === 409
+                  ? HANDLED_MESSAGE
+                  : `${action}하지 못했어요. 잠시 후 다시 시도해 주세요.`
         )
         if (status === 404 || status === 409)
             queryClient.invalidateQueries({ queryKey: ['invitations'] })

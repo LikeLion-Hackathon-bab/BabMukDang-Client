@@ -1,7 +1,7 @@
-import { parseServerTime } from '@/lib/serverTime'
 import { summarizeTags } from '@/constants/post'
 import { useAuthStore } from '@/store'
 import { KebabButton, TagPerson } from '@/components'
+import { RelativeTime } from '@/components/shared/RelativeTime'
 import { ProfileDefaultIcon } from '@/assets/icons'
 import { useDeleteArticle, useGetProfiles } from '@/query'
 import { useQueryClient } from '@tanstack/react-query'
@@ -76,9 +76,10 @@ export const PostCardHeader = ({
             {/* 시간 케밥 */}
             <div className="flex shrink-0 flex-row items-end gap-6">
                 {/* 시간 */}
-                <span className="text-caption-medium text-gray-5 text-right text-nowrap">
-                    {formatTime(postedAt)}
-                </span>
+                <RelativeTime
+                    value={postedAt}
+                    className="text-caption-medium text-gray-5 text-right text-nowrap"
+                />
                 {/* 케밥 버튼 */}
                 {/* 내 글은 삭제, 남의 글은 신고 */}
                 {Number(userId) === authorId ? (
@@ -99,25 +100,4 @@ export const PostCardHeader = ({
             {reportUi}
         </div>
     )
-}
-
-const formatTime = (time: string) => {
-    const date = parseServerTime(time)
-    // 24시간 전이 최대
-    const now = new Date()
-    // 서버 시계가 조금 앞서도 음수(-N시간 전)가 나오지 않게 한다.
-    const diff = Math.max(0, now.getTime() - date.getTime())
-    const diffHours = Math.floor(diff / (1000 * 60 * 60))
-    if (diffHours < 24) {
-        return `${diffHours}시간 전`
-    }
-    const diffDays = Math.floor(diff / (1000 * 60 * 60 * 24))
-    if (diffDays < 30) {
-        return `${diffDays}일 전`
-    }
-    return date.toLocaleString('ko-KR', {
-        timeZone: 'Asia/Seoul',
-        month: '2-digit',
-        day: '2-digit'
-    })
 }
