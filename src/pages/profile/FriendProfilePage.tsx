@@ -1,5 +1,6 @@
 import { allergyLabels } from '@/apis/profile'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useRef } from 'react'
 import { isAxiosError } from 'axios'
 import { useEffect } from 'react'
 
@@ -15,6 +16,7 @@ import { useBlockFlow } from '@/components/features/report/useBlockFlow'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { useHeader } from '@/hooks'
 import { useAuthStore } from '@/store'
+import { useRemoveFriend } from '@/query/friendsQuery'
 
 // /friend-profile?memberId=… (친구 목록의 친구 이름에서 진입)
 export function FriendProfilePage() {
@@ -52,6 +54,41 @@ export function FriendProfilePage() {
         )
     }, [profile, isMe, name, memberId, blockLabel])
     useEffect(() => () => resetHeader(), [])
+    const navigate = useNavigate()
+    const goToFriendList = (toast: string) =>
+        navigate('/matching?tab=invitation', {
+            replace: true,
+            state: { toast }
+        })
+    const unlink = useRemoveFriend(
+        () => goToFriendList('친구를 끊었어요.'),
+        e =>
+            // 이미 친구가 아니면(다른 기기에서 끊음 등) 끊은 것과 같다.
+            // 서버에 이 API가 없을 때의 404와 섞이지 않게 오류 코드까지 본다.
+            isAxiosError(e) &&
+            e.response?.status === 404 &&
+            e.response.data?.code === 'FRIEND_NOT_FOUND'
+                ? goToFriendList('이미 친구가 아니에요.')
+                : window.alert('친구를 끊지 못했어요. 다시 시도해 주세요.')
+    )
+    // 확인 창이 닫힌 직후 같은 프레임의 두 번째 누름은 isPending 전에 들어오므로 ref로 막는다
+    const submittingRef = useRef(false)
+    const handleUnlink = () => {
+        if (submittingRef.current || unlink.isPending || !profile) return
+        submittingRef.current = true
+        const ok = window.confirm(
+            `${profile.userName}님과 친구를 끊을까요?\n서로의 밥 인증이 홈에 보이지 않고 밥약 초대도 할 수 없어요. 상대에게 알림은 가지 않아요.`
+        )
+        if (!ok) {
+            submittingRef.current = false
+            return
+        }
+        unlink.mutate(memberId, {
+            onError: () => {
+                submittingRef.current = false
+            }
+        })
+    }
     // 주소가 잘못됐거나 없는 회원이면 다시 불러와도 소용없어서 친구 목록으로 안내한다(CE-24).
     const notFound =
         !Number.isInteger(memberId) ||
@@ -124,6 +161,17 @@ export function FriendProfilePage() {
                 }
                 onRetryArticles={() => articles.refetch()}
             />
+            {/* 친구 끊기: 자주 쓰지 않는 동작이라 맨 아래 작은 글자 버튼으로 둔다 */}
+            <div className="flex justify-center py-20">
+                <button
+                    type="button"
+                    onClick={handleUnlink}
+                    disabled={unlink.isPending}
+                    aria-busy={unlink.isPending}
+                    className="text-body2-medium text-gray-5 min-h-44 px-16 underline-offset-2 hover:underline disabled:opacity-50">
+                    {unlink.isPending ? '친구 끊는 중…' : '친구 끊기'}
+                </button>
+            </div>
             <ProfileModal
                 id="profile-notify-modal"
                 likes={likes}
