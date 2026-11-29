@@ -41,6 +41,11 @@ vi.mock('@/components', async () => ({
     KebabButton: () => <button type="button">더보기</button>
 }))
 
+// 남의 글 ⋮(신고) 시트는 이 시험과 상관없어 비운다
+vi.mock('@/components/features/report/useReportFlow', () => ({
+    useReportFlow: () => ({ openReport: vi.fn(), reportUi: null })
+}))
+
 import { PostCard } from './PostCard'
 
 const base = {

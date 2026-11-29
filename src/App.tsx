@@ -151,6 +151,14 @@ const SettingsPage = lazyPage(
     () => import('@/pages/settings/SettingsPage'),
     'SettingsPage'
 )
+const BlockedMembersPage = lazyPage(
+    () => import('@/pages/settings/BlockedMembersPage'),
+    'BlockedMembersPage'
+)
+const MyReportsPage = lazyPage(
+    () => import('@/pages/settings/MyReportsPage'),
+    'MyReportsPage'
+)
 const WithdrawPage = lazyPage(
     () => import('@/pages/settings/WithdrawPage'),
     'WithdrawPage'
@@ -358,6 +366,14 @@ function App() {
                             <Route
                                 path="/settings"
                                 element={<SettingsPage />}
+                            />
+                            <Route
+                                path="/settings/blocks"
+                                element={<BlockedMembersPage />}
+                            />
+                            <Route
+                                path="/settings/reports"
+                                element={<MyReportsPage />}
                             />
                             <Route
                                 path="/settings/withdraw"

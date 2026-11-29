@@ -5,6 +5,7 @@ import { RelativeTime } from '@/components/shared/RelativeTime'
 import { ProfileDefaultIcon } from '@/assets/icons'
 import { useDeleteArticle, useGetProfiles } from '@/query'
 import { useQueryClient } from '@tanstack/react-query'
+import { useReportFlow } from '@/components/features/report/useReportFlow'
 
 export const PostCardHeader = ({
     postId,
@@ -42,6 +43,7 @@ export const PostCardHeader = ({
         },
         () => window.alert('게시물을 삭제하지 못했어요. 다시 시도해 주세요.')
     )
+    const { openReport, reportUi } = useReportFlow()
     const handleDelete = () => {
         if (isDeleting) return
         if (!window.confirm('게시물을 삭제할까요?')) return
@@ -79,10 +81,23 @@ export const PostCardHeader = ({
                     className="text-caption-medium text-gray-5 text-right text-nowrap"
                 />
                 {/* 케밥 버튼 */}
-                {Number(userId) === authorId && (
+                {/* 내 글은 삭제, 남의 글은 신고 */}
+                {Number(userId) === authorId ? (
                     <KebabButton onClick={handleDelete} />
+                ) : (
+                    <KebabButton
+                        label={`${authorUsername}님 게시물 더보기`}
+                        items={[
+                            {
+                                label: '신고하기',
+                                onSelect: () =>
+                                    openReport({ type: 'ARTICLE', id: postId })
+                            }
+                        ]}
+                    />
                 )}
             </div>
+            {reportUi}
         </div>
     )
 }

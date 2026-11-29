@@ -11,7 +11,8 @@ export function ReplyCommentItem({
     createdAt,
     authorId,
     onClickReply,
-    onDelete
+    onDelete,
+    onReport
 }: {
     profileImageUrl?: string
     commentAuthorName: string
@@ -20,6 +21,8 @@ export function ReplyCommentItem({
     authorId: number
     onClickReply: () => void
     onDelete: () => void
+    /** 남의 댓글 신고. 없으면 메뉴를 두지 않는다 */
+    onReport?: () => void
 }) {
     const { userId } = useAuthStore()
     return (
@@ -65,8 +68,17 @@ export function ReplyCommentItem({
                             aria-hidden="true"
                         />
                     </button>
-                    {Number(userId) === authorId && (
+                    {Number(userId) === authorId ? (
                         <KebabButton onClick={onDelete} />
+                    ) : (
+                        onReport && (
+                            <KebabButton
+                                label={`${commentAuthorName}님 댓글 더보기`}
+                                items={[
+                                    { label: '신고하기', onSelect: onReport }
+                                ]}
+                            />
+                        )
                     )}
                 </div>
             </div>

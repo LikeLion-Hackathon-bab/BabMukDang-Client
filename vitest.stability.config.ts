@@ -33,6 +33,8 @@ export default defineConfig({
             'src/components/features/onboarding/ChatModal.ack.test.tsx',
             // 설정 화면과 그 아래 화면(탈퇴·알림 설정·약관·차단 목록),
             'src/pages/settings/**/*.test.tsx',
+            // 신고 시트
+            'src/components/features/report/**/*.test.tsx',
             'src/apis/mealSuggestion.test.ts',
             'src/components/features/home/post/MealSuggestionCard.test.tsx',
             // 마이페이지 아래 화면(내 식사 통계·지난 밥 인증 내역)

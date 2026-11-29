@@ -18,6 +18,18 @@ export interface SettingsMenuItem {
 }
 
 export const SETTINGS_MENU: SettingsMenuItem[] = [
+    {
+        key: 'blocks',
+        section: '개인정보·보안',
+        label: '차단한 회원',
+        to: '/settings/blocks'
+    },
+    {
+        key: 'reports',
+        section: '개인정보·보안',
+        label: '내 신고 내역',
+        to: '/settings/reports'
+    },
     // /terms 화면은 약관 동의 PR(#162)에 있다
     {
         key: 'terms',
