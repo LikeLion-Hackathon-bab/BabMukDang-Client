@@ -6,6 +6,7 @@ import { getNotifications, type LocalNewsType } from '@/apis/notification'
 
 import { formatNotificationTime } from './notificationTime'
 import { isInternalPath, safeExternalUrl } from './notificationKinds'
+import { localNewsStatus } from './localNewsPeriod'
 
 // 시안 필터 3개 ↔ 기획 문서 §14.3 다섯 분류 매핑(DECISIONS.md 참고).
 export const LOCAL_NEWS_TYPES_BY_FILTER: Record<string, LocalNewsType[]> = {
@@ -50,27 +51,33 @@ export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
             className="flex flex-col"
             aria-label="동네 소식 목록">
             {items.map(item => {
+                const status = localNewsStatus(item.period)
+                // 시안 1232:25679 카드: 위 줄(출처·시각), 굵은 제목, 아래 줄 "기간 · 진행중", 오른쪽에 사진.
                 const body = (
                     <>
-                        <span className="flex w-full flex-row items-center justify-between">
-                            <span className="text-caption-medium text-primary-700">
+                        <span className="flex w-full flex-row items-center justify-between gap-8">
+                            <span className="text-caption-medium text-gray-7 min-w-0 break-keep">
                                 {TYPE_LABEL[item.type] ?? '동네 소식'}
                             </span>
-                            <span className="text-caption-medium text-gray-5">
+                            <span className="text-caption-medium text-gray-5 shrink-0">
                                 {formatNotificationTime(item.createdAt)}
                             </span>
                         </span>
                         <span className="flex flex-row items-center justify-between gap-12">
-                            <span className="flex min-w-0 flex-col gap-4">
-                                <span className="text-body1-semibold text-black">
+                            <span className="flex min-w-0 flex-col gap-6">
+                                <span className="text-body1-semibold text-gray-8 break-keep">
                                     {item.title}
                                 </span>
-                                <span className="text-caption-medium text-gray-5">
-                                    {item.body}
-                                </span>
-                                {item.period && (
+                                {item.body && (
+                                    <span className="text-caption-medium text-gray-5 break-keep">
+                                        {item.body}
+                                    </span>
+                                )}
+                                {(item.period || status) && (
                                     <span className="text-caption-medium text-gray-5">
-                                        {item.period}
+                                        {[item.period, status]
+                                            .filter(Boolean)
+                                            .join(' · ')}
                                     </span>
                                 )}
                             </span>
@@ -80,7 +87,7 @@ export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
                                     decoding="async"
                                     src={item.imageUrl}
                                     alt=""
-                                    className="rounded-5 bg-gray-1 h-58 w-58 shrink-0 object-cover"
+                                    className="rounded-5 bg-gray-2 h-58 w-58 shrink-0 object-cover"
                                 />
                             )}
                         </span>
@@ -89,7 +96,7 @@ export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
                 return (
                     <li
                         key={item.id}
-                        className="border-gray-1 flex flex-col gap-8 border-b px-20 py-16">
+                        className="flex flex-col gap-8 px-20 py-16">
                         {isInternalPath(item.url) ? (
                             <Link
                                 to={item.url}
