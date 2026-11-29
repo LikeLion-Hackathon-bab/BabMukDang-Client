@@ -69,3 +69,18 @@ export function invitedStatusLabel(item: {
             return `${item.inviterName}님의 초대로 친구가 됐어요.`
     }
 }
+
+// 코드 등록 성공 안내. 쿠폰은 첫 밥 인증 뒤에 나오고(등록만으로는 없음),
+// 보상 대상이 아닌 등록(가입 7일 지남·서로 등록·다시 가입)은 친구만 맺어진다.
+export const REDEEM_SUCCESS_MESSAGE =
+    '초대 코드를 등록했어요. 첫 밥 인증을 하면 쿠폰을 받아요.'
+export const REDEEM_INELIGIBLE_MESSAGE =
+    '초대 코드를 등록해서 친구가 됐어요. 초대 보상은 새로 가입한 분이 처음 등록할 때만 드려요.'
+export const REDEEM_NEUTRAL_MESSAGE = '초대 코드를 등록했어요.'
+
+export const redeemMessageFor = (status: string | null | undefined) => {
+    if (status === 'INELIGIBLE') return REDEEM_INELIGIBLE_MESSAGE
+    if (status === 'PENDING' || status === 'QUALIFIED')
+        return REDEEM_SUCCESS_MESSAGE
+    return REDEEM_NEUTRAL_MESSAGE // 현황 조회 실패, 옛 서버
+}

@@ -14,10 +14,7 @@ import {
     readPendingReferralCode,
     redeemReferral
 } from '@/apis/referral'
-import {
-    REDEEM_SUCCESS_MESSAGE,
-    redeemErrorMessage
-} from '@/query/referralQuery'
+import { redeemSuccessMessage, redeemErrorMessage } from '@/query/referralQuery'
 import { isUploadFileError } from '@/apis/upload'
 import { cn } from '@/lib/utils'
 import { REGISTER_SCREEN } from './registerScreen'
@@ -51,7 +48,7 @@ export function AllergicMenuPage() {
             if (pending) {
                 try {
                     await redeemReferral(pending)
-                    referral = REDEEM_SUCCESS_MESSAGE
+                    referral = await redeemSuccessMessage()
                 } catch (e) {
                     referral = redeemErrorMessage(e)
                 }

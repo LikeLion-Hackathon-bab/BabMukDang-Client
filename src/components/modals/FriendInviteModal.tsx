@@ -11,7 +11,6 @@ import {
     readPendingReferralCode
 } from '@/apis/referral'
 import {
-    REDEEM_SUCCESS_MESSAGE,
     useEnsureReferral,
     useMyReferrals,
     useRedeemReferral,
@@ -63,11 +62,11 @@ function FriendInviteModalContent({
     // 둘 다 나가고, 뒤 요청의 "이미 사용된 초대 코드예요."가 성공 안내를 덮었다(G1-06).
     const redeemingRef = useRef(false)
     const { mutate: redeem, isPending: isRedeeming } = useRedeemReferral(
-        () => {
+        message => {
             redeemingRef.current = false
             clearPendingReferralCode()
             setCodeInput('')
-            setRedeemMessage(REDEEM_SUCCESS_MESSAGE)
+            setRedeemMessage(message)
         },
         message => {
             redeemingRef.current = false

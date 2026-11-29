@@ -2,7 +2,11 @@ import { describe, expect, it } from 'vitest'
 import {
     invitedStatusLabel,
     inviteeStatusLabel,
-    kstMonthDay
+    kstMonthDay,
+    redeemMessageFor,
+    REDEEM_INELIGIBLE_MESSAGE,
+    REDEEM_NEUTRAL_MESSAGE,
+    REDEEM_SUCCESS_MESSAGE
 } from './referralStatus'
 
 describe('추천 현황 문구', () => {
@@ -72,5 +76,19 @@ describe('추천 현황 문구', () => {
         ).toBe(
             '민준님과 친구가 됐어요. 초대 보상은 새로 가입한 분이 처음 등록할 때만 드려요.'
         )
+    })
+})
+
+describe('redeemMessageFor', () => {
+    it('보상 대기면 쿠폰을 약속한다', () => {
+        expect(redeemMessageFor('PENDING')).toBe(REDEEM_SUCCESS_MESSAGE)
+    })
+    it('보상 대상이 아니면 쿠폰 약속 없이 친구가 됐다고만 한다', () => {
+        expect(redeemMessageFor('INELIGIBLE')).toBe(REDEEM_INELIGIBLE_MESSAGE)
+        expect(REDEEM_INELIGIBLE_MESSAGE).not.toContain('쿠폰을 받아요')
+    })
+    it('상태를 모르면 등록만 알린다', () => {
+        expect(redeemMessageFor(undefined)).toBe(REDEEM_NEUTRAL_MESSAGE)
+        expect(redeemMessageFor(null)).toBe(REDEEM_NEUTRAL_MESSAGE)
     })
 })

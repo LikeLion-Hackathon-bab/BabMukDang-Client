@@ -1,4 +1,5 @@
 import { parseServerTime } from '@/lib/serverTime'
+import { redeemMessageFor } from '@/lib/referralStatus'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 import {
@@ -17,9 +18,16 @@ export const useMyReferrals = () =>
 export const useReferralStatus = () =>
     useQuery({ queryKey: ['referralStatus'], queryFn: getReferralStatus })
 
-// 코드 등록에 성공했을 때 쓰는 안내. 쿠폰은 첫 밥 인증 뒤에 나온다(등록만으로는 없음).
-export const REDEEM_SUCCESS_MESSAGE =
-    '초대 코드를 등록했어요. 첫 밥 인증을 하면 쿠폰을 받아요.'
+// 등록 응답에는 본문이 없어서, 등록 직후 현황을 읽어 쿠폰을 약속해도 되는지 정한다.
+export const redeemSuccessMessage = async (): Promise<string> => {
+    try {
+        return redeemMessageFor(
+            (await getReferralStatus()).data?.invited?.status
+        )
+    } catch {
+        return redeemMessageFor(undefined) // 현황을 못 읽어도 등록은 성공했다
+    }
+}
 
 // 쓸 수 있는(미사용·미만료) 가장 최근 코드를 돌려주고, 없으면 새로 만든다.
 export const useEnsureReferral = () => {
@@ -52,15 +60,24 @@ export const redeemErrorMessage = (e: unknown) => {
 }
 
 export const useRedeemReferral = (
-    onSuccess: () => void,
+    onSuccess: (message: string) => void,
     onError: (message: string) => void
 ) => {
     const cache = useQueryClient()
     return useMutation({
-        mutationFn: (code: string) => redeemReferral(code.trim()),
-        onSuccess: () => {
-            cache.invalidateQueries({ queryKey: ['referralStatus'] })
-            onSuccess()
+        mutationFn: async (code: string) => {
+            await redeemReferral(code.trim())
+            return redeemSuccessMessage()
+        },
+        onSuccess: message => {
+            // 코드 등록은 친구 맺기이기도 해서 친구·홈 목록도 새로 읽는다
+            for (const queryKey of [
+                ['referralStatus'],
+                ['friends'],
+                ['homeArticles']
+            ])
+                cache.invalidateQueries({ queryKey })
+            onSuccess(message)
         },
         onError: e => onError(redeemErrorMessage(e))
     })
