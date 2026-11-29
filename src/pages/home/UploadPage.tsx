@@ -20,7 +20,12 @@ export function UploadPage() {
     const { showBottomNav, hideBottomNav } = useBottomNav()
     const { setTitle, resetHeader } = useHeader()
     const [isTagPickerOpen, setIsTagPickerOpen] = useState(false)
-    const { data: friendMeals, isError: isFriendError } = useFriendMeals()
+    const {
+        data: friendMeals,
+        isLoading: isFriendLoading,
+        isError: isFriendError,
+        refetch: refetchFriends
+    } = useFriendMeals()
     // 시연용 친구(memberId<=0)는 실제 계정이 아니라 태그할 수 없다(12번 D-F3, Spring 도 400)
     const friends = (friendMeals?.data ?? []).filter(f => f.memberId > 0)
     const toggleTag = (memberId: number) => {
@@ -93,8 +98,27 @@ export function UploadPage() {
                 </div>
                 {isTagPickerOpen && (
                     <div className="w-full px-20">
-                        {isFriendError ? (
-                            <p role="alert">친구 목록을 불러오지 못했어요.</p>
+                        {isFriendLoading ? (
+                            <p
+                                role="status"
+                                className="text-body2-medium text-gray-5">
+                                친구 목록을 불러오는 중…
+                            </p>
+                        ) : isFriendError && !friendMeals ? (
+                            // 다시 불러올 방법이 없었다(CE-27).
+                            <div
+                                role="alert"
+                                className="flex items-center justify-between gap-12">
+                                <p className="text-body2-medium text-gray-6">
+                                    친구 목록을 불러오지 못했어요.
+                                </p>
+                                <button
+                                    type="button"
+                                    className="text-body2-semibold text-gray-8 min-h-44 flex-none"
+                                    onClick={() => refetchFriends()}>
+                                    다시 불러오기
+                                </button>
+                            </div>
                         ) : friends.length === 0 ? (
                             <p className="text-body2-medium text-gray-6">
                                 태그할 친구가 없어요.

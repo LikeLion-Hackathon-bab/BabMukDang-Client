@@ -23,9 +23,9 @@ import { useAuthStore } from '@/store'
 export function ProfilePage() {
     const { hideHeader, resetHeader } = useHeader()
     const { data: profileData, isError, refetch } = useGetMyProfileDetail()
-    const { data: friendMeals } = useAllFriendMeals()
-    const { data: meetings } = useGetMeetings()
-    const { data: challenge } = useMyChallenge()
+    const { data: friendMeals, isError: friendsError } = useAllFriendMeals()
+    const { data: meetings, error: meetingsError } = useGetMeetings()
+    const { data: challenge, isError: challengeError } = useMyChallenge()
     const clearSession = useAuthStore(state => state.logout)
     const cache = useQueryClient()
     const navigate = useNavigate()
@@ -87,14 +87,28 @@ export function ProfilePage() {
                 </section>
             )}
             <ProfileButtonSection
-                friends={friendMeals?.data.length ?? 0}
+                friends={
+                    friendsError && !friendMeals
+                        ? null
+                        : (friendMeals?.data.length ?? 0)
+                }
                 completedMeetings={
-                    meetingList.filter(meeting => meeting.isCompleted).length
+                    meetingsError && !meetings
+                        ? null
+                        : meetingList.filter(meeting => meeting.isCompleted)
+                              .length
                 }
                 uncompletedMeetings={
-                    meetingList.filter(meeting => !meeting.isCompleted).length
+                    meetingsError && !meetings
+                        ? null
+                        : meetingList.filter(meeting => !meeting.isCompleted)
+                              .length
                 }
-                challengeCount={challenge?.data.week.completed ?? 0}
+                challengeCount={
+                    challengeError && !challenge
+                        ? null
+                        : (challenge?.data.week.completed ?? 0)
+                }
             />
             <button
                 type="button"
