@@ -9,7 +9,12 @@ import {
 import { postOnboardingPreference } from '@/apis/preference'
 import { uploadProfileImage } from './registerQuery'
 import { useAuthStore } from '@/store'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+    useMutation,
+    useQueries,
+    useQuery,
+    useQueryClient
+} from '@tanstack/react-query'
 
 export const useGetMyProfile = () => {
     return useQuery({
@@ -128,18 +133,28 @@ export const useSaveMyProfile = (
     })
 }
 
+// 게시물 태그 이름. 친구별로 캐시(['memberProfile', id])해 피드 카드마다 같은 친구를 다시 받지 않는다.
+// 한 명을 못 받아도(탈퇴·404) 나머지 이름은 보인다.
 export const useGetProfiles = (memberIds: number[]) => {
-    return useQuery({
-        queryKey: ['memberProfiles', memberIds],
-        queryFn: async () => {
-            const profiles = await Promise.all(
-                memberIds.map(id => getMemberProfile(id))
-            )
-            return profiles.map(profile => ({
-                memberId: profile.data.memberId,
-                username: profile.data.userName
-            }))
-        },
-        enabled: memberIds.length > 0
+    return useQueries({
+        queries: memberIds.map(id => ({
+            queryKey: ['memberProfile', id],
+            queryFn: () => getMemberProfile(id),
+            staleTime: 5 * 60 * 1000,
+            retry: 1
+        })),
+        combine: results => ({
+            data: results.flatMap(r =>
+                r.data
+                    ? [
+                          {
+                              memberId: r.data.data.memberId,
+                              username: r.data.data.userName
+                          }
+                      ]
+                    : []
+            ),
+            isLoading: results.some(r => r.isLoading)
+        })
     })
 }

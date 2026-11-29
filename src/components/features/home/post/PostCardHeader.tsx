@@ -1,4 +1,5 @@
 import { parseServerTime } from '@/lib/serverTime'
+import { summarizeTags } from '@/constants/post'
 import { useAuthStore } from '@/store'
 import { KebabButton, TagPerson } from '@/components'
 import { ProfileDefaultIcon } from '@/assets/icons'
@@ -19,7 +20,17 @@ export const PostCardHeader = ({
     postedAt: string
 }) => {
     const { userId } = useAuthStore()
-    const { data: profiles } = useGetProfiles(tags || [])
+    // 내 게시물에 나를 태그한 값이 서버에 있어도 "@나" 칩은 그리지 않는다
+    const tagIds = [...new Set(tags ?? [])].filter(id => String(id) !== userId)
+    const { data: profiles, isLoading: tagsLoading } = useGetProfiles(tagIds)
+    // 받는 중에는 '외 N인'이 잠깐 보였다 바뀌지 않게 칩을 숨긴다
+    const tagLabels =
+        tagIds.length && !tagsLoading
+            ? summarizeTags(
+                  (profiles ?? []).map(p => p.username).filter(Boolean),
+                  tagIds.length
+              )
+            : []
     const cache = useQueryClient()
     const { mutate: deletePost, isPending: isDeleting } = useDeleteArticle(
         () => {
@@ -44,18 +55,18 @@ export const PostCardHeader = ({
                         {authorUsername}
                     </span>
                 </div>
-                {/* 태그 */}
-                <div className="flex flex-row flex-wrap items-center gap-8">
-                    {tags &&
-                        profiles
-                            ?.map(profile => profile.username)
-                            .map((tag, i) => (
-                                <TagPerson
-                                    key={`${tag}-${i}`}
-                                    name={tag}
-                                />
-                            ))}
-                </div>
+                {/* 태그된 친구(시안 1060:14145): 2명까지 "@이름", 넘으면 "@첫째" "@둘째 외 N인" */}
+                {tagLabels.length > 0 && (
+                    <ul
+                        aria-label="함께 먹은 친구"
+                        className="flex min-w-0 flex-row flex-wrap items-center gap-8">
+                        {tagLabels.map((label, i) => (
+                            <li key={`${label}-${i}`}>
+                                <TagPerson name={label} />
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
             {/* 시간 케밥 */}
             <div className="flex shrink-0 flex-row items-end gap-6">
@@ -70,14 +81,6 @@ export const PostCardHeader = ({
             </div>
         </div>
     )
-}
-
-const moreTagged = (tags?: number[]) => {
-    if (!tags) return []
-    if (tags.length > 2) {
-        return [tags[0], `${tags[1]} 외 ${tags.length - 2}명`]
-    }
-    return tags
 }
 
 const formatTime = (time: string) => {
