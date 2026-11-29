@@ -36,16 +36,16 @@ export const useRemoveFriend = (
 ) => {
     const cache = useQueryClient()
     const refresh = (memberId: number) => {
+        for (const queryKey of [['friends'], ['homeArticles'], ['invitations']])
+            cache.invalidateQueries({ queryKey })
+        // 지금 보고 있는 친구 프로필·글은 곧 화면을 떠나므로 다시 받지 않고 낡음 표시만 한다
         for (const queryKey of [
-            ['friends'],
-            ['homeArticles'],
-            ['invitations'],
             ['memberProfile', memberId],
             ['memberProfileDetail', memberId],
             ['articlesByMember', memberId],
             ['articlesByAuthor', memberId]
         ])
-            cache.invalidateQueries({ queryKey })
+            cache.invalidateQueries({ queryKey, refetchType: 'none' })
     }
     return useMutation({
         mutationFn: (memberId: number) => removeFriend(memberId),
