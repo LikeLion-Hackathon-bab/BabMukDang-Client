@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { BaseModal, type BaseModalChildrenProps } from '@/components/modals'
@@ -54,17 +54,47 @@ export function MeetingCancelActions({
     const [error, setError] = useState('')
     // 확인 창을 닫아도 마지막 동작의 문구가 남아 닫히는 동안 글자가 바뀌지 않게 한다
     const last = useRef<Action>('cancel')
+    // 응답 전에 뒤로 가면(화면이 내려가면) 결과 안내를 다른 밥약 화면에 보이지 않는다
+    const mounted = useRef(true)
+    useEffect(() => {
+        mounted.current = true
+        return () => {
+            mounted.current = false
+        }
+    }, [])
+    // 아주 빠른 두 번 누름도 요청 한 번(isPending 은 다음 틱에 바뀐다)
+    const sending = useRef(false)
     const mutation = useMutation({
         mutationFn: (action: Action) =>
             action === 'cancel'
                 ? cancelMeeting(meeting)
                 : leaveMeeting(meeting),
+        onSettled: () => {
+            sending.current = false
+        },
         onSuccess: outcome => {
             setOpen(null)
             setError('')
+            // 다시 불러오기가 실패해도 버튼이 남지 않게 상세를 먼저 취소됨으로 바꿔 둔다
+            if (outcome !== 'LEFT')
+                queryClient.setQueriesData<MeetingResponse>(
+                    { queryKey: ['meeting-detail'] },
+                    old =>
+                        old &&
+                        old.id === meeting.id &&
+                        old.detailPath === meeting.detailPath
+                            ? {
+                                  ...old,
+                                  status: 'CANCELLED',
+                                  isCompleted: true,
+                                  canCancel: false,
+                                  canLeave: false
+                              }
+                            : old
+                )
             queryClient.invalidateQueries({ queryKey: ['meetings'] })
             queryClient.invalidateQueries({ queryKey: ['meeting-detail'] })
-            onDone(outcome)
+            if (mounted.current) onDone(outcome)
         },
         onError: (e, action) => {
             setOpen(null)
@@ -115,7 +145,11 @@ export function MeetingCancelActions({
                 <ConfirmContent
                     copy={COPY[shown]}
                     pending={mutation.isPending}
-                    onConfirm={() => mutation.mutate(shown)}
+                    onConfirm={() => {
+                        if (sending.current) return
+                        sending.current = true
+                        mutation.mutate(shown)
+                    }}
                 />
             </BaseModal>
         </div>
