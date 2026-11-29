@@ -131,6 +131,26 @@ const WithdrawPage = lazyPage(
     () => import('@/pages/settings/WithdrawPage'),
     'WithdrawPage'
 )
+const NoticesPage = lazyPage(
+    () => import('@/pages/settings/NoticesPage'),
+    'NoticesPage'
+)
+const VersionPage = lazyPage(
+    () => import('@/pages/settings/VersionPage'),
+    'VersionPage'
+)
+const InquiryFormPage = lazyPage(
+    () => import('@/pages/settings/InquiryFormPage'),
+    'InquiryFormPage'
+)
+const InquiryListPage = lazyPage(
+    () => import('@/pages/settings/InquiryListPage'),
+    'InquiryListPage'
+)
+const InquiryDetailPage = lazyPage(
+    () => import('@/pages/settings/InquiryDetailPage'),
+    'InquiryDetailPage'
+)
 const FriendProfilePage = lazyPage(
     () => import('@/pages/profile/FriendProfilePage'),
     'FriendProfilePage'
@@ -274,6 +294,26 @@ function App() {
                             <Route
                                 path="/settings/withdraw"
                                 element={<WithdrawPage />}
+                            />
+                            <Route
+                                path="/settings/notices"
+                                element={<NoticesPage />}
+                            />
+                            <Route
+                                path="/settings/version"
+                                element={<VersionPage />}
+                            />
+                            <Route
+                                path="/settings/inquiries/new"
+                                element={<InquiryFormPage />}
+                            />
+                            <Route
+                                path="/settings/inquiries"
+                                element={<InquiryListPage />}
+                            />
+                            <Route
+                                path="/settings/inquiries/:id"
+                                element={<InquiryDetailPage />}
                             />
                             <Route
                                 path="/friend-profile"

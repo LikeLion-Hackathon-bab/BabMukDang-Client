@@ -1,0 +1,311 @@
+import { useRef, useState, type FormEvent } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+
+import {
+    createInquiry,
+    INQUIRY_CATEGORIES,
+    type InquiryCategory
+} from '@/apis/inquiry'
+import { apiErrorOf } from '@/lib/serverCopy'
+import { appVersionLabel } from '@/lib/appVersion'
+import { newIdempotencyKey } from '@/lib/idempotencyKey'
+import {
+    CONTENT_MAX,
+    EMAIL_MAX,
+    inquiryErrors,
+    TITLE_MAX,
+    type InquiryDraft,
+    type InquiryField
+} from './inquiryForm'
+import { useSubScreen } from './useSubScreen'
+
+export const INQUIRY_SENT_NOTICE =
+    '문의를 보냈어요. 답변이 오면 내 문의 내역에서 볼 수 있어요.'
+
+const fieldClass =
+    'rounded-12 border-gray-2 text-body2-medium w-full min-w-0 border bg-white px-12 text-black'
+const labelClass = 'text-body1-semibold text-black'
+
+export function sendErrorCopy(error: unknown): string {
+    const { status, code } = apiErrorOf(error)
+    if (status === 429 || code === 'INQUIRY_DAILY_LIMIT')
+        return '문의는 하루에 5건까지 보낼 수 있어요. 내일 다시 보내 주세요.'
+    if (status === 400)
+        return '입력한 내용을 다시 확인해 주세요. 제목은 2~60자, 내용은 10~2000자로 적고 메일 주소 형식을 확인해 주세요.'
+    if (status === undefined) return '인터넷 연결을 확인한 뒤 다시 보내 주세요.'
+    return '문의를 보내지 못했어요. 잠시 후 다시 보내 주세요.'
+}
+
+function Counter({
+    id,
+    length,
+    max
+}: {
+    id: string
+    length: number
+    max: number
+}) {
+    return (
+        <span
+            id={id}
+            className="text-caption-regular text-gray-5 self-end">
+            {length}/{max}
+        </span>
+    )
+}
+
+function FieldError({ id, message }: { id: string; message?: string }) {
+    if (!message) return null
+    return (
+        <p
+            id={id}
+            className="text-caption-medium text-primary-700">
+            {message}
+        </p>
+    )
+}
+
+export function InquiryFormPage({
+    appVersion = appVersionLabel()
+}: {
+    appVersion?: string
+}) {
+    useSubScreen('문의하기')
+    const navigate = useNavigate()
+    const cache = useQueryClient()
+    const [draft, setDraft] = useState<InquiryDraft>({
+        category: '',
+        title: '',
+        content: '',
+        wantsEmail: false,
+        replyEmail: ''
+    })
+    const [touched, setTouched] = useState(false)
+    const [sendError, setSendError] = useState<string | null>(null)
+    // 응답을 못 받고 다시 보내도 같은 키로 보내 서버가 한 건으로 본다. 성공하면 화면을 떠난다.
+    const keyRef = useRef<string | null>(null)
+    const refs = {
+        category: useRef<HTMLSelectElement>(null),
+        title: useRef<HTMLInputElement>(null),
+        content: useRef<HTMLTextAreaElement>(null),
+        replyEmail: useRef<HTMLInputElement>(null)
+    }
+
+    const errors = inquiryErrors(draft)
+    const shown = touched ? errors : {}
+    const set = <K extends keyof InquiryDraft>(k: K, v: InquiryDraft[K]) =>
+        setDraft(d => ({ ...d, [k]: v }))
+
+    const { mutate, isPending } = useMutation({
+        mutationFn: () => {
+            keyRef.current ??= newIdempotencyKey()
+            return createInquiry(
+                {
+                    category: draft.category as InquiryCategory,
+                    title: draft.title.trim(),
+                    content: draft.content.trim(),
+                    replyEmail: draft.wantsEmail
+                        ? draft.replyEmail.trim()
+                        : undefined,
+                    appVersion: appVersion || undefined
+                },
+                keyRef.current
+            )
+        },
+        onSuccess: () => {
+            cache.invalidateQueries({ queryKey: ['inquiries'] })
+            navigate('/settings/inquiries', {
+                replace: true,
+                state: { notice: INQUIRY_SENT_NOTICE }
+            })
+        },
+        onError: e => setSendError(sendErrorCopy(e))
+    })
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault()
+        if (isPending) return
+        setTouched(true)
+        setSendError(null)
+        const first = (
+            ['category', 'title', 'content', 'replyEmail'] as InquiryField[]
+        ).find(f => errors[f])
+        if (first) {
+            refs[first].current?.focus()
+            return
+        }
+        mutate()
+    }
+
+    const describe = (field: InquiryField, extra?: string) =>
+        [extra, shown[field] ? `inquiry-${field}-error` : undefined]
+            .filter(Boolean)
+            .join(' ') || undefined
+
+    return (
+        <form
+            noValidate
+            onSubmit={submit}
+            className="flex flex-col gap-20 pt-8 pb-40">
+            <div className="flex flex-col gap-8">
+                <label
+                    htmlFor="inquiry-category"
+                    className={labelClass}>
+                    문의 종류
+                </label>
+                <select
+                    id="inquiry-category"
+                    ref={refs.category}
+                    value={draft.category}
+                    onChange={e => set('category', e.target.value)}
+                    aria-invalid={!!shown.category}
+                    aria-describedby={describe('category')}
+                    className={`${fieldClass} min-h-44`}>
+                    <option value="">종류를 골라 주세요</option>
+                    {INQUIRY_CATEGORIES.map(c => (
+                        <option
+                            key={c.code}
+                            value={c.code}>
+                            {c.label}
+                        </option>
+                    ))}
+                </select>
+                <FieldError
+                    id="inquiry-category-error"
+                    message={shown.category}
+                />
+            </div>
+
+            <div className="flex flex-col gap-8">
+                <label
+                    htmlFor="inquiry-title"
+                    className={labelClass}>
+                    제목
+                </label>
+                <input
+                    id="inquiry-title"
+                    ref={refs.title}
+                    value={draft.title}
+                    maxLength={TITLE_MAX}
+                    onChange={e => set('title', e.target.value)}
+                    aria-invalid={!!shown.title}
+                    aria-describedby={describe('title', 'inquiry-title-count')}
+                    className={`${fieldClass} min-h-44`}
+                />
+                <Counter
+                    id="inquiry-title-count"
+                    length={draft.title.trim().length}
+                    max={TITLE_MAX}
+                />
+                <FieldError
+                    id="inquiry-title-error"
+                    message={shown.title}
+                />
+            </div>
+
+            <div className="flex flex-col gap-8">
+                <label
+                    htmlFor="inquiry-content"
+                    className={labelClass}>
+                    내용
+                </label>
+                <textarea
+                    id="inquiry-content"
+                    ref={refs.content}
+                    value={draft.content}
+                    maxLength={CONTENT_MAX}
+                    rows={8}
+                    placeholder="어떤 화면에서 무엇을 하다가 생긴 일인지 적어 주면 빨리 확인할 수 있어요."
+                    onChange={e => set('content', e.target.value)}
+                    aria-invalid={!!shown.content}
+                    aria-describedby={describe(
+                        'content',
+                        'inquiry-content-count'
+                    )}
+                    className={`${fieldClass} resize-y py-12`}
+                />
+                <Counter
+                    id="inquiry-content-count"
+                    length={draft.content.trim().length}
+                    max={CONTENT_MAX}
+                />
+                <FieldError
+                    id="inquiry-content-error"
+                    message={shown.content}
+                />
+            </div>
+
+            <fieldset className="flex flex-col gap-4">
+                <legend className={`${labelClass} mb-8`}>답변 받는 곳</legend>
+                <label className="text-body2-medium flex min-h-44 items-center gap-12 text-black">
+                    <input
+                        type="radio"
+                        name="inquiry-reply"
+                        checked={!draft.wantsEmail}
+                        onChange={() => set('wantsEmail', false)}
+                        className="accent-primary-main h-20 w-20"
+                    />
+                    앱의 내 문의 내역에서만 볼게요
+                </label>
+                <label className="text-body2-medium flex min-h-44 items-center gap-12 text-black">
+                    <input
+                        type="radio"
+                        name="inquiry-reply"
+                        checked={draft.wantsEmail}
+                        onChange={() => set('wantsEmail', true)}
+                        className="accent-primary-main h-20 w-20"
+                    />
+                    메일로도 받을게요
+                </label>
+                {draft.wantsEmail && (
+                    <div className="mt-4 flex flex-col gap-8">
+                        <label
+                            htmlFor="inquiry-email"
+                            className="text-body2-semibold text-black">
+                            답 받을 메일
+                        </label>
+                        <input
+                            id="inquiry-email"
+                            ref={refs.replyEmail}
+                            type="email"
+                            inputMode="email"
+                            autoComplete="email"
+                            value={draft.replyEmail}
+                            maxLength={EMAIL_MAX}
+                            onChange={e => set('replyEmail', e.target.value)}
+                            aria-invalid={!!shown.replyEmail}
+                            aria-describedby={describe('replyEmail')}
+                            className={`${fieldClass} min-h-44`}
+                        />
+                        <FieldError
+                            id="inquiry-replyEmail-error"
+                            message={shown.replyEmail}
+                        />
+                    </div>
+                )}
+            </fieldset>
+
+            {appVersion && (
+                <p className="text-caption-regular text-gray-5">
+                    앱 버전 {appVersion}이 함께 보내져요.
+                </p>
+            )}
+
+            {sendError && (
+                <p
+                    role="alert"
+                    className="text-body2-medium text-primary-700">
+                    {sendError}
+                </p>
+            )}
+
+            <button
+                type="submit"
+                disabled={isPending}
+                className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${isPending ? 'bg-gray-3' : 'bg-primary-main'}`}>
+                {isPending ? '보내는 중…' : '문의 보내기'}
+            </button>
+        </form>
+    )
+}

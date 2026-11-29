@@ -19,12 +19,42 @@ export interface SettingsMenuItem {
 
 export const SETTINGS_MENU: SettingsMenuItem[] = [
     // /terms 화면은 약관 동의 PR(#162)에 있다
-    { key: 'terms', section: '서비스 정보', label: '약관 및 동의', to: '/terms' },
+    {
+        key: 'terms',
+        section: '서비스 정보',
+        label: '약관 및 동의',
+        to: '/terms'
+    },
     {
         key: 'withdraw',
         section: '계정',
         label: '회원 탈퇴',
         to: '/settings/withdraw',
         danger: true
+    },
+    // 고객 지원(C-SUP1)
+    {
+        key: 'notices',
+        section: '서비스 정보',
+        label: '공지사항',
+        to: '/settings/notices'
+    },
+    {
+        key: 'inquiry-new',
+        section: '서비스 정보',
+        label: '문의하기',
+        to: '/settings/inquiries/new'
+    },
+    {
+        key: 'inquiries',
+        section: '서비스 정보',
+        label: '내 문의 내역',
+        to: '/settings/inquiries'
+    },
+    {
+        key: 'version',
+        section: '서비스 정보',
+        label: '버전 정보',
+        to: '/settings/version'
     }
 ]
