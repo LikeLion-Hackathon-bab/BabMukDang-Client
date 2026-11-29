@@ -86,6 +86,21 @@ type UploadAndPostVars = {
     buildRequest: (cdnUrl: string) => ArticlePostRequest
 }
 
+// 고른 사진(File)마다 올린 주소와 작성 키를 기억한다.
+// 서버가 글을 저장했는데 응답만 끊기면 화면은 실패로 보고 다시 보낸다. 예전에는 그때마다 사진을 새로 올리고
+// 글도 하나 더 만들었다. 같은 주소와 같은 키로 다시 보내면 서버가 처음 만든 글을 돌려준다.
+// 화면을 오가도 File 은 같은 객체라 남고, 다른 사진을 고르면 새로 시작한다.
+const attempts = new WeakMap<File, { cdnUrl: string; idempotencyKey: string }>()
+
+// 영문·숫자·- 로 된 36자. randomUUID 는 https 나 localhost 에서만 있다.
+export const newIdempotencyKey = () =>
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`.padEnd(
+              16,
+              '0'
+          )
+
 export const useUploadArticle = (
     onSuccess: () => void,
     onError: (e: Error) => void
@@ -99,16 +114,26 @@ export const useUploadArticle = (
             // 1) presign
             // 사용자는 Socket 이 토큰으로 정한다. currentUserId 는 호출부 호환으로만 남긴다.
             void currentUserId
-            // 0) 긴 변 1600px JPEG로 줄인다(P01). 위치 EXIF는 식당 찾기에서 원본으로 이미 읽었다.
-            const upload = await compressImage(file)
-            const { putUrl, cdnUrl } = await presignArticle(upload)
+            // 게시 요청이 실패해 다시 누르면 이미 올린 사진과 같은 키를 다시 쓴다.
+            let attempt = attempts.get(file)
+            if (!attempt) {
+                // 0) 긴 변 1600px JPEG로 줄인다(P01). 위치 EXIF는 식당 찾기에서 원본으로 이미 읽었다.
+                const upload = await compressImage(file)
+                const { putUrl, cdnUrl } = await presignArticle(upload)
 
-            // 2) S3 업로드
-            await uploadArticleS3({ putUrl, file: upload })
+                // 2) S3 업로드
+                await uploadArticleS3({ putUrl, file: upload })
+                attempt = { cdnUrl, idempotencyKey: newIdempotencyKey() }
+                attempts.set(file, attempt)
+            }
 
             // 3) Spring에 게시물 생성
-            const req = buildRequest(cdnUrl) // ← imageUrl을 여기서 주입
-            return postArticle(req)
+            const req = buildRequest(attempt.cdnUrl) // ← imageUrl을 여기서 주입
+            await postArticle({
+                ...req,
+                idempotencyKey: attempt.idempotencyKey
+            })
+            attempts.delete(file)
         },
         onSuccess,
         onError
