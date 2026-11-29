@@ -13,11 +13,14 @@ import { useQueryClient } from '@tanstack/react-query'
 import { buildCommentTree } from '@/lib'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { MealSuggestionCard } from '@/components/features/home/post/MealSuggestionCard'
+import { useAuthStore } from '@/store'
 type TreeComment = ReturnType<typeof buildCommentTree>[number]
 export function CommentPage() {
     const { resetHeader, setTitle } = useHeader()
     const { hideBottomNav, resetBottomNav } = useBottomNav()
     const { postId } = useParams()
+    const { userId } = useAuthStore()
     const [newMessage, setNewMessage] = useState('')
     const [replyCommentId, setReplyCommentId] = useState<number | null>(null)
     const [toast, setToast] = useState<string | null>(null)
@@ -150,6 +153,15 @@ export function CommentPage() {
                     }}
                     isComment={true}
                 />
+            )}
+            {/* 사진 인식 메뉴 후보 고르기. 글쓴이만 본다 */}
+            {article && !articleGone && Number(userId) === article.authorId && (
+                <div className="-mt-32">
+                    <MealSuggestionCard
+                        articleId={article.articleId}
+                        onError={setToast}
+                    />
+                </div>
             )}
             {/* 댓글 영역 */}
             {!articleGone && (
