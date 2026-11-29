@@ -77,8 +77,10 @@ function renderWith(meeting: MeetingResponse, onDone = vi.fn()) {
 }
 
 // 확인 창 안의 버튼
-const confirmButton = (name: string) =>
-    screen.getAllByRole('button', { name }).at(-1)!
+const confirmButton = (name: string) => {
+    const all = screen.getAllByRole('button', { name })
+    return all[all.length - 1]
+}
 
 describe('밥약 취소·빠지기 버튼(#331)', () => {
     afterEach(() => {
@@ -148,6 +150,35 @@ describe('밥약 취소·빠지기 버튼(#331)', () => {
         expect((await screen.findByRole('alert')).textContent).toBe(
             '이미 지난 약속은 취소하거나 빠질 수 없어요.'
         )
+        expect(onDone).not.toHaveBeenCalled()
+    })
+
+    it('아주 빠르게 두 번 눌러도 요청은 한 번', async () => {
+        let resolve: (v: string) => void = () => {}
+        api.cancelMeeting.mockReturnValue(new Promise(r => (resolve = r)))
+        const onDone = renderWith({ ...base, canCancel: true })
+        fireEvent.click(
+            screen.getAllByRole('button', { name: '약속 취소하기' })[0]
+        )
+        const button = confirmButton('약속 취소하기')
+        fireEvent.click(button)
+        fireEvent.click(button)
+        resolve('CANCELLED')
+        await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
+        expect(api.cancelMeeting).toHaveBeenCalledTimes(1)
+    })
+
+    it('응답 전에 화면을 떠나면 결과 안내를 부르지 않는다', async () => {
+        let resolve: (v: string) => void = () => {}
+        api.cancelMeeting.mockReturnValue(new Promise(r => (resolve = r)))
+        const onDone = renderWith({ ...base, canCancel: true })
+        fireEvent.click(
+            screen.getAllByRole('button', { name: '약속 취소하기' })[0]
+        )
+        fireEvent.click(confirmButton('약속 취소하기'))
+        cleanup()
+        resolve('CANCELLED')
+        await new Promise(r => setTimeout(r, 50))
         expect(onDone).not.toHaveBeenCalled()
     })
 

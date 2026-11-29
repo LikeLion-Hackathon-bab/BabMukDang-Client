@@ -115,7 +115,11 @@ export function MeetingPage() {
                     <h1 className="sr-only">내 밥약</h1>
                     <MeetingHeader
                         meeting={upcoming}
-                        onClick={() => setSelected(upcoming)}
+                        onClick={() => {
+                            setListNotice('')
+                            setDetailNotice('')
+                            setSelected(upcoming)
+                        }}
                     />
                 </>
             ) : (
@@ -164,6 +168,7 @@ export function MeetingPage() {
                         meeting={meeting}
                         onClick={() => {
                             setListNotice('')
+                            setDetailNotice('')
                             setSelected(meeting)
                         }}
                     />
