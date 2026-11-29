@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
+import { apiErrorOf } from '@/lib/serverCopy'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
     getMealSuggestion,
@@ -15,6 +16,8 @@ export const MEAL_SUGGESTION_RETRY_MS = 3000
 export const MEAL_SUGGESTION_DONE_MS = 2000
 export const MEAL_SUGGESTION_ERROR_COPY =
     '메뉴를 기록하지 못했어요. 잠시 후 다시 시도해 주세요.'
+// 400: 다시 인식해서 후보가 바뀌었다. 새 후보를 다시 받는다.
+export const MEAL_SUGGESTION_STALE_COPY = '후보가 바뀌었어요. 다시 골라 주세요.'
 
 const MAX_CANDIDATES = 3
 
@@ -66,8 +69,11 @@ export function MealSuggestionCard({
 
     const [doneText, setDoneText] = useState<string | null>(null)
     const [hidden, setHidden] = useState(false)
+    // 누른 버튼이 사라져 초점을 잃지 않도록 결과 문구로 옮긴다
+    const doneRef = useRef<HTMLParagraphElement>(null)
     useEffect(() => {
         if (!doneText) return
+        doneRef.current?.focus()
         const timer = setTimeout(() => setHidden(true), MEAL_SUGGESTION_DONE_MS)
         return () => clearTimeout(timer)
     }, [doneText])
@@ -84,7 +90,14 @@ export function MealSuggestionCard({
             if (next) cache.setQueryData<MealSuggestion | null>(queryKey, next)
             cache.invalidateQueries({ queryKey: ['friends', 'meals'] })
         },
-        onError: () => onError(MEAL_SUGGESTION_ERROR_COPY)
+        onError: error => {
+            if (apiErrorOf(error).status === 400) {
+                cache.invalidateQueries({ queryKey })
+                onError(MEAL_SUGGESTION_STALE_COPY)
+                return
+            }
+            onError(MEAL_SUGGESTION_ERROR_COPY)
+        }
     })
 
     if (hidden) return null
@@ -95,6 +108,8 @@ export function MealSuggestionCard({
                 className="shadow-drop-1 rounded-12 bg-white px-16 py-20">
                 <p
                     id={titleId}
+                    ref={doneRef}
+                    tabIndex={-1}
                     role="status"
                     className="text-body1-semibold text-gray-8 text-center">
                     {doneText}
