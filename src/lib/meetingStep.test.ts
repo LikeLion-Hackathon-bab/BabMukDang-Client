@@ -27,6 +27,24 @@ describe('meetingStep', () => {
             meetingStep({ isCompleted: true, time: '12월 3일 09:00' }, now)
         ).toBe(4)
     })
+    it('서버 ISO 시각(KST 벽시계)도 약속 날을 알아본다', () => {
+        expect(
+            meetingStep({ isCompleted: false, time: '2026-12-03T13:00' }, now)
+        ).toBe(3)
+        expect(
+            meetingStep(
+                { isCompleted: false, time: '2026-12-05T13:00:00' },
+                now
+            )
+        ).toBe(2)
+        // 한국 12월 3일 00:30 약속, 지금은 한국 12월 3일 01:00(UTC 12월 2일)
+        expect(
+            meetingStep(
+                { isCompleted: false, time: '2026-12-03T00:30' },
+                new Date('2026-12-02T16:00:00Z')
+            )
+        ).toBe(3)
+    })
     it('시각 형식을 모르면 약속 잡기', () => {
         expect(meetingStep({ isCompleted: false, time: '' }, now)).toBe(2)
     })

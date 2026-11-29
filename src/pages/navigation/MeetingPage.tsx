@@ -81,13 +81,16 @@ export function MeetingPage() {
     return (
         <div
             className={`flex w-full flex-1 flex-col items-center gap-16 ${
-                upcoming ? 'pt-303' : 'pt-24'
+                upcoming ? '' : 'pt-24'
             }`}>
             {upcoming ? (
                 <>
                     {/* 다가오는 약속 카드가 제목 자리를 차지할 때도 화면 제목은 남긴다(A5) */}
                     <h1 className="sr-only">내 밥약</h1>
-                    <MeetingHeader meeting={upcoming} />
+                    <MeetingHeader
+                        meeting={upcoming}
+                        onClick={() => setSelected(upcoming)}
+                    />
                 </>
             ) : (
                 <h1 className="text-title2-semibold self-start text-black">
