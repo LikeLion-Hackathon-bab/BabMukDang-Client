@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/assets/icons', async () => {
@@ -74,5 +74,7 @@ describe('내 밥약 카드(F65, 시안 1881:12892)', () => {
         const imgs = container.querySelectorAll('img')
         expect(imgs.length).toBe(1)
         expect(imgs[0].getAttribute('src')).toBe('https://cdn.test/a.png')
+        fireEvent.error(imgs[0])
+        expect(container.querySelectorAll('img').length).toBe(0)
     })
 })
