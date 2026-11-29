@@ -46,7 +46,7 @@ export function RestaurantCard({
     const selected = Boolean(restaurant?.selectUsers?.includes(userId!))
     const placeUrl = externalHttpUrl(restaurant.place_url)
     return (
-        // 카드 전체를 누르는 범위는 이름 버튼의 ::after가 덮는다(카드 안 '식당 정보 보러가기' 링크와 겹치지 않게 링크는 위층).
+        // 카드 전체를 누르는 범위는 이름 버튼의 ::after가 덮는다(카드 안 '식당 정보 보러 가기' 링크와 겹치지 않게 링크는 위층).
         <div
             className={`shadow-drop-1 relative flex w-full cursor-pointer justify-between gap-8 rounded-lg p-12 ${className} ${selected ? 'border-primary-main bg-primary-100 border' : 'bg-white'}`}>
             <div className="flex min-w-0 flex-1 flex-col gap-11">
@@ -109,7 +109,7 @@ export function RestaurantCard({
                                 className="size-16"
                             />
                             <span className="text-caption-medium text-gray-5">
-                                식당 정보 보러가기
+                                식당 정보 보러 가기
                             </span>
                         </a>
                     )}

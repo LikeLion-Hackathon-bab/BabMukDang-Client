@@ -206,7 +206,7 @@ function UploadButton({ hasRestaurant }: { hasRestaurant: boolean }) {
                 }
                 onClick={submit}
                 className="w-full rounded-full bg-black p-16 text-white">
-                {isPending ? '게시 중…' : '게시물 업로드 하기'}
+                {isPending ? '게시 중…' : '게시물 업로드하기'}
             </button>
         </div>
     )

@@ -98,7 +98,7 @@ export function ProfileSection({
                     {/* 못먹는 메뉴 */}
                     <div className="flex items-center gap-8">
                         <span className="text-caption-medium text-gray-6 shrink-0">
-                            못먹어요!
+                            못 먹어요!
                         </span>
                         <div className="flex min-w-0 flex-wrap justify-start gap-4">
                             {[...dislikes, ...allergies].map(

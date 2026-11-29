@@ -71,7 +71,7 @@ function ProfileModalContent({
                 {/* 못먹는 메뉴 */}
                 <div className="flex flex-col items-baseline gap-9">
                     <span className="text-caption-medium text-gray-6">
-                        못먹어요!
+                        못 먹어요!
                     </span>
                     <div className="flex flex-wrap justify-center gap-4">
                         {[...dislikes, ...allergies].map((menu, index) => (

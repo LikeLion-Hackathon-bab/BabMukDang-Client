@@ -35,7 +35,7 @@ describe('식당 정보 외부 링크(C-SEC2)', () => {
 
     it('카카오 장소 주소는 새 창 <a> 로 연다', () => {
         renderCard('http://place.map.kakao.com/12345')
-        const link = screen.getByRole('link', { name: '식당 정보 보러가기' })
+        const link = screen.getByRole('link', { name: '식당 정보 보러 가기' })
         expect(link.getAttribute('href')).toBe(
             'http://place.map.kakao.com/12345'
         )
@@ -52,6 +52,6 @@ describe('식당 정보 외부 링크(C-SEC2)', () => {
     ])('http(s) 가 아닌 주소(%s)는 링크를 그리지 않는다', url => {
         renderCard(url)
         expect(screen.queryByRole('link')).toBeNull()
-        expect(screen.queryByText('식당 정보 보러가기')).toBeNull()
+        expect(screen.queryByText('식당 정보 보러 가기')).toBeNull()
     })
 })
