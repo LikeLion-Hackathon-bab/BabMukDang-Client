@@ -7,6 +7,8 @@ export interface BottomNavConfig {
         path: string
         label: string
         icon: React.ElementType
+        /** 이 탭에 속한 하위 화면 경로. 그 화면에서도 탭을 강조한다. */
+        sectionPaths?: string[]
     }>
 }
 
@@ -27,7 +29,13 @@ const defaultConfig: BottomNavConfig = {
         { path: '/', label: '홈', icon: HomeIcon },
         { path: '/matching', label: '매칭', icon: MatchingIcon },
         { path: '/meeting', label: '밥약', icon: MeetingIcon },
-        { path: '/profile', label: '내 밥그릇', icon: DishIcon }
+        // 시안 2329:10326·9647: 쿠폰 보관함에서도 '내 밥그릇'을 강조한다.
+        {
+            path: '/profile',
+            label: '내 밥그릇',
+            icon: DishIcon,
+            sectionPaths: ['/coupon']
+        }
     ]
 }
 
