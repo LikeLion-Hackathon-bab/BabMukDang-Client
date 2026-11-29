@@ -1,0 +1,79 @@
+name: CI
+
+# 운영 브랜치(archive/local/legacy/local-main-2025-08)로 들어오는 PR을 검사한다.
+# 배포는 하지 않는다. Vercel 배포 설정(vercel.json)과는 관계없다.
+on:
+  pull_request:
+    branches: ['archive/local/legacy/local-main-2025-08']
+  push:
+    branches: ['archive/local/legacy/local-main-2025-08']
+  merge_group:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  TZ: Asia/Seoul
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: 타입 검사
+        run: npx tsc -b
+      # 이미 있던 lint 오류는 eslint-suppressions.json에 묶어 두었다. 새 오류만 실패로 본다.
+      # 오류를 고쳐 묶음이 남으면 실패하지 않는다. 정리는 npx eslint . --prune-suppressions
+      - name: lint (새 오류만)
+        run: npx eslint . --quiet --pass-on-unpruned-suppressions
+      - name: 단위 시험
+        run: |
+          npx vitest run -c vitest.unit.config.ts
+          npx vitest run -c vitest.stability.config.ts
+          npx vitest run -c vitest.auth.config.ts
+          npx vitest run -c vitest.regress.config.ts
+      - name: 빌드
+        run: npx vite build
+
+  e2e:
+    name: e2e regress
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci --no-audit --no-fund
+      - name: 브라우저 캐시
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: pw-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
+      - if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+      - if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+      # 실제 서버 없이 dev 서버와 가짜 응답으로 돈다
+      - name: 회귀 화면 시험
+        run: npx playwright test -c playwright.regress.config.ts --trace off
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-regress-results
+          path: test-results
+          retention-days: 7
