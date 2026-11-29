@@ -1,3 +1,4 @@
+import { LoadingText } from '@/components/shared/LoadState'
 import { ModifyIcon } from '@/assets/icons'
 import { ActionToast, GoodBadChip } from '@/components'
 import { checkPickedFile, isUploadFileError } from '@/apis/upload'
@@ -213,6 +214,8 @@ export function ProfileEditPage() {
                 내 정보를 불러오지 못했어요. 다시 불러오기
             </button>
         )
+    // 받기 전에 빈 칸을 보여 주면 입력한 글자가 도착한 값에 덮인다(CE-23).
+    if (!loaded) return <LoadingText text="내 정보를 불러오는 중…" />
 
     return (
         // 시안 2249:10863: 흰 바탕. Layout main 의 좌우 여백(20px)까지 칠하도록 그만큼 넓혀 다시 안쪽 여백을 준다
