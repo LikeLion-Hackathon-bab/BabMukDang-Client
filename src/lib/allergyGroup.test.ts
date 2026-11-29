@@ -34,18 +34,18 @@ describe('allergyGroupOf', () => {
 describe('allergyGroupNotice', () => {
     it('받침에 맞는 조사', () => {
         expect(allergyGroupNotice('새우', allergyGroupOf('새우')!)).toBe(
-            '새우를 넣고 갑각류도 함께 골랐어요.'
+            '새우를 넣고 갑각류도 함께 선택했어요.'
         )
         expect(allergyGroupNotice('땅콩', allergyGroupOf('땅콩')!)).toBe(
-            '땅콩을 넣고 견과류도 함께 골랐어요.'
+            '땅콩을 넣고 견과류도 함께 선택했어요.'
         )
         expect(allergyGroupNotice('달걀', allergyGroupOf('달걀')!)).toBe(
-            '달걀을 넣고 계란도 함께 골랐어요.'
+            '달걀을 넣고 계란도 함께 선택했어요.'
         )
     })
     it('받침 없는 말 뒤에는 를', () => {
         expect(allergyGroupNotice('우유', allergyGroupOf('우유')!)).toBe(
-            '우유를 넣고 유제품도 함께 골랐어요.'
+            '우유를 넣고 유제품도 함께 선택했어요.'
         )
     })
     it('선택지 이름 그대로면 안내 없음', () => {

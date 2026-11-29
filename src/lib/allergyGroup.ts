@@ -42,5 +42,5 @@ export const josa = (word: string, withFinal: string, withoutFinal: string) => {
 export const allergyGroupNotice = (raw: string, group: FoodOption) => {
     const word = raw.trim()
     if (normalize(word) === normalize(group.label)) return null
-    return `${word}${josa(word, '을', '를')} 넣고 ${group.label}도 함께 골랐어요.`
+    return `${word}${josa(word, '을', '를')} 넣고 ${group.label}도 함께 선택했어요.`
 }

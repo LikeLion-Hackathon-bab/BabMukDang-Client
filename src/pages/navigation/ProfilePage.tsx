@@ -1,4 +1,4 @@
-import { allergyLabels } from '@/apis/profile'
+import { allergyLabels, dislikeLabels, likeLabels } from '@/apis/profile'
 import { useEffect } from 'react'
 
 import { useHeader } from '@/hooks'
@@ -50,8 +50,8 @@ export function ProfilePage() {
             resetHeader()
         }
     }, [])
-    const likes = (profile?.likes ?? []).map(like => like.label)
-    const dislikes = (profile?.dislikes ?? []).map(dislike => dislike.label)
+    const likes = profile ? likeLabels(profile) : []
+    const dislikes = profile ? dislikeLabels(profile) : []
     const allergies = profile ? allergyLabels(profile) : []
     const meetingList = meetings ?? []
     return (

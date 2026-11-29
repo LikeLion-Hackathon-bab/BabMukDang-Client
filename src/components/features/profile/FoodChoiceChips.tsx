@@ -34,14 +34,14 @@ export function FoodChoiceChips({
             aria-label={removable ? `${label} 지우기` : undefined}
             onClick={() => onToggle(label)}
             className={cn(
-                // 보이는 높이는 32px, 누르는 영역은 위아래로 넓혀 44px
-                'text-body2-medium relative flex h-32 items-center gap-4 rounded-full border px-12 before:absolute before:inset-x-0 before:-inset-y-6 before:content-[""]',
+                // 글자는 시안 칩(10px)보다 한 단계 큰 12px(누르는 칩이라 읽기 쉽게). 보이는 높이 28px, 누르는 영역은 위아래로 넓혀 44px
+                'text-caption-medium relative flex h-28 items-center gap-2 rounded-full border px-10 before:absolute before:inset-x-0 before:-inset-y-8 before:content-[""]',
                 isOn ? on : 'border-gray-3 text-gray-6 bg-white'
             )}>
             {isOn && !removable && (
                 <Check
                     aria-hidden
-                    className="size-14 shrink-0"
+                    className="size-12 shrink-0"
                     strokeWidth={2.5}
                 />
             )}
@@ -49,7 +49,7 @@ export function FoodChoiceChips({
             {removable && (
                 <X
                     aria-hidden
-                    className="size-14 shrink-0"
+                    className="size-12 shrink-0"
                     strokeWidth={2.5}
                 />
             )}
@@ -59,7 +59,7 @@ export function FoodChoiceChips({
         <div
             role="group"
             aria-labelledby={legendId}
-            className="rounded-12 border-gray-2 flex flex-wrap gap-x-8 gap-y-12 border bg-white p-12">
+            className="rounded-12 border-gray-2 flex flex-wrap gap-x-6 gap-y-10 border bg-white p-12">
             {options.map(o => chip(o.label, selected.includes(o.label)))}
             {extra.map(label => chip(label, true, true))}
         </div>

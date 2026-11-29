@@ -11,7 +11,12 @@ import { useEffect, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGetMyProfileDetail, useSaveMyProfile } from '@/query/profileQuery'
-import { PreferenceItem, allergyLabels } from '@/apis/profile'
+import {
+    allergyLabels,
+    dislikeLabels,
+    likeLabels,
+    supportsCustomFoods
+} from '@/apis/profile'
 import {
     ALLERGY_OPTIONS,
     PREFER_OPTIONS,
@@ -22,11 +27,10 @@ import { allergyGroupNotice, allergyGroupOf, josa } from '@/lib/allergyGroup'
 import {
     CUSTOM_ALLERGY_LIMIT_MESSAGE,
     CUSTOM_ALLERGY_MAX,
+    CUSTOM_FOOD_LIMIT_MESSAGE,
+    CUSTOM_FOOD_MAX,
     preferenceSaveErrorMessage
 } from '@/lib/customAllergy'
-
-const labels = (items?: PreferenceItem[]) =>
-    (items ?? []).map(item => item.label)
 
 // 온보딩과 같은 선택지. 알레르기 화면의 12개를 저장되는 칸(알레르기·못 먹는 음식)에 맞게 나눈다.
 const DISLIKE_CHOICES = ALLERGY_OPTIONS.filter(o => o.kind === 'dislike')
@@ -55,6 +59,45 @@ export function ProfileEditPage() {
     const [toast, setToast] = useState<string | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
     const customAllergies = notIn(allergies, ALLERGY_CHOICES)
+    // 옛 서버는 직접 입력한 좋아하는/못 먹는 음식을 저장하지 않으므로 그때는 입력 칸을 숨긴다.
+    const canTypeFoods = detail ? supportsCustomFoods(detail.data) : false
+
+    // 직접 입력한 좋아하는/못 먹는 음식. 선택지 이름이면 그 칩을 선택하고, 아니면 글자로 넣는다.
+    const addCustomFood = (kind: 'like' | 'dislike', raw: string) => {
+        const label = raw.trim()
+        if (!label) return
+        const [mine, other, setMine, options, otherName] =
+            kind === 'like'
+                ? ([
+                      favoriteFoods,
+                      dislikedFoods,
+                      setFavoriteFoods,
+                      PREFER_OPTIONS,
+                      '못 먹는 음식'
+                  ] as const)
+                : ([
+                      dislikedFoods,
+                      favoriteFoods,
+                      setDislikedFoods,
+                      DISLIKE_CHOICES,
+                      '좋아하는 음식'
+                  ] as const)
+        const option = allergyGroupOf(label, options)
+        const name = option && options.includes(option) ? option.label : label
+        if (mine.includes(name)) return
+        // 서버는 같은 음식이 두 칸에 함께 있으면 저장을 막는다.
+        if (other.includes(name)) {
+            setToast(
+                `${name}${josa(name, '은', '는')} ${otherName}에 있어요. 거기서 먼저 지워 주세요.`
+            )
+            return
+        }
+        if (name === label && notIn(mine, options).length >= CUSTOM_FOOD_MAX) {
+            setToast(CUSTOM_FOOD_LIMIT_MESSAGE)
+            return
+        }
+        setMine(prev => [...prev, name])
+    }
 
     // 직접 입력 알레르기. 서버 한도(10개)는 코드가 없는 글자만 센다(handleSave의 labelsToCodes와 같은 기준).
     const addCustomAllergy = (raw: string) => {
@@ -68,7 +111,7 @@ export function ProfileEditPage() {
                 prev.includes(name) ? prev : [...prev, name]
             )
             setToast(
-                `${name}${josa(name, '은', '는')} 못 먹는 음식에서 골랐어요.`
+                `${name}${josa(name, '은', '는')} 못 먹는 음식에서 선택했어요.`
             )
             return
         }
@@ -112,8 +155,8 @@ export function ProfileEditPage() {
         const me = detail.data
         setName(me.userName ?? '')
         setBio(me.bio ?? '')
-        setFavoriteFoods(labels(me.likes))
-        setDislikedFoods(labels(me.dislikes))
+        setFavoriteFoods(likeLabels(me))
+        setDislikedFoods(dislikeLabels(me))
         // 직접 입력 알레르기도 함께 채워야 저장할 때 지워지지 않는다(F07)
         setAllergies(allergyLabels(me))
         setLoaded(true)
@@ -146,6 +189,13 @@ export function ProfileEditPage() {
             setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
             return
         }
+        if (
+            liked.custom.length > CUSTOM_FOOD_MAX ||
+            disliked.custom.length > CUSTOM_FOOD_MAX
+        ) {
+            setToast(CUSTOM_FOOD_LIMIT_MESSAGE)
+            return
+        }
         // 알레르기 칸에 넣은 선택지가 비선호 분류라도 사용자가 넣은 칸을 따른다.
         save({
             userName,
@@ -164,7 +214,9 @@ export function ProfileEditPage() {
                 ),
                 allergyCodes: allergy.codes,
                 customLikedLabels: liked.custom,
-                customDislikedLabels: disliked.custom,
+                customDislikedLabels: disliked.custom.filter(
+                    label => !liked.custom.includes(label)
+                ),
                 customAllergyLabels: allergy.custom
             }
         })
@@ -302,7 +354,7 @@ export function ProfileEditPage() {
                             좋아하는 음식
                         </h2>
                         <p className="text-caption-medium text-gray-5">
-                            고른 종류의 메뉴를 추천에서 앞쪽에 보여 줘요.
+                            선택한 음식과 맞는 메뉴를 추천에서 앞쪽에 보여 줘요.
                         </p>
                         <FoodChoiceChips
                             legendId="favoriteFoodsLabel"
@@ -312,6 +364,15 @@ export function ProfileEditPage() {
                             onToggle={toggleIn(setFavoriteFoods)}
                             variant="good"
                         />
+                        {canTypeFoods && (
+                            <CustomFoodInput
+                                placeholder="목록에 없으면 직접 입력하기"
+                                label="목록에 없는 좋아하는 음식 직접 입력"
+                                values={[]}
+                                onAdd={label => addCustomFood('like', label)}
+                                onRemove={() => {}}
+                            />
+                        )}
                     </div>
 
                     {/* 못 먹는 음식: 온보딩 알레르기 화면의 취향 항목 5개 */}
@@ -322,7 +383,7 @@ export function ProfileEditPage() {
                             못 먹는 음식
                         </h2>
                         <p className="text-caption-medium text-gray-5">
-                            고른 음식이 들어간 메뉴는 추천에서 뒤로 보내요.
+                            선택한 음식이 들어간 메뉴는 추천에서 뒤로 보내요.
                         </p>
                         <FoodChoiceChips
                             legendId="dislikedFoodsLabel"
@@ -332,6 +393,15 @@ export function ProfileEditPage() {
                             onToggle={toggleIn(setDislikedFoods)}
                             variant="bad"
                         />
+                        {canTypeFoods && (
+                            <CustomFoodInput
+                                placeholder="목록에 없으면 직접 입력하기"
+                                label="목록에 없는 못 먹는 음식 직접 입력"
+                                values={[]}
+                                onAdd={label => addCustomFood('dislike', label)}
+                                onRemove={() => {}}
+                            />
+                        )}
                     </div>
 
                     {/* 알레르기: 온보딩 알레르기 화면의 재료 7개 + 직접 입력 */}
@@ -342,7 +412,7 @@ export function ProfileEditPage() {
                             알레르기
                         </h2>
                         <p className="text-caption-medium text-gray-5">
-                            고른 재료가 들어간 메뉴는 추천에서 빼요.
+                            선택한 재료가 들어간 메뉴는 추천에서 빼요.
                         </p>
                         <FoodChoiceChips
                             legendId="allergiesLabel"
