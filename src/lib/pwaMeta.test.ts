@@ -22,4 +22,17 @@ describe('홈 화면 추가 정보', () => {
         const manifestTheme = config.match(/theme_color: '([^']+)'/)?.[1]
         expect(meta('theme-color')).toBe(manifestTheme)
     })
+    it('링크 미리보기 이미지는 전체 주소이고 파일이 실제로 있다(BR-01)', () => {
+        const og = html.match(/property="og:image"\s+content="([^"]+)"/)?.[1]
+        expect(og).toMatch(/^https:\/\//)
+        const file = new URL(og!).pathname
+        expect(existsSync(path.join(root, 'public', file))).toBe(true)
+    })
+    it('로고 SVG의 그라디언트 id는 다른 SVG와 겹치지 않게 접두어가 있다(BR-01)', () => {
+        const svg = readFileSync(path.join(root, 'public/app_logo.svg'), 'utf8')
+        const ids = [...svg.matchAll(/id="([^"]+)"/g)].map(m => m[1])
+        expect(ids.length).toBeGreaterThan(0)
+        ids.forEach(id => expect(id.startsWith('bmd-logo-')).toBe(true))
+        expect(svg).toContain('viewBox=')
+    })
 })

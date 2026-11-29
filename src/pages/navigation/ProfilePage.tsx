@@ -14,11 +14,8 @@ import {
     useGetMyProfileDetail
 } from '@/query'
 import { useMyChallenge } from '@/query/challengeQuery'
-import { logout as logoutAccount } from '@/apis/auth'
-import { unregisterPushTokenBeforeLogout } from '@/apis/push'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Link, useNavigate } from 'react-router-dom'
-import { useAuthStore } from '@/store'
+import { Link } from 'react-router-dom'
+import { useLogoutAccount } from '@/pages/settings/useLogoutAccount'
 
 export function ProfilePage() {
     const { hideHeader, resetHeader } = useHeader()
@@ -26,23 +23,7 @@ export function ProfilePage() {
     const { data: friendMeals, isError: friendsError } = useAllFriendMeals()
     const { data: meetings, error: meetingsError } = useGetMeetings()
     const { data: challenge, isError: challengeError } = useMyChallenge()
-    const clearSession = useAuthStore(state => state.logout)
-    const cache = useQueryClient()
-    const navigate = useNavigate()
-    const { mutate: logout } = useMutation({
-        // 푸시 토큰 해제는 최선 노력(최대 1.5초)이고 실패해도 로그아웃은 진행한다(F87)
-        mutationFn: async () => {
-            await unregisterPushTokenBeforeLogout()
-            return logoutAccount()
-        },
-        onSuccess: () => {
-            clearSession()
-            cache.clear()
-            navigate('/login', { replace: true })
-        },
-        onError: () =>
-            window.alert('로그아웃하지 못했어요. 다시 시도해 주세요.')
-    })
+    const { mutate: logout } = useLogoutAccount()
     const profile = profileData?.data
     useEffect(() => {
         hideHeader()
@@ -60,6 +41,29 @@ export function ProfilePage() {
         <div className="relative min-h-full">
             {/* 머리 영역을 숨기는 화면이라 화면낭독기용 제목을 둔다(A5) */}
             <h1 className="sr-only">내 밥그릇</h1>
+            {/* 설정(알림·개인정보·탈퇴 등)으로 가는 톱니 버튼 */}
+            <Link
+                to="/settings"
+                aria-label="설정"
+                className="text-gray-6 absolute top-8 right-0 z-10 flex h-44 w-44 items-center justify-center">
+                <svg
+                    aria-hidden="true"
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                    strokeLinejoin="round">
+                    <circle
+                        cx="12"
+                        cy="12"
+                        r="3"
+                    />
+                    <path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" />
+                </svg>
+            </Link>
             {/* 프로필 섹션: 서버 값이 오기 전에는 목업 대신 빈 자리를 둔다 */}
             {profile ? (
                 <ProfileSection

@@ -24,6 +24,10 @@ window.addEventListener('vite:preloadError', event => {
     window.location.reload()
 })
 
+// iOS 사파리는 문서에 touchstart 처리기가 하나도 없으면 :active 를 그리지 않는다.
+// 버튼 누름 반응(main.css)이 아이폰에서도 보이도록 빈 처리기를 둔다(스크롤을 막지 않게 passive).
+document.addEventListener('touchstart', () => {}, { passive: true })
+
 createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
         <App />
