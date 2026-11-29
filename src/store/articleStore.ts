@@ -10,7 +10,7 @@ interface ArticleStore {
     method: 'ALBUM' | 'CAMERA'
     // setMealDate: (mealDate: string) => void
     setMealTime: (mealTime: string) => void
-    setRestaurant: (restaurant: RestaurantInfo) => void
+    setRestaurant: (restaurant: RestaurantInfo | null) => void
     setTaggedMemberIds: (taggedMemberIds: number[]) => void
     setMethod: (method: 'ALBUM' | 'CAMERA') => void
     setImage: (image: File) => void

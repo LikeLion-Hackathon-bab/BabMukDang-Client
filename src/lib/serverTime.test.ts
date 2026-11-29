@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+    formatClock,
+    formatRelativeTime,
+    formatServerDateTime,
     formatServerMeetingTime,
     kstParts,
     parseServerTime
@@ -66,8 +69,58 @@ describe('serverTime', () => {
             '3시간 전'
         )
         expect(formatNotificationTime('2026-11-25T23:30:00', now)).toBe(
-            '11월 25일'
+            '2일 전'
         )
+    })
+})
+
+// 글·댓글·알림 공용 상대 시각(TM-1). now 는 KST 2026-11-30 06:10:00.
+describe('formatRelativeTime', () => {
+    const now = new Date('2026-11-29T21:10:00Z')
+    const rel = (v: string) => formatRelativeTime(v, now)
+    it('1분 미만과 미래 값은 방금 전', () => {
+        expect(rel('2026-11-30T06:09:30')).toBe('방금 전')
+        expect(rel('2026-11-30T06:12:00')).toBe('방금 전')
+    })
+    it('한 시간 안은 0시간 전이 아니라 분', () => {
+        expect(rel('2026-11-30T06:09:00')).toBe('1분 전')
+        expect(rel('2026-11-30T05:10:01')).toBe('59분 전')
+        expect(rel('2026-11-30T05:10:00')).toBe('1시간 전')
+    })
+    it('하루 안은 시간, 일주일 안은 일', () => {
+        expect(rel('2026-11-29T06:10:01')).toBe('23시간 전')
+        expect(rel('2026-11-29T06:10:00')).toBe('1일 전')
+        expect(rel('2026-11-23T06:10:01')).toBe('6일 전')
+    })
+    it('일주일이 지나면 날짜, 올해가 아니면 연도까지', () => {
+        expect(rel('2026-11-23T06:10:00')).toBe('11월 23일')
+        expect(rel('2025-12-31T23:59:00')).toBe('2025년 12월 31일')
+    })
+    it('날짜는 한국 날짜 기준', () => {
+        // UTC 로는 1월 7일 20:00 이지만 한국은 1월 8일 05:00
+        expect(
+            formatRelativeTime(
+                '2027-01-07T20:00:00Z',
+                new Date('2027-01-20T00:00:00Z')
+            )
+        ).toBe('1월 8일')
+    })
+    it('읽을 수 없으면 빈 문자열', () => {
+        expect(rel('알 수 없음')).toBe('')
+    })
+})
+
+describe('formatServerDateTime·formatClock', () => {
+    it('분은 두 자리, 오전/오후 표기', () => {
+        expect(formatServerDateTime('2026-11-30T06:08:41.1')).toBe(
+            '2026년 11월 30일 오전 6:08'
+        )
+        expect(formatServerDateTime('2026-11-30T18:00')).toBe(
+            '2026년 11월 30일 오후 6:00'
+        )
+        expect(formatClock(0, 5)).toBe('오전 12:05')
+        expect(formatClock(12, 0)).toBe('오후 12:00')
+        expect(formatServerDateTime('x')).toBe('')
     })
 })
 
