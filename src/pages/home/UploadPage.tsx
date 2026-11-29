@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, Navigate } from 'react-router-dom'
 
 import { useArticleStore } from '@/store'
 import { useBottomNav, useHeader } from '@/hooks'
@@ -69,6 +69,14 @@ export function UploadPage() {
             resetHeader()
         }
     }, [])
+    // 새로 고침하거나 주소로 바로 들어오면 고른 사진이 없다. 빈 미리보기와 꺼진 버튼만 남던 화면 대신 홈으로 보낸다.
+    if (!imageFile)
+        return (
+            <Navigate
+                to="/"
+                replace
+            />
+        )
     return (
         <div className="w-app absolute top-0 left-0 flex h-full flex-col items-start justify-between pt-55 pb-40">
             <div className="flex w-full flex-col gap-20">

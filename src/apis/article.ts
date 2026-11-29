@@ -28,13 +28,16 @@ export const getArticleComments = async (
     return res.data as CommentResponse[]
 }
 
-export const getHomeArticles =
-    async (): Promise<PageArticleSummaryResponse> => {
-        const res = await client.get(
-            `${import.meta.env.VITE_BASE_API_URL}/articles/home`
-        )
-        return res.data as PageArticleSummaryResponse
-    }
+// 한 번에 10건씩 온다. page 는 0부터.
+export const getHomeArticles = async (
+    page = 0
+): Promise<PageArticleSummaryResponse> => {
+    const res = await client.get(
+        `${import.meta.env.VITE_BASE_API_URL}/articles/home`,
+        { params: { page } }
+    )
+    return res.data as PageArticleSummaryResponse
+}
 
 export const getArticlesByAuthor = async (
     authorId: number

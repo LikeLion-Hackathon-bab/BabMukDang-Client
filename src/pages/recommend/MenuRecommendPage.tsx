@@ -4,8 +4,10 @@ import { useNavigate } from 'react-router-dom'
 
 import { useHeader } from '@/hooks'
 import { getMyMenuRecommendation } from '@/apis/recommendation'
+import { menuRecommendationBasis } from '@/lib/menuRecommendationBasis'
 
 // SCR-24 AI 메뉴 추천: 선호·비선호·알레르기·최근 72시간 식사를 반영한 개인 메뉴 후보.
+// 반영할 정보가 없는 새 계정이면 서버가 personalized=false 를 주고, 안내 문구도 그에 맞춘다.
 export function MenuRecommendPage() {
     const navigate = useNavigate()
     const { setTitle, showCenterElement, resetHeader } = useHeader()
@@ -21,12 +23,37 @@ export function MenuRecommendPage() {
         retry: false
     })
     const [first, ...rest] = reco.data?.items ?? []
+    const basis = menuRecommendationBasis(
+        reco.data?.personalized,
+        reco.data?.tasteApplied
+    )
 
     return (
         <div className="flex w-full flex-col gap-20 px-20 pt-16 pb-120">
-            <p className="text-caption-medium text-gray-5">
-                내 음식 취향과 최근 3일 동안 먹은 음식을 보고 골랐어요.
-            </p>
+            {first && (
+                <div className="flex flex-col gap-4">
+                    <p className="text-caption-medium text-gray-5">
+                        {basis.text}
+                    </p>
+                    {reco.data?.allergyFiltered && (
+                        <p
+                            role="note"
+                            className="text-caption-medium text-gray-6 rounded-12 bg-white px-12 py-8">
+                            등록한 알레르기 재료가 든 메뉴는 뺐어요. 재료는 메뉴
+                            이름으로 추정한 거라 식당마다 다를 수 있으니, 주문
+                            전에 꼭 확인해 주세요.
+                        </p>
+                    )}
+                    {basis.askTaste && (
+                        <button
+                            type="button"
+                            className="text-caption-medium text-primary-main self-start py-8 underline"
+                            onClick={() => navigate('/profile-edit')}>
+                            음식 취향 등록하기
+                        </button>
+                    )}
+                </div>
+            )}
             {reco.isLoading && <p role="status">추천 메뉴를 고르는 중…</p>}
             {reco.isError && (
                 <div

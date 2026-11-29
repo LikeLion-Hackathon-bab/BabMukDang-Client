@@ -17,12 +17,14 @@ vi.mock('react-router-dom', async orig => ({
 }))
 vi.mock('@/assets/icons', () => ({ AlbumIcon: () => <svg /> }))
 // MB-04: 이 브라우저가 못 여는 HEIC는 고르는 순간 막는다. 시험에서는 열 수 있는지를 바꿔 가며 본다.
-const readable = vi.hoisted(() => ({ ok: true }))
+const readable = vi.hoisted(() => ({
+    ok: true,
+    message: '이 브라우저에서는 HEIC 사진을 열 수 없어요.'
+}))
 vi.mock('@/apis/upload', () => ({
     checkPickedFile: () => {},
     checkPickedImageReadable: async () => {
-        if (!readable.ok)
-            throw new Error('이 브라우저에서는 HEIC 사진을 열 수 없어요.')
+        if (!readable.ok) throw new Error(readable.message)
     }
 }))
 vi.mock('@/store', async () => ({
@@ -47,6 +49,7 @@ const photo = () => new File(['x'], 'a.jpg', { type: 'image/jpeg' })
 describe('UploadButton 사진 찍기/보관함', () => {
     beforeEach(() => {
         readable.ok = true
+        readable.message = '이 브라우저에서는 HEIC 사진을 열 수 없어요.'
         useArticleStore.setState({ method: 'ALBUM', image: null })
     })
     afterEach(() => {
@@ -110,6 +113,29 @@ describe('UploadButton 사진 찍기/보관함', () => {
         expect(
             await screen.findByText(
                 '이 브라우저에서는 HEIC 사진을 열 수 없어요.'
+            )
+        ).toBeTruthy()
+        expect(navigate).not.toHaveBeenCalled()
+        expect(useArticleStore.getState().image).toBeNull()
+    })
+
+    // BUG-G2a-04: 이름만 .jpg 인 다른 파일도 고르는 순간 막는다
+    it('열 수 없는 .jpg 를 고르면 안내하고 사진 올리기 화면으로 가지 않는다', async () => {
+        readable.ok = false
+        readable.message = '사진 파일을 열 수 없어요. 다른 사진을 골라 주세요.'
+        draw()
+        fireEvent.change(screen.getByTestId('upload-album-input'), {
+            target: {
+                files: [
+                    new File(['not an image'], 'memo.jpg', {
+                        type: 'image/jpeg'
+                    })
+                ]
+            }
+        })
+        expect(
+            await screen.findByText(
+                '사진 파일을 열 수 없어요. 다른 사진을 골라 주세요.'
             )
         ).toBeTruthy()
         expect(navigate).not.toHaveBeenCalled()

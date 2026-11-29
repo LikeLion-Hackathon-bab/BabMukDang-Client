@@ -9,17 +9,21 @@ import {
     useGetArticleComments,
     useUpdateArticleComment
 } from '@/query'
-import { PageArticleSummaryResponse } from '@/apis/dto'
+import { findInHomeFeed, type HomeFeedData } from '@/lib/homeFeed'
 import { useQueryClient } from '@tanstack/react-query'
 import { buildCommentTree } from '@/lib'
 import { apiErrorOf } from '@/lib/serverCopy'
-import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { LoadError } from '@/components/shared/LoadState'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
+import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
+import { MealSuggestionCard } from '@/components/features/home/post/MealSuggestionCard'
+import { useAuthStore } from '@/store'
 type TreeComment = ReturnType<typeof buildCommentTree>[number]
 export function CommentPage() {
     const { resetHeader, setTitle } = useHeader()
     const { hideBottomNav, resetBottomNav } = useBottomNav()
     const { postId } = useParams()
+    const { userId } = useAuthStore()
     const [newMessage, setNewMessage] = useState('')
     const [replyCommentId, setReplyCommentId] = useState<number | null>(null)
     const [toast, setToast] = useState<string | null>(null)
@@ -64,10 +68,10 @@ export function CommentPage() {
     // 단건 조회 응답에는 태그 목록이 없어 피드 캐시에 있으면 그 값을 쓴다.
     const cache = useQueryClient()
     const feedTags =
-        cache
-            .getQueryData<PageArticleSummaryResponse>(['homeArticles'])
-            ?.content.find(item => item.articleId === Number(postId))
-            ?.taggedMemberIds ?? []
+        findInHomeFeed(
+            cache.getQueryData<HomeFeedData>(['homeArticles']),
+            Number(postId)
+        )?.taggedMemberIds ?? []
     const [comments, setComments] = useState<TreeComment[]>([])
     const [totalCommentCount, setTotalCommentCount] = useState(0)
     useEffect(() => {
@@ -141,7 +145,11 @@ export function CommentPage() {
 
     return (
         <div className="flex flex-col gap-48 pt-16">
-            {articleLoading && <LoadingText text="게시물을 불러오는 중…" />}
+            {articleLoading && (
+                <LoadingSkeleton text="게시물을 불러오는 중…">
+                    <PostCardSkeleton />
+                </LoadingSkeleton>
+            )}
             {articleGone && (
                 <div className="flex flex-col items-center gap-12 py-40 text-center">
                     <p
@@ -171,6 +179,15 @@ export function CommentPage() {
                     }}
                     isComment={true}
                 />
+            )}
+            {/* 사진 인식 메뉴 후보 고르기. 글쓴이만 본다 */}
+            {article && !articleGone && Number(userId) === article.authorId && (
+                <div className="-mt-32">
+                    <MealSuggestionCard
+                        articleId={article.articleId}
+                        onError={setToast}
+                    />
+                </div>
             )}
             {/* 댓글 영역 */}
             {!articleGone && (

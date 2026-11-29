@@ -1,8 +1,8 @@
 import { useState } from 'react'
-import { kstParts, parseServerTime } from '@/lib/serverTime'
 import { CommentEditor, DeletedComment } from './CommentEditor'
 import { CommentIcon, ProfileDefaultIcon } from '@/assets/icons'
 import { KebabButton } from '@/components'
+import { RelativeTime } from '@/components/shared/RelativeTime'
 import { COLORS } from '@/constants/colors'
 import { useAuthStore } from '@/store'
 
@@ -76,7 +76,7 @@ export function CommentItem({
                     )}
                 </div>
                 <span className="text-caption-regular text-gray-5">
-                    {dateFormat(parseServerTime(createdAt))}
+                    <RelativeTime value={createdAt} />
                     {editedAt ? ' · 수정됨' : ''}
                 </span>
             </div>
@@ -123,9 +123,4 @@ export function CommentItem({
             </div>
         </div>
     )
-}
-
-const dateFormat = (date: Date) => {
-    const { year, month, day, hour: hours, minute: minutes } = kstParts(date)
-    return `${year}/${month}/${day} ${hours}:${minutes}`
 }

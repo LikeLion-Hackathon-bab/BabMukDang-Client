@@ -11,8 +11,10 @@ export default defineConfig({
         environment: 'jsdom',
         include: [
             'src/pages/stability.test.tsx',
+            'src/hooks/useRouteEnter.test.tsx',
             'src/apis/push.test.ts',
             'src/apis/article.like.test.ts',
+            'src/apis/notification.readAll.test.ts',
             'src/contexts/SocketContext.test.tsx',
             'src/contexts/SocketContext.connectOnce.test.tsx',
             'src/contexts/SocketContext.connect.test.tsx',
@@ -27,7 +29,9 @@ export default defineConfig({
             // 설정 화면과 그 아래 화면(탈퇴·알림 설정·약관·차단 목록)
             'src/pages/settings/**/*.test.tsx',
             // 신고 시트
-            'src/components/features/report/**/*.test.tsx'
+            'src/components/features/report/**/*.test.tsx',
+            'src/apis/mealSuggestion.test.ts',
+            'src/components/features/home/post/MealSuggestionCard.test.tsx'
         ]
     }
 })
