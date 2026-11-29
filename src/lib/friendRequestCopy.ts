@@ -25,7 +25,7 @@ const CODE_COPY: Record<string, string> = {
     FRIEND_LIMIT:
         '친구는 30명까지 맺을 수 있어요. 내 친구나 상대 친구가 이미 30명이에요.',
     FRIEND_REQUEST_TOO_MANY:
-        '보낸 친구 요청이 30개를 넘을 수 없어요. 보낸 요청을 정리한 뒤 다시 시도해 주세요.',
+        '친구 요청을 더 보낼 수 없어요. 대기 중인 요청은 30개, 하루에는 50개까지 보낼 수 있어요. 보낸 요청을 정리하거나 내일 다시 시도해 주세요.',
     FRIEND_REQUEST_NOT_FOUND: '이미 없어진 친구 요청이에요.',
     FRIEND_REQUEST_CLOSED: '이미 처리된 친구 요청이에요.',
     MEMBER_SEARCH_QUERY_INVALID: '닉네임을 2~20자로 입력해 주세요.',
