@@ -70,7 +70,9 @@ describe('가입 초안', () => {
     it('하루가 지나면 버린다', () => {
         const s = memory()
         saveRegisterDraft('7', draft, 1000, s)
-        expect(loadRegisterDraft('7', 1000 + REGISTER_DRAFT_TTL_MS, s)).toBeNull()
+        expect(
+            loadRegisterDraft('7', 1000 + REGISTER_DRAFT_TTL_MS, s)
+        ).toBeNull()
     })
 
     it('로그인 전이거나 빈 초안이면 남기지 않는다', () => {

@@ -1,9 +1,9 @@
 import { useBottomNav, useHeader } from '@/hooks'
 import { useRegisterStore } from '@/store/registerStore'
 import { useEffect } from 'react'
-import { Navigate, Outlet, useLocation } from 'react-router-dom'
+import { Link, Outlet, useLocation } from 'react-router-dom'
 
-// 프로필 다음 단계 화면. 새로고침으로 고른 사진이 빠졌으면 여기서 가입을 마치지 않고 첫 화면으로 돌려보낸다.
+// 프로필 다음 단계 화면. 새로고침으로 고른 사진이 빠졌으면 모르고 사진 없이 가입하지 않게 알린다.
 const AFTER_PROFILE = ['/prefer-menu', '/allergic-menu']
 
 export function RegisterLayout() {
@@ -11,6 +11,7 @@ export function RegisterLayout() {
     const { hideBottomNav, resetBottomNav } = useBottomNav()
     const { pathname } = useLocation()
     const photoLost = useRegisterStore(s => s.photoLost && !s.file)
+    const dismissPhotoLost = useRegisterStore(s => s.dismissPhotoLost)
     useEffect(() => {
         hideHeader()
         hideBottomNav()
@@ -19,13 +20,31 @@ export function RegisterLayout() {
             resetBottomNav()
         }
     }, [])
-    // 사진은 초안에 남기지 않는다. 모르고 사진 없이 가입하지 않게, 첫 화면에서 다시 고르거나 그대로 다음을 누르게 한다
-    if (photoLost && AFTER_PROFILE.includes(pathname))
-        return (
-            <Navigate
-                to="/onboarding"
-                replace
-            />
-        )
-    return <Outlet />
+    return (
+        <>
+            {photoLost && AFTER_PROFILE.includes(pathname) && (
+                <div className="-mx-20 bg-white px-20 pt-12">
+                    <div className="rounded-12 bg-gray-1 flex flex-col gap-8 px-16 py-12">
+                        <p className="text-body2-medium text-gray-7">
+                            새로고침해서 고른 사진이 빠졌어요.
+                        </p>
+                        <div className="flex gap-8">
+                            <Link
+                                to="/onboarding"
+                                className="text-caption-medium bg-gray-7 rounded-full px-12 py-8 text-white">
+                                사진 다시 고르기
+                            </Link>
+                            <button
+                                type="button"
+                                onClick={dismissPhotoLost}
+                                className="text-caption-medium text-gray-7 border-gray-3 rounded-full border px-12 py-8">
+                                사진 없이 계속
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            <Outlet />
+        </>
+    )
 }

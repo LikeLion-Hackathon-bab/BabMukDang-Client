@@ -27,6 +27,8 @@ interface RegisterStore {
     setNameInput: (nameInput: string) => void
     /** 사진을 고른 즉시. 사진 자체는 초안에 넣지 않고 골랐다는 사실만 남긴다 */
     setPhoto: (file: File) => void
+    /** 사진이 빠졌다는 안내를 닫는다(사진 없이 가입) */
+    dismissPhotoLost: () => void
     setProfileDraft: (draft: {
         userName: string
         file: File | null
@@ -81,6 +83,10 @@ export const useRegisterStore = create<RegisterStore>((set, get) => ({
     },
     setPhoto: file => {
         set({ file, photoLost: false })
+        persist(get())
+    },
+    dismissPhotoLost: () => {
+        set({ photoLost: false })
         persist(get())
     },
     // 새로 입력을 시작하면 이전 완료 표시는 지운다.

@@ -124,6 +124,32 @@ export function loadRegisterDraft(
     }
 }
 
+/** access 토큰의 회원 id(sub). 초안 주인을 가릴 때만 쓴다(검증하지 않음). */
+export function draftOwnerOf(token: string | null | undefined): string | null {
+    const part = token?.split('.')[1]
+    if (!part) return null
+    try {
+        const b64 = part.replace(/-/g, '+').replace(/_/g, '/')
+        const sub = JSON.parse(
+            atob(b64 + '='.repeat((4 - (b64.length % 4)) % 4))
+        )?.sub
+        return sub === undefined || sub === null ? null : String(sub)
+    } catch {
+        return null
+    }
+}
+
+/** 다른 회원 토큰으로 바뀌었으면 초안을 지운다. 가입 화면을 연 적 없는 탭에서도 동작하도록 인증 store 가 부른다. */
+export function forgetDraftOnOwnerChange(
+    prevToken: string | null | undefined,
+    nextToken: string | null | undefined
+) {
+    const before = draftOwnerOf(prevToken)
+    const after = draftOwnerOf(nextToken)
+    if (before !== null && after !== null && before !== after)
+        clearRegisterDraft()
+}
+
 export function clearRegisterDraft(store: StorageLike | null = storage()) {
     try {
         store?.removeItem(REGISTER_DRAFT_KEY)

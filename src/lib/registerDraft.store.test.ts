@@ -116,4 +116,36 @@ describe('가입 입력 store 초안', () => {
         reg.getState().setLikes(['90010001'], [])
         expect(raw()).toBeNull()
     })
+    it('가입 화면을 열지 않은 탭에서 다른 회원으로 로그인해도 이전 초안이 지워진다', async () => {
+        const { useAuthStore } = await import('@/store/authStore')
+        useAuthStore.getState().setTokens({ accessToken: jwt('2') })
+        sessionStorage.setItem(
+            REGISTER_DRAFT_KEY,
+            JSON.stringify({
+                v: 1,
+                owner: '2',
+                savedAt: Date.now(),
+                nameInput: '이전'
+            })
+        )
+        useAuthStore.getState().setTokens({ accessToken: jwt('2') })
+        expect(raw()).not.toBeNull()
+        useAuthStore.getState().setTokens({ accessToken: jwt('3') })
+        expect(raw()).toBeNull()
+    })
+
+    it('사진 없이 계속을 누르면 새로고침 뒤에도 사진 안내가 나오지 않는다', async () => {
+        let { auth, reg } = await load()
+        auth.getState().setTokens({ accessToken: jwt('7') })
+        reg.getState().setNameInput('김민준')
+        reg.getState().setPhoto(
+            new File(['x'], 'me.png', { type: 'image/png' })
+        )
+        ;({ auth, reg } = await reload())
+        expect(reg.getState().photoLost).toBe(true)
+        reg.getState().dismissPhotoLost()
+        ;({ auth, reg } = await reload())
+        expect(reg.getState().photoLost).toBe(false)
+        expect(reg.getState().nameInput).toBe('김민준')
+    })
 })
