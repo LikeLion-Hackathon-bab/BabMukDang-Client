@@ -16,6 +16,7 @@ export function MeetingDetailView({
     detail,
     isLoading,
     isError,
+    notFound = false,
     onRetry,
     onBack
 }: {
@@ -23,6 +24,8 @@ export function MeetingDetailView({
     detail?: MeetingResponse
     isLoading: boolean
     isError: boolean
+    // 지워진 밥약(404)은 다시 불러와도 안 되므로 다시 불러오기를 내지 않는다(CE-36)
+    notFound?: boolean
     onRetry: () => void
     onBack: () => void
 }) {
@@ -40,7 +43,14 @@ export function MeetingDetailView({
                 </button>
                 <h1 className="text-title2-semibold text-black">밥약 상세</h1>
             </div>
-            {isError && (
+            {isError && notFound && (
+                <p
+                    role="alert"
+                    className="text-body2-medium text-gray-6">
+                    밥약 정보를 찾을 수 없어요. 취소됐을 수 있어요.
+                </p>
+            )}
+            {isError && !notFound && (
                 <button
                     type="button"
                     className="rounded-12 text-body2-semibold text-gray-7 min-h-44 bg-white px-16"
