@@ -39,12 +39,18 @@ export function ReadInvitationPage() {
         refetch
     } = useGetInvitation(id)
     const invitation = data?.data
+    // 열어 둔 사이 마감이 지나면 버튼을 끄고 안내를 바꾼다(30초마다 다시 본다)
+    const [now, setNow] = useState(() => new Date())
+    useEffect(() => {
+        const timer = window.setInterval(() => setNow(new Date()), 30_000)
+        return () => window.clearInterval(timer)
+    }, [])
     const notFound =
         !Number.isFinite(id) ||
         id <= 0 ||
         [403, 404].includes(apiErrorOf(loadError).status ?? 0)
     const status = invitation
-        ? effectiveStatus(invitation.status, invitation.expiresAt, new Date())
+        ? effectiveStatus(invitation.status, invitation.expiresAt, now)
         : undefined
     const isReceived = invitation?.role === 'RECEIVED'
     const open = status === 'PENDING'
@@ -134,6 +140,20 @@ export function ReadInvitationPage() {
             {closedText && (
                 <div className="flex flex-col items-center gap-8">
                     <p role="alert">{closedText}</p>
+                    {/* 내가 보낸 초대를 친구가 수락했으면 대기실·밥약으로 바로 간다 */}
+                    {invitation?.role === 'SENT' && status === 'APPROVED' && (
+                        <Link
+                            to={
+                                invitation.hasMeeting
+                                    ? '/meeting'
+                                    : `/invitation/waiting/${invitation.invitationId}`
+                            }
+                            className="text-body2-semibold text-primary-700 min-h-44 underline">
+                            {invitation.hasMeeting
+                                ? '밥약 보기'
+                                : '대기실 가기'}
+                        </Link>
+                    )}
                     <Link
                         to="/matching?tab=invitation"
                         className="text-body2-semibold min-h-44 underline">
@@ -164,7 +184,7 @@ export function ReadInvitationPage() {
                         onClick={() => respond(cancelInvitation)}
                     />
                 )
-            ) : (
+            ) : invitation ? (
                 <div
                     className="flex flex-row gap-10"
                     aria-busy={isPending}>
@@ -179,7 +199,7 @@ export function ReadInvitationPage() {
                         onClick={() => respond(rejectInvitation)}
                     />
                 </div>
-            )}
+            ) : null}
         </div>
     )
 }
