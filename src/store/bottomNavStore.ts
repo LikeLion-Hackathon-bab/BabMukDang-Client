@@ -29,12 +29,12 @@ const defaultConfig: BottomNavConfig = {
         { path: '/', label: '홈', icon: HomeIcon },
         { path: '/matching', label: '매칭', icon: MatchingIcon },
         { path: '/meeting', label: '밥약', icon: MeetingIcon },
-        // 시안 2329:10326·9647: 쿠폰 보관함에서도 '내 밥그릇'을 강조한다.
+        // 시안 2329:10326·9647(쿠폰 보관함)·2249:10863(내 정보 수정): 하위 화면에서도 '내 밥그릇'을 강조한다.
         {
             path: '/profile',
             label: '내 밥그릇',
             icon: DishIcon,
-            sectionPaths: ['/coupon']
+            sectionPaths: ['/coupon', '/profile-edit']
         }
     ]
 }
