@@ -100,14 +100,14 @@ const CouponEmptyView = () => (
                     쿠폰 보관함이 비어있어요.
                 </span>
                 <span className="text-caption-medium text-gray-5">
-                    밥 인증 챌린지를 통해 쿠폰 혜택이 받아봐요!
+                    밥 인증 챌린지를 통해 쿠폰 혜택을 받아봐요!
                 </span>
             </div>
         </div>
         <Link
             to="/challenge"
             className="bg-gray-7 text-body1-semibold flex w-280 items-center justify-center rounded-full py-12 text-white">
-            챌린지 하러 가기
+            챌린지로 바로 가기
         </Link>
     </div>
 )
@@ -175,7 +175,12 @@ const CouponCard = ({
                         isUsed ? 'bg-gray-2' : 'bg-white'
                     } flex-none flex-col items-center justify-center overflow-hidden pt-21 pr-22 pb-20 pl-23`}>
                     <div className="flex flex-col items-center justify-between gap-8">
-                        {isUsed ? <ChallengeFillIcon /> : <BarcodeIcon />}
+                        {/* 시안 2329:10326: '사용하기' 아이콘도 글자와 같은 주황. SVG 에 색이 박혀 있어 CSS 로 덮는다. */}
+                        {isUsed ? (
+                            <ChallengeFillIcon />
+                        ) : (
+                            <BarcodeIcon className="[&_path]:stroke-primary-700" />
+                        )}
                         <span
                             className={`text-caption-medium ${isUsed ? 'text-gray-6' : 'text-primary-700'}`}>
                             {isUsed ? '사용 완료' : '사용하기'}
