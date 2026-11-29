@@ -48,8 +48,8 @@ describe('useSaveMyProfile', () => {
                     likedCodes: [],
                     dislikedCodes: [],
                     allergyCodes: [],
-                    customLikedLabels: [],
-                    customDislikedLabels: [],
+                    customLikedFoods: [],
+                    customDislikedFoods: [],
                     customAllergyLabels: []
                 },
                 saved: { likes: [], dislikes: [], allergies: [] }
