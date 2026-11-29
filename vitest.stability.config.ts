@@ -25,6 +25,7 @@ export default defineConfig({
             'src/components/shared/RestaurantCard.blank.test.tsx',
             'src/query/mealStatusQuery.test.tsx',
             'src/components/features/matching/announcement/seatAlert.ui.test.tsx',
+            'src/pages/navigation/MatchingPage.deeplink.test.tsx'
         ]
     }
 })
