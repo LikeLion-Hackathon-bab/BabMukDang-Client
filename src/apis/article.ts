@@ -1,6 +1,8 @@
 import { client } from './client'
 import {
     ArticleDetailResponse,
+    ArticleEditRequest,
+    ArticleEditResponse,
     ArticlePostRequest,
     CommentPostRequest,
     CommentResponse,
@@ -75,6 +77,18 @@ export const postArticleComment = async (
         data
     )
     return res.data as void
+}
+
+// 글 고치기(글쓴이만). version 이 다르면 409 ARTICLE_EDIT_CONFLICT.
+export const editArticle = async (
+    articleId: number,
+    data: ArticleEditRequest
+): Promise<ArticleEditResponse> => {
+    const res = await client.put(
+        `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}`,
+        data
+    )
+    return res.data as ArticleEditResponse
 }
 
 export const deleteArticle = async (articleId: number): Promise<void> => {
