@@ -474,38 +474,42 @@ body {
    열 때는 살짝 커지며 나타나고, 닫을 때는 반대로 사라진다. 닫히는 동안에도 자리를 지키도록
    위치는 열림 상태가 아니라 기본 상태에 둔다. 빌드(lightningcss)가 scale 속성을 transform 에 합치므로
    위치와 크기를 transform 한 줄에 함께 쓴다. */
-.popover-overlay {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%) scale(0.96);
-    opacity: 0;
-    transition:
-        opacity var(--motion-duration-base) var(--motion-ease-out),
-        transform var(--motion-duration-base) var(--motion-ease-out),
-        overlay var(--motion-duration-base) allow-discrete,
-        display var(--motion-duration-base) allow-discrete;
-}
-.popover-overlay:popover-open {
-    opacity: 1;
-    transform: translate(-50%, -50%);
-}
-.popover-overlay::backdrop {
-    background: rgba(18, 18, 18, 0);
-    transition:
-        background-color var(--motion-duration-base) var(--motion-ease-out),
-        overlay var(--motion-duration-base) allow-discrete,
-        display var(--motion-duration-base) allow-discrete;
-}
-.popover-overlay:popover-open::backdrop {
-    background: rgba(18, 18, 18, 0.2);
-}
-@starting-style {
-    .popover-overlay:popover-open {
-        opacity: 0;
+/* popover 를 모르는 브라우저(iOS 16 사파리 등)는 닫힌 모달도 화면에 그린다. 그곳에서 투명·이동 규칙이
+   먹으면 보이지 않는 상자가 다른 버튼을 덮으므로, popover 를 아는 브라우저에서만 적용한다. */
+@supports selector(:popover-open) {
+    .popover-overlay {
+        top: 50%;
+        left: 50%;
         transform: translate(-50%, -50%) scale(0.96);
+        opacity: 0;
+        transition:
+            opacity var(--motion-duration-base) var(--motion-ease-out),
+            transform var(--motion-duration-base) var(--motion-ease-out),
+            overlay var(--motion-duration-base) allow-discrete,
+            display var(--motion-duration-base) allow-discrete;
+    }
+    .popover-overlay:popover-open {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+    .popover-overlay::backdrop {
+        background: rgba(18, 18, 18, 0);
+        transition:
+            background-color var(--motion-duration-base) var(--motion-ease-out),
+            overlay var(--motion-duration-base) allow-discrete,
+            display var(--motion-duration-base) allow-discrete;
     }
     .popover-overlay:popover-open::backdrop {
-        background: rgba(18, 18, 18, 0);
+        background: rgba(18, 18, 18, 0.2);
+    }
+    @starting-style {
+        .popover-overlay:popover-open {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.96);
+        }
+        .popover-overlay:popover-open::backdrop {
+            background: rgba(18, 18, 18, 0);
+        }
     }
 }
 
