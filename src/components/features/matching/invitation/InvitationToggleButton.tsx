@@ -24,7 +24,7 @@ export function InvitationToggleButton() {
                 {/* 토글만으로는 켜짐이 무슨 뜻인지 몰라서 지금 상태를 글자로 함께 보여 준다. 친구 목록 칩과 같은 말 */}
                 <span
                     aria-hidden="true"
-                    className={`text-body2-medium ${isOn ? 'text-primary-700' : 'text-gray-6'}`}>
+                    className={`text-body2-medium whitespace-nowrap ${isOn ? 'text-primary-700' : 'text-gray-6'}`}>
                     {data ? (isOn ? '배고파' : '안배고파') : ''}
                 </span>
                 <button
@@ -32,13 +32,8 @@ export function InvitationToggleButton() {
                     role="switch"
                     aria-checked={isOn}
                     aria-label="배고파"
-                    title={
-                        isOn
-                            ? '눌러서 안배고파로 바꾸기'
-                            : '눌러서 배고파로 바꾸기'
-                    }
                     disabled={!data}
-                    className={`rounded-20 relative flex h-32 w-60 cursor-pointer items-center p-3 transition-all duration-200 before:absolute before:inset-x-0 before:-inset-y-6 before:content-[''] ${
+                    className={`rounded-20 relative flex h-32 w-60 shrink-0 cursor-pointer items-center p-3 transition-all duration-200 before:absolute before:inset-x-0 before:-inset-y-6 before:content-[''] ${
                         isOn ? 'bg-primary-500' : 'bg-gray-3'
                     }`}
                     onClick={handleToggle}>
