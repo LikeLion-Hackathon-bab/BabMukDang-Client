@@ -15,13 +15,16 @@ export function RelationButtons({
     nickname,
     relation,
     requestId,
-    className
+    className,
+    describedBy
 }: {
     memberId: number
     nickname: string
     relation: FriendRelation
     requestId: number | null
     className?: string
+    // 동명이인을 화면 낭독기로 구분하도록 같은 줄의 설명(함께 아는 친구 수 등) id
+    describedBy?: string
 }) {
     const { run, isPending, variables } = useFriendAction()
     const busy = (action: FriendActionInput['action']) =>
@@ -49,6 +52,7 @@ export function RelationButtons({
                     className={PRIMARY}
                     disabled={isPending}
                     aria-label={`${nickname}님에게 친구 요청`}
+                    aria-describedby={describedBy}
                     onClick={() => act('send')}>
                     {busy('send') ? '보내는 중…' : '친구 요청'}
                 </button>
@@ -59,6 +63,7 @@ export function RelationButtons({
                     className={SECONDARY}
                     disabled={isPending}
                     aria-label={`${nickname}님에게 보낸 친구 요청 취소`}
+                    aria-describedby={describedBy}
                     onClick={() => act('cancel')}>
                     {busy('cancel') ? '취소하는 중…' : '요청 취소'}
                 </button>
@@ -70,6 +75,7 @@ export function RelationButtons({
                         className={PRIMARY}
                         disabled={isPending}
                         aria-label={`${nickname}님의 친구 요청 수락`}
+                        aria-describedby={describedBy}
                         onClick={() => act('accept')}>
                         {busy('accept') ? '수락하는 중…' : '수락'}
                     </button>
@@ -78,6 +84,7 @@ export function RelationButtons({
                         className={SECONDARY}
                         disabled={isPending}
                         aria-label={`${nickname}님의 친구 요청 거절`}
+                        aria-describedby={describedBy}
                         onClick={() => act('decline')}>
                         {busy('decline') ? '거절하는 중…' : '거절'}
                     </button>

@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { Link } from 'react-router-dom'
 
 import type { MemberWithRelation } from '@/apis/friends'
@@ -10,6 +11,7 @@ import { friendProfilePath, type FriendProfileLinkState } from './friendLinks'
 // 동명이인은 사진과 함께 아는 친구 수로 구분해 보이게 한다.
 export function MemberRow({ member }: { member: MemberWithRelation }) {
     const mutual = mutualFriendText(member.mutualFriendCount)
+    const descId = useId()
     const state: FriendProfileLinkState = {
         nickname: member.nickname,
         profileImageUrl: member.profileImageUrl
@@ -20,6 +22,7 @@ export function MemberRow({ member }: { member: MemberWithRelation }) {
                 to={friendProfilePath(member.memberId)}
                 state={state}
                 aria-label={`${member.nickname} 프로필 보기`}
+                aria-describedby={mutual ? descId : undefined}
                 className="flex min-w-0 flex-1 items-center gap-12">
                 <Avatar
                     url={member.profileImageUrl}
@@ -30,7 +33,9 @@ export function MemberRow({ member }: { member: MemberWithRelation }) {
                         {member.nickname}
                     </span>
                     {mutual && (
-                        <span className="text-caption-regular text-gray-5">
+                        <span
+                            id={descId}
+                            className="text-caption-regular text-gray-5">
                             {mutual}
                         </span>
                     )}
@@ -41,6 +46,7 @@ export function MemberRow({ member }: { member: MemberWithRelation }) {
                 nickname={member.nickname}
                 relation={member.relation}
                 requestId={member.requestId}
+                describedBy={mutual ? descId : undefined}
             />
         </li>
     )
