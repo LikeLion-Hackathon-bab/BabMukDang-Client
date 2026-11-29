@@ -1,0 +1,47 @@
+import { Link } from 'react-router-dom'
+
+import type { MemberWithRelation } from '@/apis/friends'
+import { Avatar } from '@/components/shared/Avatar'
+import { mutualFriendText } from '@/lib/friendRequestCopy'
+import { RelationButtons } from './RelationButtons'
+import { friendProfilePath, type FriendProfileLinkState } from './friendLinks'
+
+// 검색 결과·추천 한 줄: 사진·닉네임(프로필로)·함께 아는 친구 N명·관계 버튼.
+// 동명이인은 사진과 함께 아는 친구 수로 구분해 보이게 한다.
+export function MemberRow({ member }: { member: MemberWithRelation }) {
+    const mutual = mutualFriendText(member.mutualFriendCount)
+    const state: FriendProfileLinkState = {
+        nickname: member.nickname,
+        profileImageUrl: member.profileImageUrl
+    }
+    return (
+        <li className="border-gray-2 flex min-h-64 items-center gap-12 border-b px-20 py-8">
+            <Link
+                to={friendProfilePath(member.memberId)}
+                state={state}
+                aria-label={`${member.nickname} 프로필 보기`}
+                className="flex min-w-0 flex-1 items-center gap-12">
+                <Avatar
+                    url={member.profileImageUrl}
+                    name={member.nickname}
+                />
+                <span className="flex min-w-0 flex-col">
+                    <span className="text-body1-semibold break-words text-black">
+                        {member.nickname}
+                    </span>
+                    {mutual && (
+                        <span className="text-caption-regular text-gray-5">
+                            {mutual}
+                        </span>
+                    )}
+                </span>
+            </Link>
+            <RelationButtons
+                memberId={member.memberId}
+                nickname={member.nickname}
+                relation={member.relation}
+                requestId={member.requestId}
+            />
+        </li>
+    )
+}
