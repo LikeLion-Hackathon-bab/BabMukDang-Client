@@ -42,6 +42,9 @@ type Category = {
 }
 const RESTORE_RETRY_MAX = 5
 // 1초에서 시작해 두 배씩, 5초를 넘지 않게
+// 리스너 effect 가 처음 connect() 를 부른 소켓(#78 리뷰 minor)
+const firstConnected = new WeakSet<Socket>()
+
 export const restoreRetryDelay = (attempt: number) =>
     Math.min(1000 * 2 ** attempt, 5000)
 
@@ -333,6 +336,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 if (data?.message) setNotice(data.message)
             }
         )
+        // §11: 장소 후보를 1인 한도(2개)보다 많이 넣으면 마지막 후보가 바뀌었다고 넣은 사람에게만 알려 준다(F48)
+        on('location-candidate-replaced', (data?: { message?: string }) => {
+            if (typeof data?.message === 'string' && data.message)
+                setNotice(data.message)
+        })
         on('stage-changed', data => {
             // 동점(tie)·공통 날짜/시간 없음(no-common-date/time)이면 message가 붙어 같은/이전 단계로 돌아온다.
             // 보통 전환이면 이전 단계의 안내를 지운다(16번 R-2: 동점 안내가 완료 화면까지 남음).
@@ -415,8 +423,14 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 })
             }
         )
-        // 자식 화면의 effect(같은 커밋에서 먼저 실행)와 위 리스너가 모두 붙은 뒤에 연결한다
-        if (socket.disconnected) socket.connect()
+        // 자식 화면의 effect(같은 커밋에서 먼저 실행)와 위 리스너가 모두 붙은 뒤에 연결한다.
+        // 소켓마다 처음 한 번만 연결한다. matchType 만 바뀌면 이 effect 가 아직 state 에 남은 옛 소켓
+        // (생성 effect 가 방금 close 한 것)으로 다시 돌아, 닫은 소켓을 다시 붙이게 된다(#78 리뷰 minor).
+        // 그 뒤 재연결은 socket.io 와 restore-pending 처리, reconnect() 가 맡는다.
+        if (!firstConnected.has(socket)) {
+            firstConnected.add(socket)
+            if (socket.disconnected) socket.connect()
+        }
         return () => {
             offs.forEach(off => off())
         }
