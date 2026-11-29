@@ -75,6 +75,12 @@ type SaveProfileVars = {
     preferenceRevision?: number
 }
 
+// 이름·소개 저장은 끝났고 취향 저장에서 실패했을 때 오류에 붙는 표시
+export type PartialSaveError = Error & {
+    profileSaved?: boolean
+    savedImageUrl?: string | null
+}
+
 // 프로필 수정 저장: 새 사진 업로드 → PATCH /members/me/profile → POST /preferences/onboarding
 export const useSaveMyProfile = (
     onSuccess: () => void,
@@ -104,10 +110,17 @@ export const useSaveMyProfile = (
             // 예전에는 겹치는 코드가 있으면 취향을 한 번 비우고 다시 저장했다(옛 서버의 중복 키 500).
             // 지금 서버(PreferenceCommandService.replace의 flush)는 같은 코드를 다시 보내도 되므로 한 번만 보낸다.
             // 두 번 보내면 취향 버전이 두 번 올라 버전 확인이 맞지 않는다.
-            await postOnboardingPreference({
-                ...preferences,
-                expectedRevision: preferenceRevision
-            })
+            try {
+                await postOnboardingPreference({
+                    ...preferences,
+                    expectedRevision: preferenceRevision
+                })
+            } catch (e) {
+                const err = e as PartialSaveError
+                err.profileSaved = true
+                err.savedImageUrl = imageUrl
+                throw err
+            }
             return { ...profile, profileImageUrl: imageUrl }
         },
         onSuccess: saved => {
