@@ -53,4 +53,12 @@ describe('describeJoinFailure (C-F32)', () => {
             '참여할 수 없는 공고예요.'
         )
     })
+
+    it('403 내 공고 참여는 다시 시도 대신 이유를 알려 준다', () => {
+        expect(
+            describeJoinFailure(
+                httpError(403, '자신의 공고에는 신청할 수 없습니다.')
+            ).message
+        ).toBe('내가 올린 공고에는 참여할 수 없어요.')
+    })
 })
