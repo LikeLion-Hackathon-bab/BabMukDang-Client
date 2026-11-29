@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom'
 import { EmptyNotiView } from '@/components'
 import { getNotifications, type LocalNewsType } from '@/apis/notification'
 
-import { formatNotificationTime } from './notificationTime'
+import { RelativeTime } from '@/components/shared/RelativeTime'
 import { isInternalPath, safeExternalUrl } from './notificationKinds'
 import { localNewsStatus } from './localNewsPeriod'
 
@@ -60,7 +60,7 @@ export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
                                 {TYPE_LABEL[item.type] ?? '동네 소식'}
                             </span>
                             <span className="text-caption-medium text-gray-5 shrink-0">
-                                {formatNotificationTime(item.createdAt)}
+                                <RelativeTime value={item.createdAt} />
                             </span>
                         </span>
                         <span className="flex flex-row items-center justify-between gap-12">
