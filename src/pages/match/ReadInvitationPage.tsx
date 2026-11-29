@@ -3,12 +3,15 @@ import { CardBobGraphic } from '@/assets/graphics'
 import { useHeader } from '@/hooks'
 import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useNavigate, useParams } from 'react-router-dom'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { apiErrorOf } from '@/lib/serverCopy'
 import {
     useAcceptInvitation,
     useGetInvitations,
     useRejectInvitation
 } from '@/query/invitationQuery'
+
+const HANDLED_MESSAGE = '이미 처리됐거나 취소된 초대장이에요.'
 
 export function ReadInvitationPage() {
     const { setTitle, resetHeader } = useHeader()
@@ -16,7 +19,12 @@ export function ReadInvitationPage() {
     const [error, setError] = useState('')
     const navigate = useNavigate()
     // 단건 조회 API가 없어 받은 초대장 목록에서 찾는다.
-    const { data: invitations, isLoading } = useGetInvitations()
+    const {
+        data: invitations,
+        isLoading,
+        isError: loadFailed,
+        refetch
+    } = useGetInvitations()
     const invitation = invitations?.data?.find(
         item => item.invitationId === Number(invitationId)
     )
@@ -32,13 +40,26 @@ export function ReadInvitationPage() {
         queryClient.invalidateQueries({ queryKey: ['invitations'] })
         navigate(path)
     }
-    const onFail = () => setError('처리하지 못했어요. 다시 시도해 주세요.')
+    // 취소됐거나 이미 처리한 초대장은 다시 해도 안 되므로 따로 알린다(CE-16).
+    const onFail = (action: '수락' | '거절') => (e: unknown) => {
+        const { status } = apiErrorOf(e)
+        setError(
+            status === 404 || status === 409
+                ? HANDLED_MESSAGE
+                : `${action}하지 못했어요. 잠시 후 다시 시도해 주세요.`
+        )
+        if (status === 404 || status === 409)
+            queryClient.invalidateQueries({ queryKey: ['invitations'] })
+    }
     const { mutate: acceptInvitation, isPending: isAccepting } =
-        useAcceptInvitation({ onSuccess: onDone('/noti'), onError: onFail })
+        useAcceptInvitation({
+            onSuccess: onDone('/noti'),
+            onError: onFail('수락')
+        })
     const { mutate: rejectInvitation, isPending: isRejecting } =
         useRejectInvitation({
             onSuccess: onDone('/matching?tab=invitation'),
-            onError: onFail
+            onError: onFail('거절')
         })
     const isPending = isAccepting || isRejecting
     const canRespond = !!invitation && !isPending
@@ -57,8 +78,31 @@ export function ReadInvitationPage() {
     return (
         <div className="flex h-full w-full flex-col justify-center gap-18">
             {error && <p role="alert">{error}</p>}
-            {!isLoading && !invitation && (
-                <p role="alert">초대장을 찾을 수 없어요.</p>
+            {isLoading && <p role="status">초대장을 불러오는 중…</p>}
+            {loadFailed && !invitation && (
+                <div
+                    role="alert"
+                    className="flex flex-col items-center gap-8">
+                    <p>초대장을 불러오지 못했어요.</p>
+                    <button
+                        type="button"
+                        className="text-body2-semibold min-h-44 underline"
+                        onClick={() => refetch()}>
+                        다시 불러오기
+                    </button>
+                </div>
+            )}
+            {!isLoading && !loadFailed && !invitation && !error && (
+                <div
+                    role="alert"
+                    className="flex flex-col items-center gap-8">
+                    <p>{HANDLED_MESSAGE}</p>
+                    <Link
+                        to="/matching?tab=invitation"
+                        className="text-body2-semibold min-h-44 underline">
+                        초대장 목록으로
+                    </Link>
+                </div>
             )}
             <InvitationCard
                 Graphic={<CardBobGraphic />}

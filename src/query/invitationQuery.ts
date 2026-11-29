@@ -32,7 +32,7 @@ export const useAcceptInvitation = ({
     onError
 }: {
     onSuccess: () => void
-    onError: () => void
+    onError: (error: Error) => void
 }) => {
     return useMutation({
         mutationFn: acceptInvitation,
@@ -46,7 +46,7 @@ export const useRejectInvitation = ({
     onError
 }: {
     onSuccess: () => void
-    onError: () => void
+    onError: (error: Error) => void
 }) => {
     return useMutation({
         mutationFn: rejectInvitation,
