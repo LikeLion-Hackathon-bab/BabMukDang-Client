@@ -20,9 +20,14 @@ export const PostCardHeader = ({
     postedAt: string
 }) => {
     const { userId } = useAuthStore()
-    const { data: profiles } = useGetProfiles(tags || [])
-    const tagLabels = tags?.length
-        ? summarizeTags((profiles ?? []).map(p => p.username).filter(Boolean))
+    // 내 게시물에 나를 태그한 값이 서버에 있어도 "@나" 칩은 그리지 않는다
+    const tagIds = (tags ?? []).filter(id => String(id) !== userId)
+    const { data: profiles } = useGetProfiles(tagIds)
+    const tagLabels = tagIds.length
+        ? summarizeTags(
+              (profiles ?? []).map(p => p.username).filter(Boolean),
+              tagIds.length
+          )
         : []
     const cache = useQueryClient()
     const { mutate: deletePost, isPending: isDeleting } = useDeleteArticle(
@@ -52,7 +57,7 @@ export const PostCardHeader = ({
                 {tagLabels.length > 0 && (
                     <ul
                         aria-label="함께 먹은 친구"
-                        className="flex flex-row flex-wrap items-center gap-8">
+                        className="flex min-w-0 flex-row flex-wrap items-center gap-8">
                         {tagLabels.map((label, i) => (
                             <li key={`${label}-${i}`}>
                                 <TagPerson name={label} />

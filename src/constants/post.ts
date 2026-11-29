@@ -44,7 +44,14 @@ export const toMealTimeLabel = (value: unknown): MealTime | null => {
 }
 
 // 게시물 머리의 태그 칩(시안 1060:14145): 2명까지는 그대로, 넘으면 ["최강", "김성휘 외 3인"] 두 칩으로 줄인다.
-export const summarizeTags = (names: string[]): string[] => {
-    if (names.length <= 2) return names
-    return [names[0], `${names[1]} 외 ${names.length - 2}인`]
+// total 은 태그된 전체 인원(이름을 못 받은 사람 포함). "외 N인"은 이 수로 센다.
+export const summarizeTags = (
+    names: string[],
+    total: number = names.length
+): string[] => {
+    if (names.length === 0) return []
+    if (total <= 2 && names.length === total) return names
+    if (names.length === 1) return [`${names[0]} 외 ${total - 1}인`]
+    if (total <= 2) return names
+    return [names[0], `${names[1]} 외 ${total - 2}인`]
 }
