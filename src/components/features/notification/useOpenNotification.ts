@@ -105,9 +105,15 @@ export function useMarkAllNotificationsRead() {
     const queryClient = useQueryClient()
     const markLocally = useMarkReadLocally()
     return useMutation({
-        mutationFn: async (unreadIds: number[]) => {
+        mutationFn: async ({
+            unreadIds,
+            upToId
+        }: {
+            unreadIds: number[]
+            upToId?: number
+        }) => {
             await markLocally('all')
-            await markAllNotificationsRead(unreadIds)
+            await markAllNotificationsRead(unreadIds, upToId)
         },
         onSettled: () =>
             queryClient.invalidateQueries({ queryKey: ['notifications'] })

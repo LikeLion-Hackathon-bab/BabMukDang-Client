@@ -184,6 +184,22 @@ export default defineConfig({
         cssCodeSplit: true,
         cssMinify: true,
         rollupOptions: {
+            // 첫 화면 묶음(index)에 지연 로딩 페이지만 쓰는 코드가 같이 들어가지 않게 한다(CQ-7).
+            // Rollup은 모듈 맨 위에서 함수를 부르면(forwardRef, createContext 등) 부수 효과가 있다고 보고,
+            // 그 모듈을 import 하는 모든 곳에 끌어온다. 아래 두 종류는 컴포넌트를 만들기만 하고 바깥을 바꾸지 않는다.
+            // - *.svg?react: SVG를 컴포넌트로 바꾼 모듈. 챌린지 그림 8장(약 140KB)이 graphics 묶음을 거쳐 첫 화면에 들어갔다
+            // - src/**/index.ts: 다시 내보내기만 하는 묶음 파일. 쓰지 않는 내보내기를 따라가 소켓 코드까지 끌어오지 않게 한다
+            // 실제 부수 효과가 있는 파일(main.tsx, main.css, apis/client.ts 인터셉터 등)은 기본값 그대로 둔다.
+            treeshake: {
+                moduleSideEffects: (id, external) =>
+                    external ||
+                    !(
+                        /\.svg\?react$/.test(id) ||
+                        /\/src\/.*\/index\.ts$/.test(id)
+                    ),
+                // 아이콘 묶음의 withIconProps(아이콘)는 감싼 컴포넌트를 돌려줄 뿐이라, 아무도 쓰지 않는 아이콘은 버린다
+                manualPureFunctions: ['withIconProps']
+            },
             output: {
                 // 잘 바뀌지 않는 큰 라이브러리를 앱 코드와 다른 파일로 나눈다. 배포마다 바뀌는 건 앱 청크뿐이라
                 // 재방문·서비스워커 갱신 때 라이브러리 청크는 캐시를 그대로 쓴다.

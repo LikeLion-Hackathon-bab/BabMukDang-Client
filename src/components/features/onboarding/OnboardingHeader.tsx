@@ -1,4 +1,4 @@
-import { ProgressBar, TagPerson } from '@/components'
+import { ProgressBar } from '@/components'
 import { useSocket } from '@/contexts/SocketContext'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'
@@ -12,7 +12,11 @@ import {
 } from '@/constants/onboardingRoute'
 import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/store'
-import { STAGE_RESULT_KEY, formatRoomTime } from './roomText'
+import {
+    STAGE_RESULT_KEY,
+    formatRoomTime,
+    routeTextByMatchType
+} from './roomText'
 export function OnboardingHeader({
     isSkipable = false,
     subTitle = ''
@@ -67,16 +71,23 @@ export function OnboardingHeader({
         pathname.pathname
     ])
 
-    const title = getByMatchType(
-        announcementRouteTitleMap,
-        invitationRouteTitleMap
-    )
-    const description = getByMatchType(
+    // 훅은 위에서 한 번만 부르고, 문구 고르기는 값을 받는 순수 함수에 맡긴다(CQ-6)
+    const textOf = (
+        announcementMap: Record<string, string>,
+        invitationMap: Record<string, string>
+    ) =>
+        routeTextByMatchType(
+            matchType,
+            pathname.pathname,
+            announcementMap,
+            invitationMap
+        )
+    const title = textOf(announcementRouteTitleMap, invitationRouteTitleMap)
+    const description = textOf(
         announcementRouteDescriptionMap,
         invitationRouteDescriptionMap
     )
-
-    const voteLimit = getByMatchType(
+    const voteLimit = textOf(
         announcementRouteVoteLimitMap,
         invitationRouteVoteLimitMap
     )
@@ -146,16 +157,6 @@ export function OnboardingHeader({
     )
 }
 
-const getText = (map: any, pathname: string) => {
-    return map[pathname.split('/')[2] as keyof typeof map]
-}
-const getByMatchType = (map1: any, map2: any) => {
-    const { matchType } = useSocket()
-    const { pathname } = useLocation()
-    return matchType === 'announcement'
-        ? getText(map1, pathname)
-        : getText(map2, pathname)
-}
 const FinalTag = ({ text }: { text: string }) => {
     return (
         <div
