@@ -99,7 +99,7 @@ export function JoinButton({
     // 그래서 aria-disabled로 막힌 상태만 알리고 초점은 그대로 둔다. 누르는 것은 onClick에서 막는다
     const inactive = Boolean(disabled) || isPending || joined || closed
     return (
-        <div className="flex flex-col items-center gap-8">
+        <div className="flex w-full flex-col items-stretch gap-8">
             <button
                 type="button"
                 aria-disabled={inactive}
@@ -109,7 +109,7 @@ export function JoinButton({
                     setMessage('')
                     join(announcement.postId)
                 }}
-                className="min-h-44 rounded-full bg-black px-16 py-8 text-white aria-disabled:cursor-default aria-disabled:opacity-50">
+                className="bg-gray-7 text-body1-semibold min-h-44 w-full rounded-full px-16 py-10 text-white aria-disabled:cursor-default aria-disabled:opacity-50">
                 {joined
                     ? '참여 완료'
                     : closed
