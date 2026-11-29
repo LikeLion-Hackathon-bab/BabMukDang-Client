@@ -12,7 +12,8 @@ import { PageArticleSummaryResponse } from '@/apis/dto'
 import { useQueryClient } from '@tanstack/react-query'
 import { buildCommentTree } from '@/lib'
 import { apiErrorOf } from '@/lib/serverCopy'
-import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { LoadError } from '@/components/shared/LoadState'
+import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
 type TreeComment = ReturnType<typeof buildCommentTree>[number]
 export function CommentPage() {
     const { resetHeader, setTitle } = useHeader()
@@ -120,7 +121,11 @@ export function CommentPage() {
 
     return (
         <div className="flex flex-col gap-48 pt-16">
-            {articleLoading && <LoadingText text="게시물을 불러오는 중…" />}
+            {articleLoading && (
+                <LoadingSkeleton text="게시물을 불러오는 중…">
+                    <PostCardSkeleton />
+                </LoadingSkeleton>
+            )}
             {articleGone && (
                 <div className="flex flex-col items-center gap-12 py-40 text-center">
                     <p
