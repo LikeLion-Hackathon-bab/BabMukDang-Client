@@ -20,11 +20,17 @@ export function announcementTimeLeft(
 // 목록 응답에는 status가 없을 수 있다. 그때는 시각만 본다.
 export type AnnouncementClosedLabel = '기간 만료' | '마감' | '취소됨'
 export function announcementClosedLabel(
-    announcement: Pick<PostResponse, 'createdAt' | 'expiredAt' | 'status'>,
+    announcement: Pick<
+        PostResponse,
+        'createdAt' | 'expiredAt' | 'status' | 'closeReason'
+    >,
     now = Date.now()
 ): AnnouncementClosedLabel | null {
     // 작성자가 내린 공고는 시각과 관계없이 '취소됨'(E2E-11)
     if (announcement.status === 'CANCELED') return '취소됨'
+    // 인원이 다 차서 마감된 공고는 모집 기간이 지나도 '마감'(빈자리 알림을 켤 수 있는 공고)
+    if (announcement.status === 'CLOSED' && announcement.closeReason === 'FULL')
+        return '마감'
     if (!(announcementTimeLeft(announcement, now) > 0)) return '기간 만료'
     if (announcement.status === 'CLOSED' || announcement.status === 'COMPLETED')
         return '마감'
@@ -33,7 +39,10 @@ export function announcementClosedLabel(
 
 // 카드 머리의 남은 시간 문구. 닫혔으면 그 이유('기간 만료'/'마감')를 보인다.
 export function formatAnnouncementTimeLeft(
-    announcement: Pick<PostResponse, 'createdAt' | 'expiredAt' | 'status'>,
+    announcement: Pick<
+        PostResponse,
+        'createdAt' | 'expiredAt' | 'status' | 'closeReason'
+    >,
     now = Date.now()
 ) {
     if (!announcement.createdAt && !announcement.expiredAt) return ''

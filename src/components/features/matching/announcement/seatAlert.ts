@@ -43,6 +43,15 @@ export function joinButtonLabel({
     return approvalRequired ? '참여 신청' : '참여하기'
 }
 
+// 인원이 다 차서 마감된 공고(약속 확정 전). 목록은 이런 공고만 마감으로 준다(GET /posts?includeFull=true)
+export function isFullPost(
+    announcement: Pick<PostResponse, 'status' | 'closeReason'>
+): boolean {
+    return (
+        announcement.status === 'CLOSED' && announcement.closeReason === 'FULL'
+    )
+}
+
 // 빈자리 알림 토글을 보여 줄지: 남의 공고, 아직 참여·신청 안 함, 모집 중.
 export function canToggleSeatAlert({
     announcement,
@@ -55,9 +64,11 @@ export function canToggleSeatAlert({
     state: JoinState
     closed: boolean
 }): boolean {
-    if (closed) return false
     if (myId && String(announcement.author.authorId) === String(myId))
         return false
+    // 인원이 다 차서 마감된 공고도 켤 수 있다(참여자가 모두 나가면 다시 모집한다)
+    if (isFullPost(announcement)) return state === 'none'
+    if (closed) return false
     if (announcement.status && announcement.status !== 'OPEN') return false
     return state === 'none'
 }

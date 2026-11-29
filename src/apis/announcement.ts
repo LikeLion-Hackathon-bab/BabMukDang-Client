@@ -11,7 +11,10 @@ import {
 export const getAnnouncements = async (): Promise<
     BaseResponse<PostResponse[]>
 > => {
-    const res = await client.get(`${import.meta.env.VITE_BASE_API_URL}/posts`)
+    // includeFull: 인원이 다 찬 공고도 모집 중 공고 뒤에 받는다(빈자리 알림을 켤 수 있게). 옛 서버는 무시한다
+    const res = await client.get(`${import.meta.env.VITE_BASE_API_URL}/posts`, {
+        params: { includeFull: true }
+    })
     return res.data
 }
 
