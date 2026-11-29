@@ -1,3 +1,4 @@
+import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { ArticleSummaryResponse } from '@/apis/dto'
 
 export function FriendProfileSection({
@@ -50,27 +51,16 @@ export function FriendProfileSection({
                 지난 밥 인증 내역
             </span>
             {articlesState === 'loading' ? (
-                <p
-                    role="status"
-                    className="text-body2-medium text-gray-5 py-20 text-center">
-                    밥 인증 내역을 불러오는 중…
-                </p>
+                <LoadingText
+                    text="밥 인증 내역을 불러오는 중…"
+                    className="py-20"
+                />
             ) : articlesState === 'error' ? (
-                <div
-                    role="alert"
-                    className="flex flex-col items-center gap-12 py-20 text-center">
-                    <p className="text-body2-medium text-gray-6">
-                        밥 인증 내역을 불러오지 못했어요.
-                    </p>
-                    {onRetryArticles && (
-                        <button
-                            type="button"
-                            className="rounded-12 text-body2-semibold text-gray-7 min-h-44 bg-white px-16"
-                            onClick={onRetryArticles}>
-                            다시 불러오기
-                        </button>
-                    )}
-                </div>
+                <LoadError
+                    text="밥 인증 내역을 불러오지 못했어요."
+                    onRetry={() => onRetryArticles?.()}
+                    className="py-20"
+                />
             ) : articles.length === 0 ? (
                 <p className="text-body2-medium text-gray-5 py-20 text-center">
                     아직 밥 인증 내역이 없어요
