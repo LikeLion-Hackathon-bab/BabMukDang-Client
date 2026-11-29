@@ -156,3 +156,26 @@ test('친구를 끊은 뒤 받은 초대를 수락하면 수락할 수 없다고
     await expect(page.getByRole('button', { name: '거절하기' })).toBeEnabled()
     expect(accepts).toBe(1)
 })
+
+test('친구가 아닌 회원에게 초대장을 보내면 친구에게만 보낼 수 있다고 알린다', async ({
+    context,
+    page
+}) => {
+    await mockBackend(context, async (route, { method, path }) => {
+        if (method === 'POST' && path === '/api/v1/invitations/send')
+            return json(
+                route,
+                {
+                    code: 'INVITATION_NOT_FRIEND',
+                    message: '친구에게만 초대를 보낼 수 있어요.'
+                },
+                400
+            )
+    })
+    await signIn(context)
+    await page.goto('/send-invitation/2')
+    await page.getByRole('button', { name: '초대장 보내기' }).click()
+    await expect(page.getByRole('alert')).toContainText(
+        '친구에게만 초대장을 보낼 수 있어요. 친구 목록에서 다시 골라 주세요.'
+    )
+})
