@@ -23,6 +23,7 @@ export function MenuSearchPanel({
 }) {
     const inputId = useId()
     const resultId = useId()
+    const statusId = useId()
     const inputRef = useRef<HTMLInputElement>(null)
     const [menus, setMenus] = useState<MenuCategory[] | null>(null)
     const [loadFailed, setLoadFailed] = useState(false)
@@ -49,6 +50,14 @@ export function MenuSearchPanel({
         [menus, query]
     )
     const searched = query.trim().length > 0
+    // 화면 읽기 프로그램에는 결과 목록 대신 개수만 알린다(입력할 때마다 20개를 읽지 않게)
+    const statusText = !menus
+        ? '메뉴 목록을 불러오는 중이에요.'
+        : !searched
+          ? ''
+          : results.length === 0
+            ? MENU_SEARCH_EMPTY_COPY
+            : `메뉴 ${results.length}개를 찾았어요.`
 
     return (
         <div className="flex flex-col gap-8">
@@ -65,11 +74,22 @@ export function MenuSearchPanel({
                 autoComplete="off"
                 placeholder="예: 된장찌개, ㄷㅈㅉㄱ"
                 value={query}
-                disabled={disabled}
                 aria-controls={resultId}
+                aria-describedby={statusId}
                 onChange={e => setQuery(e.target.value)}
                 className="rounded-12 border-gray-2 text-body2-medium text-gray-8 placeholder:text-gray-4 focus:border-primary-main min-h-44 w-full border bg-white px-12 outline-none disabled:opacity-60"
             />
+            {/* 불러오는 중·결과 없음은 보이는 문구로, 결과 개수는 화면 읽기 프로그램에만 알린다 */}
+            <p
+                id={statusId}
+                role="status"
+                className={
+                    loadFailed || !searched || !menus || results.length > 0
+                        ? 'sr-only'
+                        : 'text-caption-medium text-gray-5 py-8'
+                }>
+                {loadFailed ? '' : statusText}
+            </p>
             {loadFailed ? (
                 <div className="flex items-center justify-between gap-8">
                     <p
@@ -85,14 +105,7 @@ export function MenuSearchPanel({
                     </button>
                 </div>
             ) : (
-                <div
-                    id={resultId}
-                    aria-live="polite">
-                    {searched && menus && results.length === 0 && (
-                        <p className="text-caption-medium text-gray-5 py-8">
-                            {MENU_SEARCH_EMPTY_COPY}
-                        </p>
-                    )}
+                <div id={resultId}>
                     {results.length > 0 && (
                         <ul
                             aria-label="찾은 메뉴"
