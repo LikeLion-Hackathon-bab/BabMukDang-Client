@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { MeetingResponse } from '@/apis/meeting'
+import { isCancelledMeeting, type MeetingResponse } from '@/apis/meeting'
 import { LocationGrayIcon, ProfileDefaultIcon } from '@/assets/icons'
 import { formatMeetingClock, formatMeetingDate } from './meetingTime'
 
@@ -87,6 +87,11 @@ export function MeetingSummary({ meeting }: { meeting: MeetingResponse }) {
                     <strong className="text-body1-semibold min-w-0 break-words text-black">
                         {meeting.restaurant}
                     </strong>
+                    {isCancelledMeeting(meeting) && (
+                        <span className="text-caption-medium text-gray-7 bg-gray-2 shrink-0 rounded-full px-8 py-2">
+                            취소됨
+                        </span>
+                    )}
                     <MeetingParticipants participants={meeting.participants} />
                 </span>
                 <span className="flex min-w-0 items-start gap-4 [&>svg]:shrink-0">
