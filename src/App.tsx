@@ -98,6 +98,10 @@ const CommentPage = lazyPage(
     () => import('@/pages/home/CommentPage'),
     'CommentPage'
 )
+const EditPostPage = lazyPage(
+    () => import('@/pages/home/EditPostPage'),
+    'EditPostPage'
+)
 const ProfileEditPage = lazyPage(
     () => import('@/pages/profile/ProfileEditPage'),
     'ProfileEditPage'
@@ -245,6 +249,10 @@ function App() {
                             <Route
                                 path="/post/:postId"
                                 element={<CommentPage />}
+                            />
+                            <Route
+                                path="/post/:postId/edit"
+                                element={<EditPostPage />}
                             />
 
                             {/* 매치 페이지 */}

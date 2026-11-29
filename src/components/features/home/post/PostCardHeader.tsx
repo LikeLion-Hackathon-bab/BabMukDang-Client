@@ -11,13 +11,16 @@ export const PostCardHeader = ({
     authorId,
     authorUsername,
     tags,
-    postedAt
+    postedAt,
+    edited = false
 }: {
     postId: number
     authorId: number
     authorUsername: string
     tags?: number[]
     postedAt: string
+    // 글쓴이가 고친 글이면 시각 옆에 "수정됨"을 보인다. 좋아요·댓글이 고치기 전 내용에 달렸을 수 있어서다.
+    edited?: boolean
 }) => {
     const { userId } = useAuthStore()
     // 작성자가 자기 자신을 태그한 값만 뺀다. 이름이 바로 옆에 있어서 칩이 겹친다.
@@ -78,6 +81,11 @@ export const PostCardHeader = ({
                     value={postedAt}
                     className="text-caption-medium text-gray-5 text-right text-nowrap"
                 />
+                {edited && (
+                    <span className="text-caption-medium text-gray-5 text-nowrap">
+                        수정됨
+                    </span>
+                )}
                 {/* 케밥 버튼 */}
                 {Number(userId) === authorId && (
                     <KebabButton onClick={handleDelete} />

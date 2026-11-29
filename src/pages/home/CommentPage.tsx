@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { PostCard, CommentList, ChatInput, TagRequestPanel } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useParams } from 'react-router-dom'
 import {
     useCommentArticle,
     useDeleteArticleComment,
@@ -24,7 +24,11 @@ export function CommentPage() {
     const { userId } = useAuthStore()
     const [newMessage, setNewMessage] = useState('')
     const [replyCommentId, setReplyCommentId] = useState<number | null>(null)
-    const [toast, setToast] = useState<string | null>(null)
+    // 글 고치기에서 돌아오면 결과 안내를 띄운다
+    const location = useLocation()
+    const [toast, setToast] = useState<string | null>(
+        (location.state as { toast?: string } | null)?.toast ?? null
+    )
     const { mutate: sendMessage, isPending: isSending } = useCommentArticle(
         () => {
             refetch()
@@ -158,6 +162,16 @@ export function CommentPage() {
                     }}
                     isComment={true}
                 />
+            )}
+            {/* 글 고치기(사진·끼니·식당·태그). 글쓴이만 본다 */}
+            {article && !articleGone && Number(userId) === article.authorId && (
+                <div className="-mt-40 flex justify-end">
+                    <Link
+                        to={`/post/${article.articleId}/edit`}
+                        className="text-body2-semibold text-gray-7 rounded-12 flex min-h-44 items-center bg-white px-16">
+                        글 고치기
+                    </Link>
+                </div>
             )}
             {/* 사진 인식 메뉴 후보 고르기. 글쓴이만 본다 */}
             {article && !articleGone && Number(userId) === article.authorId && (
