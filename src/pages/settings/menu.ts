@@ -25,6 +25,13 @@ export const SETTINGS_MENU: SettingsMenuItem[] = [
         label: '약관 및 동의',
         to: '/terms'
     },
+    // 메뉴 사진 대부분이 CC BY·CC BY-SA 라 작가·라이선스를 밝히는 화면
+    {
+        key: 'menu-photo-credits',
+        section: '서비스 정보',
+        label: '메뉴 사진 출처',
+        to: '/credits/menu-photos'
+    },
     {
         key: 'withdraw',
         section: '계정',

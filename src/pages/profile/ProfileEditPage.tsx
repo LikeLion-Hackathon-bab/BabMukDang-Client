@@ -44,6 +44,7 @@ import {
     CUSTOM_FOOD_MAX,
     preferenceSaveErrorMessage
 } from '@/lib/customAllergy'
+import { useAllergyConsent } from '@/components/features/terms'
 
 // 온보딩과 같은 선택지. 알레르기 화면의 12개를 저장되는 칸(알레르기·못 먹는 음식)에 맞게 나눈다.
 const DISLIKE_CHOICES = ALLERGY_OPTIONS.filter(o => o.kind === 'dislike')
@@ -72,6 +73,7 @@ export function ProfileEditPage() {
     const [favoriteFoods, setFavoriteFoods] = useState<string[]>([])
     const [dislikedFoods, setDislikedFoods] = useState<string[]>([])
     const [allergies, setAllergies] = useState<string[]>([])
+    const allergyConsent = useAllergyConsent()
     const [file, setFile] = useState<File | null>(null)
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
     const [toast, setToast] = useState<string | null>(null)
@@ -134,7 +136,22 @@ export function ProfileEditPage() {
     }
 
     // 직접 입력 알레르기. 서버 한도(10개)는 코드가 없는 글자만 센다(handleSave의 labelsToCodes와 같은 기준).
-    const addCustomAllergy = (raw: string) => {
+    // 알레르기는 건강 정보라 더할 때만 별도 동의를 확인한다(지우기는 언제나 된다).
+    const consentToAddAllergy = async () => {
+        if (await allergyConsent.ensure()) return true
+        setToast(
+            allergyConsent.declineMessage(
+                '동의하지 않으면 알레르기는 저장하지 않아요.'
+            )
+        )
+        return false
+    }
+    const toggleAllergy = async (label: string) => {
+        if (!allergies.includes(label) && !(await consentToAddAllergy())) return
+        toggleIn(setAllergies)(label)
+    }
+
+    const addCustomAllergy = async (raw: string) => {
         const label = raw.trim()
         if (!label) return
         // 다른 칸 선택지 이름이면 그 칸에서 고르게 한다(띄어쓰기는 무시).
@@ -155,6 +172,7 @@ export function ProfileEditPage() {
         }
         // 묶음 재료(새우 → 갑각류)면 묶음 칩도 고른다. 추천이 재료표로 거르게 하려는 것.
         const group = allergyGroupOf(label, ALLERGY_CHOICES)
+        if (!(await consentToAddAllergy())) return
         const isCode = (v: string) =>
             knownLabelMap(detail ? detail.data.allergies : []).has(v)
         const typed = group && group.label === label ? [] : [label]
@@ -244,7 +262,7 @@ export function ProfileEditPage() {
         }
     }, [previewUrl])
 
-    const handleSave = () => {
+    const handleSave = async () => {
         const snap = base.current
         if (!snap || isPending) return
         const userName = name.trim()
@@ -279,6 +297,19 @@ export function ProfileEditPage() {
             disliked.custom.length > CUSTOM_FOOD_MAX
         ) {
             setToast(CUSTOM_FOOD_LIMIT_MESSAGE)
+            return
+        }
+        // 알레르기 동의 없이 알레르기가 남아 있으면(약관 기능 전에 저장한 회원) 서버가 400으로 막는다.
+        // 저장 전에 동의를 받거나, 알레르기를 지우게 한다.
+        if (
+            allergy.codes.length + allergy.custom.length > 0 &&
+            !(await allergyConsent.ensure())
+        ) {
+            setToast(
+                allergyConsent.declineMessage(
+                    '알레르기를 지우거나 알레르기 정보 수집·이용에 동의해 주세요.'
+                )
+            )
             return
         }
         // 알레르기 칸에 넣은 선택지가 비선호 분류라도 사용자가 넣은 칸을 따른다.
@@ -502,7 +533,7 @@ export function ProfileEditPage() {
                             options={ALLERGY_CHOICES}
                             selected={allergies}
                             extra={customAllergies}
-                            onToggle={toggleIn(setAllergies)}
+                            onToggle={toggleAllergy}
                             variant="bad"
                         />
                         {/* 직접 입력한 항목은 위 칸에 x 칩으로 같이 보여 준다 */}
@@ -519,6 +550,7 @@ export function ProfileEditPage() {
                     message={toast}
                     onClose={() => setToast(null)}
                 />
+                {allergyConsent.sheet}
             </div>
         </div>
     )
