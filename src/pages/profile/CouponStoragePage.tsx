@@ -40,11 +40,15 @@ export function CouponStoragePage() {
     const { mutate: redeem, isPending } = useRedeemCoupon(
         () => setToast('쿠폰을 사용했어요.'),
         // 이미 썼거나 기간이 지난 쿠폰은 다시 해도 안 되므로 이유를 알려 준다
-        e =>
+        e => {
+            const reason = springReasonCopy(e)
             setToast(
-                springReasonCopy(e) ||
+                reason ||
                     '쿠폰을 사용하지 못했어요. 잠시 후 다시 시도해 주세요.'
             )
+            // 이미 쓴·없어진 쿠폰이 '사용 전'에 남아 다시 눌리지 않게 목록을 새로 받는다
+            if (reason) refetch()
+        }
     )
 
     useEffect(() => {
