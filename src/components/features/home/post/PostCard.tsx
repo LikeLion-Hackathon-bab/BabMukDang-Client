@@ -1,13 +1,14 @@
-import { PostCardContent, PostCardHeader } from '@/components'
+import { PostCardContent } from './PostCardContent'
+import { PostCardHeader } from './PostCardHeader'
 import { PostCardFooter, type PostRestaurant } from './PostCardFooter'
-import { MealTimeText } from '@/constants/post'
 type Post = {
     articleId: number
     authorId: number
     authorUsername: string
     imageUrl: string
     mealDate: string
-    mealTime: string
+    // Spring 은 '12:00:00' 문자열, 예전 DTO 타입은 LocalTime 객체라 둘 다 받는다.
+    mealTime: string | { hour: number; minute: number }
     restaurantName: string | null
     // 피드 요약은 spring.patch 반영 뒤, 상세는 지금도 restaurant 를 준다.
     restaurant?: PostRestaurant | null
@@ -41,7 +42,7 @@ export function PostCard({
                 likedByMe={post.likedByMe}
                 likeCount={post.likeCount}
                 commentCount={post.commentCount}
-                mealTime={post.mealTime as MealTimeText}
+                mealTime={post.mealTime}
                 isComment={isComment}
             />
             {(post.restaurant?.placeName || post.restaurantName) && (

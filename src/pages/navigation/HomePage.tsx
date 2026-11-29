@@ -32,7 +32,7 @@ export function HomePage() {
                     {postList.map(post => (
                         <PostCard
                             key={post.articleId}
-                            post={{ ...post, mealTime: String(post.mealTime) }}
+                            post={post}
                             isComment={false}
                         />
                     ))}

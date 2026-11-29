@@ -113,7 +113,6 @@ export function CommentPage() {
                 <PostCard
                     post={{
                         ...article,
-                        mealTime: String(article.mealTime),
                         restaurantName: article.restaurant?.placeName ?? null,
                         taggedMemberIds: article.taggedMemberIds ?? feedTags
                     }}
