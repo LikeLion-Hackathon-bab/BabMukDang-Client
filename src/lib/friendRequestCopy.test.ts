@@ -100,8 +100,10 @@ describe('searchErrorMessage·mutualFriendText', () => {
 
 describe('검색 횟수 제한·글자 수', () => {
     it('429 는 잠시 뒤 다시 하라는 안내', () => {
-        expect(searchErrorMessage(apiError(429, 'MEMBER_SEARCH_TOO_FAST'))).toBe(
-            '검색을 너무 자주 했어요. 잠시 후 다시 시도해 주세요.'
+        expect(
+            searchErrorMessage(apiError(429, 'MEMBER_SEARCH_TOO_FAST'))
+        ).toBe(
+            '검색을 너무 자주 했어요. 잠시 후에, 하루 한도를 넘었다면 내일 다시 시도해 주세요.'
         )
         expect(searchErrorMessage(apiError(429))).toContain('너무 자주')
     })
