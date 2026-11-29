@@ -82,6 +82,21 @@ const decode = (file: Blob) =>
         img.src = url
     })
 
+// HEIC/HEIF인지(type이 비면 확장자로). 안드로이드·PC Chrome은 이 형식을 열지 못한다.
+export const isHeicLike = (file: { type: string; name: string }) =>
+    ['image/heic', 'image/heif'].includes(imageTypeOf(file).toLowerCase())
+
+// 이 브라우저가 사진을 열 수 있는지. 열지 못하면 미리보기도, 줄이기도 안 된다(MB-04).
+export const canDecodeImage = async (file: Blob) => {
+    try {
+        const decoded = await decode(file)
+        decoded.close()
+        return true
+    } catch {
+        return false
+    }
+}
+
 const toJpeg = (canvas: HTMLCanvasElement, quality: number) =>
     new Promise<Blob | null>(resolve =>
         canvas.toBlob(resolve, 'image/jpeg', quality)

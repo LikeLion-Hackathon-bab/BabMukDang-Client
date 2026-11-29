@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { canCompress, fitWithin, isCompressible } from './compressImage'
+import {
+    canCompress,
+    fitWithin,
+    isCompressible,
+    isHeicLike
+} from './compressImage'
 
 describe('fitWithin', () => {
     it('가로 사진은 가로를 1600으로 맞추고 비율을 지킨다', () => {
@@ -43,5 +48,17 @@ describe('canCompress', () => {
         expect(canCompress({ type: '', name: 'IMG_0001.JPG' })).toBe(true)
         expect(canCompress({ type: '', name: 'clip.gif' })).toBe(false)
         expect(canCompress({ type: '', name: 'noext' })).toBe(false)
+    })
+})
+
+describe('isHeicLike', () => {
+    it('HEIC·HEIF는 type이나 확장자로 알아본다', () => {
+        expect(isHeicLike({ type: 'image/heif', name: 'a.heic' })).toBe(true)
+        expect(isHeicLike({ type: 'image/HEIC', name: 'a' })).toBe(true)
+        expect(isHeicLike({ type: '', name: 'IMG_0001.HEIC' })).toBe(true)
+    })
+    it('JPEG·PNG는 아니다', () => {
+        expect(isHeicLike({ type: 'image/jpeg', name: 'a.jpg' })).toBe(false)
+        expect(isHeicLike({ type: '', name: 'a.png' })).toBe(false)
     })
 })
