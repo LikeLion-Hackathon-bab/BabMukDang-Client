@@ -1,0 +1,156 @@
+// 회귀 시험 공용: 가짜 API·CDN·소켓 주소를 page.route 로 대신한다(실제 서버·카카오·CDN 호출 없음).
+// playwright.regress.config.ts 가 dev 서버를 아래 주소로 띄운다.
+import type { BrowserContext, Route } from '@playwright/test'
+
+export const API = 'http://api.regress.test'
+export const API_V1 = `${API}/api/v1`
+
+export type Handler = (
+    route: Route,
+    info: { method: string; path: string; token: string | null }
+) => Promise<unknown> | unknown
+
+export const ok = <T>(data: T) => ({ code: 200, message: 'OK', data })
+
+/** 응답을 보내고 true 를 돌려준다(handler 가 처리했다는 표시) */
+export async function json(route: Route, body: unknown, status = 200) {
+    const origin = route.request().headers().origin || '*'
+    await route.fulfill({
+        status,
+        contentType: 'application/json',
+        headers: {
+            'access-control-allow-origin': origin,
+            'access-control-allow-credentials': 'true'
+        },
+        body: JSON.stringify(body)
+    })
+    return true
+}
+
+/** KST 기준 n분 뒤 시각(오프셋 없는 문자열, Spring LocalDateTime 형식) */
+export function kstAfter(minutes: number) {
+    const d = new Date(Date.now() + 9 * 3600_000 + minutes * 60_000)
+    return d.toISOString().slice(0, 19)
+}
+
+export function announcement(
+    postId: number,
+    authorId: number,
+    name: string,
+    opts: { targetCount?: number; participants?: string[] } = {}
+) {
+    return {
+        postId,
+        message: `${name}님과 점심 먹어요`,
+        meetingAt: kstAfter(24 * 60),
+        location: '공릉역 2번 출구',
+        targetCount: opts.targetCount ?? 3,
+        author: { authorId, name, profileImageUrl: '' },
+        createdAt: kstAfter(-10),
+        expiredAt: kstAfter(110),
+        participants: (opts.participants ?? []).map(n => ({
+            name: n,
+            profileImageUrl: ''
+        }))
+    }
+}
+
+export const PEOPLE: Record<string, { memberId: number; userName: string }> = {
+    'token-1': { memberId: 1, userName: '김민준' },
+    'token-2': { memberId: 2, userName: '최서연' },
+    'token-3': { memberId: 3, userName: '박지윤' }
+}
+
+function profileOf(token: string | null) {
+    const p = PEOPLE[token ?? ''] ?? PEOPLE['token-1']
+    return {
+        memberId: p.memberId,
+        userName: p.userName,
+        profileImageUrl: null,
+        bio: null,
+        meetingCount: 0
+    }
+}
+
+/**
+ * 모든 외부 요청을 막고 API 는 handler → 기본 응답 순서로 답한다.
+ * handler 가 json() 결과(true)를 돌려주지 않으면 기본 응답을 쓴다.
+ */
+export async function mockBackend(context: BrowserContext, handler?: Handler) {
+    await context.route(/^https?:\/\/api\.regress\.test\//, async route => {
+        const req = route.request()
+        const method = req.method()
+        if (method === 'OPTIONS')
+            return route.fulfill({
+                status: 204,
+                headers: {
+                    'access-control-allow-origin': req.headers().origin || '*',
+                    'access-control-allow-credentials': 'true',
+                    'access-control-allow-headers':
+                        'authorization,content-type',
+                    'access-control-allow-methods': 'GET,POST,PATCH,PUT,DELETE'
+                }
+            })
+        const path = new URL(req.url()).pathname
+        const auth = req.headers().authorization ?? ''
+        const token = auth.startsWith('Bearer ') ? auth.slice(7) : null
+        if (handler) {
+            const handled = await handler(route, { method, path, token })
+            if (handled === true) return
+        }
+        if (path === '/api/v1/auth/refresh')
+            return json(route, { code: 401, message: 'no cookie' }, 401)
+        if (path === '/api/v1/members/me/profile')
+            return json(route, ok(profileOf(token)))
+        if (path === '/api/v1/members/me/profile/detail')
+            return json(
+                route,
+                ok({
+                    ...profileOf(token),
+                    likes: [],
+                    dislikes: [],
+                    allergies: []
+                })
+            )
+        if (path === '/api/v1/posts') return json(route, ok([]))
+        if (method !== 'GET') return json(route, ok(null))
+        return json(route, ok([]))
+    })
+    // 소켓·CDN·카카오·폰트는 시험과 관계없다. 막아 둔다.
+    await context.route(
+        /^https?:\/\/(ws|cdn)\.regress\.test\/|dapi\.kakao\.com|t1\.daumcdn\.net|cdn\.jsdelivr\.net/,
+        route => route.abort('blockedbyclient')
+    )
+}
+
+/** 로그인된 상태로 시작(auth-storage, zustand persist version 1) */
+export async function signIn(
+    context: BrowserContext,
+    token: keyof typeof PEOPLE = 'token-1'
+) {
+    const p = PEOPLE[token]
+    await context.addInitScript(
+        ({ token, p }) => {
+            if (sessionStorage.getItem('regress-signed-in')) return
+            sessionStorage.setItem('regress-signed-in', '1')
+            localStorage.setItem(
+                'auth-storage',
+                JSON.stringify({
+                    state: {
+                        accessToken: token,
+                        userId: String(p.memberId),
+                        username: p.userName,
+                        profile: {
+                            profileImageUrl: null,
+                            userName: p.userName,
+                            bio: null,
+                            meetingCount: 0
+                        }
+                    },
+                    version: 1
+                })
+            )
+        },
+        { token, p }
+    )
+}

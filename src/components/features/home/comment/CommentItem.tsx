@@ -1,3 +1,4 @@
+import { kstParts, parseServerTime } from '@/lib/serverTime'
 import { CommentIcon, ProfileDefaultIcon } from '@/assets/icons'
 import { KebabButton } from '@/components'
 import { COLORS } from '@/constants/colors'
@@ -9,7 +10,8 @@ export function CommentItem({
     comment,
     createdAt,
     authorId,
-    onClickReply
+    onClickReply,
+    onDelete
 }: {
     profileImageUrl?: string
     commentAuthorName: string
@@ -17,6 +19,7 @@ export function CommentItem({
     createdAt: string
     authorId: number
     onClickReply: () => void
+    onDelete: () => void
 }) {
     const { userId } = useAuthStore()
     return (
@@ -26,6 +29,8 @@ export function CommentItem({
                     <div className="flex flex-row items-center gap-6">
                         {profileImageUrl ? (
                             <img
+                                loading="lazy"
+                                decoding="async"
                                 src={profileImageUrl}
                                 alt="profile"
                                 className="size-20 rounded-full"
@@ -41,17 +46,24 @@ export function CommentItem({
                         {comment}
                     </span>
                 </div>
-                <span className="text-caption-regular text-gray-3">
-                    {dateFormat(new Date(createdAt))}
+                <span className="text-caption-regular text-gray-5">
+                    {dateFormat(parseServerTime(createdAt))}
                 </span>
             </div>
             <div className="flex flex-row items-center gap-4">
-                <CommentIcon
-                    strokecolor={COLORS.gray5}
+                {/* 키보드로도 누를 수 있게 버튼으로(12번 검증) */}
+                <button
+                    type="button"
+                    aria-label={`${commentAuthorName}님에게 답글 달기`}
                     onClick={onClickReply}
-                />
+                    className="flex min-h-44 min-w-44 items-center justify-center">
+                    <CommentIcon
+                        strokecolor={COLORS.gray5}
+                        aria-hidden="true"
+                    />
+                </button>
                 {Number(userId) === authorId && (
-                    <KebabButton onClick={() => {}} />
+                    <KebabButton onClick={onDelete} />
                 )}
             </div>
         </div>
@@ -59,10 +71,6 @@ export function CommentItem({
 }
 
 const dateFormat = (date: Date) => {
-    const year = date.getFullYear()
-    const month = date.getMonth() + 1
-    const day = date.getDate()
-    const hours = date.getHours()
-    const minutes = date.getMinutes()
+    const { year, month, day, hour: hours, minute: minutes } = kstParts(date)
     return `${year}/${month}/${day} ${hours}:${minutes}`
 }

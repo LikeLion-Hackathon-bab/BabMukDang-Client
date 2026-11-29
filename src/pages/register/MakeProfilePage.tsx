@@ -1,12 +1,21 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlbumIcon } from '@/assets/icons'
-import { NextButton } from '@/components'
+import { ActionToast, NextButton } from '@/components'
 import { useNavigate } from 'react-router-dom'
+import { useRegisterStore } from '@/store/registerStore'
+import { checkPickedFile, checkPickedImageReadable } from '@/apis/upload'
+import { cn } from '@/lib/utils'
+import { REGISTER_SCREEN } from './registerScreen'
 
 export function MakeProfilePage() {
     const navigate = useNavigate()
-    const [name, setName] = useState('')
-    const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+    const draft = useRegisterStore()
+    const [name, setName] = useState(draft.userName)
+    const [file, setFile] = useState<File | null>(draft.file)
+    const [previewUrl, setPreviewUrl] = useState<string | null>(() =>
+        draft.file ? URL.createObjectURL(draft.file) : null
+    )
+    const [toast, setToast] = useState<string | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
 
     useEffect(() => {
@@ -15,22 +24,47 @@ export function MakeProfilePage() {
         }
     }, [previewUrl])
 
-    const onSelectImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const onSelectImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
         if (file) {
+            try {
+                checkPickedFile(file)
+                await checkPickedImageReadable(file)
+            } catch (err) {
+                setToast((err as Error).message)
+                return
+            }
             if (previewUrl) URL.revokeObjectURL(previewUrl)
             const url = URL.createObjectURL(file)
             setPreviewUrl(url)
+            setFile(file)
         }
     }
 
+    const onNext = () => {
+        const userName = name.trim()
+        if (!userName) {
+            setToast('프로필 이름을 입력해 주세요.')
+            return
+        }
+        draft.setProfileDraft({ userName, file, previewUrl: null })
+        navigate('/prefer-menu')
+    }
+
     return (
-        <div className="flex h-full w-full flex-col justify-between">
+        <div
+            className={cn(
+                REGISTER_SCREEN,
+                'flex flex-col justify-between bg-white'
+            )}>
             {/* Title */}
-            <div className="pt-24">
-                <span className="text-title2-semibold text-black">
+            <div className="flex flex-col gap-12 pt-24">
+                <h1 className="text-title2-semibold text-black">
                     프로필을 만들어주세요!
-                </span>
+                </h1>
+                <p className="text-caption-medium text-gray-5">
+                    앱에서 사용될 프로필 이름을 정해 주세요.
+                </p>
             </div>
 
             {/* Avatar + album overlay */}
@@ -61,16 +95,20 @@ export function MakeProfilePage() {
                     />
                 </div>
                 {/* 이름 입력 */}
-                <div className="mx-auto flex w-219 flex-col gap-6">
-                    <div className="flex justify-between">
+                {/* 초점 테두리가 글자 수를 덮지 않게 간격을 두고, 글자를 키워도 글자 수가 화면 밖으로 나가지 않게(11번 항목 4, 20번 BV4) */}
+                <div className="mx-auto flex w-219 max-w-full flex-col gap-6">
+                    <div className="flex items-center justify-between gap-8">
                         <input
                             type="text"
+                            aria-label="이름 (6자 이내)"
                             value={name}
                             onChange={e => setName(e.target.value.slice(0, 6))}
-                            placeholder="이름을 입력해주세요."
-                            className="text-body2-medium text-gray-6 w-full bg-transparent focus:outline-none"
+                            placeholder="이름을 입력해 주세요."
+                            className="text-body1-medium text-gray-6 w-full min-w-0 flex-1 bg-transparent focus:outline-none"
                         />
-                        <span className="text-body2-medium text-gray-4 text-nowrap">
+                        <span
+                            aria-hidden="true"
+                            className="text-body2-medium text-gray-5 shrink-0 text-nowrap">
                             ({name.length}/6자)
                         </span>
                     </div>
@@ -79,10 +117,10 @@ export function MakeProfilePage() {
             </div>
             <div></div>
             {/* 다음 버튼 */}
-            <NextButton
-                onClick={() => {
-                    navigate('/prefer-menu')
-                }}
+            <NextButton onClick={onNext} />
+            <ActionToast
+                message={toast}
+                onClose={() => setToast(null)}
             />
         </div>
     )

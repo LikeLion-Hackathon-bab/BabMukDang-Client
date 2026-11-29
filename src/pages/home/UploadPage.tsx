@@ -5,6 +5,7 @@ import { useArticleStore } from '@/store'
 import { useBottomNav, useHeader } from '@/hooks'
 import { MutalButton } from '@/components'
 import { mealTimeMap, mealTimeTextArr } from '@/constants/post'
+import { useFriendMeals } from '@/query/friendsQuery'
 
 export function UploadPage() {
     const {
@@ -12,12 +13,28 @@ export function UploadPage() {
         mealDate,
         mealTime,
         setMealTime,
+        taggedMemberIds,
         setTaggedMemberIds
     } = useArticleStore()
     const [image, setImage] = useState<string | null>(null)
     const { showBottomNav, hideBottomNav } = useBottomNav()
     const { setTitle, resetHeader } = useHeader()
-    const [tagPerson, setTagPerson] = useState<string[]>(['태그+', '태그+'])
+    const [isTagPickerOpen, setIsTagPickerOpen] = useState(false)
+    const {
+        data: friendMeals,
+        isLoading: isFriendLoading,
+        isError: isFriendError,
+        refetch: refetchFriends
+    } = useFriendMeals()
+    // 시연용 친구(memberId<=0)는 실제 계정이 아니라 태그할 수 없다(12번 D-F3, Spring 도 400)
+    const friends = (friendMeals?.data ?? []).filter(f => f.memberId > 0)
+    const toggleTag = (memberId: number) => {
+        setTaggedMemberIds(
+            taggedMemberIds.includes(memberId)
+                ? taggedMemberIds.filter(id => id !== memberId)
+                : [...taggedMemberIds, memberId]
+        )
+    }
     useEffect(() => {
         if (!imageFile) return
         const reader = new FileReader()
@@ -41,29 +58,100 @@ export function UploadPage() {
     useEffect(() => {
         hideBottomNav()
         setTitle('사진 업로드')
-        setTaggedMemberIds([1, 2])
+        // 이전 업로드에서 고른 태그가 남지 않게 비운다.
+        setTaggedMemberIds([])
         return () => {
             showBottomNav()
             resetHeader()
         }
     }, [])
     return (
-        <div className="absolute top-0 left-0 flex h-full w-screen flex-col items-start justify-between pt-55 pb-40">
+        <div className="w-app absolute top-0 left-0 flex h-full flex-col items-start justify-between pt-55 pb-40">
             <div className="flex w-full flex-col gap-20">
                 {image && (
                     <>
                         <img
                             className="aspect-square w-full overflow-hidden object-cover"
                             src={image}
-                            alt="uploaded image"
+                            alt="올릴 사진 미리보기"
                         />
                     </>
                 )}
                 <div className="flex w-full flex-wrap gap-10 px-20">
-                    {tagPerson.map(person => (
-                        <TagPerson name={person} />
+                    {taggedMemberIds.map(memberId => (
+                        <TagPerson
+                            key={memberId}
+                            name={`@${
+                                friends.find(f => f.memberId === memberId)
+                                    ?.userName ?? memberId
+                            } ×`}
+                            label="태그 해제"
+                            onClick={() => toggleTag(memberId)}
+                        />
                     ))}
+                    <TagPerson
+                        name="태그+"
+                        label="친구 태그하기"
+                        expanded={isTagPickerOpen}
+                        onClick={() => setIsTagPickerOpen(open => !open)}
+                    />
                 </div>
+                {isTagPickerOpen && (
+                    <div className="w-full px-20">
+                        {isFriendLoading ? (
+                            <p
+                                role="status"
+                                className="text-body2-medium text-gray-5">
+                                친구 목록을 불러오는 중…
+                            </p>
+                        ) : isFriendError && !friendMeals ? (
+                            // 다시 불러올 방법이 없었다(CE-27).
+                            <div className="flex items-center justify-between gap-12">
+                                <p
+                                    role="alert"
+                                    className="text-body2-medium text-gray-6">
+                                    친구 목록을 불러오지 못했어요.
+                                </p>
+                                <button
+                                    type="button"
+                                    className="text-body2-semibold text-gray-8 min-h-44 flex-none"
+                                    onClick={() => refetchFriends()}>
+                                    다시 불러오기
+                                </button>
+                            </div>
+                        ) : friends.length === 0 ? (
+                            <p className="text-body2-medium text-gray-6">
+                                태그할 친구가 없어요.
+                            </p>
+                        ) : (
+                            <ul
+                                aria-label="태그할 친구"
+                                className="rounded-12 flex max-h-200 flex-col overflow-y-auto bg-white">
+                                {friends.map(friend => (
+                                    <li key={friend.memberId}>
+                                        <button
+                                            type="button"
+                                            aria-pressed={taggedMemberIds.includes(
+                                                friend.memberId
+                                            )}
+                                            onClick={() =>
+                                                toggleTag(friend.memberId)
+                                            }
+                                            className={`text-body1-semibold flex w-full px-16 py-10 text-left ${
+                                                taggedMemberIds.includes(
+                                                    friend.memberId
+                                                )
+                                                    ? 'bg-primary-100 text-primary-700'
+                                                    : 'text-gray-7'
+                                            }`}>
+                                            {friend.userName}
+                                        </button>
+                                    </li>
+                                ))}
+                            </ul>
+                        )}
+                    </div>
+                )}
             </div>
             <div className="flex w-full flex-col items-start justify-center px-20">
                 <div className="mb-15 flex w-full gap-16">
@@ -72,13 +160,15 @@ export function UploadPage() {
                             {mealDate}
                         </span>
                     </div>
-                    <div
-                        className="rounded-12 bg-gray-2 flex w-full items-center justify-center py-8"
+                    <button
+                        type="button"
+                        aria-label={`식사 시간 ${mealTimeTextArr[mealTimeNumber]}, 눌러서 바꾸기`}
+                        className="rounded-12 bg-gray-2 flex min-h-44 w-full items-center justify-center py-8"
                         onClick={handleMealTimeText}>
                         <span className="text-body1-semibold text-gray-7">
                             {mealTimeTextArr[mealTimeNumber]}
                         </span>
-                    </div>
+                    </button>
                 </div>
                 <UploadButton disabled={false} />
             </div>
@@ -105,10 +195,25 @@ function UploadButton({ disabled }: { disabled?: boolean }) {
     )
 }
 
-function TagPerson({ name }: { name: string }) {
+function TagPerson({
+    name,
+    label,
+    expanded,
+    onClick
+}: {
+    name: string
+    label: string
+    expanded?: boolean
+    onClick: () => void
+}) {
     return (
-        <div className="bg-gray-2 flex w-fit flex-col items-center justify-center rounded-full px-12 py-6">
+        <button
+            type="button"
+            aria-label={`${name} ${label}`}
+            aria-expanded={expanded}
+            onClick={onClick}
+            className="bg-gray-2 flex w-fit flex-col items-center justify-center rounded-full px-12 py-6">
             <span className="text-body1-semibold text-gray-7">{name}</span>
-        </div>
+        </button>
     )
 }

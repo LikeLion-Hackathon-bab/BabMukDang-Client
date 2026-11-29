@@ -9,6 +9,7 @@ export const ChatInput = forwardRef<
         setNewMessage: (value: string) => void
         handleKeyPress: (e: React.KeyboardEvent) => void
         handleSendMessage: () => void
+        maxLength?: number
     }
 >(
     (
@@ -17,7 +18,8 @@ export const ChatInput = forwardRef<
             newMessage,
             setNewMessage,
             handleKeyPress,
-            handleSendMessage
+            handleSendMessage,
+            maxLength
         },
         ref
     ) => {
@@ -27,25 +29,31 @@ export const ChatInput = forwardRef<
                     ref={inputRef}
                     type="text"
                     placeholder="메시지를 입력해 주세요."
-                    className="text-body1-medium text-gray-7 placeholder:text-gray-3 flex-1 bg-transparent focus:outline-none"
+                    aria-label="메시지 입력"
+                    className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 bg-transparent focus:outline-none"
                     value={newMessage}
+                    maxLength={maxLength}
                     onChange={e => setNewMessage(e.target.value)}
                     onKeyDown={handleKeyPress}
                 />
                 {/* 스크롤된 상태로 채팅창 표시 */}
-                <div className="flex items-center gap-10">
+                <div className="flex shrink-0 items-center gap-10">
                     {newMessage && (
                         <button
                             onClick={() => setNewMessage('')}
-                            className="flex h-13 w-13 items-center justify-center">
+                            type="button"
+                            aria-label="입력 지우기"
+                            className="-my-14 flex h-44 w-24 items-center justify-center">
                             <DeleteCircleIcon />
                         </button>
                     )}
-                    <div
-                        className="flex h-20 w-20 items-center justify-center"
+                    <button
+                        type="button"
+                        aria-label="메시지 보내기"
+                        className="-my-12 flex h-44 w-24 items-center justify-center"
                         onClick={() => handleSendMessage()}>
                         <SendIcon />
-                    </div>
+                    </button>
                 </div>
             </div>
         )

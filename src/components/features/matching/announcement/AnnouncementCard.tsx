@@ -1,4 +1,8 @@
+import { formatServerMeetingTime } from '@/lib/serverTime'
+import { isUnlimitedTargetCount } from './targetCount'
+import { formatAnnouncementTimeLeft as formatTimeLeft } from './announcementTime'
 import { PostResponse } from '@/apis/dto'
+import { useNow } from '@/hooks/useNow'
 import {
     ProfileDefaultIcon,
     EmptyViewIcon,
@@ -6,7 +10,6 @@ import {
     TimeWhiteIcon,
     PeopleWhiteIcon
 } from '@/assets/icons'
-import { useState } from 'react'
 
 export function AnnouncementCard({
     announcement,
@@ -21,61 +24,70 @@ export function AnnouncementCard({
     currentIndex: number
     isActive: boolean
 }) {
+    const now = useNow()
     return (
         <div
             ref={currentIndex === index ? cardRef : null}
-            className={`shadow-drop-1 rounded-16 flex h-353 w-full flex-col items-center justify-between bg-white px-12 py-8 transition-all duration-200 ${
+            // 옆 카드는 흐리게 보이는 미리보기다. 이름은 바깥 버튼의 aria-label이 주고, 안 내용은 비활성으로 둔다
+            inert={!isActive}
+            // 높이를 고정하면 메시지가 3줄 이상일 때 '함께 하는 친구' 줄이 잘린다. 최소 높이만 둔다
+            className={`shadow-drop-1 rounded-16 flex min-h-353 w-full flex-col items-center justify-between gap-12 bg-white px-12 py-8 transition-all duration-200 ${
                 isActive ? 'cursor-pointer hover:shadow-lg' : 'cursor-pointer'
             }`}>
-            {/* Header with creator info and time left */}
-            <div className="flex w-full items-center justify-between">
-                <div className="flex items-center gap-8">
-                    {announcement.author.profileImageUrl ? (
-                        <img
-                            src={announcement.author.profileImageUrl}
-                            alt="profile"
-                            className="size-20 rounded-full"
-                        />
-                    ) : (
-                        <ProfileDefaultIcon className="size-20" />
-                    )}
-                    <span className="text-body1-semibold">
-                        {announcement.author.name}
-                    </span>
-                </div>
-                <span className="text-caption-medium text-gray-5">
-                    {calculateTimeLeft(announcement.createdAt)}
+            {/* 작성자. 시안의 ⋮(공고 삭제, F35)는 보류 기능이라 남의 공고 카드에는 두지 않는다 */}
+            <div className="flex w-full items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
+                {announcement.author.profileImageUrl ? (
+                    <img
+                        loading="lazy"
+                        decoding="async"
+                        src={announcement.author.profileImageUrl}
+                        alt="profile"
+                        className="size-20 rounded-full"
+                    />
+                ) : (
+                    <ProfileDefaultIcon className="size-20" />
+                )}
+                <span className="text-body1-semibold min-w-0 break-words break-keep">
+                    {announcement.author.name}
                 </span>
             </div>
 
-            {/* Title */}
-            <div className="flex w-218 flex-col gap-20">
-                <div className="text-center">
-                    <span className="text-title1-bold whitespace-pre-line">
+            {/* 남은 시간과 제목(시안 1356:6026: '30분 후 종료'를 제목 위 가운데) */}
+            <div className="flex w-full max-w-218 flex-col gap-20">
+                <div className="flex flex-col items-center gap-8 text-center">
+                    <span className="text-caption-medium text-gray-5">
+                        {formatTimeLeft(announcement, now)}
+                    </span>
+                    <span className="text-title1-bold break-words break-keep whitespace-pre-line">
                         {announcement.message}
                     </span>
                 </div>
 
                 {/* Time and Location Info */}
-                <div className="rounded-12 bg-primary-500 p-16">
+                <div className="rounded-12 bg-primary-700 p-16">
                     <div className="flex flex-col gap-8">
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-start gap-4 [&>svg]:shrink-0">
                             <TimeWhiteIcon />
-                            <span className="text-body2-semibold text-white">
+                            <span className="text-body2-semibold min-w-0 break-words break-keep text-white">
                                 {formatTime(announcement.meetingAt)}
                                 {/* 2025-08-08T22:30 */}
                             </span>
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-start gap-4 [&>svg]:shrink-0">
                             <LocationWhiteIcon />
-                            <span className="text-body2-semibold text-white">
+                            <span className="text-body2-semibold min-w-0 break-words break-keep text-white">
                                 {announcement.location}
                             </span>
                         </div>
-                        <div className="flex items-center gap-4">
+                        <div className="flex items-start gap-4 [&>svg]:shrink-0">
                             <PeopleWhiteIcon />
-                            <span className="text-body2-semibold text-white">
-                                {announcement.targetCount}명
+                            <span className="text-body2-semibold min-w-0 break-words break-keep text-white">
+                                {announcement.participants.length}/
+                                {isUnlimitedTargetCount(
+                                    announcement.targetCount
+                                )
+                                    ? '제한 없음'
+                                    : `${announcement.targetCount}명`}
                             </span>
                         </div>
                     </div>
@@ -83,18 +95,20 @@ export function AnnouncementCard({
             </div>
             <div className="flex w-full flex-col gap-8">
                 {/* Participants */}
-                <span className="text-caption-medium text-gray-4">
+                <span className="text-caption-medium text-gray-5">
                     함께 하는 친구
                 </span>
 
-                <div className="rounded-50 border-primary-200 h-40 border p-8">
-                    <div className="flex flex-row gap-8">
+                <div className="rounded-20 border-primary-200 min-h-40 border p-8">
+                    <div className="flex flex-row flex-wrap gap-8">
                         {announcement.participants.map((participant, index) => (
                             <div
                                 key={index}
-                                className="flex items-center gap-8">
+                                className="flex min-w-0 items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
                                 {participant.profileImageUrl ? (
                                     <img
+                                        loading="lazy"
+                                        decoding="async"
                                         src={participant.profileImageUrl}
                                         alt="profile"
                                         className="size-20 rounded-full"
@@ -102,7 +116,7 @@ export function AnnouncementCard({
                                 ) : (
                                     <ProfileDefaultIcon className="size-20" />
                                 )}
-                                <span className="text-body2-medium">
+                                <span className="text-body2-medium min-w-0 break-words break-keep">
                                     {participant.name}
                                 </span>
                             </div>
@@ -116,11 +130,11 @@ export function AnnouncementCard({
 
 export function EmptyAnnouncementCard() {
     return (
-        <div className="shadow-drop-1 rounded-16 h-353 w-280 origin-center translate-x-[-50%] bg-white px-12 py-8">
+        <div className="shadow-drop-1 rounded-16 h-353 w-280 max-w-full bg-white px-12 py-8">
             <div className="flex h-full flex-col items-center justify-center gap-16">
                 <div className="flex w-136 flex-col items-center gap-16">
                     <EmptyViewIcon />
-                    <span className="text-body1-semibold text-gray-4 text-center whitespace-pre-line">
+                    <span className="text-body1-semibold text-gray-5 text-center whitespace-pre-line">
                         {'오늘은 아직 올라온\n공고가 없어요'}
                     </span>
                 </div>
@@ -129,30 +143,7 @@ export function EmptyAnnouncementCard() {
     )
 }
 
-function calculateTimeLeft(createdAt: string) {
-    // 2025-08-08T22:30 ->1시간 30분 후 종료
-    // GMT+0 기준
-    const now = new Date()
-    const GMTNow = now.getTime() + now.getTimezoneOffset() * 60 * 1000
-    const createdAtDate = new Date(createdAt)
-    const expiresAtDate = new Date(createdAtDate.getTime() + 2 * 60 * 60 * 1000)
-    const expiresAtGMT = expiresAtDate.getTime()
-    const timeLeft = expiresAtGMT - GMTNow
-    const hours = Math.floor(timeLeft / (1000 * 60 * 60))
-    const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60))
-    const timeLeftString = `${hours}시간 ${minutes}분 후 종료`
-    return timeLeftString
-}
-
 function formatTime(meetingAt: string) {
-    // 2025-08-08T22:30 -> 8월 7일 오후 7시 30분
-    const date = new Date(meetingAt)
-    const month = date.getMonth() + 1
-    const day = date.getDate()
-    const hours = date.getHours() > 12 ? date.getHours() - 12 : date.getHours()
-    const minutes = date.getMinutes()
-
-    const ampm = date.getHours() >= 12 ? '오후' : '오전'
-    const timeString = `${month}월 ${day}일 ${ampm} ${hours}시 ${minutes}분`
-    return timeString
+    // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10:30, 브라우저 시간대와 무관
+    return formatServerMeetingTime(meetingAt)
 }

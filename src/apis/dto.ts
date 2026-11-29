@@ -14,7 +14,7 @@ export interface Post {
     message: string
 }
 
-export interface PostRequest extends Post {}
+export type PostRequest = Post
 export interface PostResponse extends Post {
     postId: number
     author: {
@@ -23,15 +23,25 @@ export interface PostResponse extends Post {
         profileImageUrl: string
     }
     createdAt: string
+    // 모집 마감 시각(KST, 오프셋 없음). 새 공고는 createdAt+2h, 다시 모집한 공고는 min(다시 연 시각+2h, meetingAt).
+    // 옛 서버에는 없다(contracts/post-status.md).
+    expiredAt?: string
+    // 지금 목록 응답에는 없다. 오면 수동 마감을 구분하는 데 쓴다(N8).
+    status?: 'OPEN' | 'CLOSED' | 'COMPLETED'
     participants: {
+        // 새 Spring 이 주면 '이미 참여' 판단에 쓴다(14번 A3). 옛 응답에는 없다.
+        memberId?: number
         name: string
         profileImageUrl: string
     }[]
+    // 새 Spring 이 주면 우선한다(14번 A3)
+    joinedByMe?: boolean
 }
 
 export interface TokenResponse {
     accessToken: string
-    refreshToken: string
+    // 보안 S2: 새 Spring은 보내지 않는다(HttpOnly 쿠키에만). 옛 서버가 보내도 Client는 읽지 않는다.
+    refreshToken?: never
     accessTokenMaxAge: number
 }
 
@@ -125,6 +135,8 @@ export interface ArticleDetailResponse {
     likedByMe: boolean
     createdAt: string
     expiresAt: string
+    // Spring 상세 응답에 추가 제안. 지금은 없다.
+    taggedMemberIds?: number[]
 }
 
 export interface ArticlePostRequest {
@@ -152,8 +164,8 @@ export interface Onboarding {
     dislikedCodes: string[]
     allergyCodes: string[]
 }
-export interface OnboardingPreferenceRequest extends Onboarding {}
-export interface OnboardingPreferenceResponse extends Onboarding {}
+export type OnboardingPreferenceRequest = Onboarding
+export type OnboardingPreferenceResponse = Onboarding
 
 export interface PreferenceSummaryResponse {
     likes: Menu[]
@@ -180,5 +192,4 @@ export interface FriendMealFilter {
     filter: 'ALL'
 }
 
-export interface FriendMealListResponse
-    extends BaseResponse<FriendMealResponse[]> {}
+export type FriendMealListResponse = BaseResponse<FriendMealResponse[]>

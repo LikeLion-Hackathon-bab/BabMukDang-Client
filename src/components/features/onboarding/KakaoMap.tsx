@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { useKakaoMap } from '@/hooks'
+import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
 
 interface KakaoMapProps {
     ref?: React.RefObject<any>
@@ -18,7 +19,7 @@ declare global {
 export function KakaoMap({
     onLocationSelect,
     ref,
-    width = '100vw',
+    width = 'var(--app-width)',
     height = '260px',
     children
 }: KakaoMapProps) {
@@ -26,7 +27,7 @@ export function KakaoMap({
     const [map, setMap] = useState<any>(null)
     const [markers, setMarkers] = useState<any[]>([])
     const markersRef = useRef<any[]>([])
-    const { isLoaded, kakao, createMap, createGeocoder } = useKakaoMap()
+    const { isLoaded, error, kakao, createMap, createGeocoder } = useKakaoMap()
 
     // markers 상태가 업데이트될 때마다 ref도 업데이트
     useEffect(() => {
@@ -74,7 +75,8 @@ export function KakaoMap({
                                 const address = result[0].address.address_name
                                 onLocationSelect?.(lat, lng, address)
                             } else {
-                                onLocationSelect?.(lat, lng, '알 수 없는 주소')
+                                // 주소를 못 찾으면 비워 둔다. 이름은 '지도에서 고른 위치'가 된다(CE-08)
+                                onLocationSelect?.(lat, lng, '')
                             }
                         }
                     )
@@ -98,6 +100,13 @@ export function KakaoMap({
                 height
             }}
             className="relative -ml-20">
+            {error && (
+                <div
+                    role="alert"
+                    className="bg-gray-1 text-body2-medium text-gray-6 absolute inset-0 flex items-center justify-center px-40 text-center">
+                    {kakaoMapErrorMessage(error)}
+                </div>
+            )}
             {children}
         </div>
     )

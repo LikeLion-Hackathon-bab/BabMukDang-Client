@@ -1,7 +1,6 @@
 import { CallIcon, LocationGrayIcon, ShareIcon } from '@/assets/icons'
 import { useAuthStore } from '@/store'
 import { FriendProfileList } from '../features/onboarding'
-import { Link } from 'react-router-dom'
 import { COLORS } from '@/constants/colors'
 // import { Restaurant } from '@/types/restaurant'
 
@@ -17,6 +16,20 @@ interface Restaurant {
     selectUsers: string[]
     place_url?: string
 }
+// place_url 은 카카오 장소 페이지(외부 주소)다. 라우터 Link 대신 <a> 로 열고,
+// javascript: 같은 주소가 들어와도 링크가 되지 않게 http(s) 만 받는다.
+const externalHttpUrl = (url?: string) => {
+    if (!url) return undefined
+    try {
+        const parsed = new URL(url)
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+            ? parsed.href
+            : undefined
+    } catch {
+        return undefined
+    }
+}
+
 interface RestaurantCardProps {
     restaurant: Restaurant
     gps?: any
@@ -27,21 +40,29 @@ interface RestaurantCardProps {
 export function RestaurantCard({
     restaurant,
     onClick,
-    className = '',
-    gps
+    className = ''
 }: RestaurantCardProps) {
     const { userId } = useAuthStore()
+    const selected = Boolean(restaurant?.selectUsers?.includes(userId!))
+    const placeUrl = externalHttpUrl(restaurant.place_url)
     return (
+        // 카드 전체를 누르는 범위는 이름 버튼의 ::after가 덮는다(카드 안 '식당 정보 보러 가기' 링크와 겹치지 않게 링크는 위층).
         <div
-            className={`shadow-drop-1 flex w-full justify-between rounded-lg p-12 ${className} ${restaurant?.selectUsers?.includes(userId!) ? 'border-primary-main bg-primary-100 border' : 'bg-white'}`}
-            onClick={() => onClick(restaurant)}>
-            <div className="flex flex-col gap-11">
+            className={`shadow-drop-1 relative flex w-full cursor-pointer justify-between gap-8 rounded-lg p-12 ${className} ${selected ? 'border-primary-main bg-primary-100 border' : 'bg-white'}`}>
+            <div className="flex min-w-0 flex-1 flex-col gap-11">
                 {/* 레스토랑 이름과 카테고리 */}
-                <div className="flex items-center gap-8">
-                    <span className="text-body1-bold text-black">
+                <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+                    <button
+                        type="button"
+                        aria-pressed={selected}
+                        aria-label={
+                            restaurant.place_name ? undefined : '이름 없는 식당'
+                        }
+                        onClick={() => onClick(restaurant)}
+                        className="text-body1-bold min-w-0 text-left break-words text-black after:absolute after:inset-0 after:rounded-lg after:content-['']">
                         {restaurant.place_name}
-                    </span>
-                    <span className="text-caption-medium text-gray-3">
+                    </button>
+                    <span className="text-caption-medium text-gray-3 shrink-0">
                         {restaurant.category_name?.split(' > ').pop() ||
                             restaurant.category_group_name}
                     </span>
@@ -50,19 +71,18 @@ export function RestaurantCard({
                 {/* 위치와 전화번호 정보 */}
                 <div className="flex flex-col items-baseline gap-6">
                     {/* 위치 정보 */}
-                    <div className="flex items-center gap-3">
-                        <LocationGrayIcon />
-                        {gps?.current?.latitude && gps?.current?.longitude && (
-                            <span className="text-caption-medium text-gray-5">
-                                {formatDistance(restaurant.distance)}{' '}
-                            </span>
-                        )}
-                        {restaurant?.distance && (
-                            <span className="text-caption-medium text-gray-5">
-                                {formatDistance(restaurant.distance)}{' '}
-                            </span>
-                        )}
-                        <span className="text-caption-medium text-gray-5">
+                    <div className="flex min-w-0 items-start gap-3">
+                        <LocationGrayIcon className="shrink-0" />
+                        {/* 카카오 distance는 문자열(m). 비었거나(공백뿐 포함) 숫자가 아니면 표시하지 않는다(12번 D-F1, C-F10b).
+                            Number('  ')는 0이라 trim 없이 검사하면 parseInt 가 NaN 을 내 'NaNkm'이 보였다.
+                            예전에는 gps 조건과 distance 조건이 각각 같은 거리를 그려 '85m 85m'이 됐다. */}
+                        {restaurant?.distance?.trim() &&
+                            Number.isFinite(Number(restaurant.distance)) && (
+                                <span className="text-caption-medium text-gray-5 shrink-0">
+                                    {formatDistance(restaurant.distance)}{' '}
+                                </span>
+                            )}
+                        <span className="text-caption-medium text-gray-5 min-w-0 break-words">
                             {restaurant.road_address_name ||
                                 restaurant.address_name}
                         </span>
@@ -78,23 +98,24 @@ export function RestaurantCard({
                         </div>
                     )}
                     {/* 링크 */}
-                    {restaurant.place_url && (
-                        <Link
-                            to={restaurant.place_url}
+                    {placeUrl && (
+                        <a
+                            href={placeUrl}
                             target="_blank"
-                            className="flex items-center gap-2">
+                            rel="noopener noreferrer"
+                            className="relative z-10 flex min-h-24 items-center gap-2">
                             <ShareIcon
                                 strokecolor={COLORS.gray5}
                                 className="size-16"
                             />
                             <span className="text-caption-medium text-gray-5">
-                                식당 정보 보러가기
+                                식당 정보 보러 가기
                             </span>
-                        </Link>
+                        </a>
                     )}
                 </div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-2">
                 <FriendProfileList
                     selectedUsers={restaurant.selectUsers || []}
                 />

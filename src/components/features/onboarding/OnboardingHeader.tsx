@@ -11,6 +11,8 @@ import {
     invitationRouteVoteLimitMap
 } from '@/constants/onboardingRoute'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/store'
+import { STAGE_RESULT_KEY, formatRoomTime } from './roomText'
 export function OnboardingHeader({
     isSkipable = false,
     subTitle = ''
@@ -18,24 +20,52 @@ export function OnboardingHeader({
     isSkipable?: boolean
     subTitle?: string
 }) {
-    const { participants, finalStateMessage, finalState, stage } = useSocket()
+    const { finalStateMessage, finalState, stage, matchType, participants } =
+        useSocket()
+    const myId = useAuthStore(s => s.userId)
+    // 진행 막대 아래 함께하는 친구 칩(시안 '@유가은'). 나는 빼고 보인다
+    const friendNames = participants
+        .filter(p => String(p.userId) !== String(myId))
+        .filter(p => Boolean(p.username))
+        .map(p => ({ id: String(p.userId), name: p.username }))
     const [finalTags, setFinalTags] = useState<string[]>([])
     const pathname = useLocation()
     useEffect(() => {
         setFinalTags(
             Object.entries(finalStateMessage)
-                .filter(([key, value]) => value !== undefined)
                 .filter(
-                    ([key, value]) => key !== pathname.pathname.split('/')[2]
+                    ([, value]) =>
+                        value !== undefined &&
+                        value !== '' &&
+                        !(Array.isArray(value) && value.length === 0)
                 )
-                .map(([key, value]) => {
+                // 지금 정하는 중인 값은 붙이지 않는다. 주소 'location-vote'의 값 키는 'location'(16번 R-2)
+                .filter(([key]) => {
+                    const current = pathname.pathname.split('/')[2]
+                    return key !== (STAGE_RESULT_KEY[current] ?? current)
+                })
+                .flatMap(([key, value]) => {
                     if (key === 'exclude-menu') {
-                        return (value as string[]).join(', ') + ' 제외'
+                        return [(value as string[]).join(', ') + ' 제외']
                     }
-                    return value as string
+                    // 초대방은 날짜 태그 옆에 정한 시간을 붙인다(17번 N3: 예전엔 스타일 없는 문단)
+                    if (key === 'date' && matchType === 'invitation') {
+                        const time = formatRoomTime(finalState?.time)
+                        return time
+                            ? [value as string, time]
+                            : [value as string]
+                    }
+                    return [value as string]
                 })
         )
-    }, [stage])
+        // 결정 결과(final-state-response)가 단계 전환보다 늦게 와도 태그에 반영한다(N2).
+    }, [
+        stage,
+        finalStateMessage,
+        finalState?.time,
+        matchType,
+        pathname.pathname
+    ])
 
     const title = getByMatchType(
         announcementRouteTitleMap,
@@ -51,29 +81,49 @@ export function OnboardingHeader({
         invitationRouteVoteLimitMap
     )
     return (
-        <div className="mt-20 mb-20 -ml-20 flex w-screen flex-col gap-30">
+        <div className="w-app mt-20 mb-20 -ml-20 flex flex-col gap-30">
             {/* 프로그레스 바 */}
             <ProgressBar />
             <div className="flex flex-col gap-10 px-20">
                 <div className="flex flex-col gap-12">
+                    {/* 함께하는 친구 칩 */}
+                    {friendNames.length > 0 && (
+                        <ul
+                            aria-label="함께하는 친구"
+                            className="flex flex-row flex-wrap gap-8">
+                            {friendNames.map(({ id, name }) => (
+                                <li key={id}>
+                                    <FinalTag text={`@${name}`} />
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                     {/* 태그 목록 */}
-                    <div className="flex flex-row gap-8">
-                        {finalTags.map(tag => finalTag(tag))}
+                    <div className="flex flex-row flex-wrap gap-8">
+                        {finalTags.map(tag => (
+                            <FinalTag
+                                key={tag}
+                                text={tag}
+                            />
+                        ))}
                     </div>
                     {/* 서브 타이틀 */}
                     {subTitle && (
-                        <span className="text-body2-medium text-primary-500">
+                        <span className="text-body2-medium text-primary-700">
                             {subTitle}
                         </span>
                     )}
                     {/* 메인 타이틀 */}
-                    <span className="text-title2-semibold text-black">
-                        {title}
-                    </span>
+                    {/* 제목이 없는 단계에 빈 제목을 남기지 않는다 */}
+                    {title && (
+                        <h1 className="text-title2-semibold whitespace-pre-line text-black">
+                            {title}
+                        </h1>
+                    )}
                 </div>
                 <div className="flex flex-col gap-12">
                     {/* 투표 제한 수*/}
-                    <span className="text-primary-500 text-body2-medium">
+                    <span className="text-primary-700 text-body2-medium">
                         {voteLimit}
                     </span>
                     {/* 설명 */}
@@ -106,10 +156,12 @@ const getByMatchType = (map1: any, map2: any) => {
         ? getText(map1, pathname)
         : getText(map2, pathname)
 }
-const finalTag = (text: string) => {
+const FinalTag = ({ text }: { text: string }) => {
     return (
         <div
-            className={cn('box-border rounded-full bg-white px-6 py-5')}
+            className={cn(
+                'rounded-12 box-border max-w-full bg-white px-6 py-5 break-words'
+            )}
             style={{
                 // @ts-expect-error: Non-standard CSS property used for text-box trimming support
                 textBox: 'trim-both cap alphabetic'

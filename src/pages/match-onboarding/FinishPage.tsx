@@ -1,93 +1,173 @@
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useMatchStore } from '@/store/matchStore'
+import { formatServerMeetingTime } from '@/lib/serverTime'
+import {
+    dDayLabel,
+    formatRoomDate,
+    formatRoomTime
+} from '@/components/features/onboarding/roomText'
+import { useNavigate } from 'react-router-dom'
+import { useState } from 'react'
 import { useSocket } from '@/contexts/SocketContext'
+import { useAuthStore } from '@/store'
+import { COLORS } from '@/constants/colors'
+import { Utensils } from 'lucide-react'
 import {
     LocationGrayIcon,
-    PeopleGrayIcon,
     ProfileDefaultIcon,
     TimeGrayIcon
 } from '@/assets/icons'
-import { useMemo } from 'react'
 
 export function FinishPage() {
     const navigate = useNavigate()
-    const { matchType, participants, stage, finalState } = useSocket()
+    const { socket, matchType, participants, finalState, meetingAtInitial } =
+        useSocket()
+    const myId = useAuthStore(s => s.userId)
+    // 함께할 친구만 사진·이름으로 보인다(시안 1983:7358 '유가은')
+    const friends = participants.filter(p => String(p.userId) !== String(myId))
+    // 완료 화면에는 준비 버튼이 없으므로, 나갈 때 준비 신호를 보내
+    // Socket이 모두 준비된 방을 정리할 수 있게 한다.
+    const handleConfirm = () => {
+        socket?.emit('ready-state', { isReady: true })
+        navigate('/meeting')
+    }
+    // 공고방은 시간 단계가 없어 공고 시각(meetingAtInitial)을 쓴다(16번 R-5).
+    // 초대방은 정한 날짜와 시간을 함께 보인다(17번 N1).
+    const timeText =
+        matchType === 'invitation'
+            ? [
+                  formatRoomDate(finalState?.date),
+                  formatRoomTime(finalState?.time)
+              ]
+                  .filter(Boolean)
+                  .join(' ')
+            : finalState?.time
+              ? formatTime(finalState.time)
+              : meetingAtInitial
+                ? formatServerMeetingTime(meetingAtInitial)
+                : ''
+    // 약속 날까지 남은 날(시안 'D-3'). 공고는 공고 시각, 초대는 정한 날짜
+    const dDay = dDayLabel(
+        matchType === 'invitation'
+            ? finalState?.date
+            : finalState?.time && !isClockOnly(finalState.time)
+              ? finalState.time
+              : meetingAtInitial
+    )
+    const place = finalState?.location?.placeName?.startsWith('새로운 위치')
+        ? finalState?.location?.address
+        : finalState?.location?.placeName || finalState?.location?.address
+    const restaurant =
+        finalState?.restaurant?.place_name || finalState?.restaurant?.name
 
     return (
-        <>
-            <div className="relative flex h-full w-full flex-col items-center justify-baseline pt-100">
-                {/* 메인 컨텐츠 */}
-                <div className="flex flex-col items-center">
-                    {/* 매칭 완료 메시지 */}
-                    <h1 className="text-title1-semibold mb-32 text-center text-black">
-                        약속이 확정되었어요! 맛있는 하루되세요🎉
-                    </h1>
+        <div className="relative flex h-full w-full flex-col items-center justify-baseline pt-100">
+            <div className="flex w-full flex-col items-center px-20">
+                {/* 시안처럼 두 줄로 끊는다 */}
+                <h1 className="text-title1-semibold mb-32 text-center break-keep text-black">
+                    약속이 확정되었어요!
+                    <br />
+                    맛있는 하루되세요🎉
+                </h1>
 
-                    {/* 프로필 이미지 */}
-                    {/* <div className="ml-10 flex items-center justify-center">
-                        {participants?.map(participant => (
-                            <div
-                                key={participant.userId}
-                                className="shadow-drop-1 mb-20 -ml-10 size-120 overflow-hidden rounded-full">
-                                {participant?.userProfileImageURL ? (
-                                    <img
-                                        src={participant.userProfileImageURL}
-                                        alt={`${participant.username} 프로필`}
-                                        className="bg-gray-3 h-full w-full object-cover"
+                {friends.length > 0 && (
+                    <>
+                        <ul
+                            aria-label="함께하는 친구"
+                            className="mb-20 ml-10 flex items-center justify-center">
+                            {friends.slice(0, 4).map(friend => (
+                                <li
+                                    key={friend.userId}
+                                    className="shadow-drop-1 -ml-10 size-[min(120px,26vw)] overflow-hidden rounded-full bg-white">
+                                    <FriendAvatar
+                                        name={friend.username}
+                                        src={friend.userProfileImageURL}
                                     />
-                                ) : (
-                                    <ProfileDefaultIcon className="size-full" />
-                                )}
-                            </div>
-                        ))}
-                    </div>
+                                </li>
+                            ))}
+                        </ul>
+                        <h2 className="text-title1-semibold mb-32 text-center break-keep text-black">
+                            {friends.map(friend => friend.username).join(', ')}
+                        </h2>
+                    </>
+                )}
 
-                    {/* 사용자 이름 */}
-                    {/* <h2 className="text-title1-semibold mb-32 text-black"> 
-                        {participants
-                            .map(participant => participant.username)
-                            .join(', ')}{' '}
-                        님
-                    </h2> */}
-
-                    {/* Time and Location Info */}
-                    <div className="rounded-12 border-primary-400 mb-14 border p-16">
-                        <div className="flex flex-col gap-4">
-                            <div className="flex items-center gap-4">
-                                <TimeGrayIcon />
-                                <span className="text-body2-semibold text-black">
-                                    {finalState?.time &&
-                                        formatTime(finalState.time)}
+                {/* 시간(남은 날)·만날 장소·식당(시안 카드) */}
+                <div className="rounded-12 border-primary-400 max-w-full border p-16">
+                    <div className="flex flex-col gap-4">
+                        <div className="flex items-center gap-4">
+                            <TimeGrayIcon aria-hidden="true" />
+                            <span className="text-body2-semibold text-black">
+                                {timeText || '시간 미정'}
+                            </span>
+                            {dDay && (
+                                <span className="bg-primary-100 text-primary-700 text-caption-medium rounded-full px-8 py-2">
+                                    {dDay}
                                 </span>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <LocationGrayIcon />
-                                <span className="text-body2-semibold text-black">
-                                    {finalState?.location}
-                                </span>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <PeopleGrayIcon />
-                                <span className="text-body2-semibold text-black">
-                                    {participants.length}명
-                                </span>
-                            </div>
+                            )}
                         </div>
+                        {place && (
+                            <div className="flex items-center gap-4">
+                                <LocationGrayIcon aria-hidden="true" />
+                                <span className="text-body2-semibold break-words text-black">
+                                    {place}
+                                </span>
+                            </div>
+                        )}
+                        {restaurant && (
+                            <div className="flex items-center gap-4">
+                                <Utensils
+                                    aria-hidden="true"
+                                    color={COLORS.gray4}
+                                    strokeWidth={1.5}
+                                    className="size-16 shrink-0"
+                                />
+                                <span className="text-body2-semibold break-words text-black">
+                                    {restaurant}
+                                </span>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
-        </>
+
+            {/* 하단 주황 버튼(시안 '확인'). 누르면 내 밥약으로 가므로 행선지를 글자로 밝힌다(F61) */}
+            <div className="inset-x-app fixed bottom-38 z-50 px-20">
+                <button
+                    type="button"
+                    onClick={handleConfirm}
+                    className="bg-primary-main text-title2-bold h-60 w-full rounded-full text-white">
+                    내 밥약에서 확인하기
+                </button>
+            </div>
+        </div>
     )
 }
-function formatTime(meetingAt: string) {
-    // 2025-08-08T22:30 -> 8월 7일 오후 7시 30분
-    const date = new Date(meetingAt)
-    const month = date.getMonth() + 1
-    const day = date.getDate()
-    const hours = date.getHours() > 12 ? date.getHours() - 12 : date.getHours()
-    const minutes = date.getMinutes()
 
-    const ampm = date.getHours() >= 12 ? '오후' : '오전'
-    const timeString = `${month}월 ${day}일 ${ampm} ${hours}시 ${minutes}분`
-    return timeString
+// 사진 주소가 없거나 불러오지 못하면 기본 프로필 그림
+function FriendAvatar({ name, src }: { name: string; src?: string }) {
+    const [failed, setFailed] = useState(false)
+    if (!src || failed)
+        return (
+            <ProfileDefaultIcon
+                role="img"
+                aria-label={`${name} 프로필`}
+                className="size-full"
+            />
+        )
+    return (
+        <img
+            src={src}
+            alt={`${name} 프로필`}
+            onError={() => setFailed(true)}
+            className="bg-gray-3 h-full w-full object-cover"
+        />
+    )
+}
+
+const isClockOnly = (value: string) =>
+    /^\d{1,2}:\d{2}(–\d{1,2}:\d{2})?$/.test(value)
+
+function formatTime(meetingAt: string) {
+    if (isClockOnly(meetingAt)) return formatRoomTime(meetingAt) ?? meetingAt
+    // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10:30, 브라우저 시간대와 무관
+    return formatServerMeetingTime(meetingAt)
 }

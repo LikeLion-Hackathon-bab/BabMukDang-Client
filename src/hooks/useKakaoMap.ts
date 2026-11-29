@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 
+import {
+    KAKAO_MAP_KEY_ENV,
+    kakaoMapSdkUrlFromEnv,
+    type KakaoMapError
+} from '@/lib/kakaoMapEnv'
+
 declare global {
     interface Window {
         kakao: any
@@ -11,21 +17,100 @@ interface MapOptions {
     level?: number
 }
 
-export function useKakaoMap() {
-    const [isLoaded, setIsLoaded] = useState<boolean>(false)
+// 카카오 지도 SDK는 지도를 쓰는 화면에서만 받는다(index.html 의 동기 <script> 대신).
+// autoload=false 로 받은 뒤 kakao.maps.load 가 끝나야 kakao.maps.services 등을 쓸 수 있다.
+// JavaScript 키는 VITE_KAKAO_MAP_JS_KEY 로 받는다(.env.example, README "환경변수").
 
-    useEffect(() => {
-        if (window.kakao && window.kakao.maps) {
-            setIsLoaded(true)
+export class KakaoMapLoadError extends Error {
+    readonly reason: KakaoMapError
+    constructor(reason: KakaoMapError, message: string) {
+        super(message)
+        this.reason = reason
+    }
+}
+
+let kakaoSdkPromise: Promise<void> | null = null
+
+export function loadKakaoMapSdk(): Promise<void> {
+    if (kakaoSdkPromise) return kakaoSdkPromise
+    kakaoSdkPromise = new Promise<void>((resolve, reject) => {
+        const finish = () => {
+            const maps = window.kakao?.maps
+            // 시험 대역(window.kakao 를 미리 심어 둔 경우)에는 load 가 없다.
+            if (maps && typeof maps.load === 'function')
+                maps.load(() => resolve())
+            else if (maps) resolve()
+            else
+                reject(
+                    new KakaoMapLoadError(
+                        'load-failed',
+                        'kakao maps sdk missing'
+                    )
+                )
+        }
+        if (window.kakao?.maps) {
+            finish()
             return
         }
-        const timer = setInterval(() => {
-            if (window.kakao && window.kakao.maps) {
-                setIsLoaded(true)
-                clearInterval(timer)
-            }
-        }, 50)
-        return () => clearInterval(timer)
+        const sdkUrl = kakaoMapSdkUrlFromEnv(import.meta.env)
+        if (!sdkUrl) {
+            reject(
+                new KakaoMapLoadError(
+                    'missing-key',
+                    `${KAKAO_MAP_KEY_ENV} is not set`
+                )
+            )
+            return
+        }
+        const script = document.createElement('script')
+        script.src = sdkUrl
+        script.async = true
+        script.onload = () => {
+            // 응답이 막혀 kakao.maps 가 없으면 태그를 지워 다시 들어올 때 쌓이지 않게 한다.
+            if (!window.kakao?.maps) script.remove()
+            finish()
+        }
+        script.onerror = () => {
+            // 실패한 태그를 남기면 다시 들어올 때 같은 태그가 쌓인다.
+            script.remove()
+            reject(
+                new KakaoMapLoadError(
+                    'load-failed',
+                    'kakao maps sdk load failed'
+                )
+            )
+        }
+        document.head.appendChild(script)
+    }).catch(error => {
+        // 네트워크 실패 뒤 다시 들어오면 새로 받도록 비운다.
+        kakaoSdkPromise = null
+        throw error
+    })
+    return kakaoSdkPromise
+}
+
+export function useKakaoMap() {
+    const [isLoaded, setIsLoaded] = useState<boolean>(false)
+    const [error, setError] = useState<KakaoMapError | null>(null)
+
+    useEffect(() => {
+        let active = true
+        loadKakaoMapSdk()
+            .then(() => {
+                if (active) setIsLoaded(true)
+            })
+            .catch(err => {
+                console.error(err)
+                if (!active) return
+                setError(
+                    err instanceof KakaoMapLoadError
+                        ? err.reason
+                        : 'load-failed'
+                )
+            })
+        return () => {
+            active = false
+        }
     }, [])
 
     const kakao = useMemo(() => (isLoaded ? window.kakao : null), [isLoaded])
@@ -55,6 +140,7 @@ export function useKakaoMap() {
 
     return {
         isLoaded,
+        error,
         kakao,
         createMap,
         createPlaces,

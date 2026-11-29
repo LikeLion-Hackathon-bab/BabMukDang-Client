@@ -3,10 +3,13 @@ import { useEffect, useState } from 'react'
 import { useSocket } from '@/contexts/SocketContext'
 import { MenuCard, OnboardingHeader } from '@/components'
 import { useAuthStore } from '@/store'
+import { isAiRecommended } from '@/lib/menuRecommendation'
 
 export interface MenuRecommendationDto {
     code: number
     label: string
+    // 새 Socket: AI 추천이면 true, 기본 메뉴면 false. 없을 수 있다(lib/menuRecommendation)
+    recommended?: boolean
 }
 interface initialState {
     availableMenus: MenuRecommendationDto[]
@@ -60,12 +63,24 @@ export function MenuPage() {
     }
 
     useEffect(() => {
-        socket?.on('menu-pick-updated', (data: MenuPickUpdate) => {
+        if (!socket) return
+        // 소켓이 다시 만들어지거나 화면을 떠나면 이 핸들러만 뗀다(리뷰 S2, client-stability 제안 2)
+        const onPickUpdated = (data: MenuPickUpdate) =>
             setMenuPerUserSelections(data)
-        })
+        socket.on('menu-pick-updated', onPickUpdated)
+        return () => {
+            socket.off('menu-pick-updated', onPickUpdated)
+        }
     }, [socket])
+    const hasAiPick = menuRecommendations.some(isAiRecommended)
     return (
         <>
+            {/* 시안 1732:6260 'AI가 메뉴 추천을 했어요!' */}
+            {hasAiPick && (
+                <p className="text-body2-semibold text-primary-700 mb-16">
+                    AI가 메뉴 추천을 했어요!
+                </p>
+            )}
             <div className="grid grid-cols-3 gap-10">
                 {menuRecommendations.map((menu, index) => (
                     <MenuCard

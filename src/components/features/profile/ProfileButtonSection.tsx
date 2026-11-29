@@ -1,5 +1,5 @@
 import { ArrowForwardIcon } from '@/assets/icons'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { ModalTrigger } from '@/components'
 import { ChallengeButton } from './ChallengeButton'
 
@@ -9,37 +9,48 @@ export function ProfileButtonSection({
     uncompletedMeetings,
     challengeCount
 }: {
-    friends: number
-    completedMeetings: number
-    uncompletedMeetings: number
-    challengeCount: number
+    // 불러오지 못하면 null을 받아 0 대신 '-'를 보여 준다(CE-22).
+    friends: number | null
+    completedMeetings: number | null
+    uncompletedMeetings: number | null
+    challengeCount: number | null
 }) {
+    const navigate = useNavigate()
     return (
         <section className="flex flex-col gap-10 pt-10">
             {/* 친구, 밥약 관리 버튼 */}
             <div className="flex w-full justify-between gap-12">
-                <button className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
+                <button
+                    type="button"
+                    onClick={() => navigate('/matching?tab=invitation')}
+                    className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
                     <span className="text-body2-semibold text-gray-8 text-center text-nowrap">
                         친구
                     </span>
                     <span className="text-body2-semibold text-gray-6">
-                        {friends}
+                        {friends ?? '-'}
                     </span>
                 </button>
-                <button className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
+                <button
+                    type="button"
+                    onClick={() => navigate('/meeting?filter=past')}
+                    className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
                     <span className="text-body2-semibold text-gray-8 text-center text-nowrap">
                         완료 밥약
                     </span>
                     <span className="text-body2-semibold text-gray-6">
-                        {completedMeetings}
+                        {completedMeetings ?? '-'}
                     </span>
                 </button>
-                <button className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
+                <button
+                    type="button"
+                    onClick={() => navigate('/meeting?filter=recent')}
+                    className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
                     <span className="text-body2-semibold text-gray-8 text-center text-nowrap">
                         예정 밥약
                     </span>
                     <span className="text-body2-semibold text-gray-6">
-                        {uncompletedMeetings}
+                        {uncompletedMeetings ?? '-'}
                     </span>
                 </button>
             </div>
@@ -52,8 +63,8 @@ export function ProfileButtonSection({
                     친구 초대하기
                 </span>
                 <div className="flex items-center gap-4">
-                    <span className="text-caption-10 text-gray-4">
-                        초대 받은 친구가 가입시, 랜덤 쿠폰 증정!
+                    <span className="text-caption-10 text-gray-5">
+                        밥먹댕 링크 공유
                     </span>
                     <ArrowForwardIcon />
                 </div>

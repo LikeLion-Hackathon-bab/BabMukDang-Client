@@ -9,6 +9,8 @@ import { COLORS } from '@/constants/colors'
 import { useSocket } from '@/contexts/SocketContext'
 import { ChatInput } from '@/components/shared'
 import { useAuthStore } from '@/store'
+import { useDialogFocus } from '@/hooks/useDialogFocus'
+import { isChatPayload } from '@/lib/roomNotice'
 interface ChatMessageDto {
     messageId: string
     roomId: string
@@ -27,18 +29,17 @@ interface ChatModalProps {
     roomId?: string
 }
 
-export function ChatModal({
-    isOpen,
-    onClose,
-    roomId = 'default-room'
-}: ChatModalProps) {
-    const { socket, chatMessages } = useSocket()
+export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
+    const { socket, chatMessages, roomId: socketRoomId } = useSocket()
     const { userId } = useAuthStore()
     const [messages, setMessages] = useState<ChatMessageDto[]>(
         chatMessages || []
     )
     const [newMessage, setNewMessage] = useState('')
     const messagesEndRef = useRef<HTMLDivElement>(null)
+    const sheetRef = useRef<HTMLDivElement>(null)
+    // 열면 닫기 버튼으로 초점, Tab은 시트 안에서만, Esc로 닫고 채팅 열기 버튼으로 초점 복귀
+    useDialogFocus(sheetRef, isOpen, onClose)
 
     const inputRef = useCallback(
         (node: HTMLInputElement | null) => {
@@ -55,7 +56,7 @@ export function ChatModal({
         if (newMessage.trim()) {
             const message: ChatMessageDto = {
                 messageId: Date.now().toString(),
-                roomId: roomId,
+                roomId: roomId ?? socketRoomId ?? '',
                 user: {
                     userId: userId,
                     username: '나'
@@ -84,12 +85,22 @@ export function ChatModal({
         })
     }
     useEffect(() => {
-        socket?.on('chat-message', message => {
-            setMessages(prev => [...prev, message])
-        })
-        socket?.on('chat-messages', messages => {
-            setMessages(messages)
-        })
+        if (!socket) return
+        // 오류 본문({ok:false})이나 user 가 없는 값은 채팅 줄로 넣지 않는다. 넣으면 그릴 때 화면이 깨진다(CE-07)
+        const handleChatMessage = (message: unknown) => {
+            if (!isChatPayload(message)) return
+            setMessages(prev => [...prev, message as ChatMessageDto])
+        }
+        const handleChatMessages = (messages: unknown) => {
+            if (!Array.isArray(messages)) return
+            setMessages(messages.filter(isChatPayload) as ChatMessageDto[])
+        }
+        socket.on('chat-message', handleChatMessage)
+        socket.on('chat-messages', handleChatMessages)
+        return () => {
+            socket.off('chat-message', handleChatMessage)
+            socket.off('chat-messages', handleChatMessages)
+        }
     }, [socket])
     useEffect(() => {
         scrollToBottom()
@@ -98,16 +109,35 @@ export function ChatModal({
     if (!isOpen) return null
 
     return (
-        <div className="chat-overlay bg-opacity-40 fixed inset-0 z-1000 flex items-end justify-center bg-black/20">
-            <div className="chat-sheet shadow-drop-1 rounded-t-16 relative flex h-[80vh] w-full flex-col">
+        <div
+            className="chat-overlay bg-opacity-40 fixed inset-0 z-1000 flex items-end justify-center bg-black/20"
+            onClick={e => {
+                if (e.target === e.currentTarget) onClose()
+            }}>
+            <div
+                ref={sheetRef}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="chat-modal-title"
+                tabIndex={-1}
+                className="chat-sheet shadow-drop-1 rounded-t-16 w-app absolute bottom-0 flex h-[80dvh] flex-col">
                 <ChatHeader onClose={onClose} />
                 {/* 메시지 영역 */}
-                <div className="bg-primary-200 flex flex-1 flex-col gap-20 overflow-y-auto px-20 pt-30 pb-80">
-                    {messages.map(message =>
+                <div
+                    role="log"
+                    aria-label="채팅 메시지"
+                    className="bg-primary-200 flex flex-1 flex-col gap-20 overflow-y-auto px-20 pt-30 pb-80">
+                    {messages.map((message, index) =>
                         message.user.userId === userId ? (
-                            <ChatMessageMy message={message} />
+                            <ChatMessageMy
+                                key={`${message.messageId}-${index}`}
+                                message={message}
+                            />
                         ) : (
-                            <ChatMessageOther message={message} />
+                            <ChatMessageOther
+                                key={`${message.messageId}-${index}`}
+                                message={message}
+                            />
                         )
                     )}
                     <div ref={messagesEndRef} />
@@ -123,6 +153,8 @@ export function ChatModal({
                         setNewMessage={setNewMessage}
                         handleKeyPress={handleKeyPress}
                         handleSendMessage={handleSendMessage}
+                        // 소켓 서버가 500자를 넘는 채팅을 거부한다
+                        maxLength={500}
                     />
                 </div>
             </div>
@@ -136,13 +168,16 @@ const ChatHeader = ({ onClose }: { onClose: () => void }) => {
             {/* 헤더 */}
             <div className="rounded-t-16 flex items-center justify-center bg-white px-20 py-12">
                 <div>
-                    <h2 className="text-body1-semibold text-black">
+                    <h2
+                        id="chat-modal-title"
+                        className="text-body1-semibold text-black">
                         그룹 채팅
                     </h2>
                 </div>
                 <button
+                    type="button"
                     onClick={onClose}
-                    className="absolute right-20"
+                    className="absolute right-8 flex size-44 items-center justify-center"
                     aria-label="채팅창 닫기">
                     <DeleteIcon />
                 </button>
@@ -217,10 +252,10 @@ export function ChatButton({
                 </div>
             )} */}
             <button
-                onClick={() => {
-                    onClick()
-                    console.log('clicked', isOpen)
-                }}
+                type="button"
+                aria-haspopup="dialog"
+                aria-expanded={isOpen}
+                onClick={onClick}
                 className={`shadow-drop-1 border-primary-400 flex items-center justify-center rounded-full border bg-white p-18 ${className}`}
                 aria-label="채팅 열기">
                 <CommentIcon strokecolor={COLORS.primaryMain} />

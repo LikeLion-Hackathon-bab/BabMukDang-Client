@@ -1,29 +1,61 @@
 import exifr from 'exifr'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useNavigate } from 'react-router-dom'
+import { useQueryClient } from '@tanstack/react-query'
 
 import { useArticleStore } from '@/store'
-import { RestaurantCard, MutalButton, SearchInput } from '@/components'
+import { RestaurantCard, SearchInput } from '@/components'
 import { useBottomNav, useKakaoMap } from '@/hooks'
+import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
 import { useUploadArticle } from '@/query'
 import { useAuthStore } from '@/store'
-import { RestaurantInfo } from '@/apis/dto'
+import { isUploadFileError } from '@/apis/upload'
 
+interface Place {
+    id: string
+    place_name: string
+    category_name: string
+    category_group_code: string
+    category_group_name: string
+    address_name: string
+    road_address_name: string
+    phone: string
+    place_url: string
+    x: string
+    y: string
+    distance: string
+}
+interface PlaceSearch {
+    keywordSearch: (
+        keyword: string,
+        callback: (data: Place[], status: string) => void,
+        options: object
+    ) => void
+    categorySearch: (
+        category: string,
+        callback: (data: Place[]) => void,
+        options: object
+    ) => void
+}
 export function SearchRestaurantPage() {
     const { image, setRestaurant } = useArticleStore()
-    const gps = useRef<any>(null)
-    const [restaurants, setRestaurants] = useState<any[]>([])
-    const [selectedRestaurant, setSelectedRestaurant] = useState<any>(null)
-    const { isLoaded, kakao, createPlaces } = useKakaoMap()
+    const gps = useRef<{ longitude?: number; latitude?: number } | null>(null)
+    const [restaurants, setRestaurants] = useState<Place[]>([])
+    // 검색 결과가 없거나 검색이 실패하면 빈 목록 대신 이유를 보여 준다(CE-25).
+    const [searchNotice, setSearchNotice] = useState('')
+    const [selectedRestaurant, setSelectedRestaurant] = useState<Place | null>(
+        null
+    )
+    const { isLoaded, error: mapError, kakao, createPlaces } = useKakaoMap()
     const getGps = async () => {
         try {
             const result = await exifr.parse(image as File, { gps: true })
             gps.current = result
             if (result.latitude && result.longitude && isLoaded) {
                 places.current = createPlaces()
-                places.current.categorySearch(
+                places.current?.categorySearch(
                     'FD6',
-                    (data: any, status: any, pagination: any) => {
+                    data => {
                         setRestaurants(data)
                     },
                     {
@@ -39,7 +71,7 @@ export function SearchRestaurantPage() {
         }
     }
 
-    const places = useRef<any>(null)
+    const places = useRef<PlaceSearch | null>(null)
     useEffect(() => {
         if (!image || !isLoaded) return
         getGps()
@@ -47,22 +79,32 @@ export function SearchRestaurantPage() {
     }, [image, isLoaded])
 
     const handleSearch = (searchKeyword: string) => {
-        if (!searchKeyword) {
+        if (!searchKeyword.trim()) {
+            setSearchNotice('')
+            // 빈 검색어는 사진 위치 주변 식당 목록으로 되돌린다.
             if (gps.current?.longitude && gps.current?.latitude) {
                 getGps()
-            } else {
-                return
             }
+            return
         }
         if (!isLoaded) return
         places.current = createPlaces()
-        places.current.keywordSearch(
+        places.current?.keywordSearch(
             searchKeyword,
-            (data: any, status: any, pagination: any) => {
+            (data, status) => {
                 if (status === kakao.maps.services.Status.OK) {
                     setRestaurants(data)
+                    setSearchNotice('')
                 } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
                     setRestaurants([])
+                    setSearchNotice(
+                        '검색 결과가 없어요. 다른 이름으로 검색해 보세요.'
+                    )
+                } else {
+                    setRestaurants([])
+                    setSearchNotice(
+                        '음식점을 검색하지 못했어요. 잠시 후 다시 검색해 주세요.'
+                    )
                 }
             },
             {
@@ -76,7 +118,7 @@ export function SearchRestaurantPage() {
             }
         )
     }
-    const handleSelectRestaurant = (restaurant: any) => {
+    const handleSelectRestaurant = (restaurant: Place) => {
         setSelectedRestaurant(restaurant)
         console.log(restaurant)
         setRestaurant({
@@ -89,8 +131,8 @@ export function SearchRestaurantPage() {
             categoryGroupName: restaurant.category_group_name,
             placeId: restaurant.id,
             placeName: restaurant.place_name,
-            x: restaurant.x,
-            y: restaurant.y
+            x: Number(restaurant.x),
+            y: Number(restaurant.y)
         })
     }
 
@@ -103,7 +145,7 @@ export function SearchRestaurantPage() {
     }, [])
     return (
         <div className="relative flex h-full w-full flex-col overflow-y-auto pt-16">
-            <div className="fixed top-66 left-0 w-full px-20">
+            <div className="inset-x-app fixed top-66 px-20">
                 <SearchInput
                     handleSearch={handleSearch}
                     placeholder="음식점 이름을 검색해 주세요."
@@ -111,10 +153,24 @@ export function SearchRestaurantPage() {
             </div>
             {/* 검색 결과 */}
             <div className="mt-53 flex flex-col items-center gap-10">
+                {mapError && (
+                    <p
+                        role="alert"
+                        className="text-body2-medium text-gray-6 px-20 text-center">
+                        {kakaoMapErrorMessage(mapError)}
+                    </p>
+                )}
+                {searchNotice && (
+                    <p
+                        role="status"
+                        className="text-body2-medium text-gray-6 px-20 text-center">
+                        {searchNotice}
+                    </p>
+                )}
                 {restaurants.map(restaurant => (
                     <RestaurantCard
                         key={restaurant.id}
-                        restaurant={restaurant}
+                        restaurant={{ ...restaurant, selectUsers: [] }}
                         gps={gps}
                         onClick={() => handleSelectRestaurant(restaurant)}
                         className={`${
@@ -125,40 +181,52 @@ export function SearchRestaurantPage() {
                     />
                 ))}
             </div>
-            <div className="fixed bottom-40 left-0 w-full px-20">
-                <UploadButton />
+            <div className="inset-x-app fixed bottom-40 px-20">
+                <UploadButton hasRestaurant={Boolean(selectedRestaurant)} />
             </div>
         </div>
     )
 }
 
-function UploadButton() {
+function UploadButton({ hasRestaurant }: { hasRestaurant: boolean }) {
     const { image, buildRequest } = useArticleStore()
     const { userId } = useAuthStore()
+    const navigate = useNavigate()
+    const cache = useQueryClient()
+    const [message, setMessage] = useState('')
     const { mutate: uploadAndPost, isPending } = useUploadArticle(
-        () => console.log('업로드 완료'),
-        e => console.error(e.message)
+        () => {
+            cache.invalidateQueries()
+            navigate('/', { replace: true })
+        },
+        e =>
+            setMessage(
+                isUploadFileError(e)
+                    ? e.message
+                    : '사진을 게시하지 못했어요. 다시 시도해 주세요.'
+            )
     )
-    const onClickUpload = () => {
-        if (buildRequest) {
-            uploadAndPost({
-                currentUserId: userId!,
-                file: image as File,
-                buildRequest: buildRequest
-            })
-        }
+    const submit = () => {
+        if (!image || !userId || !buildRequest || !hasRestaurant || isPending)
+            return
+        setMessage('')
+        uploadAndPost({ currentUserId: userId, file: image, buildRequest })
     }
-
     return (
-        <Link
-            className="w-full"
-            replace
-            to="/">
-            <MutalButton
-                text="게시물 업로드 하기"
-                onClick={onClickUpload}
-                hasArrow={true}
-            />
-        </Link>
+        <div>
+            {message && <p role="alert">{message}</p>}
+            <button
+                disabled={
+                    !image ||
+                    !userId ||
+                    !buildRequest ||
+                    !hasRestaurant ||
+                    isPending
+                }
+                onClick={submit}
+                className="w-full rounded-full bg-black p-16 text-white">
+                {isPending ? '게시 중…' : '게시물 업로드하기'}
+            </button>
+        </div>
     )
 }

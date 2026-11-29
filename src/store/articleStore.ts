@@ -17,9 +17,19 @@ interface ArticleStore {
     buildRequest: ((cdnUrl: string) => ArticlePostRequest) | null
 }
 
+// 한국 날짜(YYYY-MM-DD). toISOString 은 UTC 라 00:00~09:00 KST 게시물이 전날로 찍힌다
+// (mealDate 는 한국 날짜).
+export const kstDate = (d: Date = new Date()): string =>
+    new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Seoul',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(d)
+
 export const useArticleStore = create<ArticleStore>(set => ({
     image: null,
-    mealDate: new Date().toISOString().split('T')[0],
+    mealDate: kstDate(),
     mealTime: '',
     restaurant: null,
     taggedMemberIds: [],
@@ -28,7 +38,8 @@ export const useArticleStore = create<ArticleStore>(set => ({
         return {
             imageUrl: cdnUrl,
             method: useArticleStore.getState().method,
-            mealDate: useArticleStore.getState().mealDate,
+            // 앱을 켠 날이 아니라 올리는 순간의 한국 날짜를 보낸다.
+            mealDate: kstDate(),
             mealTime: useArticleStore.getState().mealTime,
             restaurant: useArticleStore.getState().restaurant as RestaurantInfo,
             taggedMemberIds: useArticleStore.getState().taggedMemberIds

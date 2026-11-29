@@ -1,5 +1,5 @@
 import { DeleteCircleIcon, SearchIcon } from '@/assets/icons'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 
 export function SearchInput({
     handleSearch,
@@ -11,9 +11,14 @@ export function SearchInput({
     placeholder?: string
 }) {
     const [searchKeyword, setSearchKeyword] = useState<string>('')
-    // 검색어 초기화 함수
+    const inputRef = useRef<HTMLInputElement>(null)
+    // 검색어 초기화: 입력만 비우면 걸러진 목록이 그대로 남았다(검증 15). 빈 검색어로 다시 검색해
+    // 전체 목록으로 되돌리고(호출하는 화면들은 빈 검색어를 '초기 목록'으로 처리한다),
+    // 사라지는 지우기 버튼 대신 입력란으로 초점을 옮긴다.
     const clearSearch = () => {
         setSearchKeyword('')
+        handleSearch('')
+        inputRef.current?.focus()
     }
 
     // Enter 키로 메시지 전송
@@ -27,26 +32,32 @@ export function SearchInput({
         <div
             className={`shadow-drop-1 z-10 flex w-full items-center justify-between rounded-full bg-white px-16 py-8 ${className}`}>
             <input
+                ref={inputRef}
                 type="text"
                 placeholder={placeholder}
-                className="text-body1-medium text-gray-7 placeholder:text-gray-3 flex-1 bg-transparent focus:outline-none"
+                aria-label={placeholder ?? '검색어'}
+                className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 bg-transparent focus:outline-none"
                 value={searchKeyword}
                 onChange={e => setSearchKeyword(e.target.value)}
                 onKeyDown={handleKeyPress}
             />
-            <div className="flex items-center gap-10">
+            <div className="flex shrink-0 items-center gap-10">
                 {searchKeyword && (
                     <button
                         onClick={clearSearch}
-                        className="flex h-13 w-13 items-center justify-center">
+                        type="button"
+                        aria-label="입력 지우기"
+                        className="-my-14 flex h-44 w-24 items-center justify-center">
                         <DeleteCircleIcon />
                     </button>
                 )}
-                <div
-                    className="flex h-20 w-20 items-center justify-center"
+                <button
+                    type="button"
+                    aria-label="검색"
+                    className="-my-12 flex h-44 w-24 items-center justify-center"
                     onClick={() => handleSearch(searchKeyword)}>
                     <SearchIcon />
-                </div>
+                </button>
             </div>
         </div>
     )

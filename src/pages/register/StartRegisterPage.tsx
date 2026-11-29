@@ -1,15 +1,40 @@
 import { CardBobGraphic } from '@/assets/graphics'
 import { KakaoIcon, LogoTextIcon } from '@/assets/icons'
-import SplashImg from '@/assets/images/SplashImg.png'
-import { Link } from 'react-router-dom'
+import SplashImg from '@/assets/images/SplashImg.webp'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
+
+import { isDemoLoginEnabled, socialLoginErrorMessage } from '@/apis/auth'
+import { DemoLoginSheet } from './DemoLoginSheet'
 
 export function StartRegisterPage() {
+    const [demoOpen, setDemoOpen] = useState(false)
+    // 첫 렌더에서 읽어 둔다. Layout의 세션 복원 실패 처리가 곧바로 /login(쿼리 없음)으로 replace 하기 때문.
+    const location = useLocation()
+    const [loginError] = useState(
+        () =>
+            socialLoginErrorMessage(window.location.search) ??
+            // 로그인 복원이 연결·서버 문제로 실패했을 때 Layout이 넘긴 안내(CE-34)
+            (location.state as { notice?: string } | null)?.notice ??
+            null
+    )
+    // 안내는 한 번만 보인다. 새로고침해도 history.state 에 남아 낡은 안내가 다시 뜨지 않게 지운다.
+    const navigate = useNavigate()
+    useEffect(() => {
+        if ((location.state as { notice?: string } | null)?.notice)
+            navigate(
+                { pathname: location.pathname, search: location.search },
+                { replace: true, state: null }
+            )
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
     return (
-        <div className="fixed inset-0 z-2000 flex h-screen w-screen flex-col items-center justify-center">
+        <div className="inset-x-app fixed inset-y-0 z-2000 flex flex-col items-center justify-center">
             {/* 딤드 배경 */}
             <div className="absolute inset-0 bg-[#1F1F1F]/40 backdrop-blur-[2px]" />
             <img
                 src={SplashImg}
+                fetchPriority="high"
                 alt="start-register"
                 className="h-full w-full object-cover"
             />
@@ -22,25 +47,46 @@ export function StartRegisterPage() {
                     <LogoTextIcon fillcolor="#fff" />
                 </div>
                 <div className="flex w-full flex-col items-center gap-20">
+                    {loginError && (
+                        <p
+                            role="alert"
+                            className="text-caption-medium rounded-8 bg-[#1F1F1F]/70 px-12 py-8 text-white">
+                            {loginError}
+                        </p>
+                    )}
                     <KakaoLoginButton />
+                    {isDemoLoginEnabled() && (
+                        <button
+                            type="button"
+                            onClick={() => setDemoOpen(true)}
+                            className="text-body1-semibold w-full rounded-full border border-white py-14 text-white">
+                            시연 계정으로 시작
+                        </button>
+                    )}
                     <span className="text-caption-medium text-primary-100">
-                        로그인 후 식사 취향 테스트를 완료해주세요
+                        로그인 후 식사 취향 테스트를 완료해 주세요.
                     </span>
                 </div>
             </div>
+            {demoOpen && <DemoLoginSheet onClose={() => setDemoOpen(false)} />}
         </div>
     )
 }
 
 function KakaoLoginButton({ className }: { className?: string }) {
     return (
-        <Link
+        <a
             className={`flex w-full cursor-pointer items-center justify-center gap-12 rounded-full bg-[#FEDC2C] py-14 pr-16 pl-17 ${className} `}
-            to="https://babmuckdang.site/oauth2/authorization/kakao">
+            href={
+                new URL(
+                    '/oauth2/authorization/kakao',
+                    import.meta.env.VITE_SERVER_URL || window.location.origin
+                ).href
+            }>
             <KakaoIcon />
             <span className="text-body1-semibold text-gray-8">
                 카카오톡으로 시작하기
             </span>
-        </Link>
+        </a>
     )
 }

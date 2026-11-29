@@ -1,36 +1,23 @@
-import { PostCardContent, PostCardHeader, PostCardFooter } from '@/components'
-import { useLikeArticle } from '@/query'
-import { useNavigate } from 'react-router-dom'
-import { MealTimeText } from '@/constants/post'
+import { PostCardContent } from './PostCardContent'
+import { PostCardHeader } from './PostCardHeader'
+import { PostCardFooter, type PostRestaurant } from './PostCardFooter'
 type Post = {
     articleId: number
     authorId: number
     authorUsername: string
     imageUrl: string
     mealDate: string
-    mealTime: string
-    restaurantName: RestaurantInfo
+    // Spring 은 '12:00:00' 문자열, 예전 DTO 타입은 LocalTime 객체라 둘 다 받는다.
+    mealTime: string | { hour: number; minute: number }
+    restaurantName: string | null
+    // 피드 요약은 spring.patch 반영 뒤, 상세는 지금도 restaurant 를 준다.
+    restaurant?: PostRestaurant | null
     likeCount: number
     commentCount: number
     likedByMe: boolean
     createdAt: string
     expiresAt: string
     taggedMemberIds: number[]
-}
-
-type RestaurantInfo = {
-    placeId: string
-    placeName: string
-    addressName: string
-    roadAddressName: string
-    phoneNumber: string
-    placeUrl: string
-    distance?: string
-    categoryGroupCode: string
-    categoryGroupName: string
-    categoryName: string
-    x: number
-    y: number
 }
 
 export function PostCard({
@@ -43,6 +30,7 @@ export function PostCard({
     return (
         <div className="flex w-full flex-col gap-12">
             <PostCardHeader
+                postId={post.articleId}
                 authorId={post.authorId}
                 authorUsername={post.authorUsername}
                 tags={post.taggedMemberIds}
@@ -54,10 +42,21 @@ export function PostCard({
                 likedByMe={post.likedByMe}
                 likeCount={post.likeCount}
                 commentCount={post.commentCount}
-                mealTime={post.mealTime as MealTimeText}
+                mealTime={post.mealTime}
                 isComment={isComment}
             />
-            {/* <PostCardFooter restaurantInfo={post.restaurantName} /> */}
+            {(post.restaurant?.placeName || post.restaurantName) && (
+                <div className="w-full">
+                    <PostCardFooter
+                        restaurantInfo={
+                            post.restaurant?.placeName
+                                ? post.restaurant
+                                : { placeName: post.restaurantName }
+                        }
+                        imageUrl={post.imageUrl}
+                    />
+                </div>
+            )}
         </div>
     )
 }

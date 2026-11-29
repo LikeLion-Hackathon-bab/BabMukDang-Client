@@ -26,18 +26,17 @@ export function MenuExcludePage() {
     useEffect(() => {
         if (initialState && initialState.stage === 'exclude-menu') {
             setUserRecentMenus(initialState.initialState)
-            console.log('categories', initialState.initialState)
         }
     }, [initialState])
 
     useEffect(() => {
-        socket?.on('menu-exclusion-updated', (data: ExcludeMenuUpdate) => {
+        if (!socket) return
+        const onExclusionUpdated = (data: ExcludeMenuUpdate) => {
             setUserRecentMenus(prev =>
                 prev.map(item => {
                     const updateItem = data.find(
                         update => update.userId === item.userId
                     )
-                    console.log('updateItem', updateItem)
                     if (updateItem) {
                         return {
                             ...item,
@@ -47,7 +46,11 @@ export function MenuExcludePage() {
                     return item
                 })
             )
-        })
+        }
+        socket.on('menu-exclusion-updated', onExclusionUpdated)
+        return () => {
+            socket.off('menu-exclusion-updated', onExclusionUpdated)
+        }
     }, [socket])
     return (
         <>
@@ -76,35 +79,43 @@ const MenuExcludeList = ({
     userId: string
     excludedMenuList?: Menu[]
 }) => {
-    const { categories, socket } = useSocket()
+    const { categories, socket, participants } = useSocket()
     const { userId: currentUserId } = useAuthStore()
+    // 서버 userId 대신 참가자 이름을 보인다(16번 검증 R-4, F52)
+    const name =
+        participants.find(p => String(p.userId) === String(userId))?.username ||
+        (String(userId) === String(currentUserId) ? '나' : '참여자')
     const handleClick = (menu: Menu) => {
-        console.log('menu', menu, excludedMenuList)
-        // if (userId === currentUserId) {
         socket?.emit('exclude-menu', menu)
-        // }
     }
+    // 서버에서 온 exclusions 는 menuList 와 다른 객체라 code 로 비교한다(16번 검증 R-3, F52)
+    const isExcluded = (menu: Menu) =>
+        Boolean(excludedMenuList?.some(m => m.code === menu.code))
     return (
         <div className="flex flex-col gap-10">
             <TagPerson
-                name={userId}
+                name={name}
                 className="w-fit px-18"
             />
-            <div className="-ml-20 flex h-fit w-screen gap-10 overflow-x-auto pl-20">
-                {menuList.map((menu, index) => (
+            {menuList.length === 0 && (
+                <p className="text-caption-medium text-gray-5">
+                    최근에 먹은 메뉴 기록이 없어요.
+                </p>
+            )}
+            <div className="w-app -ml-20 flex h-fit gap-10 overflow-x-auto pl-20">
+                {menuList.map(menu => (
                     <div
-                        key={index}
+                        key={menu.code}
                         className="flex flex-col items-center gap-8">
-                        <div
-                            key={index}
-                            className="h-120 w-120 flex-shrink-0">
+                        <div className="h-120 w-120 flex-shrink-0">
                             <ThumbImg
                                 item={categories.find(
                                     category => category.id === menu.code
                                 )}
                                 size={120}
                                 onClick={() => handleClick(menu)}
-                                isExcluded={excludedMenuList?.includes(menu)}
+                                ariaLabel={`${menu.label} 제외`}
+                                isExcluded={isExcluded(menu)}
                             />
                         </div>
                         <span className="text-caption-medium text-gray-8">

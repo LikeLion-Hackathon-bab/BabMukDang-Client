@@ -9,13 +9,23 @@ import React, {
 import type { Socket } from 'socket.io-client'
 import { io } from 'socket.io-client'
 import { useAuthStore } from '@/store/authStore'
-import {
-    useLocation,
-    useNavigate,
-    useParams,
-    useSearchParams
-} from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import { refresh } from '@/apis'
+import { isTokenExpiring } from '@/apis/client'
+import { ActionToast } from '@/components/features/profile/ActionToast'
+import {
+    formatRoomDate,
+    STAGE_RESULT_KEY
+} from '@/components/features/onboarding/roomText'
+import { loadMenuCategories, type MenuCategory } from '@/lib/menuCategories'
+import {
+    actionRejectedNotice,
+    isChatPayload,
+    isDeniedConnectError,
+    meetingSaveFailedNotice,
+    roomDissolvedNotice,
+    stageRetryNotice
+} from '@/lib/roomNotice'
 
 interface ChatMessageDto {
     messageId: string
@@ -28,26 +38,24 @@ interface ChatMessageDto {
     imageUrl?: string
     createdAt: string
 }
-type Category = {
-    id: string
-    name: string
-    aspectRatio: number
-    placeholder: { blurhash: string; thumbhashDataURL: string }
-    images: {
-        src: string
-        avifSrcset: string
-    }
-    priority?: boolean
-}
+type Category = MenuCategory
+const RESTORE_RETRY_MAX = 5
+// 1초에서 시작해 두 배씩, 5초를 넘지 않게
+// 리스너 effect 가 처음 connect() 를 부른 소켓(#78 리뷰 minor)
+const firstConnected = new WeakSet<Socket>()
+
+export const restoreRetryDelay = (attempt: number) =>
+    Math.min(1000 * 2 ** attempt, 5000)
+
 const SocketContext = createContext<{
     socket: Socket | null
     roomId: string | undefined
     chatMessages: ChatMessageDto[]
-    initialState: any
-    setInitialState: (initialState: any) => void
+    initialState: StageData | null
+    setInitialState: (initialState: StageData | null) => void
     categories: Category[]
-    participants: any[]
-    setParticipants: (participants: any[]) => void
+    participants: Participant[]
+    setParticipants: (participants: Participant[]) => void
     readyCount: number
     participantCount: number
     stage: string
@@ -57,18 +65,23 @@ const SocketContext = createContext<{
     setParticipantCount: (participantCount: number) => void
     isSelfReady: boolean
     setIsSelfReady: (isSelfReady: boolean) => void
-    finalState: any
-    setFinalState: (finalState: any) => void
+    finalState: FinalState | null
+    setFinalState: (finalState: FinalState | null) => void
     finalStateMessage: {
-        location: string | undefined
-        'exclude-menu': string[] | undefined
-        menu: string | undefined
-        restaurant: string | undefined
+        date?: string
+        location?: string
+        'exclude-menu'?: string[]
+        menu?: string
+        restaurant?: string
     }
     dateSelections: { userId: string; dates: string[] }[]
     timeSelections: { userId: string; times: string[] }[]
     locationInitial: string | undefined
     meetingAtInitial: string | undefined
+    // 단계 재선택·저장 실패 안내(ActionToast). 보이는 동안 결과 토스트(ToastMessage)는 숨긴다
+    notice: string | null
+    // 식당 검색 실패(action-rejected search-failed) 뒤 사용자가 누를 때만 다시 연결해 다시 검색한다(§2)
+    reconnect: () => void
 } | null>(null)
 export const useSocket = () => {
     const ctx = useContext(SocketContext)
@@ -81,31 +94,103 @@ interface Participant {
     userProfileImageURL: string
     ready: boolean
 }
-interface WaitingInitialState {
-    participants: Participant[]
-    locationInitial: string | undefined
-    meetingAt: string | undefined
+type DateSelection = { userId: string; dates: string[] }
+type TimeSelection = { userId: string; times: string[] }
+type Candidate = {
+    id: string
+    placeName: string
+    lat: number
+    lng: number
+    address?: string
+    isSelected: boolean
+}
+type Place = {
+    id: string
+    place_name: string
+    category_name: string
+    category_group_name: string
+    distance: string
+    road_address_name: string
+    address_name: string
+    phone: string
+    selectUsers: string[]
+}
+type StageData =
+    | { stage: 'date'; initialState: DateSelection[] }
+    | { stage: 'time'; initialState: TimeSelection[] }
+    | {
+          stage: 'location' | 'location-vote'
+          initialState: { candidates: Candidate[] }
+      }
+    | {
+          stage: 'exclude-menu'
+          initialState: {
+              userId: string
+              menuList: { code: string; label: string }[]
+          }[]
+      }
+    | {
+          stage: 'menu'
+          initialState: {
+              availableMenus: { code: number; label: string }[]
+              menuPerUserSelections: {
+                  menuId: string
+                  selectedUsers: string[]
+              }[]
+          }
+      }
+    | {
+          stage: 'restaurant'
+          initialState: {
+              initialRestaurants: Place[]
+              restaurantUserList: { userId: string; restaurantId: string }[]
+              // Socket 608d164: 검색 실패 표시와 안내(옛 Socket 은 없음)
+              searchFailed?: boolean
+              message?: string
+          }
+      }
+type FinalState = {
+    date?: string
+    time?: string
+    location?: { address?: string; placeName?: string }
+    menu?: { label: string }
+    excludeMenu?: { label: string }[]
+    restaurant?: { place_name: string; name?: string }
 }
 export function SocketProvider({ children }: { children: React.ReactNode }) {
+    const [connectionFailed, setConnectionFailed] = useState(false)
+    // 다시 연결해도 안 되는 거절(대기실 멤버 아님, 잘못된 토큰). 다시 연결 대신 홈으로 안내한다(CE-29)
+    const [connectionDenied, setConnectionDenied] = useState(false)
+    // 단계 재선택 안내(stage-changed.message, contracts/stage-retry.md)
+    const [notice, setNotice] = useState<string | null>(null)
     const [socket, setSocket] = useState<Socket | null>(null)
-    const mounted = useRef(false)
-    const { accessToken, refreshToken, setTokens } = useAuthStore()
+    const accessToken = useAuthStore(state => state.accessToken)
     const navigate = useNavigate()
     const { roomId } = useParams<{ roomId: string }>()
     const { matchType } = useParams<{
         matchType: 'announcement' | 'invitation'
     }>()
     const [chatMessages, setChatMessages] = useState<ChatMessageDto[]>([])
-    const [initialState, setInitialState] =
-        useState<WaitingInitialState | null>(null)
+    const [initialState, setInitialState] = useState<StageData | null>(null)
     const [categories, setCategories] = useState<Category[]>([])
     const [participants, setParticipants] = useState<Participant[]>([])
     const [readyCount, setReadyCount] = useState(0)
     const [participantCount, setParticipantCount] = useState(0)
     const [stage, setStage] = useState('waiting')
+    // connect_error 리스너는 소켓을 만들 때 한 번 붙으므로 최신 단계는 ref 로 읽는다
+    const stageRef = useRef(stage)
+    useEffect(() => {
+        stageRef.current = stage
+    }, [stage])
     const [isSelfReady, setIsSelfReady] = useState(false)
-    const [finalState, setFinalState] = useState<any>(null)
-    const [finalStateMessage, setFinalStateMessage] = useState({
+    const [finalState, setFinalState] = useState<FinalState | null>(null)
+    const [finalStateMessage, setFinalStateMessage] = useState<{
+        date?: string
+        location?: string
+        menu?: string
+        restaurant?: string
+        'exclude-menu'?: string[]
+    }>({
         'exclude-menu': undefined,
         location: undefined,
         menu: undefined,
@@ -124,57 +209,172 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         { userId: string; times: string[] }[]
     >([])
     useEffect(() => {
-        fetch(`${import.meta.env.VITE_CDN_URL}/categories.json`)
-            .then(res => res.json())
+        let active = true
+        // 실패해도 메뉴 카드는 '이미지 준비 중'과 이름으로 보인다(ThumbImg). 처리하지 않은 거부로 남기지 않는다.
+        loadMenuCategories()
             .then(data => {
-                setCategories(data)
+                if (active) setCategories(data)
             })
+            .catch(error =>
+                console.warn('메뉴 카테고리를 받지 못했어요.', error)
+            )
+        return () => {
+            active = false
+        }
     }, [])
 
     // token이 설정된 후에 socket 생성
     useEffect(() => {
-        const refreshTokenFunction = async () => {
-            if (!refreshToken) {
-                navigate('/')
-                return
-            }
-            const res = await refresh()
-            setTokens({
-                accessToken: res.data.accessToken,
-                refreshToken: res.data.refreshToken
-            })
-        }
         if (!accessToken) {
-            refreshTokenFunction()
-            return
+            // 보안 S2: refresh 토큰은 쿠키에만 있어 Client가 유무를 알 수 없다. 먼저 갱신해 보고
+            // 실제로 실패했을 때만 나간다. 성공하면 client.ts가 새 접근 토큰을 넣고 이 effect가 다시 돈다.
+            let active = true
+            refresh().catch(() => {
+                if (active) navigate('/')
+            })
+            return () => {
+                active = false
+            }
         }
         const s = io(`${import.meta.env.VITE_WEBSOCKET_URL}/${matchType}`, {
             query: { roomId: roomId || '' },
+            // Socket 은 연결되자마자 첫 상태(initial-state-response·chat-messages)를 보낸다.
+            // 리스너를 붙이기 전에 연결되면 그 상태를 놓쳐 대기실이 '0명'으로 남는다.
+            // 그래서 바로 연결하지 않고, 아래 effect 가 리스너를 다 붙인 뒤 connect() 한다.
+            autoConnect: false,
             auth: {
                 token: accessToken
             }
         })
 
         setSocket(s)
-        console.log('socket init', s)
 
         return () => {
-            console.log('socket destroy')
             s.removeAllListeners()
             s.close()
         }
     }, [accessToken, roomId, matchType]) // token과 roomId가 변경될 때마다 재생성
-    const location = useLocation()
     useEffect(() => {
         if (!socket) return
-        socket.onAny((event, ...args) => {
-            console.log(event, args)
+        // 이 effect가 붙인 핸들러만 뗀다. removeAllListeners는 같은 소켓에서 matchType만 바뀌어도
+        // 페이지(OnboardingLayout·각 단계)가 붙인 리스너까지 지웠다(client-stability 제안 3).
+        const offs: (() => void)[] = []
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const on = (event: string, handler: (...args: any[]) => void) => {
+            socket.on(event, handler)
+            offs.push(() => socket.off(event, handler))
+        }
+        // 재시작 뒤 Redis 복원 전이면 Socket 이 'restore-pending'(retryable)으로 거절한다.
+        // 미들웨어 거절은 socket.io 가 스스로 다시 붙지 않으므로 1·2·4·5·5초 간격으로 5번까지 다시 연결한다(§3, FU-7).
+        let restoreRetries = 0
+        let restoreTimer: ReturnType<typeof setTimeout> | undefined
+        offs.push(() => clearTimeout(restoreTimer))
+        on('connect_error', (err?: Error & { data?: { reason?: string } }) => {
+            if (
+                err?.data?.reason === 'restore-pending' &&
+                restoreRetries < RESTORE_RETRY_MAX
+            ) {
+                const delay = restoreRetryDelay(restoreRetries)
+                restoreRetries += 1
+                clearTimeout(restoreTimer)
+                restoreTimer = setTimeout(() => socket.connect(), delay)
+                return
+            }
+            // 끝난 방(재시작 뒤 finish 화면 재접속 등): 결과는 Spring 에 있으므로 내 밥약으로 보낸다
+            // (contracts/socket-followups.md §3)
+            // Socket 이 두 번 재시작돼 표시가 사라지면 finish 화면 재접속은 Forbidden 으로 온다(같은 처리, 권장 보완)
+            const finishedForbidden =
+                stageRef.current === 'finish' &&
+                /not a room member/i.test(err?.message ?? '')
+            if (err?.data?.reason === 'room-finished' || finishedForbidden) {
+                socket.disconnect()
+                navigate('/meeting', { replace: true })
+                return
+            }
+            setConnectionFailed(true)
+            // 만료된 토큰으로 재연결을 반복하지 않도록 갱신한다. 새 토큰이 들어오면 소켓이 다시 만들어진다.
+            const token = useAuthStore.getState().accessToken
+            const expiring = Boolean(token && isTokenExpiring(token))
+            setConnectionDenied(isDeniedConnectError(err?.message, expiring))
+            if (token && expiring) refresh().catch(() => {})
         })
-        socket?.on('ready-state-changed', (data: any) => {
-            setReadyCount(data.readyCount)
-            setParticipantCount(data.participantCount)
+        on('connect', () => {
+            restoreRetries = 0
+            setConnectionFailed(false)
+            setConnectionDenied(false)
         })
-        socket?.on('stage-changed', data => {
+        // F46 (contracts/room-leave-events.md): 나간 본인(다른 탭 포함)과 해산된 방. 서버가 소켓을 끊는다.
+        const leaveTo = (toast: string) => {
+            socket.disconnect()
+            navigate('/matching', { replace: true, state: { toast } })
+        }
+        on('room-left', () => leaveTo('대기실에서 나왔어요.'))
+        on('room-dissolved', (data?: { reason?: string; message?: string }) =>
+            leaveTo(roomDissolvedNotice(data))
+        )
+        on('leave-room', data => {
+            if (Array.isArray(data)) setParticipants(data)
+        })
+        // user 가 없는 값은 채팅 줄로 받지 않는다(CE-07)
+        on('chat-messages', (data: unknown) => {
+            if (Array.isArray(data))
+                setChatMessages(data.filter(isChatPayload) as ChatMessageDto[])
+        })
+        on(
+            'ready-state-changed',
+            (data: { readyCount: number; participantCount: number }) => {
+                setReadyCount(data.readyCount)
+                setParticipantCount(data.participantCount)
+            }
+        )
+        // contracts/socket-followups.md §1: {reason, message, retryable}. 옛 Socket 은 본문이 없다
+        on(
+            'meeting-save-failed',
+            (data?: {
+                reason?: string
+                message?: string
+                retryable?: boolean
+            }) => {
+                setIsSelfReady(false)
+                setReadyCount(0)
+                // retryable=false(운영 설정 문제)는 다시 준비해도 실패하므로 나중에 시도하라고만 안내한다
+                setNotice(meetingSaveFailedNotice(data))
+            }
+        )
+        // §2: 카운트다운·저장 중이라 표·선택이 거부됨. 곧 오는 initial-state-response 로 화면이 되돌아간다
+        // search-failed 는 방 전체에 온다. 자동으로 다시 연결하지 않고, 식당 화면의 '다시 검색하기'로만 다시 연결한다
+        on(
+            'action-rejected',
+            (data?: {
+                reason?: string
+                message?: string
+                event?: string
+                stage?: string
+            }) => {
+                // reason 으로 Client 문구를 고른다. 식당 단계의 검색 실패는 식당 화면 안내만 쓴다(CE-05, CE-06)
+                const message = actionRejectedNotice(data, stageRef.current)
+                if (message) setNotice(message)
+            }
+        )
+        // §11: 장소 후보를 1인 한도(2개)보다 많이 넣으면 마지막 후보가 바뀌었다고 넣은 사람에게만 알려 준다(F48)
+        on('location-candidate-replaced', (data?: { message?: string }) => {
+            if (typeof data?.message === 'string' && data.message)
+                setNotice(data.message)
+        })
+        on('stage-changed', data => {
+            // 동점(tie)·공통 날짜/시간 없음(no-common-date/time)이면 message가 붙어 같은/이전 단계로 돌아온다.
+            // 보통 전환이면 이전 단계의 안내를 지운다(16번 R-2: 동점 안내가 완료 화면까지 남음).
+            setNotice(stageRetryNotice(data))
+            // 동점이면 Socket 이 먼저 보낸 final-state(최다 득표 중 첫 후보)는 결정이 아니다.
+            // 그 단계 값을 태그·토스트에서 뺀다(16번 R-2, F55·F57).
+            if (data?.reason === 'tie') {
+                const key = STAGE_RESULT_KEY[data.stage]
+                if (key)
+                    setFinalStateMessage(prev => ({
+                        ...prev,
+                        [key]: undefined
+                    }))
+            }
             setStage(data.stage)
             navigate(`/${matchType}/${data.stage}/${roomId}`, {
                 replace: true
@@ -182,63 +382,84 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             setIsSelfReady(false)
         })
 
-        socket?.on('initial-state-response', data => {
-            setInitialState(data)
-            if (stage === 'waiting') {
-                console.log('initial-state-participants', data)
-
+        on('initial-state-response', data => {
+            if (data?.stage) setInitialState(data)
+            if (Array.isArray(data?.participants)) {
                 setParticipants(data.participants)
                 setLocationInitial(data.locationInitial)
                 setMeetingAtInitial(data.meetingAt)
             }
             if (data?.stage === 'date' && Array.isArray(data?.initialState)) {
-                setDateSelections(data.initialState as any)
+                setDateSelections(data.initialState)
             }
             if (data?.stage === 'time' && Array.isArray(data?.initialState)) {
-                setTimeSelections(data.initialState as any)
+                setTimeSelections(data.initialState)
             }
         })
         // 방이 자동 할당되었을 때, URL을 갱신하여 roomId를 반영
-        socket?.on('room-assigned', (data: { roomId: string }) => {
+        on('room-assigned', (data: { roomId: string }) => {
             if (!roomId && data?.roomId) {
                 navigate(`/${matchType}/${stage}/${data.roomId}`, {
                     replace: true
                 })
             }
         })
-        socket?.on('join-room', data => {
+        on('join-room', data => {
             setParticipants(data)
         })
-        socket?.on('date-updated', (data: any) => {
+        on('date-updated', (data: DateSelection[]) => {
             if (Array.isArray(data)) setDateSelections(data)
         })
-        socket?.on('time-updated', (data: any) => {
+        on('time-updated', (data: TimeSelection[]) => {
             if (Array.isArray(data)) setTimeSelections(data)
         })
-        socket?.on('final-state-response', data => {
-            setFinalState(data)
-            const excludeMenu = data?.excludeMenu?.map(
-                (menu: any) => menu.label
-            )
-            const location = data?.location?.address
-            const menu = data?.menu?.label
-            const restaurant = data?.restaurant?.place_name
-            setFinalStateMessage({
-                'exclude-menu': excludeMenu,
-                location,
-                menu,
-                restaurant
-            })
-        })
+        on(
+            'final-state-response',
+            (event: FinalState | { finalState: FinalState } | null) => {
+                const data =
+                    event && 'finalState' in event ? event.finalState : event
+                setFinalState(data)
+                // 빈 값(제외 메뉴 없음, 날짜 미정)은 태그·토스트에 넣지 않는다(N2).
+                const excludeMenu = data?.excludeMenu
+                    ?.map(menu => menu.label)
+                    .filter(Boolean)
+                // 지도에서 고른 곳의 주소를 못 찾았으면 주소가 비어 있다. 이름으로 대신한다(CE-08)
+                const location =
+                    data?.location?.address ||
+                    data?.location?.placeName ||
+                    undefined
+                const menu = data?.menu?.label || undefined
+                const restaurant = data?.restaurant?.place_name || undefined
+                // 초대방에서 정한 날짜(N3). Socket 은 'YYYY-MM-DD' 또는 'YY. MM. DD'를 준다(17번 N4).
+                const date = formatRoomDate(data?.date)
+                setFinalStateMessage({
+                    date,
+                    'exclude-menu': excludeMenu?.length
+                        ? excludeMenu
+                        : undefined,
+                    location,
+                    menu,
+                    restaurant
+                })
+            }
+        )
+        // 자식 화면의 effect(같은 커밋에서 먼저 실행)와 위 리스너가 모두 붙은 뒤에 연결한다.
+        // 소켓마다 처음 한 번만 연결한다. matchType 만 바뀌면 이 effect 가 아직 state 에 남은 옛 소켓
+        // (생성 effect 가 방금 close 한 것)으로 다시 돌아, 닫은 소켓을 다시 붙이게 된다(#78 리뷰 minor).
+        // 그 뒤 재연결은 socket.io 와 restore-pending 처리, reconnect() 가 맡는다.
+        if (!firstConnected.has(socket)) {
+            firstConnected.add(socket)
+            if (socket.disconnected) socket.connect()
+        }
         return () => {
-            socket?.removeAllListeners()
+            offs.forEach(off => off())
         }
     }, [socket, matchType])
 
     // useEffect(() => {
     //     if (finalState) {
     //         const excludeMenu = finalState.finalState?.excludeMenu?.map(
-    //             (menu: any) => menu.label
+    //             menu => menu.label
     //         )
     //         const location = finalState.finalState?.location?.address
     //         const menu = finalState.finalState?.menu?.label
@@ -251,6 +472,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     //         })
     //     }
     // }, [finalState])
+
+    const reconnect = () => {
+        if (!socket) return
+        socket.disconnect()
+        socket.connect()
+    }
 
     return (
         <SocketContext.Provider
@@ -278,9 +505,36 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 dateSelections,
                 timeSelections,
                 locationInitial,
-                meetingAtInitial
+                meetingAtInitial,
+                notice,
+                reconnect
             }}>
+            {connectionFailed &&
+                (connectionDenied ? (
+                    <p role="alert">
+                        이 대기실에 들어갈 수 없어요.{' '}
+                        <button
+                            type="button"
+                            onClick={() => navigate('/', { replace: true })}>
+                            홈으로 가기
+                        </button>
+                    </p>
+                ) : (
+                    <p role="alert">
+                        대기실에 연결하지 못했어요.{' '}
+                        <button
+                            type="button"
+                            onClick={() => socket?.connect()}>
+                            다시 연결하기
+                        </button>
+                    </p>
+                ))}
             {children}
+            <ActionToast
+                message={notice}
+                onClose={() => setNotice(null)}
+                durationMs={5000}
+            />
         </SocketContext.Provider>
     )
 }

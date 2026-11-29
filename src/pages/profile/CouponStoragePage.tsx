@@ -1,16 +1,32 @@
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 
-import { BarcodeIcon, ChallengeFillIcon } from '@/assets/icons'
-import { MockCouponList } from '@/constants/mockData'
+import { BarcodeIcon, ChallengeFillIcon, EmptyViewIcon } from '@/assets/icons'
 
 import { useHeader } from '@/hooks'
 import {
+    ActionToast,
     CouponModal,
     FilterList,
     ModalTrigger,
     GoodBadChip
 } from '@/components'
 import { COUPON_FILTER_LIST } from '@/constants/filters'
+import { CouponResponse } from '@/apis/coupon'
+import { useMyCoupons, useRedeemCoupon } from '@/query/couponQuery'
+import { springReasonCopy } from '@/lib/serverCopy'
+
+const COUPON_TYPE_LABEL: Record<CouponResponse['type'], string> = {
+    DISCOUNT: '할인',
+    SERVICE: '서비스'
+}
+
+// 2025-09-16 → 2025년 9월 16일까지
+const formatExpiresAt = (date: string) => {
+    const [y, m, d] = date.split('-').map(Number)
+    if (!y || !m || !d) return date
+    return `${y}년 ${m}월 ${d}일까지`
+}
 
 export function CouponStoragePage() {
     const { setTitle } = useHeader()
@@ -19,48 +35,115 @@ export function CouponStoragePage() {
         label: string
     }>(COUPON_FILTER_LIST[0])
 
+    const { data, isLoading, isError, refetch } = useMyCoupons()
+    const [toast, setToast] = useState<string | null>(null)
+    const { mutate: redeem, isPending } = useRedeemCoupon(
+        () => setToast('쿠폰을 사용했어요.'),
+        // 이미 썼거나 기간이 지난 쿠폰은 다시 해도 안 되므로 이유를 알려 준다
+        e => {
+            const reason = springReasonCopy(e)
+            setToast(
+                reason ||
+                    '쿠폰을 사용하지 못했어요. 잠시 후 다시 시도해 주세요.'
+            )
+            // 이미 쓴·없어진 쿠폰이 '사용 전'에 남아 다시 눌리지 않게 목록을 새로 받는다
+            if (reason) refetch()
+        }
+    )
+
     useEffect(() => {
         setTitle('쿠폰 보관함')
     }, [])
 
+    const coupons = (data?.data ?? []).filter(
+        coupon =>
+            (coupon.used && activeFilter.key === 'used') ||
+            (!coupon.used && activeFilter.key === 'unused')
+    )
+
     return (
         <div className="flex w-full flex-col gap-16 pt-16">
-            {/* todo: 사용 전, 사용후 필터 추가, 엠티 뷰 추가 */}
             <FilterList
                 filterList={COUPON_FILTER_LIST}
+                ariaLabel="쿠폰 분류"
                 activeFilter={activeFilter}
                 setActiveFilter={setActiveFilter}
                 className="self-start"
             />
-            {MockCouponList.filter(
-                coupon =>
-                    (coupon.isUsed && activeFilter.key === 'used') ||
-                    (!coupon.isUsed && activeFilter.key === 'unused')
-            ).map((coupon, index) => (
+            {isLoading && (
+                <span className="text-body2-medium text-gray-5">
+                    쿠폰을 불러오는 중…
+                </span>
+            )}
+            {isError && (
+                <button
+                    type="button"
+                    className="text-body2-medium text-gray-6"
+                    onClick={() => refetch()}>
+                    쿠폰을 불러오지 못했어요. 다시 불러오기
+                </button>
+            )}
+            {data && (data.data ?? []).length === 0 && <CouponEmptyView />}
+            {/* 다른 분류에는 쿠폰이 있는데 보관함이 비었다고 하지 않는다(CE-35) */}
+            {data && (data.data ?? []).length > 0 && coupons.length === 0 && (
+                <p className="text-body2-medium text-gray-5 py-40 text-center">
+                    {activeFilter.key === 'used'
+                        ? '아직 사용한 쿠폰이 없어요'
+                        : '지금 쓸 수 있는 쿠폰이 없어요'}
+                </p>
+            )}
+            {coupons.map(coupon => (
                 <CouponCard
-                    key={index}
-                    {...coupon}
+                    key={coupon.couponId}
+                    coupon={coupon}
+                    isUsing={isPending}
+                    onUse={() => redeem(coupon.couponId)}
                 />
             ))}
+            <ActionToast
+                message={toast}
+                onClose={() => setToast(null)}
+            />
         </div>
     )
 }
 
+// 피그마 2329:9647 쿠폰 보관함 빈 상태
+const CouponEmptyView = () => (
+    <div className="flex flex-col items-center gap-53 pt-150">
+        <div className="flex flex-col items-center gap-17">
+            <EmptyViewIcon />
+            <div className="flex flex-col items-center gap-6">
+                <span className="text-body1-semibold text-gray-8">
+                    쿠폰 보관함이 비어있어요.
+                </span>
+                <span className="text-caption-medium text-gray-5">
+                    밥 인증 챌린지를 통해 쿠폰 혜택을 받아봐요!
+                </span>
+            </div>
+        </div>
+        <Link
+            to="/challenge"
+            className="bg-gray-7 text-body1-semibold flex w-280 items-center justify-center rounded-full py-12 text-white">
+            챌린지로 바로 가기
+        </Link>
+    </div>
+)
+
 const CouponCard = ({
-    isUsed,
-    restaurantName,
-    discount,
-    expirationDate,
-    couponType,
-    couponImageUrl
+    coupon,
+    isUsing,
+    onUse
 }: {
-    isUsed: boolean
-    restaurantName: string
-    discount: number
-    expirationDate: string
-    couponType: string
-    couponImageUrl: string
+    coupon: CouponResponse
+    isUsing: boolean
+    onUse: () => void
 }) => {
+    const isUsed = coupon.used
+    const restaurantName = coupon.shopName
+    const couponType = COUPON_TYPE_LABEL[coupon.type] ?? coupon.type
+    const expirationDate = formatExpiresAt(coupon.expiresAt)
+    const modalId = `coupon-notify-modal-${coupon.couponId}`
     return (
         <div className="relative w-full">
             {/* 카드 내용 */}
@@ -74,58 +157,70 @@ const CouponCard = ({
                         <div className="flex flex-col gap-2">
                             {/* 음식점 정보 */}
                             <div className="flex gap-7">
-                                <span className="text-body2-semibold text-black">
-                                    {restaurantName}
+                                {/* 굵은 줄은 쿠폰 이름, 아래 줄은 쓸 수 있는 가게(19번 V5) */}
+                                <span className="text-body2-semibold min-w-0 break-words text-black">
+                                    {coupon.title}
                                 </span>
                                 <GoodBadChip
                                     text={couponType}
                                     isGood={true}
                                 />
                             </div>
-                            {/* 할인 정보 */}
                             <span className="text-caption-medium text-gray-5">
-                                {discount}원 할인
+                                {restaurantName}
                             </span>
                         </div>
-                        <span className="text-caption-10 text-gray-4">
+                        <span className="text-caption-10 text-gray-5">
                             사용기한: {expirationDate}
                         </span>
                     </div>
 
                     {/* 음식점 이미지 */}
                     <img
-                        className="rounded-5 size-62 flex-none"
-                        src={couponImageUrl}
+                        loading="lazy"
+                        decoding="async"
+                        className="rounded-5 bg-gray-2 size-62 flex-none"
+                        src={coupon.thumbnailUrl}
+                        alt=""
                     />
                 </div>
 
                 {/* 오른쪽: 사용여부 */}
                 <ModalTrigger
                     disabled={isUsed}
-                    forId="coupon-notify-modal"
+                    forId={modalId}
                     className={`rounded-12 shadow-drop-1 ${
                         isUsed ? 'bg-gray-2' : 'bg-white'
                     } flex-none flex-col items-center justify-center overflow-hidden pt-21 pr-22 pb-20 pl-23`}>
                     <div className="flex flex-col items-center justify-between gap-8">
-                        {isUsed ? <ChallengeFillIcon /> : <BarcodeIcon />}
-                        <span className="text-caption-medium text-gray-6">
+                        {/* 시안 2329:10326: '사용하기' 아이콘도 글자와 같은 주황. SVG 에 색이 박혀 있어 CSS 로 덮는다. */}
+                        {isUsed ? (
+                            <ChallengeFillIcon />
+                        ) : (
+                            <BarcodeIcon className="[&_path]:stroke-primary-700" />
+                        )}
+                        <span
+                            className={`text-caption-medium ${isUsed ? 'text-gray-6' : 'text-primary-700'}`}>
                             {isUsed ? '사용 완료' : '사용하기'}
                         </span>
                     </div>
                 </ModalTrigger>
             </div>
-            <CouponModal
-                id="coupon-notify-modal"
-                onClose={() => {}}
-                onAccept={() => {}}
-                restaurantName={restaurantName}
-                condition={`${discount}원 할인`}
-                serviceItem={restaurantName}
-                canUseAgain={false}
-                expirationDate={expirationDate}
-                couponType={couponType}
-                couponImageUrl={couponImageUrl}
-            />
+            {!isUsed && (
+                <CouponModal
+                    id={modalId}
+                    onAccept={onUse}
+                    restaurantName={restaurantName}
+                    condition={coupon.condition}
+                    serviceItem={coupon.title}
+                    canUseAgain={false}
+                    expirationDate={expirationDate}
+                    couponType={couponType}
+                    couponImageUrl={coupon.thumbnailUrl}
+                    couponCode={String(coupon.couponId)}
+                    isUsing={isUsing}
+                />
+            )}
         </div>
     )
 }

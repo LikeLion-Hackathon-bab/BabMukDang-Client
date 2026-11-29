@@ -1,18 +1,40 @@
 import { client } from './client'
 import {
-    OnboardingPreferenceRequest,
+    Onboarding,
     PreferenceMetaResponse,
     PreferenceSummaryResponse
 } from './dto'
 
+export interface OnboardingPreferenceRequest extends Onboarding {
+    // 선택지에 없는 직접 입력 항목. 새 Spring(qa/spring-followups 106fe26)은 customAllergyLabels(최대 50)를 저장하고 프로필 상세로 돌려준다. 나머지 둘은 아직 무시된다.
+    customLikedLabels?: string[]
+    customDislikedLabels?: string[]
+    customAllergyLabels?: string[]
+}
+// Spring ProfileOnboardingRequest (userName 필수, 최대 50자)
+export interface ProfileOnboardingRequest extends OnboardingPreferenceRequest {
+    userName: string
+    profileImageUrl?: string
+    bio?: string
+}
+
+// Spring PreferenceCommandController: POST /api/v1/preferences/onboarding (204)
+// 선호·비선호·알레르기를 통째로 교체한다. 프로필 수정의 음식 저장에도 쓴다.
 export const postOnboardingPreference = async (
     data: OnboardingPreferenceRequest
 ): Promise<void> => {
-    const res = await client.post(
-        `${import.meta.env.VITE_BASE_API_URL}/auth/onboarding/preference`,
+    await client.post(
+        `${import.meta.env.VITE_BASE_API_URL}/preferences/onboarding`,
         data
     )
-    return res.data
+}
+
+// Spring OnboardingController: POST /api/v1/onboarding (204)
+// 이름·사진·소개 + 선호·비선호·알레르기를 한 트랜잭션으로 저장한다.
+export const postOnboarding = async (
+    data: ProfileOnboardingRequest
+): Promise<void> => {
+    await client.post(`${import.meta.env.VITE_BASE_API_URL}/onboarding`, data)
 }
 export const getPreferenceSummary =
     async (): Promise<PreferenceSummaryResponse> => {

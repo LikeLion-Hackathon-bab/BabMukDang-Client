@@ -1,11 +1,21 @@
+import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { ArticleSummaryResponse } from '@/apis/dto'
+
 export function FriendProfileSection({
     friends,
     completedMeetings,
-    uncompletedMeetings
+    uncompletedMeetings,
+    articles,
+    articlesState = 'ready',
+    onRetryArticles
 }: {
-    friends: number
-    completedMeetings: number
-    uncompletedMeetings: number
+    friends: number | null
+    completedMeetings: number | null
+    uncompletedMeetings: number | null
+    articles: ArticleSummaryResponse[]
+    // 밥 인증 내역을 불러오는 중·실패를 빈 칸과 구별한다(CE-24).
+    articlesState?: 'loading' | 'error' | 'ready'
+    onRetryArticles?: () => void
 }) {
     return (
         <section className="flex flex-col gap-10 pt-10">
@@ -16,7 +26,7 @@ export function FriendProfileSection({
                         친구
                     </span>
                     <span className="text-body2-semibold text-gray-6">
-                        {friends}
+                        {friends ?? '-'}
                     </span>
                 </button>
                 <button className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
@@ -24,7 +34,7 @@ export function FriendProfileSection({
                         완료 밥약
                     </span>
                     <span className="text-body2-semibold text-gray-6">
-                        {completedMeetings}
+                        {completedMeetings ?? '-'}
                     </span>
                 </button>
                 <button className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
@@ -32,7 +42,7 @@ export function FriendProfileSection({
                         예정 밥약
                     </span>
                     <span className="text-body2-semibold text-gray-6">
-                        {uncompletedMeetings}
+                        {uncompletedMeetings ?? '-'}
                     </span>
                 </button>
             </div>
@@ -40,21 +50,44 @@ export function FriendProfileSection({
             <span className="text-body2-semibold text-gray-8">
                 지난 밥 인증 내역
             </span>
-            <div className="grid grid-cols-3 justify-items-center gap-12 pt-20">
-                {[...Array(100)].map((_, index) => (
-                    <BobCheckHistoryItem key={index} />
-                ))}
-            </div>
+            {articlesState === 'loading' ? (
+                <LoadingText
+                    text="밥 인증 내역을 불러오는 중…"
+                    className="py-20"
+                />
+            ) : articlesState === 'error' ? (
+                <LoadError
+                    text="밥 인증 내역을 불러오지 못했어요."
+                    onRetry={() => onRetryArticles?.()}
+                    className="py-20"
+                />
+            ) : articles.length === 0 ? (
+                <p className="text-body2-medium text-gray-5 py-20 text-center">
+                    아직 밥 인증 내역이 없어요
+                </p>
+            ) : (
+                <div className="grid grid-cols-3 justify-items-center gap-12 pt-20">
+                    {articles.map(article => (
+                        <BobCheckHistoryItem
+                            key={article.articleId}
+                            imageUrl={article.imageUrl}
+                        />
+                    ))}
+                </div>
+            )}
         </section>
     )
 }
 
-function BobCheckHistoryItem() {
+function BobCheckHistoryItem({ imageUrl }: { imageUrl: string }) {
     return (
-        <div className="rounded-12 bg-gary-3 relative h-110 w-110 overflow-hidden">
+        <div className="rounded-12 bg-gray-3 relative h-110 w-110 overflow-hidden">
             <img
-                className="rounded-12 h-full w-full"
-                src={'/images/bob_check_history_item.png'}></img>
+                loading="lazy"
+                decoding="async"
+                className="rounded-12 h-full w-full object-cover"
+                src={imageUrl}
+                alt="밥 인증 사진"></img>
             {/* badge_date */}
         </div>
     )

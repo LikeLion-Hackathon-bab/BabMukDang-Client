@@ -1,5 +1,6 @@
 import { cn } from '@/lib/utils'
-import React, { useEffect, useRef } from 'react'
+import { useDialogFocus } from '@/hooks/useDialogFocus'
+import React, { useEffect, useId, useRef, useState } from 'react'
 
 type PopoverElement = HTMLDivElement & {
     showPopover?: () => void
@@ -13,11 +14,15 @@ interface BaseModalProps {
     style?: React.CSSProperties
     onClose?: () => void
     onAccept?: (announcementId?: string) => void
+    // 제목 요소가 없는 모달의 이름(있으면 aria-labelledby 대신 쓴다)
+    ariaLabel?: string
     children?: React.ReactElement<BaseModalChildrenProps>
 }
 export interface BaseModalChildrenProps {
     open?: boolean
     id?: string
+    // 모달 제목 요소에 붙일 id(BaseModal이 aria-labelledby로 가리킨다)
+    titleId?: string
     onClose?: () => void
     onAccept?: (announcementId?: string) => void
 }
@@ -29,44 +34,80 @@ export function BaseModal({
     style,
     onClose,
     onAccept,
+    ariaLabel,
     children
 }: BaseModalProps) {
     const popoverRef = useRef<PopoverElement | null>(null)
+    const titleId = useId()
+    // 네이티브 popover의 실제 열림 상태(여는 버튼·Esc·바깥 누름 모두 toggle 이벤트로 알 수 있다)
+    const [shown, setShown] = useState(false)
+    const closingByUs = useRef(false)
+    const onCloseRef = useRef(onClose)
+    onCloseRef.current = onClose
 
     useEffect(() => {
         const el = popoverRef.current
         if (!el) return
         if (open) {
             el.showPopover?.()
-        } else {
+        } else if (el.matches(':popover-open')) {
             el.hidePopover?.()
         }
     }, [open])
 
+    useEffect(() => {
+        const el = popoverRef.current
+        if (!el) return
+        const onToggle = (e: Event) => {
+            const next = (e as ToggleEvent).newState === 'open'
+            setShown(next)
+            // Esc·바깥 누름으로 브라우저가 닫은 경우에도 부모 상태를 맞춘다.
+            if (!next && !closingByUs.current) onCloseRef.current?.()
+            closingByUs.current = false
+        }
+        el.addEventListener('toggle', onToggle)
+        return () => el.removeEventListener('toggle', onToggle)
+    }, [])
+
+    useDialogFocus(popoverRef, shown)
+
+    const hide = () => {
+        const el = popoverRef.current
+        if (el?.matches(':popover-open')) {
+            closingByUs.current = true
+            el.hidePopover?.()
+        }
+    }
+
     const handleClose = () => {
-        console.log('handleClose')
-        popoverRef.current?.hidePopover?.()
+        hide()
         onClose?.()
     }
 
     const handleAccept = () => {
-        console.log('handleAccept')
         onAccept?.()
-        popoverRef.current?.hidePopover?.()
+        hide()
     }
 
     return (
         <div
             id={id}
             ref={popoverRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={ariaLabel ? undefined : titleId}
+            aria-label={ariaLabel}
+            tabIndex={-1}
             className={cn(
-                'popover-overlay w-full bg-transparent px-35',
+                // 폭은 앱 틀까지만. 화면 전체 폭이면 PC에서 하단 시트 모양 모달이 화면 끝까지 펼쳐진다(MB-05)
+                'popover-overlay w-app bg-transparent px-35',
                 className
             )}
             style={style}
             popover="auto">
             {React.isValidElement(children) &&
                 React.cloneElement(children, {
+                    titleId,
                     onClose: handleClose,
                     onAccept: handleAccept
                 })}

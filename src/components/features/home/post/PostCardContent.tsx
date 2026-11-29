@@ -1,14 +1,10 @@
-import {
-    HeartIcon,
-    CommentIcon,
-    HeartFilledIcon,
-    HeartWhiteIcon
-} from '@/assets/icons'
+import { CommentIcon, HeartFilledIcon, HeartWhiteIcon } from '@/assets/icons'
 import { useLikeArticle } from '@/query'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 import { useNavigate } from 'react-router-dom'
 import { COLORS } from '@/constants/colors'
-import { mealTimeMapReverse, MealTimeText } from '@/constants/post'
+import { toMealTimeLabel } from '@/constants/post'
 import { LikePostResponse } from '@/apis/dto'
 
 export const PostCardContent = ({
@@ -17,105 +13,139 @@ export const PostCardContent = ({
     isComment,
     mealTime,
     likedByMe,
-    likeCount,
-    commentCount
+    likeCount
 }: {
     postImageUrl: string
     postId: number
     isComment?: boolean
-    mealTime: MealTimeText
+    mealTime: unknown
     likedByMe: boolean
     likeCount: number
+    // 시안 댓글 버튼은 숫자 없이 아이콘만이라 지금은 쓰지 않는다.
     commentCount: number
 }) => {
     const [isLiked, setIsLiked] = useState(likedByMe)
+    const [currentLikeCount, setCurrentLikeCount] = useState(likeCount)
+    // 목록을 다시 불러와 서버 값이 바뀌면 화면 값도 맞춘다(12번 D-F2)
+    useEffect(() => {
+        setIsLiked(likedByMe)
+    }, [likedByMe])
+    useEffect(() => {
+        setCurrentLikeCount(likeCount)
+    }, [likeCount])
     const onSuccess = (data: LikePostResponse) => {
-        if (data.liked) {
-            setIsLiked(true)
-        } else {
-            setIsLiked(false)
-        }
+        setIsLiked(data.liked)
+        setCurrentLikeCount(data.likeCount)
     }
-    const onError = (e: Error) => {
-        setIsLiked(false)
+    const [likeError, setLikeError] = useState<string | null>(null)
+    const onError = () => {
+        // 실패하면 서버 상태를 모르므로 화면 값은 바꾸지 않고, 눌린 게 무시된 것처럼 보이지 않게 알린다(CE-20).
+        setLikeError('좋아요를 반영하지 못했어요. 다시 눌러 주세요.')
     }
     const { mutate: likeArticle, isPending: isLikePending } = useLikeArticle(
         onSuccess,
         onError
     )
     const onClickLike = () => {
-        likeArticle({ articleId: postId })
+        if (isLikePending) return
+        setLikeError(null)
+        likeArticle({ articleId: postId, like: !isLiked })
     }
 
+    const mealLabel = toMealTimeLabel(mealTime)
     const navigate = useNavigate()
     const onClickComment = () => {
         navigate(`/post/${postId}`)
     }
     return (
-        <div className="relative -ml-20 aspect-square w-screen bg-gray-200">
-            <img
-                src={postImageUrl}
-                alt="restaurant"
-                className="h-full w-full object-cover"
-            />
-            <PostTypeChip
-                mealTime={mealTime}
-                className="absolute top-16 left-20 z-10"
-            />
+        <div className="w-app relative -ml-20 aspect-square bg-gray-200">
+            {isComment ? (
+                <img
+                    loading="lazy"
+                    decoding="async"
+                    src={postImageUrl}
+                    alt="restaurant"
+                    className="h-full w-full object-cover"
+                />
+            ) : (
+                <button
+                    type="button"
+                    aria-label="게시물 상세 보기"
+                    onClick={onClickComment}
+                    className="block h-full w-full">
+                    <img
+                        loading="lazy"
+                        decoding="async"
+                        src={postImageUrl}
+                        alt="restaurant"
+                        className="h-full w-full object-cover"
+                    />
+                </button>
+            )}
+            {mealLabel && (
+                <PostTypeChip
+                    label={mealLabel}
+                    className="absolute top-16 left-20 z-10"
+                />
+            )}
             <div className="absolute bottom-16 left-16 flex flex-row items-center gap-14">
-                <div className="flex items-center justify-center rounded-full bg-white/30 px-12 py-12">
+                <button
+                    type="button"
+                    aria-pressed={isLiked}
+                    aria-label={`좋아요 ${currentLikeCount}개`}
+                    onClick={onClickLike}
+                    className="relative flex min-h-40 items-center justify-center gap-8 rounded-full bg-white/30 px-12 py-12 before:absolute before:-inset-2 before:content-['']">
                     {isLiked ? (
-                        <div
-                            onClick={onClickLike}
-                            className="flex items-center gap-8">
-                            <HeartFilledIcon className="size-16" />
-                            {likeCount > 0 && (
-                                <span className="text-body2-semibold text-white">
-                                    {likeCount}
-                                </span>
-                            )}
-                        </div>
+                        <HeartFilledIcon
+                            aria-hidden="true"
+                            className="size-16"
+                        />
                     ) : (
-                        <div
-                            onClick={onClickLike}
-                            className="flex items-center gap-8">
-                            <HeartWhiteIcon className="size-16" />
-                            {likeCount > 0 && (
-                                <span className="text-body2-semibold text-white">
-                                    {likeCount}
-                                </span>
-                            )}
-                        </div>
+                        <HeartWhiteIcon
+                            aria-hidden="true"
+                            className="size-16"
+                        />
                     )}
-                </div>
+                    {currentLikeCount > 0 && (
+                        <span className="text-body2-semibold text-white">
+                            {currentLikeCount}
+                        </span>
+                    )}
+                </button>
                 {!isComment && (
-                    <div
-                        className="flex size-40 items-center justify-center rounded-full bg-white/30 p-12"
+                    <button
+                        type="button"
+                        aria-label="댓글 보기"
+                        className="relative flex size-40 items-center justify-center rounded-full bg-white/30 p-12 before:absolute before:-inset-2 before:content-['']"
                         onClick={onClickComment}>
                         <CommentIcon
+                            aria-hidden="true"
                             strokecolor={COLORS.white}
                             className="size-16"
                         />
-                    </div>
+                    </button>
                 )}
             </div>
+            <ActionToast
+                message={likeError}
+                onClose={() => setLikeError(null)}
+            />
         </div>
     )
 }
 
+// 시안 1060:14145 사진 왼쪽 위 "점심" 칩.
 const PostTypeChip = ({
-    mealTime,
+    label,
     className
 }: {
-    mealTime: MealTimeText
+    label: string
     className?: string
 }) => {
     return (
         <div
-            className={`flex items-center justify-center rounded-full bg-gray-100 px-12 py-4 ${className}`}>
-            <span className="text-caption-medium text-gray-700">
-                {mealTimeMapReverse[mealTime]}
-            </span>
+            className={`flex items-center justify-center rounded-full bg-white/90 px-12 py-4 ${className}`}>
+            <span className="text-caption-medium text-gray-700">{label}</span>
         </div>
     )
 }

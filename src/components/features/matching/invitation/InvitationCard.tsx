@@ -8,7 +8,8 @@ export function InvitationCard({
     showEditButton = false,
     editText,
     setEditText,
-    setIsEditing
+    setIsEditing,
+    maxLength
 }: {
     Graphic: React.ReactElement
     bgColor: string
@@ -18,6 +19,7 @@ export function InvitationCard({
     editText?: string
     setEditText?: (text: string) => void
     setIsEditing?: (isEditing: boolean) => void
+    maxLength?: number
 }) {
     const inputRef = useRef<HTMLInputElement>(null)
     const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -43,24 +45,27 @@ export function InvitationCard({
                             props: any
                         ) => React.ReactElement
                     )(Graphic, {
-                        className: 'size-full max-h-[60vh] max-w-[60vw]'
+                        className:
+                            'size-full max-h-[60vh] max-w-[calc(var(--app-width)*0.6)]'
                     })
                 }
             </div>
             {/* 초대장 텍스트 */}
-            <div className="flex flex-col items-center gap-8">
+            <div className="flex w-full min-w-0 flex-col items-center gap-8">
                 {isEditing ? (
                     <input
                         ref={inputRef}
                         type="text"
-                        className="text-title1-bold text-white"
+                        aria-label="초대장 메시지"
+                        className="text-title1-bold w-full min-w-0 bg-transparent text-center text-white"
                         value={editText}
+                        maxLength={maxLength}
                         onChange={e => setEditText?.(e.target.value)}
                         onKeyDown={handleEnter}
                         onBlur={() => setIsEditing?.(false)}
                     />
                 ) : (
-                    <span className="text-title1-bold text-white">
+                    <span className="text-title1-bold max-w-full text-center break-words text-white">
                         {editText}
                     </span>
                 )}
@@ -70,6 +75,8 @@ export function InvitationCard({
             </div>
             {showEditButton && (
                 <button
+                    type="button"
+                    aria-pressed={isEditing}
                     className="rounded-5 border-primary-100/60 w-full border-1 px-27 py-5"
                     onClick={() => setIsEditing?.(!isEditing)}>
                     <span className="text-body2-medium text-primary-100">

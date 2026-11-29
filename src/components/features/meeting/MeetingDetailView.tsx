@@ -1,0 +1,122 @@
+import { formatMeetingClock, formatMeetingDate } from './meetingTime'
+import {
+    BackIcon,
+    LocationGrayIcon,
+    PeopleGrayIcon,
+    TimeGrayIcon
+} from '@/assets/icons'
+import { TagPerson } from '@/components'
+import { COLORS } from '@/constants/colors'
+import type { MeetingResponse } from '@/apis/meeting'
+
+// 밥약 상세(19번 V3). 시안(지도·식당 사진)은 피그마 한도로 대조하지 못해,
+// 목록 카드와 같은 토큰으로 식당·장소·시각·참여자를 나눠 보이고 뒤로 가기를 아이콘 버튼으로 둔다.
+export function MeetingDetailView({
+    meeting,
+    detail,
+    isLoading,
+    isError,
+    notFound = false,
+    onRetry,
+    onBack
+}: {
+    meeting: MeetingResponse
+    detail?: MeetingResponse
+    isLoading: boolean
+    isError: boolean
+    // 지워진 밥약(404)은 다시 불러와도 안 되므로 다시 불러오기를 내지 않는다(CE-36)
+    notFound?: boolean
+    onRetry: () => void
+    onBack: () => void
+}) {
+    // 상세가 오기 전에는 목록에서 받은 값을 먼저 보인다
+    const data = detail ?? meeting
+    return (
+        <div className="flex flex-col gap-20 py-16">
+            <div className="flex items-center gap-8">
+                <button
+                    type="button"
+                    aria-label="밥약 목록으로"
+                    onClick={onBack}
+                    className="-ml-10 flex min-h-44 min-w-44 items-center justify-center">
+                    <BackIcon strokecolor={COLORS.black} />
+                </button>
+                <h1 className="text-title2-semibold text-black">밥약 상세</h1>
+            </div>
+            {isError && notFound && (
+                <p
+                    role="alert"
+                    className="text-body2-medium text-gray-6">
+                    밥약 정보를 찾을 수 없어요. 취소됐을 수 있어요.
+                </p>
+            )}
+            {isError && !notFound && (
+                <button
+                    type="button"
+                    className="rounded-12 text-body2-semibold text-gray-7 min-h-44 bg-white px-16"
+                    onClick={onRetry}>
+                    상세를 불러오지 못했어요. 다시 불러오기
+                </button>
+            )}
+            <section
+                aria-busy={isLoading}
+                className="rounded-16 shadow-drop-1 flex flex-col gap-16 bg-white p-20 break-words">
+                <div className="flex flex-col gap-4">
+                    {data.restaurantType && (
+                        <span className="text-caption-medium text-primary-main">
+                            {data.restaurantType}
+                        </span>
+                    )}
+                    <h2 className="text-title1-bold text-black">
+                        {data.restaurant}
+                    </h2>
+                </div>
+                <dl className="rounded-12 border-primary-400 flex flex-col gap-8 border p-16">
+                    <div className="flex items-start gap-6 [&>svg]:shrink-0">
+                        <dt>
+                            <TimeGrayIcon aria-hidden="true" />
+                            <span className="sr-only">시각</span>
+                        </dt>
+                        <dd className="text-body2-semibold min-w-0 text-black">
+                            {/* 목록 카드와 같은 표기('1월 2일 오후 1:00', 정각에 '0분' 없음) */}
+                            {`${formatMeetingDate(data.time)} ${formatMeetingClock(data.time)}`.trim()}
+                        </dd>
+                    </div>
+                    <div className="flex items-start gap-6">
+                        <dt>
+                            <LocationGrayIcon aria-hidden="true" />
+                            <span className="sr-only">장소</span>
+                        </dt>
+                        <dd className="text-body2-semibold min-w-0 text-black">
+                            {data.location}
+                        </dd>
+                    </div>
+                    <div className="flex items-start gap-6">
+                        <dt>
+                            <PeopleGrayIcon aria-hidden="true" />
+                            <span className="sr-only">인원</span>
+                        </dt>
+                        <dd className="text-body2-semibold text-black">
+                            {data.participants.length}명
+                        </dd>
+                    </div>
+                </dl>
+                <div className="flex flex-col gap-8">
+                    <span className="text-caption-medium text-gray-5">
+                        함께하는 친구
+                    </span>
+                    <ul className="flex flex-wrap gap-8">
+                        {data.participants.map((person, i) => (
+                            <li key={`${person.name}-${i}`}>
+                                <TagPerson
+                                    name={person.name}
+                                    orange
+                                />
+                            </li>
+                        ))}
+                    </ul>
+                </div>
+            </section>
+        </div>
+    )
+}

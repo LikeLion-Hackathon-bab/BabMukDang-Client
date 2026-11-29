@@ -1,33 +1,19 @@
-import { useEffect, useMemo } from 'react'
-import { Outlet, useNavigate } from 'react-router-dom'
+import { useEffect } from 'react'
+import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
+import { restoreSession } from '@/apis/client'
 import { Header, BottomNavigation } from '@/components'
-import { useAuthStore, useBottomNavStore } from '@/store'
-import { useGetMyProfile, useRefreshToken } from '@/query'
+import { useAuthStore } from '@/store'
+import { useGetMyProfile } from '@/query'
+import { sessionRestoreNotice } from '@/lib/sessionNotice'
 
 export function Layout() {
-    const { userId, username, setUserId, setUsername, setProfile, logout } =
+    const { userId, username, setUserId, setUsername, setProfile } =
         useAuthStore()
     const { data: myProfile, refetch } = useGetMyProfile()
-    const { accessToken, refreshToken } = useAuthStore()
     const navigate = useNavigate()
-    const { mutate: refreshTokenMutation } = useRefreshToken(
-        () => {
-            console.log('refreshToken')
-        },
-        (error: Error) => {
-            console.log('error', error)
-        },
-        () => {
-            if (!accessToken) {
-                navigate('/login')
-            }
-        }
-    )
-
+    const location = useLocation()
     useEffect(() => {
-        console.log('myProfile', myProfile, userId, username)
-
         if (!userId && !username) {
             if (myProfile) {
                 setUserId(myProfile.data.memberId.toString())
@@ -38,21 +24,45 @@ export function Layout() {
                     bio: myProfile.data.bio,
                     meetingCount: myProfile.data.meetingCount
                 })
-                console.log(myProfile.data)
             } else {
                 refetch()
             }
         }
     }, [myProfile])
     useEffect(() => {
-        refreshTokenMutation()
+        if (useAuthStore.getState().accessToken) return
+        let active = true
+        restoreSession().catch(e => {
+            // 쿼리를 유지한다: Spring이 로그인 실패를 /?error=social_login_failed 처럼 알려 주므로(N4)
+            // 쿼리를 버리면 로그인 화면이 실패 안내를 띄우지 못한다.
+            // 연결·서버 문제면 로그인이 풀린 게 아니므로 그 이유를 함께 넘긴다(CE-34).
+            if (active)
+                navigate(
+                    { pathname: '/login', search: location.search },
+                    {
+                        replace: true,
+                        state: { notice: sessionRestoreNotice(e) }
+                    }
+                )
+        })
+        return () => {
+            active = false
+        }
     }, [])
+    // 대기실·완료 화면 바탕은 흰색(시안 1881:13900, 1983:7358). 투표 단계는 회색 그대로
+    const whitePage =
+        /^\/(announcement|invitation)\/(waiting|finish)(\/|$)/.test(
+            location.pathname
+        )
     return (
-        <div className="bg-gray-1 flex h-screen min-h-screen w-screen min-w-screen flex-col">
+        // 높이는 실제 보이는 화면(dvh), 폭은 휴대폰 폭까지만(태블릿·PC에서는 가운데). main.css 앱 틀 참고(MB-02·MB-05)
+        <div
+            className={`${whitePage ? 'bg-white' : 'bg-gray-1'} h-app-screen w-app mx-auto flex flex-col`}>
             {/* Header */}
             <Header />
             {/* Main Content */}
-            <main className="relative flex-1 overflow-x-hidden overflow-y-auto px-20 pb-90">
+            {/* 아래 여백 = 실제 하단 내비 높이(BottomNavigation이 알림). 없으면 예전 값 5.625rem. */}
+            <main className="relative flex-1 overflow-x-hidden overflow-y-auto px-20 pb-[var(--bottom-nav-height,5.625rem)]">
                 <Outlet />
             </main>
             {/* Bottom Navigation */}

@@ -1,5 +1,6 @@
 import { ThumbImg } from '@/components'
 import { FriendProfileList } from './FriendProfileList'
+import { pressable } from '@/lib/pressable'
 
 export const MenuCard = ({
     selectedUsers,
@@ -16,8 +17,15 @@ export const MenuCard = ({
 }) => {
     return (
         <div
-            className="flex flex-col items-center justify-center gap-2"
-            onClick={onClick}>
+            className="flex cursor-pointer flex-col items-center justify-center gap-2"
+            {...pressable(onClick, {
+                label: menuName || '이름 없는 메뉴',
+                selected: Boolean(
+                    selectedUsers &&
+                        currentUser &&
+                        selectedUsers.includes(currentUser)
+                )
+            })}>
             {/* 이미지 */}
             <div
                 className={`bg-gray-2 rounded-12 relative flex w-full flex-col items-center justify-center overflow-hidden ${selectedUsers && currentUser && selectedUsers.includes(currentUser) ? 'border-primary-main border-2' : ''}`}>
@@ -30,7 +38,6 @@ export const MenuCard = ({
                     size={120}
                     className="rounded-12"
                     aspectRatio={'6/7'}
-                    onClick={() => {}}
                 />
             </div>
             {/* 이름 */}

@@ -60,7 +60,7 @@ function Calendar({
                     defaultClassNames.month
                 ),
                 month_grid: cn(
-                    'py-24 px-22 bg-white rounded-16 flex flex-col gap-12',
+                    'py-24 px-16 bg-white rounded-16 flex flex-col gap-8',
                     defaultClassNames.month_grid
                 ),
                 nav: cn(
@@ -103,10 +103,10 @@ function Calendar({
                 table: 'w-full border-collapse',
                 weekdays: cn('flex', defaultClassNames.weekdays),
                 weekday: cn(
-                    'text-muted-foreground rounded-md flex-1 font-normal text-[0.8rem] select-none',
+                    'text-gray-5 text-[0.875rem] font-medium rounded-md flex-1 pb-8 select-none',
                     defaultClassNames.weekday
                 ),
-                week: cn('flex w-full mt-2', defaultClassNames.week),
+                week: cn('flex w-full', defaultClassNames.week),
                 week_number_header: cn(
                     'select-none w-(--cell-size)',
                     defaultClassNames.week_number_header
@@ -116,7 +116,7 @@ function Calendar({
                     defaultClassNames.week_number
                 ),
                 day: cn(
-                    'relative w-full h-full p-0 text-center group/day aspect-square select-none flex flex-col items-center justify-center',
+                    'relative w-full h-full min-h-48 p-0 text-center group/day select-none flex flex-col items-center justify-center',
                     defaultClassNames.day
                 ),
                 range_start: cn(
@@ -132,7 +132,8 @@ function Calendar({
                     defaultClassNames.range_end
                 ),
                 today: cn(
-                    'bg-accent text-accent-foreground rounded-full data-[selected=true]:bg-transparent',
+                    // 시안에는 오늘 표시가 없다. 지난 날은 흐리게 막혀 있어 첫 선택 가능 칸이 오늘이다.
+                    'rounded-full',
                     defaultClassNames.today
                 ),
                 outside: cn(
@@ -228,9 +229,16 @@ function CalendarDayButton({
             data-range-start={modifiers.range_start}
             data-range-end={modifiers.range_end}
             data-range-middle={modifiers.range_middle}
+            // 누르는 영역은 칸 전체(최대 44px, 320px 화면에서는 칸 폭 약 33px)로 넓히고,
+            // 보이는 동그라미는 시안대로 34px을 before로 그린다(예전에는 버튼 자체가 30×30이었다).
+            // 내가 고른 날은 흰 글자 대비 4.5:1을 넘기려고 primary-main 대신 primary-700으로 채운다.
             className={cn(
-                'data-[selected-single=true]:bg-primary-main data-[range-middle=true]:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:bg-primary-main data-[range-end=true]:bg-primary-main dark:hover:text-accent-foreground flex aspect-square size-30 w-30 flex-col gap-1 rounded-full leading-none font-normal group-data-[focused=true]/day:relative group-data-[focused=true]/day:z-10 data-[selected-single=true]:text-white [&>span]:text-xs [&>span]:opacity-70',
-                modifiers.server && 'bg-primary-200 text-gray-8 rounded-full',
+                'relative isolate flex aspect-square size-full max-h-44 min-h-24 max-w-44 min-w-24 flex-col gap-1 rounded-full text-[1rem] leading-none font-medium hover:bg-transparent',
+                "before:absolute before:top-1/2 before:left-1/2 before:-z-10 before:size-34 before:-translate-x-1/2 before:-translate-y-1/2 before:rounded-full before:content-['']",
+                'hover:before:bg-accent data-[selected-single=true]:before:bg-primary-700 data-[range-middle=true]:before:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:before:bg-primary-main data-[range-end=true]:before:bg-primary-main dark:hover:text-accent-foreground group-data-[focused=true]/day:z-10 data-[selected-single=true]:text-white [&>span]:text-xs [&>span]:opacity-70',
+                // 글자색은 cn(tailwind-merge)이 글자 크기 클래스와 겹친다고 보고 지우지 않게 따로 준다.
+                modifiers.selected ? 'text-white' : 'text-gray-8',
+                modifiers.server && 'before:bg-primary-200',
                 defaultClassNames.day,
                 className
             )}

@@ -11,7 +11,7 @@ export function TagPerson({
     return (
         <div
             className={cn(
-                'box-border rounded-full px-6 py-5',
+                'rounded-12 box-border max-w-full px-6 py-5 [overflow-wrap:anywhere] break-words',
                 className,
                 orange ? 'bg-primary-200' : 'bg-white'
             )}

@@ -1,22 +1,31 @@
 @import 'tailwindcss';
 @import 'tw-animate-css';
+/* Pretendard(OFL-1.1)를 앱과 함께 배포한다. 유니코드 구간별로 나뉜 가변 글꼴이라 화면에 나온 글자의 조각만 받는다. */
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
 
 @custom-variant dark (&:is(.dark *));
 @config '../tailwind.config.js';
 
 @theme {
     /* Typography */
+    /* 자체 호스팅 Pretendard 가 실패해도 기기 한글 글꼴로 이어지도록 한글 대체 글꼴을 명시한다 */
     --font-family-pretendard:
-        'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto,
-        sans-serif;
+        'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
+        system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo',
+        'Noto Sans KR', 'Malgun Gothic', 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', sans-serif;
 
     /* Font Sizes */
-    --font-size-title1: 24px;
-    --font-size-title2: 20px;
-    --font-size-body1: 16px;
-    --font-size-body2: 14px;
-    --font-size-caption: 12px;
-    --font-size-caption-10: 10px;
+    /* 사용자가 브라우저 글자 크기를 키우면 함께 커지도록 rem(16px 기준). 값은 피그마 Text 토큰과 같다 */
+    --font-size-title1: 1.5rem;
+    --font-size-title2: 1.25rem;
+    --font-size-body1: 1rem;
+    --font-size-body2: 0.875rem;
+    --font-size-caption: 0.75rem;
+    --font-size-caption-10: 0.625rem;
+
+    /* 피그마 자간: Title·Body -2%, Caption 0 */
+    --letter-spacing-text: -0.02em;
 
     /* Line Heights */
     --line-height-title: 140%;
@@ -34,18 +43,18 @@
     --color-primary-200: #ffe2d9;
     --color-primary-300: #ffbda7;
     --color-primary-400: #ff926d;
-    --color-primary-500: #ff6c3b;
-    --color-primary-main: #ff480b;
-    --color-primary-700: #cc3908;
+    --color-primary-500: #ff6d3b;
+    --color-primary-main: #ff480a;
+    --color-primary-700: #cc3a08;
     --color-primary-800: #9a2b06;
     --color-primary-900: #5c1a04;
 
     /* Grayscale Colors */
     --color-white: #ffffff;
     --color-black: #121212;
-    --color-gray-1: #f4f4f4;
-    --color-gray-2: #e5e5e5;
-    --color-gray-3: #b7b7b7;
+    --color-gray-1: #f4f5f7;
+    --color-gray-2: #dee2ea;
+    --color-gray-3: #b7babf;
     --color-gray-4: #979797;
     --color-gray-5: #6e6e6e;
     --color-gray-6: #5b5b5b;
@@ -61,7 +70,43 @@
     --radius-full: 9999px;
 }
 
+/* 앱 틀(MB-02·MB-05)
+   - 높이: 100vh는 주소창이 접힌 높이라 문서가 스크롤되지 않는 이 앱에서는 주소창만큼 아래가 잘린다.
+     지금 보이는 높이(100dvh)를 쓰고, dvh를 모르는 브라우저는 100vh로 둔다.
+   - 폭: 휴대폰 화면용 앱이라 태블릿·PC에서는 가운데 휴대폰 폭으로 보인다. 고정(fixed) 요소도 같은 폭 안에 둔다. */
+:root {
+    --app-max-width: 480px;
+    --app-width: min(100vw, var(--app-max-width));
+    /* 화면 왼쪽(오른쪽) 끝에서 앱 틀까지 거리. 휴대폰에서는 0 */
+    --app-inset: max(0px, calc((100vw - var(--app-max-width)) / 2));
+}
+@utility h-app-screen {
+    height: 100dvh;
+}
+/* 빌드가 같은 속성 두 줄을 하나로 합쳐서 dvh를 모르는 브라우저(iOS 15.3 이하 등) 값은 따로 둔다 */
+@supports not (height: 100dvh) {
+    .h-app-screen {
+        height: 100vh;
+    }
+}
+@utility w-app {
+    width: var(--app-width);
+}
+@utility inset-x-app {
+    left: var(--app-inset);
+    right: var(--app-inset);
+}
+@utility right-app-20 {
+    right: calc(var(--app-inset) + 1.25rem);
+}
+
 /* Base Styles */
+/* 태블릿·PC에서 앱 틀 바깥 바탕(MB-05) */
+@media (min-width: 481px) {
+    body {
+        background-color: var(--color-gray-2);
+    }
+}
 body {
     font-family: var(--font-family-pretendard);
     overscroll-behavior-y: none;
@@ -79,6 +124,7 @@ body {
     font-weight: var(--font-weight-bold);
     font-size: var(--font-size-title1);
     line-height: var(--line-height-title);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-title1-semibold {
@@ -86,6 +132,7 @@ body {
     font-weight: var(--font-weight-semibold);
     font-size: var(--font-size-title1);
     line-height: var(--line-height-title);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-title2-bold {
@@ -93,6 +140,7 @@ body {
     font-weight: var(--font-weight-bold);
     font-size: var(--font-size-title2);
     line-height: var(--line-height-title);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-title2-semibold {
@@ -100,6 +148,7 @@ body {
     font-weight: var(--font-weight-semibold);
     font-size: var(--font-size-title2);
     line-height: var(--line-height-title);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-body1-bold {
@@ -107,6 +156,7 @@ body {
     font-weight: var(--font-weight-bold);
     font-size: var(--font-size-body1);
     line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-body1-semibold {
@@ -114,6 +164,7 @@ body {
     font-weight: var(--font-weight-semibold);
     font-size: var(--font-size-body1);
     line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-body1-medium {
@@ -121,6 +172,7 @@ body {
     font-weight: var(--font-weight-medium);
     font-size: var(--font-size-body1);
     line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-body2-bold {
@@ -128,6 +180,7 @@ body {
     font-weight: var(--font-weight-bold);
     font-size: var(--font-size-body2);
     line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-body2-semibold {
@@ -135,6 +188,7 @@ body {
     font-weight: var(--font-weight-semibold);
     font-size: var(--font-size-body2);
     line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-body2-medium {
@@ -142,6 +196,7 @@ body {
     font-weight: var(--font-weight-medium);
     font-size: var(--font-size-body2);
     line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
 }
 
 .text-caption-medium {
@@ -159,7 +214,7 @@ body {
 }
 .text-caption-10 {
     font-family: var(--font-family-pretendard);
-    font-weight: var(--font-weight-regular);
+    font-weight: var(--font-weight-medium);
     font-size: var(--font-size-caption-10);
     line-height: var(--line-height-caption);
 }
@@ -343,7 +398,10 @@ body {
 }
 
 .shadow-drop-1 {
-    box-shadow: 0 2px 10px rgba(153, 153, 153, 0.1);
+    /* 피그마 drop shadow: #99999914 (-2,-2) blur 10 + (2,2) blur 10 */
+    box-shadow:
+        -2px -2px 10px rgba(153, 153, 153, 0.08),
+        2px 2px 10px rgba(153, 153, 153, 0.08);
 }
 
 /* Custom utility classes for Figma design implementation */
@@ -388,7 +446,8 @@ body {
     animation: overlayFadeIn 300ms ease-out both;
 }
 .chat-sheet {
-    /* 가운데 정렬 + 처음 아래쪽에 배치된 상태에서 애니메이션 */
+    /* 가운데 정렬 + 처음 아래쪽에 배치된 상태에서 애니메이션.
+       시트는 오버레이 안 absolute라 left 50%가 오버레이(화면) 기준이다. 폭이 앱 틀(w-app)이어도 가운데에 온다(MB-05) */
     left: 50%;
     transform: translateX(-50%); /* 기준값: y는 keyframes에서 제어 */
     animation: sheetSlideIn 300ms ease-out both;
@@ -527,4 +586,13 @@ body {
     body {
         @apply bg-background text-foreground;
     }
+}
+
+/*
+ * 키보드 초점 표시. 여러 입력·버튼이 outline-none 을 쓰므로 레이어 밖(우선순위가 더 높은 곳)에 둔다.
+ * 마우스·터치에는 나타나지 않고(:focus-visible) 키보드로 옮길 때만 보인다.
+ */
+:focus-visible {
+    outline: 2px solid var(--color-primary-main) !important;
+    outline-offset: 2px;
 }

@@ -1,4 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
+import { compressImage } from '@/lib/compressImage'
 import {
     getArticle,
     getArticleComments,
@@ -21,11 +22,11 @@ import {
 } from '@/apis/dto'
 
 export const useGetArticle = (articleId: number) => {
-    const { data, isLoading, error } = useQuery({
+    const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['article', articleId],
         queryFn: () => getArticle(articleId)
     })
-    return { data: data, isLoading, error }
+    return { data: data, isLoading, error, refetch }
 }
 
 export const useGetArticleComments = (articleId: number) => {
@@ -37,11 +38,11 @@ export const useGetArticleComments = (articleId: number) => {
 }
 
 export const useGetHomeArticles = () => {
-    const { data, isLoading, error } = useQuery({
+    const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['homeArticles'],
         queryFn: getHomeArticles
     })
-    return { data: data, isLoading, error }
+    return { data: data, isLoading, error, refetch }
 }
 
 export const useGetArticlesByAuthor = (authorId: number) => {
@@ -70,13 +71,14 @@ export const useUploadArticle = (
             buildRequest
         }: UploadAndPostVars) => {
             // 1) presign
-            const { putUrl, cdnUrl } = await presignArticle(
-                String(currentUserId),
-                file
-            )
+            // 사용자는 Socket 이 토큰으로 정한다. currentUserId 는 호출부 호환으로만 남긴다.
+            void currentUserId
+            // 0) 긴 변 1600px JPEG로 줄인다(P01). 위치 EXIF는 식당 찾기에서 원본으로 이미 읽었다.
+            const upload = await compressImage(file)
+            const { putUrl, cdnUrl } = await presignArticle(upload)
 
             // 2) S3 업로드
-            await uploadArticleS3({ putUrl, file })
+            await uploadArticleS3({ putUrl, file: upload })
 
             // 3) Spring에 게시물 생성
             const req = buildRequest(cdnUrl) // ← imageUrl을 여기서 주입
@@ -114,8 +116,13 @@ export const useLikeArticle = (
     onError: (e: Error) => void
 ) => {
     const { mutate, isPending, error } = useMutation({
-        mutationFn: ({ articleId }: { articleId: number }) =>
-            likeArticle(articleId),
+        mutationFn: ({
+            articleId,
+            like
+        }: {
+            articleId: number
+            like: boolean
+        }) => likeArticle(articleId, like),
         onSuccess,
         onError
     })
@@ -167,11 +174,12 @@ export const useDeleteArticleComment = (
 }
 
 export const useGetArticlesByMember = (memberId: number) => {
-    const { data, isLoading, error } = useQuery({
+    const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['articlesByMember', memberId],
-        queryFn: () => getArticlesByMember(memberId)
+        queryFn: () => getArticlesByMember(memberId),
+        enabled: Number.isInteger(memberId) && memberId > 0
     })
-    return { data: data, isLoading, error }
+    return { data: data, isLoading, error, refetch }
 }
 
 export const useGetMyArticles = () => {

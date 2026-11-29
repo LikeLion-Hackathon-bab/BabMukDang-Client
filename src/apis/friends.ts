@@ -10,7 +10,7 @@ export const getFriendMeals = async (
     filter: FriendMealFilter['filter'] = 'ALL'
 ): Promise<FriendMealListResponse> => {
     const response = await client.get<FriendMealListResponse>(
-        '/api/v1/friends/me/meals',
+        `${import.meta.env.VITE_BASE_API_URL}/friends/me/meals`,
         {
             params: { filter }
         }

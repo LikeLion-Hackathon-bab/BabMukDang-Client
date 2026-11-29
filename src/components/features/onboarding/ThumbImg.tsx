@@ -1,3 +1,4 @@
+import { pressable } from '@/lib/pressable'
 import { useState } from 'react'
 
 type Item = {
@@ -29,22 +30,28 @@ export function ThumbImg({
     className,
     onClick,
     aspectRatio,
-    isExcluded
+    isExcluded,
+    ariaLabel
 }: {
     item: Item | undefined
     size: number | 'full'
     className?: string
-    onClick: () => void
+    onClick?: () => void
     aspectRatio?: string
     isExcluded?: boolean
+    // 누를 수 있을 때 버튼 이름(예: '김치찌개 제외'). isExcluded가 눌림 상태가 된다.
+    ariaLabel?: string
 }) {
-    const handleClick = () => {
-        onClick()
-    }
+    const interactive = onClick
+        ? pressable(onClick, {
+              selected: Boolean(isExcluded),
+              label: ariaLabel
+          })
+        : {}
     if (!item)
         return (
             <div
-                onClick={handleClick}
+                {...interactive}
                 className={`bg-gray-2 h-${size} w-${size} rounded-12 flex items-center justify-center ${
                     isExcluded ? 'opacity-20' : ''
                 }`}>
@@ -61,7 +68,7 @@ export function ThumbImg({
             style={{
                 aspectRatio: `${aspectRatio || item.aspectRatio || '1/1'}`
             }}
-            onClick={handleClick}>
+            {...interactive}>
             {/* LQIP */}
             <img
                 src={item.placeholder.thumbhashDataURL}
@@ -80,15 +87,15 @@ export function ThumbImg({
                     )}
                     sizes={item.images.sizes}
                 />
+                {/* 카드 이름이 이미 메뉴명이라 사진은 다시 읽지 않는다(A7) */}
                 <img
-                    alt={item.name}
+                    alt=""
                     src={withCdnSrcset(
                         item.images.src,
                         import.meta.env.VITE_CDN_URL
                     )}
-                    // loading={item.priority ? 'eager' : 'lazy'}
-                    // @ts-ignore
-                    // fetchpriority={item.priority ? 'high' : 'auto'}
+                    loading={item.priority ? 'eager' : 'lazy'}
+                    fetchPriority={item.priority ? 'high' : 'auto'}
                     decoding="async"
                     className="absolute inset-0 h-full w-full object-cover"
                 />

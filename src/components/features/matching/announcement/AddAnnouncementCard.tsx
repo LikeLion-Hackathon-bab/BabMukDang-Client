@@ -1,6 +1,9 @@
 import { Post } from '@/apis/dto'
 import { DownIcon, UpIcon } from '@/assets/icons'
 import { useRef, useState } from 'react'
+import { ANNOUNCEMENT_MESSAGE_MAX } from './announcementRules'
+import { UNLIMITED_TARGET_COUNT, isUnlimitedTargetCount } from './targetCount'
+import { MeetingTimeSelect } from './MeetingTimeSelect'
 
 export function AddAnnouncementCard({
     announcementAddData,
@@ -10,30 +13,25 @@ export function AddAnnouncementCard({
     setAnnouncementAddData: (data: Post) => void
 }) {
     const [message, setMessage] = useState(announcementAddData.message)
-    const [period, setPeriod] = useState<'오전' | '오후'>('오전')
-    const [hour, setHour] = useState<number>(12)
-    const [minute, setMinute] = useState<number>(0)
     const [place, setPlace] = useState(announcementAddData.location)
     const [participants, setParticipants] = useState<number>(
-        announcementAddData.targetCount
+        isUnlimitedTargetCount(announcementAddData.targetCount)
+            ? 2
+            : announcementAddData.targetCount
     )
-    const [unlimited, setUnlimited] = useState<boolean>(false)
-    const placeRef = useRef<HTMLInputElement>(null)
-    const messageRef = useRef<HTMLTextAreaElement>(null)
-    const updateMeetingAt = (
-        nextHour: number = hour,
-        nextMinute: number = minute
-    ) => {
-        const datePart = (
-            announcementAddData.meetingAt || new Date().toISOString()
-        ).split('T')[0]
-        const hh = String(nextHour).padStart(2, '0')
-        const mm = String(nextMinute).padStart(2, '0')
+    const [unlimited, setUnlimited] = useState<boolean>(
+        isUnlimitedTargetCount(announcementAddData.targetCount)
+    )
+    const toggleUnlimited = () => {
+        const next = !unlimited
+        setUnlimited(next)
         setAnnouncementAddData({
             ...announcementAddData,
-            meetingAt: `${datePart}T${hh}:${mm}`
+            targetCount: next ? UNLIMITED_TARGET_COUNT : participants
         })
     }
+    const placeRef = useRef<HTMLInputElement>(null)
+    const messageRef = useRef<HTMLTextAreaElement>(null)
     const decParticipants = () =>
         setParticipants(prev => {
             const next = prev > 0 ? prev - 1 : 0
@@ -54,12 +52,15 @@ export function AddAnnouncementCard({
         })
     return (
         <div
-            className={`shadow-drop-1 rounded-16 z-10000 h-353 w-full bg-white px-16 pt-16 pb-14`}>
+            className={`shadow-drop-1 rounded-16 z-10000 min-h-353 w-full bg-white px-16 pt-16 pb-14`}>
             {/* 메시지 */}
             <div className="relative mb-16">
-                <div className="rounded-12 border-gray-2 h-90 border px-12 py-12">
+                <div className="rounded-12 border-gray-2 min-h-90 border px-12 py-12">
                     <textarea
                         id="message"
+                        aria-label={`친구들에게 전할 메시지 (${ANNOUNCEMENT_MESSAGE_MAX}자 이내)`}
+                        aria-describedby="message-count"
+                        maxLength={ANNOUNCEMENT_MESSAGE_MAX}
                         value={message}
                         ref={messageRef}
                         onChange={e => {
@@ -70,10 +71,9 @@ export function AddAnnouncementCard({
                                 message: val
                             })
                         }}
-                        placeholder={`친구들에게 전할 메시지를 적어보세요\n(20자 내)`}
-                        className="text-body2-medium h-full w-full resize-none"
+                        placeholder={`친구들에게 전할 메시지를 적어보세요 (${ANNOUNCEMENT_MESSAGE_MAX}자 내)`}
+                        className="text-body2-medium text-gray-8 placeholder:text-gray-5 block w-full resize-none break-keep"
                         style={{
-                            color: message ? '#1C1C1C' : '#E4E4E4',
                             outline: 'none',
                             border: 'none',
                             background: 'transparent'
@@ -81,56 +81,38 @@ export function AddAnnouncementCard({
                         rows={3}
                     />
                 </div>
+                <span
+                    id="message-count"
+                    className="text-caption-medium text-gray-5 absolute right-8 bottom-4">
+                    {message.length}/{ANNOUNCEMENT_MESSAGE_MAX}자
+                </span>
             </div>
 
-            {/* 시간 */}
+            {/* 시간: 오늘(한국 시각) 오전/오후·시·분(피그마 1614:15163) */}
             <div className="mb-16 flex w-full flex-col gap-6">
-                <span className="text-body2-medium text-gray-6">시간</span>
-                <div
-                    className="rounded-6 flex items-center justify-center"
-                    style={{
-                        background: '#F4F5F7',
-                        padding: '8px 27px',
-                        gap: 69
-                    }}>
-                    <button
-                        type="button"
-                        className="text-body2-medium text-nowrap"
-                        onClick={() =>
-                            setPeriod(p => (p === '오전' ? '오후' : '오전'))
-                        }>
-                        {period}
-                    </button>
-                    <button
-                        type="button"
-                        className="text-body2-medium"
-                        onClick={() =>
-                            setHour(h => {
-                                const next = h === 23 ? 0 : h + 1
-                                updateMeetingAt(next, minute)
-                                return next
-                            })
-                        }>
-                        {hour.toString().padStart(2, '0')}
-                    </button>
-                    <button
-                        type="button"
-                        className="text-body2-medium"
-                        onClick={() =>
-                            setMinute(m => {
-                                const next = m >= 45 ? 0 : m + 15
-                                updateMeetingAt(hour, next)
-                                return next
-                            })
-                        }>
-                        {minute.toString().padStart(2, '0')}
-                    </button>
-                </div>
+                <span
+                    id="announcement-time-label"
+                    className="text-body2-medium text-gray-6">
+                    시간
+                </span>
+                <MeetingTimeSelect
+                    labelledBy="announcement-time-label"
+                    value={announcementAddData.meetingAt}
+                    onChange={meetingAt =>
+                        setAnnouncementAddData({
+                            ...announcementAddData,
+                            meetingAt
+                        })
+                    }
+                />
             </div>
-
             {/* 만날 장소 */}
             <div className="mb-16 flex w-full flex-col gap-6">
-                <span className="text-body2-medium text-gray-6">만날 장소</span>
+                <span
+                    id="announcement-place-label"
+                    className="text-body2-medium text-gray-6">
+                    만날 장소
+                </span>
                 <input
                     value={place}
                     onChange={e => {
@@ -142,19 +124,24 @@ export function AddAnnouncementCard({
                         })
                     }}
                     ref={placeRef}
-                    placeholder=""
-                    className="rounded-6 text-body2-medium px-12"
-                    style={{ height: 36, border: '1px solid #E4E4E4' }}
+                    aria-labelledby="announcement-place-label"
+                    className="rounded-6 text-body1-medium border-gray-2 h-36 border px-12"
                 />
             </div>
 
             {/* 인원 수 */}
             <div className="flex w-full flex-col gap-6">
-                <span className="text-body2-medium text-gray-6">인원 수</span>
+                <span
+                    id="announcement-participants-label"
+                    className="text-body2-medium text-gray-6">
+                    인원 수
+                </span>
                 <div className="flex items-center gap-8">
                     {/* Stepper */}
                     {!unlimited && (
                         <div
+                            role="group"
+                            aria-labelledby="announcement-participants-label"
                             className="rounded-6 flex items-center"
                             style={{
                                 background: '#F4F5F7',
@@ -165,20 +152,26 @@ export function AddAnnouncementCard({
                             }}>
                             <button
                                 type="button"
-                                aria-label="decrease"
+                                aria-label="인원 한 명 줄이기"
+                                disabled={participants <= 0}
                                 onClick={decParticipants}
-                                className="text-gray-4"
+                                className="text-gray-4 relative before:absolute before:top-1/2 before:left-1/2 before:size-44 before:-translate-1/2 before:content-[''] disabled:opacity-40"
                                 style={{ width: 14, height: 14 }}>
                                 <DownIcon />
                             </button>
-                            <span className="text-body2-medium">
+                            <span
+                                className="text-body2-medium"
+                                aria-live="polite"
+                                aria-atomic="true">
+                                <span className="sr-only">인원 </span>
                                 {participants}
+                                <span className="sr-only">명</span>
                             </span>
                             <button
                                 type="button"
-                                aria-label="increase"
+                                aria-label="인원 한 명 늘리기"
                                 onClick={incParticipants}
-                                className="text-gray-4"
+                                className="text-gray-4 relative before:absolute before:top-1/2 before:left-1/2 before:size-44 before:-translate-1/2 before:content-['']"
                                 style={{ width: 14, height: 14 }}>
                                 <UpIcon />
                             </button>
@@ -188,7 +181,8 @@ export function AddAnnouncementCard({
                     {/* Unlimited */}
                     <button
                         type="button"
-                        onClick={() => setUnlimited(u => !u)}
+                        aria-pressed={unlimited}
+                        onClick={toggleUnlimited}
                         className={`rounded-6 text-body2-medium flex h-32 w-full items-center justify-center ${unlimited ? 'bg-primary-200 text-primary-700' : ''}`}
                         style={{
                             background: unlimited ? undefined : '#F4F5F7'

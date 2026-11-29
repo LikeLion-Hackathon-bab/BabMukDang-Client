@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { CommentResponse } from '@/apis/dto'
 import { CommentItem, ReplyCommentItem } from '@/components'
 
@@ -15,26 +16,26 @@ interface Comment {
 export function CommentList({
     comments,
     totalCommentCount,
-    onClickReply
+    onClickReply,
+    onDelete
 }: {
     comments: Comment[]
     totalCommentCount: number
     onClickReply: (commentId: number, authorUsername: string) => void
+    onDelete: (commentId: number) => void
 }) {
-    console.log(comments)
     return (
         <div className="flex flex-col gap-20">
             <div className="flex flex-row items-center gap-4">
                 <span className="text-title2-semibold text-gray-5">댓글</span>
-                <span className="text-body2-medium text-gray-3">
+                <span className="text-body2-medium text-gray-5">
                     · {totalCommentCount}
                 </span>
             </div>
             <div className="flex flex-col gap-15">
                 {comments.map(comment => (
-                    <>
+                    <Fragment key={comment.commentId}>
                         <CommentItem
-                            key={comment.commentId}
                             profileImageUrl={comment?.profileImageUrl}
                             commentAuthorName={comment.authorUsername}
                             comment={comment.content}
@@ -46,6 +47,7 @@ export function CommentList({
                                     comment.authorUsername
                                 )
                             }
+                            onDelete={() => onDelete(comment.commentId)}
                         />
                         {comment?.replies &&
                             comment.replies.length > 0 &&
@@ -63,10 +65,11 @@ export function CommentList({
                                             reply.authorUsername
                                         )
                                     }
+                                    onDelete={() => onDelete(reply.commentId)}
                                 />
                             ))}
                         <Separator />
-                    </>
+                    </Fragment>
                 ))}
             </div>
         </div>
@@ -74,5 +77,5 @@ export function CommentList({
 }
 
 const Separator = () => {
-    return <div className="border-gray-2 -ml-20 h-0 w-screen border-b" />
+    return <div className="border-gray-2 w-app -ml-20 h-0 border-b" />
 }

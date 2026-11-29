@@ -1,28 +1,32 @@
 import { useState } from 'react'
 import { HungryIcon, NotHungryIcon } from '@/assets/icons'
+import { ActionToast } from '@/components'
+import { useMyMealStatus, useUpdateMealStatus } from '@/query/mealStatusQuery'
 
 export function InvitationToggleButton() {
-    const [isOn, setIsOn] = useState(false)
+    const [toast, setToast] = useState<string | null>(null)
+    const { data } = useMyMealStatus()
+    const { mutate, isPending } = useUpdateMealStatus(() =>
+        setToast('식사 상태를 바꾸지 못했어요. 다시 시도해 주세요.')
+    )
+    // 켜짐 = 배고파요(FASTING), 꺼짐 = 배불러요(FED). 기록이 없으면 Spring은 FASTING을 준다.
+    const isOn = data ? data.data.status === 'FASTING' : false
 
     const handleToggle = () => {
-        setIsOn(!isOn)
+        if (!data || isPending) return
+        mutate(isOn ? 'ATE_NOW' : 'SET_OFF')
     }
 
     return (
         <div className="flex w-full items-center justify-between">
             <span className="text-title2-bold text-gray-7">식사 상태</span>
-            {/* <div
-                className={`flex flex-row items-center gap-12 ${
-                    isOn ? 'text-gray-7' : 'text-primary-500'
-                }`}
-                onClick={handleToggle}>
-                {isOn ? <NotHungryIcon /> : <HungryIcon />}
-                <span className="text-body2-medium">
-                    {isOn ? '배불러요' : '배고파요'}
-                </span>
-            </div> */}
-            <div
-                className={`rounded-20 flex h-32 w-60 cursor-pointer items-center p-3 transition-all duration-200 ${
+            <button
+                type="button"
+                role="switch"
+                aria-checked={isOn}
+                aria-label={isOn ? '배고파요' : '배불러요'}
+                disabled={!data}
+                className={`rounded-20 relative flex h-32 w-60 cursor-pointer items-center p-3 transition-all duration-200 before:absolute before:inset-x-0 before:-inset-y-6 before:content-[''] ${
                     isOn ? 'bg-primary-500' : 'bg-gray-3'
                 }`}
                 onClick={handleToggle}>
@@ -38,7 +42,11 @@ export function InvitationToggleButton() {
                         )}
                     </div>
                 </div>
-            </div>
+            </button>
+            <ActionToast
+                message={toast}
+                onClose={() => setToast(null)}
+            />
         </div>
     )
 }

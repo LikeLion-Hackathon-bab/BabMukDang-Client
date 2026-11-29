@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useSocket } from '@/contexts/SocketContext'
+import {
+    msUntilNextSlot,
+    pastCutoffMinutes,
+    pastSlots
+} from '@/lib/pastTimeSlots'
 
 export function TimePage() {
     return (
-        <div className="min-h-screen">
+        <div className="min-h-full">
             <div className="px-4 py-6">
                 <TimePicker />
             </div>
@@ -29,12 +34,36 @@ const TimePicker = ({
     defaultSelected,
     onChange
 }: TimePickerProps) => {
-    const { socket } = useSocket()
+    const { socket, finalState } = useSocket()
     const hours = endHour - startHour
     const totalSlots = hours * slotsPerHour
     const [selected, setSelected] = useState<boolean[]>(
         () => defaultSelected ?? Array.from({ length: totalSlots }, () => false)
     )
+
+    // 확정 날짜가 오늘이면 지난 칸은 고를 수 없다(F62). 칸 경계(정각·30분)마다 다시 계산하고,
+    // 휴대폰이 잠들었다 깨면 타이머가 늦을 수 있어 화면이 다시 보일 때도 계산한다.
+    const [nowMs, setNowMs] = useState(() => Date.now())
+    useEffect(() => {
+        const timer = window.setTimeout(
+            () => setNowMs(Date.now()),
+            msUntilNextSlot(nowMs, 60 / slotsPerHour) + 50
+        )
+        const onVisible = () => {
+            if (document.visibilityState === 'visible') setNowMs(Date.now())
+        }
+        document.addEventListener('visibilitychange', onVisible)
+        return () => {
+            window.clearTimeout(timer)
+            document.removeEventListener('visibilitychange', onVisible)
+        }
+    }, [nowMs, slotsPerHour])
+    const cutoff = pastCutoffMinutes(finalState?.date, nowMs)
+    const past = useMemo(
+        () => pastSlots(totalSlots, startHour, slotsPerHour, cutoff),
+        [cutoff, slotsPerHour, startHour, totalSlots]
+    )
+    const firstOpenSlot = past.indexOf(false)
     const [isDragging, setIsDragging] = useState(false)
     const [dragModeSelect, setDragModeSelect] = useState(true)
     const containerRef = useRef<HTMLDivElement | null>(null)
@@ -57,13 +86,17 @@ const TimePicker = ({
         [clampIndex, totalSlots]
     )
 
-    const setSlot = useCallback((index: number, value: boolean) => {
-        setSelected(prev => {
-            const next = [...prev]
-            next[index] = value
-            return next
-        })
-    }, [])
+    const setSlot = useCallback(
+        (index: number, value: boolean) => {
+            if (past[index]) return
+            setSelected(prev => {
+                const next = [...prev]
+                next[index] = value
+                return next
+            })
+        },
+        [past]
+    )
 
     const formatTime = useCallback(
         (slotIndex: number) => {
@@ -117,6 +150,7 @@ const TimePicker = ({
     // row 기준으로 slot 선택
     const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
         const index = getIndexFromClientY(e.clientY)
+        if (past[index]) return
         const willSelect = !selected[index]
         setDragModeSelect(willSelect)
         setIsDragging(true)
@@ -133,6 +167,7 @@ const TimePicker = ({
         const touch = e.touches[0]
         if (!touch) return
         const index = getIndexFromClientY(touch.clientY)
+        if (past[index]) return
         const willSelect = !selected[index]
         setDragModeSelect(willSelect)
         setIsDragging(true)
@@ -150,38 +185,123 @@ const TimePicker = ({
     const clearAll = () =>
         setSelected(Array.from({ length: totalSlots }, () => false))
 
+    // 키보드 선택(WAI-ARIA listbox 다중 선택): ↑/↓로 칸 이동, Space/Enter로 칸 선택·해제,
+    // Shift+↑/↓는 이동하면서 지나간 칸을 같은 상태로 칠한다(드래그와 같음). 바뀔 때마다 서버에 보낸다.
+    const [activeSlot, setActiveSlot] = useState(0)
+    const pendingEmit = useRef(false)
+    useEffect(() => {
+        if (!pendingEmit.current) return
+        pendingEmit.current = false
+        socket?.emit('pick-times', {
+            times: ranges.map(r => `${r.start}–${r.end}`)
+        })
+    }, [ranges, socket])
+    const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+        const step =
+            e.key === 'ArrowDown'
+                ? 1
+                : e.key === 'ArrowUp'
+                  ? -1
+                  : e.key === 'PageDown'
+                    ? slotsPerHour
+                    : e.key === 'PageUp'
+                      ? -slotsPerHour
+                      : 0
+        if (step !== 0) {
+            e.preventDefault()
+            const next = clampIndex(activeSlot + step)
+            if (e.shiftKey) {
+                const value = selected[activeSlot]
+                pendingEmit.current = true
+                setSelected(prev => {
+                    const copy = [...prev]
+                    const [a, b] = [activeSlot, next].sort((x, y) => x - y)
+                    for (let i = a; i <= b; i++) if (!past[i]) copy[i] = value
+                    return copy
+                })
+            }
+            setActiveSlot(next)
+            return
+        }
+        if (e.key === 'Home' || e.key === 'End') {
+            e.preventDefault()
+            setActiveSlot(
+                e.key === 'Home' ? Math.max(0, firstOpenSlot) : totalSlots - 1
+            )
+            return
+        }
+        if (e.key === ' ' || e.key === 'Enter') {
+            e.preventDefault()
+            if (past[activeSlot]) return
+            pendingEmit.current = true
+            setSlot(activeSlot, !selected[activeSlot])
+        }
+    }
+    // 고른 칸이 지나면 선택을 풀고 서버에 다시 보낸다. 지난 칸이 남으면 Socket 이 거절한다.
+    // 키보드 위치도 지난 칸이면 첫 빈 칸으로 옮긴다.
+    useEffect(() => {
+        if (selected.some((v, i) => v && past[i])) {
+            pendingEmit.current = true
+            setSelected(prev => prev.map((v, i) => v && !past[i]))
+        }
+        if (past[activeSlot] && firstOpenSlot >= 0) setActiveSlot(firstOpenSlot)
+    }, [activeSlot, firstOpenSlot, past, selected])
+    useEffect(() => {
+        document
+            .getElementById(`time-slot-${activeSlot}`)
+            ?.scrollIntoView({ block: 'nearest' })
+    }, [activeSlot])
+
     return (
         <div className="shadow-drop-1 border-gray-2 rounded-xl border bg-white p-4">
-            <div className="mb-3 flex items-center justify-between">
+            <div className="mb-3 flex items-center justify-between gap-8">
                 <button
-                    onClick={clearAll}
-                    className="bg-gray-2 text-gray-7 text-caption-medium hover:bg-gray-3 rounded-full px-3 py-1">
+                    type="button"
+                    onClick={() => {
+                        pendingEmit.current = true
+                        clearAll()
+                    }}
+                    className="bg-gray-2 text-gray-7 text-caption-medium hover:bg-gray-3 min-h-44 rounded-full px-12 py-1">
                     전체 해제
                 </button>
+                {firstOpenSlot !== 0 && (
+                    <p className="text-caption-medium text-gray-6 text-right whitespace-pre-line">
+                        {firstOpenSlot < 0
+                            ? '오늘은 고를 수 있는 시간이 없어요.\n모두 준비하면 날짜를 다시 정해요.'
+                            : `오늘은 ${formatTime(firstOpenSlot)}부터 고를 수 있어요.`}
+                    </p>
+                )}
             </div>
 
             {/* Track */}
-            <div className="flex flex-row space-y-2 select-none">
-                {/* Hour markers */}
-                <div className="relative mt-1">
-                    <div
-                        className="text-caption-medium text-gray-6 grid"
-                        style={{
-                            gridTemplateRows: `repeat(${endHour - startHour}, 1fr)`
-                        }}>
-                        {Array.from({ length: endHour - startHour + 1 }).map(
-                            (_, h) => (
-                                <div
-                                    key={h}
-                                    className={h === 0 ? '' : '-ml-px'}>
-                                    <span>
-                                        {String(startHour + h).padStart(2, '0')}
-                                        :00
-                                    </span>
-                                </div>
-                            )
-                        )}
-                    </div>
+            <div className="flex flex-row select-none">
+                {/* Hour markers: 칸 목록과 같은 줄 구조(테두리·여백·간격·칸 높이)를 써서
+                    정시 라벨이 그 시각 칸의 윗선에 정확히 맞는다(시안 대조 27번) */}
+                <div
+                    aria-hidden="true"
+                    className="text-caption-medium text-gray-6 grid shrink-0 gap-0.5 border border-transparent p-1 pr-8"
+                    style={{
+                        gridTemplateRows: `repeat(${totalSlots}, 1fr)`
+                    }}>
+                    {Array.from({ length: totalSlots }).map((_, i) => (
+                        <div
+                            key={i}
+                            className="relative h-24">
+                            {i % slotsPerHour === 0 && (
+                                <span className="invisible">00:00</span>
+                            )}
+                            {i % slotsPerHour === 0 && (
+                                <span className="absolute top-0 right-0 -translate-y-1/2 leading-none">
+                                    {formatTime(i)}
+                                </span>
+                            )}
+                            {i === totalSlots - 1 && (
+                                <span className="absolute right-0 bottom-0 translate-y-1/2 leading-none">
+                                    {formatTime(totalSlots)}
+                                </span>
+                            )}
+                        </div>
+                    ))}
                 </div>
                 {/* Slots Grid */}
                 <div
@@ -192,20 +312,37 @@ const TimePicker = ({
                     onTouchMove={handleTouchMove}
                     className="w-full">
                     <div
+                        role="listbox"
+                        aria-multiselectable="true"
+                        aria-label="가능한 시간대 (위아래 방향키로 이동, 스페이스로 선택)"
+                        aria-activedescendant={`time-slot-${activeSlot}`}
+                        tabIndex={0}
+                        onKeyDown={handleKeyDown}
                         className="bg-gray-1 border-gray-2 grid h-full gap-0.5 rounded-md border p-1"
                         style={{
                             gridTemplateRows: `repeat(${totalSlots}, 1fr)`
                         }}>
                         {Array.from({ length: totalSlots }).map((_, i) => {
                             const isSelected = selected[i]
+                            const isPast = past[i]
                             return (
                                 <div
                                     key={i}
+                                    id={`time-slot-${i}`}
+                                    role="option"
+                                    aria-selected={isSelected}
+                                    aria-disabled={isPast || undefined}
+                                    aria-label={`${formatTime(i)}–${formatTime(i + 1)}${isPast ? ', 지난 시각' : ''}`}
                                     className={
                                         `h-24 rounded-sm transition-colors duration-75 ` +
-                                        (isSelected
-                                            ? 'bg-primary-main'
-                                            : 'bg-gray-2 hover:bg-gray-3')
+                                        (isPast
+                                            ? 'bg-gray-1 border-gray-2 cursor-not-allowed border border-dashed'
+                                            : isSelected
+                                              ? 'bg-primary-main'
+                                              : 'bg-gray-2 hover:bg-gray-3') +
+                                        (i === activeSlot
+                                            ? ' [[role=listbox]:focus-visible_&]:ring-gray-8 [[role=listbox]:focus-visible_&]:ring-2'
+                                            : '')
                                     }
                                 />
                             )
@@ -216,7 +353,9 @@ const TimePicker = ({
 
             {/* Selected ranges summary */}
             <div className="mt-4">
-                <p className="text-body2-medium text-gray-7">
+                <p
+                    className="text-body2-medium text-gray-7"
+                    aria-live="polite">
                     {ranges.length === 0
                         ? '시간대를 드래그하여 선택하세요.'
                         : `선택한 시간대: ${ranges.map(r => `${r.start}–${r.end}`).join(', ')}`}

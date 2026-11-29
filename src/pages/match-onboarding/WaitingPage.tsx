@@ -1,5 +1,5 @@
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useMatchStore } from '@/store/matchStore'
+import { formatServerMeetingTime } from '@/lib/serverTime'
+import { useNavigate, useParams } from 'react-router-dom'
 import { useSocket } from '@/contexts/SocketContext'
 import {
     LocationGrayIcon,
@@ -7,37 +7,39 @@ import {
     ProfileDefaultIcon,
     TimeGrayIcon
 } from '@/assets/icons'
-import { useMemo } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useAuthStore } from '@/store'
+import { isAxiosError } from 'axios'
+import { BaseModal, type BaseModalChildrenProps } from '@/components'
+import { cancelParticipation } from '@/apis/announcement'
+import { cancelInvitation } from '@/apis/invitation'
+import { springReasonCopy } from '@/lib/serverCopy'
 
 export function WaitingPage() {
-    const navigate = useNavigate()
-    const {
-        matchType,
-        participants,
-        stage,
-        locationInitial,
-        meetingAtInitial
-    } = useSocket()
-    const matchedUser = {
-        id: '1',
-        name: '김사자',
-        profileImage: undefined
-    }
+    const { matchType, participants, locationInitial, meetingAtInitial } =
+        useSocket()
+    const myId = useAuthStore(s => s.userId)
+    // 사진·이름은 함께할 친구만 보인다(시안 '유가은, 최강'). 인원 수는 나를 포함한다
+    const friends = participants.filter(p => String(p.userId) !== String(myId))
 
+    // 참가자는 소켓 입장 뒤에 들어오므로 participants.length 도 의존성에 둔다(13번 검증 결함 1, F24)
     const meetingInfo = useMemo(
         () => ({
             location: locationInitial,
             time: meetingAtInitial,
             maxParticipants: participants.length
         }),
-        [locationInitial, meetingAtInitial]
+        [locationInitial, meetingAtInitial, participants.length]
     )
     return (
         <div className="relative flex h-full w-full flex-col items-center justify-baseline pt-100">
             {/* 메인 컨텐츠 */}
             <div className="flex flex-col items-center">
                 {/* 매칭 완료 메시지 */}
-                <h1 className="text-title1-semibold mb-32 text-center text-black">
+                <h1
+                    className={`text-title1-semibold text-center text-black ${
+                        friends.length > 0 ? 'mb-24' : 'mb-32'
+                    }`}>
                     {matchType === 'announcement'
                         ? '오늘의 한끼 멤버'
                         : '한끼 제안,'}
@@ -47,51 +49,51 @@ export function WaitingPage() {
                         : '약속이 성사됐어요🎉'}
                 </h1>
 
-                {/* 프로필 이미지 */}
-                <div className="ml-10 flex items-center justify-center">
-                    {/* {stage === 'waiting' &&
-                        participants.length > 0 &&
-                        participants?.map(participant => (
-                            <div
-                                key={participant.userId}
-                                className="shadow-drop-1 mb-20 -ml-10 size-120 overflow-hidden rounded-full">
-                                {participant?.userProfileImageURL ? (
-                                    <img
+                {/* 참여자 프로필·이름(시안 1881:13900, 34번 F45). 좁은 화면에서도 한 줄에 들어가게 크기를 줄인다 */}
+                {friends.length > 0 && (
+                    <>
+                        <ul
+                            aria-label="참여자"
+                            className="mb-20 ml-10 flex items-center justify-center">
+                            {friends.slice(0, 4).map(participant => (
+                                <li
+                                    key={participant.userId}
+                                    className="shadow-drop-1 -ml-10 size-[min(120px,26vw)] overflow-hidden rounded-full bg-white">
+                                    <ParticipantAvatar
+                                        name={participant.username}
                                         src={participant.userProfileImageURL}
-                                        alt={`${participant.username} 프로필`}
-                                        className="bg-gray-3 h-full w-full object-cover"
                                     />
-                                ) : (
-                                    <ProfileDefaultIcon className="size-full" />
-                                )}
-                            </div>
-                        ))} */}
-                </div>
-
-                {/* 사용자 이름 */}
-                {/* <h2 className="text-title1-semibold mb-32 text-black">
-                        {participants
-                            .map(participant => participant.username)
-                            .join(', ')}{' '}
-                        님
-                    </h2> */}
+                                </li>
+                            ))}
+                        </ul>
+                        <h2 className="text-title1-semibold mb-32 px-20 text-center break-keep text-black">
+                            {friends
+                                .map(participant => participant.username)
+                                .join(', ')}
+                        </h2>
+                    </>
+                )}
 
                 {/* Time and Location Info */}
                 <div className="rounded-12 border-primary-400 mb-14 border p-16">
                     <div className="flex flex-col gap-4">
-                        <div className="flex items-center gap-4">
-                            <TimeGrayIcon />
-                            <span className="text-body2-semibold text-black">
-                                {meetingInfo.time &&
-                                    formatTime(meetingInfo.time)}
-                            </span>
-                        </div>
-                        <div className="flex items-center gap-4">
-                            <LocationGrayIcon />
-                            <span className="text-body2-semibold text-black">
-                                {meetingInfo.location}
-                            </span>
-                        </div>
+                        {/* 초대 대기실은 아직 시간·장소가 없으므로 값이 있을 때만 줄을 보인다 */}
+                        {meetingInfo.time && (
+                            <div className="flex items-center gap-4">
+                                <TimeGrayIcon aria-hidden="true" />
+                                <span className="text-body2-semibold text-black">
+                                    {formatTime(meetingInfo.time)}
+                                </span>
+                            </div>
+                        )}
+                        {meetingInfo.location && (
+                            <div className="flex items-center gap-4">
+                                <LocationGrayIcon aria-hidden="true" />
+                                <span className="text-body2-semibold text-black">
+                                    {meetingInfo.location}
+                                </span>
+                            </div>
+                        )}
                         <div className="flex items-center gap-4">
                             <PeopleGrayIcon />
                             <span className="text-body2-semibold text-black">
@@ -101,26 +103,153 @@ export function WaitingPage() {
                     </div>
                 </div>
 
-                {/* 매칭 취소하기 */}
-                <button
-                    // onClick={handleCancelMatching}
-                    className="text-body1-medium text-gray-4">
-                    매칭 취소하기
-                </button>
+                {/* 매칭 취소하기 (F46, contracts/participation-cancel.md §4) */}
+                <CancelMatching />
             </div>
         </div>
     )
 }
 
-function formatTime(meetingAt: string) {
-    // 2025-08-08T22:30 -> 8월 7일 오후 7시 30분
-    const date = new Date(meetingAt)
-    const month = date.getMonth() + 1
-    const day = date.getDate()
-    const hours = date.getHours() > 12 ? date.getHours() - 12 : date.getHours()
-    const minutes = date.getMinutes()
+// 사진 주소가 없거나 불러오지 못하면 기본 프로필 그림(빈 흰 원이 보이지 않게)
+function ParticipantAvatar({ name, src }: { name: string; src?: string }) {
+    const [failed, setFailed] = useState(false)
+    if (!src || failed)
+        return (
+            <ProfileDefaultIcon
+                role="img"
+                aria-label={`${name} 프로필`}
+                className="size-full"
+            />
+        )
+    return (
+        <img
+            src={src}
+            alt={`${name} 프로필`}
+            onError={() => setFailed(true)}
+            className="bg-gray-3 h-full w-full object-cover"
+        />
+    )
+}
 
-    const ampm = date.getHours() >= 12 ? '오후' : '오전'
-    const timeString = `${month}월 ${day}일 ${ampm} ${hours}시 ${minutes}분`
-    return timeString
+function formatTime(meetingAt: string) {
+    // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10:30, 브라우저 시간대와 무관
+    return formatServerMeetingTime(meetingAt)
+}
+
+// 대기실 나가기: 확인 대화상자 → 공고는 DELETE /participate/{postId}, 초대는 POST /invitations/{id}/cancel.
+// 204·404(이미 나감)는 소켓을 끊고 /matching으로, 409는 서버 사유를 화면 문구로 바꿔 보여 준다.
+function CancelMatching() {
+    const navigate = useNavigate()
+    const { roomId } = useParams<{ roomId: string }>()
+    const { matchType, socket } = useSocket()
+    const [open, setOpen] = useState(false)
+    const [pending, setPending] = useState(false)
+    const [error, setError] = useState('')
+    const [done, setDone] = useState('')
+    const busy = useRef(false)
+    const id = Number(roomId)
+    const disabled = !Number.isFinite(id) || id <= 0 || Boolean(done)
+
+    const leave = async () => {
+        if (busy.current || disabled) return
+        busy.current = true
+        setPending(true)
+        setError('')
+        try {
+            if (matchType === 'invitation') await cancelInvitation(id)
+            else await cancelParticipation(id)
+            finish('매칭을 취소했어요.')
+        } catch (e) {
+            const status = isAxiosError(e) ? e.response?.status : undefined
+            if (status === 404) {
+                finish('이미 나간 밥약이에요.')
+                return
+            }
+            // 서버 합니다체 사유는 화면 문구로 바꿔 보여 준다(CE-02).
+            setError(
+                (status === 409 && springReasonCopy(e)) ||
+                    '매칭을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.'
+            )
+        } finally {
+            busy.current = false
+            setPending(false)
+            setOpen(false)
+        }
+    }
+    const finish = (message: string) => {
+        setDone(message)
+        socket?.disconnect()
+        navigate('/matching', { replace: true, state: { toast: message } })
+    }
+
+    return (
+        <>
+            <button
+                type="button"
+                aria-haspopup="dialog"
+                disabled={disabled || pending}
+                onClick={() => setOpen(true)}
+                className="text-body1-medium text-gray-5 min-h-44 px-12 underline-offset-4 hover:underline disabled:opacity-60">
+                매칭 취소하기
+            </button>
+            <p
+                role="status"
+                className="text-caption-medium text-gray-6 mt-4 text-center">
+                {done}
+            </p>
+            {error && (
+                <p
+                    role="alert"
+                    className="text-caption-medium text-primary-700 mt-4 text-center">
+                    {error}
+                </p>
+            )}
+            <BaseModal
+                open={open}
+                id="cancel-matching-modal"
+                onClose={() => setOpen(false)}>
+                <CancelMatchingContent
+                    pending={pending}
+                    onConfirm={leave}
+                />
+            </BaseModal>
+        </>
+    )
+}
+
+function CancelMatchingContent({
+    titleId,
+    onClose,
+    onConfirm,
+    pending
+}: BaseModalChildrenProps & { onConfirm: () => void; pending: boolean }) {
+    return (
+        <div className="shadow-drop-1 rounded-16 mx-auto flex w-full max-w-400 flex-col items-center gap-20 bg-white px-20 py-24">
+            <div className="flex flex-col items-center gap-8">
+                <span
+                    id={titleId}
+                    className="text-title2-bold text-center text-black">
+                    매칭을 취소할까요?
+                </span>
+                <span className="text-body2-semibold text-gray-6 text-center">
+                    나가면 이 대기실로 다시 돌아올 수 없어요.
+                </span>
+            </div>
+            <div className="flex w-full gap-10">
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="bg-gray-2 text-body1-semibold text-gray-7 min-h-44 flex-1 rounded-full">
+                    계속 기다리기
+                </button>
+                <button
+                    type="button"
+                    disabled={pending}
+                    onClick={onConfirm}
+                    className="bg-gray-7 text-body1-semibold min-h-44 flex-1 rounded-full text-white disabled:opacity-60">
+                    {pending ? '취소하는 중…' : '매칭 취소하기'}
+                </button>
+            </div>
+        </div>
+    )
 }

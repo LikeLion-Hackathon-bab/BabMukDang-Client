@@ -1,27 +1,31 @@
 import { useEffect, useState } from 'react'
-
-import { MockAnnouncements, MockFriendList } from '@/constants/mockData'
-import { Post, PostResponse } from '@/apis/dto'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useHeader } from '@/hooks'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 import {
     TabHeader,
-    JoinCompleteModal,
     AnnouncementCarousel,
     InvitationToggleButton,
     RecieveInvitationList,
     AnnouncementBottomSheet,
     FriendListSection
 } from '@/components'
-import { BOTTOM_NAVIGATION_HEIGHT } from '@/constants/bottomNav'
-import { useGetAnnouncements, useSubscribeAnnouncement } from '@/query'
+import { useGetAnnouncements } from '@/query'
 import { useAuthStore } from '@/store'
 import { useGetInvitations } from '@/query/invitationQuery'
 import { useFriendMeals } from '@/query/friendsQuery'
+import { LoadError, LoadingText } from '@/components/shared/LoadState'
 
 export function MatchingPage() {
+    const [params] = useSearchParams()
+    const location = useLocation()
+    const navigate = useNavigate()
+    const [leaveToast, setLeaveToast] = useState<string | null>(
+        () => (location.state as { toast?: string } | null)?.toast ?? null
+    )
     const [activeTab, setActiveTab] = useState<'announcement' | 'invitation'>(
-        'announcement'
+        params.get('tab') === 'invitation' ? 'invitation' : 'announcement'
     )
     const { resetHeader, setTitle, showCenterElement, hideLeftButton } =
         useHeader()
@@ -40,9 +44,21 @@ export function MatchingPage() {
     }, [])
 
     return (
-        <div className="absolute top-0 left-0 flex h-full w-screen flex-col">
+        <div className="w-app absolute top-0 left-0 flex h-full flex-col">
+            {/* 대기실에서 나오거나 방이 닫혀 이동해 왔을 때 안내(F46) */}
+            <ActionToast
+                message={leaveToast}
+                onClose={() => {
+                    setLeaveToast(null)
+                    navigate(location.pathname + location.search, {
+                        replace: true,
+                        state: null
+                    })
+                }}
+            />
             <TabHeader
                 tabs={tabs}
+                ariaLabel="매칭 종류"
                 activeTab={activeTab}
                 onTabChange={tab =>
                     setActiveTab(tab as 'announcement' | 'invitation')
@@ -58,25 +74,36 @@ export function MatchingPage() {
 }
 
 function AnnouncementTab() {
-    const [announcements, setAnnouncements] = useState<PostResponse[]>([])
-    const { userId } = useAuthStore()
-    const [myAnnouncements, setMyAnnouncements] = useState<PostResponse | null>(
+    const userId = useAuthStore(state => state.userId)
+    const {
+        data: announcements = [],
+        isLoading,
+        error,
+        refetch
+    } = useGetAnnouncements()
+    const myAnnouncements =
+        announcements.find(post => post.author.authorId === Number(userId)) ??
         null
-    )
-    const { data: announcementsData } = useGetAnnouncements()
-    useEffect(() => {
-        console.log('announcementsData', announcementsData)
-        setMyAnnouncements(
-            announcementsData?.find(
-                announcement => announcement.author.authorId === Number(userId)
-            ) || null
+    if (isLoading) return <LoadingText text="공고를 불러오는 중…" />
+    // 이미 받은 목록이 있으면 뒤에서 다시 불러오다 실패해도 목록을 그대로 둔다
+    if (error && announcements.length === 0)
+        return (
+            <LoadError
+                text="공고를 불러오지 못했어요."
+                onRetry={() => refetch()}
+            />
         )
-        console.log('myAnnouncements', myAnnouncements, userId)
-        setAnnouncements(announcementsData || [])
-    }, [])
     return (
-        <div className="bg-primary-100 flex h-full flex-col justify-center pb-90">
-            <div className="flex flex-1 flex-col justify-center pb-90">
+        // 아래 여백 = 하단 내비 + 접힌 공고 시트가 보이는 높이(75px) + 16px. 카드가 길거나 화면이 작아도
+        // 끝까지 내리면 참여하기가 시트 위에 온다. 가운데 정렬은 my-auto로 해서 넘칠 때 위쪽이 잘리지 않는다(MB-03).
+        <div className="bg-primary-100 flex flex-1 flex-col pt-16 pb-[calc(var(--bottom-nav-height,5.625rem)+75px+16px)]">
+            <div className="my-auto flex flex-col">
+                {/* 피그마 1356:6026: 카드 위 검정 말풍선(아래 꼬리) */}
+                <div className="mb-16 flex justify-center px-20">
+                    <p className="rounded-4 bg-gray-8 text-caption-medium relative px-10 py-6 text-center break-keep text-white after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-x-6 after:border-t-6 after:border-x-transparent after:border-t-[var(--color-gray-8)] after:content-['']">
+                        친구들과 즉흥적인 만남을 시작해 보아요!
+                    </p>
+                </div>
                 <AnnouncementCarousel announcements={announcements} />
                 <AnnouncementBottomSheet
                     isAdd={myAnnouncements === null}
@@ -88,20 +115,40 @@ function AnnouncementTab() {
 }
 
 function InvitationTab() {
-    const { data: invitations } = useGetInvitations()
-    const { data: friendMeals } = useFriendMeals()
-    console.log('invitations', invitations)
-    console.log('friendMeals', friendMeals)
+    // 불러오는 중이나 실패를 "아직 없어요"로 보여 주지 않는다(CE-13).
+    const invitations = useGetInvitations()
+    const friendMeals = useFriendMeals()
     return (
-        <div
-            className={`flex flex-col gap-40 px-20 pt-18 pb-${BOTTOM_NAVIGATION_HEIGHT}`}>
+        <div className="flex flex-col gap-40 px-20 pt-18 pb-90">
             {/* 식사 상태 토글 버튼 */}
             <div className="flex flex-col gap-16">
                 <InvitationToggleButton />
-                <RecieveInvitationList invitations={invitations?.data || []} />
+                {invitations.isLoading ? (
+                    <LoadingText text="초대장을 불러오는 중…" />
+                ) : invitations.isError && !invitations.data ? (
+                    <LoadError
+                        text="초대장을 불러오지 못했어요."
+                        onRetry={() => invitations.refetch()}
+                    />
+                ) : (
+                    <RecieveInvitationList
+                        invitations={invitations.data?.data || []}
+                    />
+                )}
             </div>
             <div className="flex flex-col items-center justify-center pb-10">
-                <FriendListSection friendList={friendMeals?.data || []} />
+                {friendMeals.isLoading ? (
+                    <LoadingText text="친구 목록을 불러오는 중…" />
+                ) : friendMeals.isError && !friendMeals.data ? (
+                    <LoadError
+                        text="친구 목록을 불러오지 못했어요."
+                        onRetry={() => friendMeals.refetch()}
+                    />
+                ) : (
+                    <FriendListSection
+                        friendList={friendMeals.data?.data || []}
+                    />
+                )}
             </div>
         </div>
     )

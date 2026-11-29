@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Outlet, useLocation, useNavigate, useParams } from 'react-router-dom'
 
 import { SocketProvider, useSocket } from '@/contexts/SocketContext'
@@ -12,6 +12,7 @@ import {
     Header
 } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
+import { LoadingText } from '@/components/shared/LoadState'
 
 export const OnboardingLayout = () => {
     const [isChatOpen, setIsChatOpen] = useState(false)
@@ -48,26 +49,50 @@ export const OnboardingLayout = () => {
     return (
         <SocketProvider>
             <ContentBlocker />
-            <div className="fixed bottom-38 left-0 z-50 flex h-60 w-full flex-row gap-20 rounded-full px-20">
-                {/* Next Button */}
-                <OnboardingButton />
-            </div>
-            <div className="fixed right-20 bottom-38 z-50">
-                {/* Chat Button */}
-                <ChatButton
-                    onClick={() => setIsChatOpen(true)}
-                    isOpen={isChatOpen}
-                />
-            </div>
+            <RoomActions
+                isChatOpen={isChatOpen}
+                onOpenChat={() => setIsChatOpen(true)}
+            />
             {/* Chat Modal */}
             <ChatModal
                 isOpen={isChatOpen}
                 onClose={() => setIsChatOpen(false)}
-                roomId={undefined}
             />
             <ToastMessage />
             <SocketInner setStage={setStage} />
         </SocketProvider>
+    )
+}
+// 완료 화면에는 더 고를 것이 없어 '선택을 완료할게요'·채팅 버튼을 숨긴다(시안 완료 화면은 '내 밥약에서 확인하기'만)
+const RoomActions = ({
+    isChatOpen,
+    onOpenChat
+}: {
+    isChatOpen: boolean
+    onOpenChat: () => void
+}) => {
+    const { pathname } = useLocation()
+    const page = pathname.split('/')[2]
+    if (page === 'finish') return null
+    return (
+        <>
+            {/* 버튼 뒤로 목록이 비쳐 글자가 겹쳐 보이지 않게 화면 바탕색으로 덮는다(시안 대조 27번 ②) */}
+            <div
+                aria-hidden="true"
+                className={`${page === 'waiting' ? 'from-white' : 'from-gray-1'} inset-x-app pointer-events-none fixed bottom-0 z-40 h-[130px] bg-gradient-to-t from-75% to-transparent`}
+            />
+            <div className="inset-x-app fixed bottom-38 z-50 flex h-60 flex-row gap-20 rounded-full pr-94 pl-20">
+                {/* Next Button */}
+                <OnboardingButton />
+            </div>
+            <div className="right-app-20 fixed bottom-38 z-50">
+                {/* Chat Button */}
+                <ChatButton
+                    onClick={onOpenChat}
+                    isOpen={isChatOpen}
+                />
+            </div>
+        </>
     )
 }
 const ContentBlocker = () => {
@@ -77,16 +102,31 @@ const ContentBlocker = () => {
     const isFinish = pathname.split('/')[2] === 'finish'
     const navigate = useNavigate()
     return (
-        <div className={isSelfReady ? 'pointer-events-none' : ''}>
+        // 대기실은 버튼 위 '현재 대기중인 친구 n/m' 줄만큼 아래 여백을 더 둔다
+        <div
+            className={`${isWaiting ? 'pb-[150px]' : 'pb-120'} ${isSelfReady ? 'pointer-events-none' : ''}`}>
             {!(isWaiting || isFinish) && (
                 <OnboardingHeader isSkipable={false} />
             )}
             {socket ? (
-                <Outlet />
+                // 단계 화면 청크를 받는 동안 이 레이아웃(소켓 Provider)까지 함께 멈추지 않도록 여기서 기다린다
+                <Suspense fallback={null}>
+                    <Outlet />
+                </Suspense>
             ) : (
-                <div className="flex h-full w-full items-center justify-center">
-                    오류가 발생했습니다. 다시 시도해주세요.
-                    <button onClick={() => navigate('/')}>홈으로 이동</button>
+                // 소켓이 없는 때는 로그인 갱신을 기다리는 중이다. 갱신이 실패하면 SocketContext가
+                // 홈으로 보낸다. 그래서 오류 문구 대신 들어가는 중이라고 알린다(CE-30).
+                <div className="flex w-full flex-col items-center gap-12 py-40">
+                    <LoadingText
+                        text="대기실에 들어가는 중…"
+                        className="py-0"
+                    />
+                    <button
+                        type="button"
+                        className="text-body2-semibold text-gray-7 min-h-44 underline"
+                        onClick={() => navigate('/')}>
+                        홈으로 가기
+                    </button>
                 </div>
             )}
         </div>
@@ -98,12 +138,13 @@ const SocketInner = ({ setStage }: { setStage: (stage: string) => void }) => {
         matchType: 'announcement' | 'invitation'
     }>()
     useLayoutEffect(() => {
-        socket?.on('stage-changed', data => {
-            setStage(data.stage)
-        })
+        if (!socket) return
+        // 이름 있는 핸들러만 뗀다. 핸들러 없이 off하면 SocketContext의 화면 이동 핸들러까지 지워진다(리뷰 S5).
+        const onStage = (data: { stage: string }) => setStage(data.stage)
+        socket.on('stage-changed', onStage)
         return () => {
-            socket?.off('stage-changed')
+            socket.off('stage-changed', onStage)
         }
-    }, [matchType, socket])
+    }, [matchType, socket, setStage])
     return <></>
 }

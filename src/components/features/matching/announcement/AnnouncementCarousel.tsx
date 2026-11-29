@@ -3,15 +3,33 @@ import { PostResponse } from '@/apis/dto'
 import { AnnouncementCard, EmptyAnnouncementCard } from './AnnouncementCard'
 import { JoinButton } from './AnnouncementJoinButton'
 import { useAuthStore } from '@/store'
-import { useState } from 'react'
+import React, { useState } from 'react'
 import { JoinCompleteModal } from '@/components'
 import { useSubscribeAnnouncement } from '@/query'
+import { enableWebPushFromUserGesture } from '@/lib/webPushOptIn'
+import { ActionToast } from '@/components/features/profile/ActionToast'
+import { appWidth } from '@/lib/appFrame'
+
+const JOIN_COMPLETE_MODAL_ID = 'join-complete-modal'
+
+// 카드 폭 w-280 은 rem(17.5rem)이라 글자를 키우면 함께 커진다. 화면 폭-40px 를 넘지 않게 막고(20번 BV3),
+// 가운데 정렬 위치도 실제 폭으로 계산한다. 폭 기준은 화면이 아니라 앱 틀(태블릿·PC에서는 가운데 휴대폰 폭, MB-05).
+function carouselCardWidth() {
+    const rootPx =
+        parseFloat(getComputedStyle(document.documentElement).fontSize) || 16
+    return Math.min((280 / 16) * rootPx, appWidth() - 40)
+}
 
 export function AnnouncementCarousel({
     announcements
 }: {
     announcements: PostResponse[]
 }) {
+    const { userId } = useAuthStore()
+    // 내 공고는 하단 시트에서 다루므로 캐러셀 항목 수도 같은 목록으로 센다.
+    const visibleAnnouncements = announcements.filter(
+        announcement => announcement.author.authorId !== Number(userId)
+    )
     const {
         containerRef,
         cardRef,
@@ -20,23 +38,28 @@ export function AnnouncementCarousel({
         isDragging,
         handleCardClick
     } = useCarousel({
-        itemCount: announcements.length,
-        threshold: window.innerWidth / 8,
+        itemCount: visibleAnnouncements.length,
+        threshold: appWidth() / 8,
         duration: 300,
-        initialPosition: window.innerWidth / 2 - 280 / 2,
+        initialPosition: appWidth() / 2 - carouselCardWidth() / 2,
         clickThreshold: 5 // 5px 이내 움직임만 클릭으로 인정
     })
-    const { userId } = useAuthStore()
     const [selectedAnnouncement, setSelectedAnnouncement] =
         useState<PostResponse | null>(null)
     const { mutate: subscribeAnnouncement } = useSubscribeAnnouncement({
-        onSuccess: () => {
-            console.log('subscribeAnnouncement')
-        },
+        onSuccess: () => {},
         onError: () => {
-            console.log('subscribeAnnouncement error')
+            window.alert('알림을 신청하지 못했어요. 다시 시도해 주세요.')
         }
     })
+    // 참여 완료 대화상자는 2xx 응답 뒤에만 DOM 에 넣고 연다. 미리 숨겨 둔 성공 문구가
+    // 경합에서 진 사람 화면(409)에 읽히지 않게 한다(후보 E2E F32 회귀).
+    const handleJoined = (announcement: PostResponse) => {
+        setSelectedAnnouncement(announcement)
+    }
+    // 참여 실패 안내. 경합에서 지면 목록을 다시 불러와 그 카드가 빠지므로,
+    // 카드 안이 아니라 캐러셀이 들고 있다가 토스트로 보여 준다(C-F32).
+    const [joinNotice, setJoinNotice] = useState<string | null>(null)
     return (
         <div
             className="flex w-full flex-row overflow-hidden select-none"
@@ -44,7 +67,7 @@ export function AnnouncementCarousel({
             style={{
                 cursor: isDragging ? 'grabbing' : 'grab'
             }}>
-            {announcements.length > 0 ? (
+            {visibleAnnouncements.length > 0 ? (
                 <div
                     className="flex flex-row gap-16"
                     style={{
@@ -53,89 +76,102 @@ export function AnnouncementCarousel({
                             ? 'none'
                             : 'transform 0.3s ease-out'
                     }}>
-                    {announcements
-                        .filter(
-                            //todo 임시 코드
-                            announcement =>
-                                (announcement as any).authorId !== userId
-                        )
-                        .map((announcement, index) => {
-                            const isActive = index === currentIndex
+                    {visibleAnnouncements.map((announcement, index) => {
+                        const isActive = index === currentIndex
 
-                            // 중앙 카드와의 거리에 따른 스타일 계산
-                            const scale = isActive ? 1 : 0.85
-                            const opacity = isActive ? 1 : 0.6
-                            const rotate = isActive
-                                ? 0
-                                : index < currentIndex
-                                  ? 10
-                                  : -10
-                            const filter = isActive ? 'none' : 'blur(0.5px)'
+                        // 중앙 카드와의 거리에 따른 스타일 계산
+                        const scale = isActive ? 1 : 0.85
+                        const opacity = isActive ? 1 : 0.6
+                        const rotate = isActive
+                            ? 0
+                            : index < currentIndex
+                              ? 10
+                              : -10
+                        const filter = isActive ? 'none' : 'blur(0.5px)'
 
-                            return (
-                                <div
-                                    key={announcement.postId}
-                                    className="z-100 flex w-280 flex-col gap-16 transition-all duration-300 ease-out"
-                                    style={{
-                                        transform: `scale(${scale}) rotate(${rotate}deg)`,
-                                        opacity: opacity,
-                                        filter: filter,
-                                        pointerEvents: isDragging
-                                            ? 'none'
-                                            : 'auto' // 드래그 중에는 클릭 방지
-                                    }}
-                                    onClick={e => handleCardClick(index, e)}
-                                    onTouchStart={e =>
-                                        handleCardClick(index, e)
-                                    }>
-                                    <AnnouncementCard
+                        return (
+                            <div
+                                key={announcement.postId}
+                                className="z-100 flex w-280 max-w-[calc(var(--app-width)-40px)] shrink-0 flex-col gap-16 transition-all duration-300 ease-out"
+                                style={{
+                                    transform: `scale(${scale}) rotate(${rotate}deg)`,
+                                    opacity: opacity,
+                                    filter: filter,
+                                    pointerEvents: isDragging ? 'none' : 'auto' // 드래그 중에는 클릭 방지
+                                }}
+                                onClick={e => handleCardClick(index, e)}
+                                // 옆 카드는 키보드로도 가운데로 옮길 수 있게 버튼으로 노출한다(가운데 카드는 안의 참여하기 버튼을 쓴다).
+                                role={isActive ? 'group' : 'button'}
+                                aria-roledescription={
+                                    isActive ? '공고 카드' : undefined
+                                }
+                                aria-label={`공고 ${index + 1}/${visibleAnnouncements.length}${isActive ? '' : ', 가운데로 보기'}`}
+                                tabIndex={isActive ? undefined : 0}
+                                onKeyDown={e => {
+                                    if (
+                                        isActive ||
+                                        e.target !== e.currentTarget ||
+                                        (e.key !== 'Enter' && e.key !== ' ')
+                                    )
+                                        return
+                                    e.preventDefault()
+                                    handleCardClick(
+                                        index,
+                                        e as unknown as React.MouseEvent
+                                    )
+                                }}>
+                                <AnnouncementCard
+                                    announcement={announcement}
+                                    cardRef={
+                                        cardRef as React.RefObject<HTMLDivElement>
+                                    }
+                                    index={index}
+                                    currentIndex={currentIndex}
+                                    isActive={isActive}
+                                />
+                                {isActive && (
+                                    <JoinButton
+                                        disabled={isDragging}
                                         announcement={announcement}
-                                        cardRef={
-                                            cardRef as React.RefObject<HTMLDivElement>
-                                        }
-                                        index={index}
-                                        currentIndex={currentIndex}
-                                        isActive={isActive}
+                                        setSelectedAnnouncement={handleJoined}
+                                        onJoinFailed={setJoinNotice}
                                     />
-                                    {isActive && (
-                                        <JoinButton
-                                            disabled={isDragging}
-                                            announcement={announcement}
-                                            setSelectedAnnouncement={
-                                                setSelectedAnnouncement
-                                            }
-                                        />
-                                    )}
-                                    <JoinCompleteModal
-                                        announcementId={
-                                            selectedAnnouncement?.postId.toString() ||
-                                            ''
-                                        }
-                                        onAccept={() => {
-                                            subscribeAnnouncement(
-                                                selectedAnnouncement?.postId ||
-                                                    0
-                                            )
-                                        }}
-                                        id="join-complete-modal"
-                                        title="참여하기가 완료되었습니다."
-                                        description="최종 매칭이 완료되면 알림을 보내드릴게요."
-                                        acceptText="알림 받기"
-                                    />
-                                </div>
-                            )
-                        })}
+                                )}
+                            </div>
+                        )
+                    })}
                 </div>
             ) : (
-                <div
-                    style={{
-                        transform: `translateX(${translateX}px)`,
-                        transition: isDragging
-                            ? 'none'
-                            : 'transform 0.3s ease-out'
-                    }}>
+                // 목록이 비면 캐러셀 위치(translateX)와 상관없이 가운데에 둔다(14번 A4)
+                <div className="flex w-full justify-center">
                     <EmptyAnnouncementCard />
                 </div>
+            )}
+            <ActionToast
+                message={joinNotice}
+                onClose={() => setJoinNotice(null)}
+                durationMs={4000}
+            />
+            {selectedAnnouncement && (
+                <JoinCompleteModal
+                    open
+                    onClose={() => setSelectedAnnouncement(null)}
+                    announcementId={selectedAnnouncement.postId.toString()}
+                    onAccept={() => {
+                        if (selectedAnnouncement) {
+                            subscribeAnnouncement(selectedAnnouncement.postId)
+                        }
+                        // 사용자 동작(알림 받기) 안에서만 웹 푸시 권한을 묻는다(F87)
+                        void enableWebPushFromUserGesture()
+                        // BaseModal 은 알림 받기로 닫을 때 onClose 를 부르지 않는다. 여기서 비워야
+                        // 다음 참여 성공 때 대화상자를 새로 띄운다(3차 리뷰 M1).
+                        setSelectedAnnouncement(null)
+                    }}
+                    id={JOIN_COMPLETE_MODAL_ID}
+                    title="참여했어요!"
+                    description="최종 매칭이 완료되면 알림을 보내드릴게요."
+                    acceptText="알림 받기"
+                />
             )}
         </div>
     )

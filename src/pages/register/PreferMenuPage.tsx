@@ -1,29 +1,17 @@
-import { cn } from '@/lib'
 import { useNavigate } from 'react-router-dom'
-import { useMemo, useState } from 'react'
-import { CardChoice, NextButton, SearchInput } from '@/components'
+import { useState } from 'react'
+import { CardChoice, NextButton } from '@/components'
+import { PREFER_OPTIONS } from '@/apis/foodCodes'
+import { useRegisterStore } from '@/store/registerStore'
+import { cn } from '@/lib/utils'
+import { REGISTER_SCREEN } from './registerScreen'
 
-type MenuOption = {
-    key: string
-    label: string
-}
 export function PreferMenuPage() {
     const navigate = useNavigate()
-    const options: MenuOption[] = useMemo(
-        () => [
-            { key: 'korean', label: '한식' },
-            { key: 'chinese', label: '중식' },
-            { key: 'japanese', label: '일식' },
-            { key: 'western', label: '양식' },
-            { key: 'snack', label: '분식' },
-            { key: 'chicken', label: '치킨' },
-            { key: 'pizza', label: '피자' },
-            { key: 'burger', label: '버거' },
-            { key: 'dessert', label: '디저트' }
-        ],
-        []
+    const draft = useRegisterStore()
+    const [selectedKeys, setSelectedKeys] = useState<Set<string>>(
+        () => new Set(draft.likedCodes)
     )
-    const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
 
     const toggle = (key: string) => {
         setSelectedKeys(prev => {
@@ -35,35 +23,40 @@ export function PreferMenuPage() {
     }
 
     return (
-        <div className="flex h-full w-full flex-col justify-between">
+        // 시안 2329:13915: 카드는 안내 바로 아래(화면 위쪽)에 둔다. 안내 둘째 줄("텍스트로 입력")은
+        // 이 화면에 직접 입력 칸이 없어 넣지 않는다(없는 기능 안내 금지).
+        <div className={cn(REGISTER_SCREEN, 'flex flex-col gap-120 bg-white')}>
             <div className="flex flex-col gap-12 pt-24">
                 <h1 className="text-title2-semibold text-gray-8">
                     좋아하는 메뉴와 테마를 골라주세요.
                 </h1>
                 <p className="text-caption-medium text-gray-5">
                     중복 선택 가능해요.
-                    <br />더 추가하고 싶은 메뉴가 있다면 텍스트로 입력해주세요.
                 </p>
             </div>
 
             <div className="grid grid-cols-3 justify-items-center gap-12">
-                {options.map(option => (
+                {PREFER_OPTIONS.map(option => (
                     <CardChoice
-                        key={option.key}
+                        key={option.code}
                         label={option.label}
-                        selected={selectedKeys.has(option.key)}
-                        onToggle={() => toggle(option.key)}
+                        selected={selectedKeys.has(option.code)}
+                        onToggle={() => toggle(option.code)}
                     />
                 ))}
             </div>
 
-            {/* <div className="mb-30">
-                <SearchInput
-                    handleSearch={() => {}}
-                    placeholder="직접 입력하기"
-                />
-            </div> */}
-            <NextButton onClick={() => navigate('/allergic-menu')} />
+            <NextButton
+                onClick={() => {
+                    draft.setLikes(
+                        PREFER_OPTIONS.map(o => o.code).filter(code =>
+                            selectedKeys.has(code)
+                        ),
+                        draft.customLikedLabels
+                    )
+                    navigate('/allergic-menu')
+                }}
+            />
         </div>
     )
 }
