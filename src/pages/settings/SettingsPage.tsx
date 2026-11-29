@@ -1,9 +1,15 @@
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { BaseModal } from '@/components'
 import { useHeader } from '@/hooks'
+import { LogoutAllDialog } from './LogoutAllDialog'
 import { SETTINGS_MENU, SETTINGS_SECTIONS, type SettingsMenuItem } from './menu'
 import { useLogoutAccount } from './useLogoutAccount'
+import {
+    logoutAllErrorMessage,
+    useLogoutAllDevices
+} from './useLogoutAllDevices'
 
 const rowClass =
     'flex min-h-52 w-full items-center justify-between px-20 text-left text-body1-medium'
@@ -35,6 +41,8 @@ export function SettingsPage({
 }) {
     const { setTitle, resetHeader } = useHeader()
     const { mutate: logout, isPending } = useLogoutAccount()
+    const logoutAll = useLogoutAllDevices()
+    const [confirmAll, setConfirmAll] = useState(false)
 
     useEffect(() => {
         setTitle('설정')
@@ -79,10 +87,42 @@ export function SettingsPage({
                                     </button>
                                 </li>
                             )}
+                            {section === '계정' && (
+                                <li>
+                                    {/* 휴대폰을 잃어버렸을 때 등. 누르면 확인 창을 먼저 띄운다 */}
+                                    <button
+                                        type="button"
+                                        aria-haspopup="dialog"
+                                        className={`${rowClass} text-black`}
+                                        disabled={
+                                            isPending || logoutAll.isPending
+                                        }
+                                        onClick={() => {
+                                            logoutAll.reset()
+                                            setConfirmAll(true)
+                                        }}>
+                                        <span>모든 기기에서 로그아웃</span>
+                                    </button>
+                                </li>
+                            )}
                         </ul>
                     </section>
                 )
             })}
+            <BaseModal
+                open={confirmAll}
+                id="logout-all-modal"
+                onClose={() => setConfirmAll(false)}>
+                <LogoutAllDialog
+                    pending={logoutAll.isPending}
+                    error={
+                        logoutAll.isError
+                            ? logoutAllErrorMessage(logoutAll.error)
+                            : null
+                    }
+                    onConfirm={() => logoutAll.mutate()}
+                />
+            </BaseModal>
         </div>
     )
 }
