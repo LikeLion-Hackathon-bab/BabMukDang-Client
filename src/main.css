@@ -679,3 +679,16 @@ body {
         scale: none !important;
     }
 }
+
+/* 스켈레톤(Skeleton.tsx)은 0.15초 뒤에 나타난다. 그 안에 끝나는 요청은 아무것도 번쩍이지 않는다 */
+@keyframes skeletonAppear {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+.skeleton-delay {
+    animation: skeletonAppear 200ms ease-out 150ms both;
+}
