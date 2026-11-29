@@ -203,8 +203,9 @@ export function ProfileEditPage() {
 
     return (
         // 시안 2249:10863: 흰 바탕. Layout main 의 좌우 여백(20px)까지 칠하도록 그만큼 넓혀 다시 안쪽 여백을 준다
-        // (아래 여백은 고정 하단 내비가 덮는다). 전역 배경은 다른 화면이 쓰므로 그대로 둔다.
-        <div className="-mx-20 min-h-full bg-white px-20">
+        // 아래 여백(하단 내비 높이)도 같이 칠해 키보드로 내비가 숨거나 끝까지 스크롤해도 회색 띠가 안 보인다.
+        // 전역 배경은 다른 화면이 쓰므로 그대로 둔다.
+        <div className="-mx-20 -mb-[var(--bottom-nav-height,5.625rem)] min-h-[calc(100%+var(--bottom-nav-height,5.625rem))] bg-white px-20 pb-[var(--bottom-nav-height,5.625rem)]">
             <div className="flex w-full max-w-346 flex-col gap-30 pt-20">
                 {/* 프로필 이미지 + 수정 아이콘 */}
                 <div className="flex items-end justify-center">
