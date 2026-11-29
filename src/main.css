@@ -596,3 +596,7 @@ body {
     outline: 2px solid var(--color-primary-main) !important;
     outline-offset: 2px;
 }
+/* 감싼 칸이 focus-within 으로 테두리를 그리는 입력은 겹치지 않게 뺀다. */
+[data-focus-ring='parent']:focus-visible {
+    outline: none !important;
+}

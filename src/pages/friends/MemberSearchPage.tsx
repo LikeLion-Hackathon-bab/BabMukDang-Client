@@ -67,6 +67,7 @@ export function MemberSearchPage() {
                     <SearchIcon aria-hidden="true" />
                     <input
                         id={inputId}
+                        data-focus-ring="parent"
                         type="search"
                         autoFocus
                         autoComplete="off"
