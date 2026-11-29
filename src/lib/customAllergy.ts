@@ -4,7 +4,7 @@ import { isAxiosError } from 'axios'
 export const CUSTOM_ALLERGY_MAX = 10
 export const CUSTOM_ALLERGY_MAX_LENGTH = 20
 
-export const CUSTOM_ALLERGY_LIMIT_MESSAGE = `직접 입력은 ${CUSTOM_ALLERGY_MAX}개까지 할 수 있어요.`
+export const CUSTOM_ALLERGY_LIMIT_MESSAGE = `목록에 없는 알레르기는 ${CUSTOM_ALLERGY_MAX}개까지 넣을 수 있어요.`
 
 const PREFERENCE_ERROR_COPY: Record<string, string> = {
     TOO_MANY_CUSTOM_ALLERGIES: `직접 입력한 알레르기는 ${CUSTOM_ALLERGY_MAX}개까지 저장할 수 있어요. 몇 개를 지워 주세요.`,
