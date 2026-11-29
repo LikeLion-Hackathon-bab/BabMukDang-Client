@@ -1,4 +1,4 @@
-import { formatServerMeetingTime } from '@/lib/serverTime'
+import { formatMeetingClock, formatMeetingDate } from './meetingTime'
 import {
     BackIcon,
     LocationGrayIcon,
@@ -68,7 +68,8 @@ export function MeetingDetailView({
                             <span className="sr-only">시각</span>
                         </dt>
                         <dd className="text-body2-semibold min-w-0 text-black">
-                            {formatServerMeetingTime(data.time)}
+                            {/* 목록 카드와 같은 표기('1월 2일 오후 1:00', 정각에 '0분' 없음) */}
+                            {`${formatMeetingDate(data.time)} ${formatMeetingClock(data.time)}`.trim()}
                         </dd>
                     </div>
                     <div className="flex items-start gap-6">
