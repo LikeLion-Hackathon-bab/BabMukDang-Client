@@ -1,5 +1,16 @@
+import { useEffect, useRef, useState } from 'react'
 import { DeleteIcon } from '@/assets/icons'
 import { COLORS } from '@/constants/colors'
+import {
+    useCancelRedemption,
+    useCurrentRedemption,
+    useStartRedemption
+} from '@/query/couponQuery'
+import {
+    couponCodeErrorMessage,
+    formatCountdown,
+    isFinalCouponError
+} from '@/lib/couponCode'
 
 import {
     BaseModal,
@@ -15,9 +26,14 @@ type CouponNotifyProps = {
     expirationDate: string
     couponType: string
     couponImageUrl: string
-    // 쿠폰마다 다른 바코드를 그리기 위한 쿠폰 번호(Spring couponId)
-    couponCode: string
-    isUsing?: boolean
+    // Spring couponId. 사용 코드를 받고 상태를 묻는 데 쓴다
+    couponId: number
+    // 시작일·시간대·최소 주문 같은 추가 조건 줄
+    extraConditions?: string[]
+    // 직원이 승인해 사용 처리됐을 때
+    onApproved?: () => void
+    // 다시 해도 안 되는 오류(이미 사용·만료·없음). 목록을 새로 받게 한다
+    onFinalError?: (message: string) => void
 }
 
 export function CouponModal({
@@ -32,8 +48,10 @@ export function CouponModal({
     expirationDate,
     couponType,
     couponImageUrl,
-    couponCode,
-    isUsing
+    couponId,
+    extraConditions,
+    onApproved,
+    onFinalError
 }: CouponNotifyProps & BaseModalChildrenProps) {
     return (
         <BaseModal
@@ -49,8 +67,10 @@ export function CouponModal({
                 expirationDate={expirationDate}
                 couponType={couponType}
                 couponImageUrl={couponImageUrl}
-                couponCode={couponCode}
-                isUsing={isUsing}
+                couponId={couponId}
+                extraConditions={extraConditions}
+                onApproved={onApproved}
+                onFinalError={onFinalError}
             />
         </BaseModal>
     )
@@ -59,7 +79,6 @@ export function CouponModal({
 function CouponModalContent({
     titleId,
     onClose,
-    onAccept,
     restaurantName,
     condition,
     serviceItem,
@@ -67,8 +86,10 @@ function CouponModalContent({
     expirationDate,
     couponType,
     couponImageUrl,
-    couponCode,
-    isUsing
+    couponId,
+    extraConditions,
+    onApproved,
+    onFinalError
 }: BaseModalChildrenProps & CouponNotifyProps) {
     return (
         <div className="shadow-drop-1 rounded-16 relative mx-auto w-full max-w-400 bg-white px-20 py-24">
@@ -108,13 +129,24 @@ function CouponModalContent({
                     </div>
                 </div>
                 <div className="flex w-full flex-col items-center gap-10">
-                    {/* 쿠폰 바코드: 쿠폰 번호로 그린다 */}
-                    <CouponBarcode code={couponCode} />
+                    {/* 사용 코드: 매장 직원이 이 숫자를 넣고 승인하면 사용 처리된다 */}
+                    <RedemptionPanel
+                        couponId={couponId}
+                        onApproved={onApproved}
+                        onFinalError={onFinalError}
+                    />
                     {/* 하단 쿠폰 정보 */}
                     <div className="flex flex-col items-start gap-2">
                         <span className="text-caption-medium text-gray-5">
                             사용 조건: {condition}
                         </span>
+                        {extraConditions?.map(line => (
+                            <span
+                                key={line}
+                                className="text-caption-medium text-gray-5">
+                                {line}
+                            </span>
+                        ))}
                         <span className="text-caption-medium text-gray-5">
                             사용 기한: {expirationDate}
                         </span>
@@ -123,51 +155,162 @@ function CouponModalContent({
                         </span>
                     </div>
                 </div>
-                {onAccept && (
-                    <button
-                        type="button"
-                        disabled={isUsing}
-                        onClick={() => onAccept()}
-                        className="bg-gray-7 text-body1-semibold w-full rounded-full py-12 text-white">
-                        사용 완료하기
-                    </button>
-                )}
             </div>
         </div>
     )
 }
 
-// 쿠폰 번호 각 자리로 막대 굵기를 정하는 단순 바코드(스캔용 규격 아님)
-function CouponBarcode({ code }: { code: string }) {
-    const digits = code.padStart(12, '0').split('').map(Number)
-    let x = 0
-    const bars = digits.flatMap((digit, index) => {
-        const width = (digit % 3) + 1
-        const gap = ((digit + index) % 2) + 1
-        const bar = { x, width }
-        x += width + gap
-        return [bar]
-    })
+// 사용 코드 받기 → 코드·남은 시간 → 직원 승인 확인(3초마다 조회)
+function RedemptionPanel({
+    couponId,
+    onApproved,
+    onFinalError
+}: {
+    couponId: number
+    onApproved?: () => void
+    onFinalError?: (message: string) => void
+}) {
+    const [asked, setAsked] = useState(false)
+    const [error, setError] = useState('')
+    const onError = (fallback: string) => (e: Error) => {
+        const message = couponCodeErrorMessage(e, fallback)
+        setError(message)
+        if (isFinalCouponError(e)) onFinalError?.(message)
+    }
+    const { data, dataUpdatedAt, refetch } = useCurrentRedemption(
+        couponId,
+        asked
+    )
+    const start = useStartRedemption(
+        couponId,
+        onError('사용 코드를 받지 못했어요. 잠시 후 다시 시도해 주세요.')
+    )
+    const cancel = useCancelRedemption(
+        couponId,
+        onError('취소하지 못했어요. 잠시 후 다시 시도해 주세요.')
+    )
+    const redemption = data?.data ?? null
+    const status = redemption?.status
+
+    // 서버가 준 남은 초를 받은 시각부터 1초씩 줄인다(기기 시계와 상관없이)
+    const [now, setNow] = useState(() => Date.now())
+    useEffect(() => {
+        if (status !== 'PENDING') return
+        const timer = window.setInterval(() => setNow(Date.now()), 1000)
+        return () => window.clearInterval(timer)
+    }, [status])
+    const left =
+        status === 'PENDING' && redemption
+            ? redemption.remainingSeconds -
+              Math.floor((now - dataUpdatedAt) / 1000)
+            : 0
+    // 0초가 되면 한 번 다시 물어 EXPIRED 로 바꾼다
+    const expiredAsked = useRef<number | null>(null)
+    useEffect(() => {
+        if (status === 'PENDING' && left <= 0 && redemption) {
+            if (expiredAsked.current !== redemption.redemptionId) {
+                expiredAsked.current = redemption.redemptionId
+                refetch()
+            }
+        }
+    }, [status, left, redemption, refetch])
+
+    const approvedFired = useRef(false)
+    useEffect(() => {
+        if (status === 'APPROVED' && !approvedFired.current) {
+            approvedFired.current = true
+            onApproved?.()
+        }
+    }, [status, onApproved])
+
+    const issue = () => {
+        setError('')
+        setAsked(true)
+        start.mutate()
+    }
+
+    if (status === 'PENDING' && redemption?.code && left > 0)
+        return (
+            <div className="flex w-full flex-col items-center gap-8">
+                <span className="text-caption-medium text-gray-6">
+                    매장 직원에게 이 코드를 보여 주세요
+                </span>
+                <span
+                    className="text-title1-semibold text-gray-8 tracking-[0.3em]"
+                    aria-label={`사용 코드 ${redemption.code.split('').join(' ')}`}>
+                    {redemption.code}
+                </span>
+                <span
+                    className="text-caption-medium text-primary-700"
+                    role="timer"
+                    aria-live="off">
+                    남은 시간 {formatCountdown(left)}
+                </span>
+                <span className="text-caption-10 text-gray-5">
+                    직원이 승인하면 사용 완료돼요. 아직 사용 전이에요.
+                </span>
+                <div className="flex w-full gap-8">
+                    <button
+                        type="button"
+                        disabled={cancel.isPending}
+                        onClick={() => {
+                            setError('')
+                            cancel.mutate()
+                        }}
+                        className="border-gray-3 text-body2-semibold text-gray-7 min-h-44 flex-1 rounded-full border bg-white">
+                        취소
+                    </button>
+                    <button
+                        type="button"
+                        disabled={start.isPending}
+                        onClick={issue}
+                        className="bg-gray-7 text-body2-semibold min-h-44 flex-1 rounded-full text-white">
+                        새 코드 받기
+                    </button>
+                </div>
+                <p
+                    role="status"
+                    className="text-caption-medium text-gray-6">
+                    {error}
+                </p>
+            </div>
+        )
+
+    if (status === 'APPROVED')
+        return (
+            <p
+                role="status"
+                className="text-body1-semibold text-primary-700 py-12">
+                사용 완료됐어요.
+            </p>
+        )
+
+    const note =
+        status === 'EXPIRED' || (status === 'PENDING' && left <= 0)
+            ? '코드 시간이 지났어요. 새 코드를 받아 주세요.'
+            : status === 'CANCELLED'
+              ? '코드를 취소했어요.'
+              : ''
     return (
-        <div className="flex w-full flex-col items-center gap-4">
-            <svg
-                role="img"
-                aria-label={`쿠폰 번호 ${code} 바코드`}
-                viewBox={`0 0 ${x} 40`}
-                preserveAspectRatio="none"
-                className="h-80 w-full">
-                {bars.map(bar => (
-                    <rect
-                        key={bar.x}
-                        x={bar.x}
-                        y={0}
-                        width={bar.width}
-                        height={40}
-                        fill="#121212"
-                    />
-                ))}
-            </svg>
-            <span className="text-caption-medium text-gray-6">{code}</span>
+        <div className="flex w-full flex-col items-center gap-8">
+            {note && (
+                <span className="text-caption-medium text-gray-6">{note}</span>
+            )}
+            <button
+                type="button"
+                disabled={start.isPending}
+                onClick={issue}
+                className="bg-gray-7 text-body1-semibold w-full rounded-full py-12 text-white">
+                {note ? '새 코드 받기' : '사용 코드 받기'}
+            </button>
+            <span className="text-caption-10 text-gray-5">
+                코드는 2분 동안 쓸 수 있어요. 매장에서 받아 주세요.
+            </span>
+            <p
+                role="status"
+                className="text-caption-medium text-gray-6">
+                {error}
+            </p>
         </div>
     )
 }
