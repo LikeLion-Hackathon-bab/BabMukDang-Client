@@ -11,7 +11,11 @@ import {
     AnnouncementBottomSheet,
     FriendListSection
 } from '@/components'
-import { useGetAnnouncements } from '@/query'
+import { useGetAnnouncement, useGetAnnouncements } from '@/query'
+import {
+    endedPostNotice,
+    postIdParam
+} from '@/components/features/matching/announcement/seatAlert'
 import { useAuthStore } from '@/store'
 import { useGetInvitations } from '@/query/invitationQuery'
 import { useFriendMeals } from '@/query/friendsQuery'
@@ -65,7 +69,10 @@ export function MatchingPage() {
                 }
             />
             {activeTab === 'announcement' ? (
-                <AnnouncementTab />
+                <AnnouncementTab
+                    focusPostId={postIdParam(params.get('post'))}
+                    requestsPostId={postIdParam(params.get('requests'))}
+                />
             ) : (
                 <InvitationTab />
             )}
@@ -73,7 +80,14 @@ export function MatchingPage() {
     )
 }
 
-function AnnouncementTab() {
+function AnnouncementTab({
+    focusPostId,
+    requestsPostId
+}: {
+    // 알림에서 들어온 공고(E2E-12 ?post=, ?requests=)
+    focusPostId: number | null
+    requestsPostId: number | null
+}) {
     const userId = useAuthStore(state => state.userId)
     const {
         data: announcements = [],
@@ -84,6 +98,20 @@ function AnnouncementTab() {
     const myAnnouncements =
         announcements.find(post => post.author.authorId === Number(userId)) ??
         null
+    // 목록(모집 중만)에 없는 공고면 하나만 불러와 왜 없는지 알려 준다
+    const missing =
+        !isLoading &&
+        !error &&
+        focusPostId !== null &&
+        !announcements.some(a => a.postId === focusPostId)
+    const single = useGetAnnouncement(missing ? focusPostId : undefined)
+    const [dismissed, setDismissed] = useState<number | null>(null)
+    const endedNotice =
+        missing && dismissed !== focusPostId && !single.isLoading
+            ? single.data && single.data.status === 'OPEN'
+                ? null
+                : endedPostNotice(single.data)
+            : null
     if (isLoading) return <LoadingText text="공고를 불러오는 중…" />
     // 이미 받은 목록이 있으면 뒤에서 다시 불러오다 실패해도 목록을 그대로 둔다
     if (error && announcements.length === 0)
@@ -104,10 +132,22 @@ function AnnouncementTab() {
                         친구들과 즉흥적인 만남을 시작해 보아요!
                     </p>
                 </div>
-                <AnnouncementCarousel announcements={announcements} />
+                <ActionToast
+                    message={endedNotice}
+                    onClose={() => setDismissed(focusPostId)}
+                    durationMs={5000}
+                />
+                <AnnouncementCarousel
+                    announcements={announcements}
+                    focusPostId={focusPostId}
+                />
                 <AnnouncementBottomSheet
                     isAdd={myAnnouncements === null}
                     myAnnouncement={myAnnouncements || null}
+                    openRequests={
+                        requestsPostId !== null &&
+                        requestsPostId === myAnnouncements?.postId
+                    }
                 />
             </div>
         </div>
