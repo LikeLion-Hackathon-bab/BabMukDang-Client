@@ -688,3 +688,86 @@ body {
 .skeleton-delay {
     animation: skeletonAppear 200ms ease-out 150ms both;
 }
+
+/*
+ * 순간 움직임. 좋아요를 누른 순간, 약속이 확정된 순간처럼 기억에 남을 곳에만 쓴다.
+ * 동작 줄이기를 켠 기기에서는 처음부터 끝 상태로 보인다(no-preference 안에서만 정의).
+ * 위치용 transform 과 겹치지 않게 scale·translate·rotate 속성만 움직인다.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes likePop {
+        0% {
+            scale: 1;
+        }
+        35% {
+            scale: 1.35;
+        }
+        65% {
+            scale: 0.92;
+        }
+        100% {
+            scale: 1;
+        }
+    }
+    @keyframes riseIn {
+        from {
+            opacity: 0;
+            translate: 0 12px;
+        }
+        to {
+            opacity: 1;
+            translate: 0 0;
+        }
+    }
+    @keyframes popIn {
+        0% {
+            opacity: 0;
+            scale: 0.6;
+        }
+        70% {
+            opacity: 1;
+            scale: 1.06;
+        }
+        100% {
+            opacity: 1;
+            scale: 1;
+        }
+    }
+    @keyframes bellRing {
+        0%,
+        100% {
+            rotate: 0deg;
+        }
+        20% {
+            rotate: -14deg;
+        }
+        40% {
+            rotate: 11deg;
+        }
+        60% {
+            rotate: -7deg;
+        }
+        80% {
+            rotate: 3deg;
+        }
+    }
+    /* 좋아요 하트: 눌러서 좋아요가 된 순간 한 번 튄다 */
+    .motion-like-pop {
+        animation: likePop 360ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    /* 아래에서 올라오며 나타남. --motion-delay 로 차례를 준다 */
+    .motion-rise-in {
+        animation: riseIn 420ms cubic-bezier(0.2, 0, 0, 1)
+            var(--motion-delay, 0ms) both;
+    }
+    /* 작게 시작해 살짝 넘쳤다 자리 잡음(사진·아이콘) */
+    .motion-pop-in {
+        animation: popIn 420ms cubic-bezier(0.2, 0, 0, 1)
+            var(--motion-delay, 0ms) both;
+    }
+    /* 종 흔들기 */
+    .motion-ring {
+        transform-origin: 50% 10%;
+        animation: bellRing 700ms ease-in-out var(--motion-delay, 200ms) both;
+    }
+}
