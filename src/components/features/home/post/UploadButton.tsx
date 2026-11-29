@@ -23,6 +23,16 @@ export function UploadButton() {
     const cameraInputRef = useRef<HTMLInputElement>(null)
     const firstItemRef = useRef<HTMLButtonElement>(null)
 
+    // 이 버튼(bottom-110, 높이 60)이 있는 동안 토스트를 그 위로 올린다.
+    // 겹치면 "되돌리기" 같은 토스트 버튼을 이 버튼이 덮어 누를 수 없었다.
+    useEffect(() => {
+        const root = document.documentElement
+        root.style.setProperty('--toast-bottom', '182px')
+        return () => {
+            root.style.removeProperty('--toast-bottom')
+        }
+    }, [])
+
     useEffect(() => {
         if (!open) return
         firstItemRef.current?.focus()

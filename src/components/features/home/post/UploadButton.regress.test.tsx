@@ -116,3 +116,16 @@ describe('UploadButton 사진 찍기/보관함', () => {
         expect(useArticleStore.getState().image).toBeNull()
     })
 })
+
+describe('UploadButton 과 토스트 자리', () => {
+    it('버튼이 있는 동안 토스트를 버튼 위로 올리고, 사라지면 되돌린다', () => {
+        const view = draw()
+        expect(
+            document.documentElement.style.getPropertyValue('--toast-bottom')
+        ).toBe('182px')
+        view.unmount()
+        expect(
+            document.documentElement.style.getPropertyValue('--toast-bottom')
+        ).toBe('')
+    })
+})
