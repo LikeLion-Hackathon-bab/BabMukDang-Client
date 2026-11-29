@@ -20,6 +20,7 @@ import {
     CommentPostRequest,
     LikePostResponse
 } from '@/apis/dto'
+import type { MyArticlesQuery } from '@/apis/article'
 
 export const useGetArticle = (articleId: number) => {
     const { data, isLoading, error, refetch } = useQuery({
@@ -182,10 +183,15 @@ export const useGetArticlesByMember = (memberId: number) => {
     return { data: data, isLoading, error, refetch }
 }
 
-export const useGetMyArticles = () => {
-    const { data, isLoading, error } = useQuery({
-        queryKey: ['myArticles'],
-        queryFn: getMyArticles
+// 키 앞머리 ['myArticles'] 는 글 삭제 때 한꺼번에 무효화한다(PostCardHeader)
+export const useGetMyArticles = (
+    { type = 'written', from, to }: MyArticlesQuery = {},
+    enabled = true
+) => {
+    const { data, isLoading, error, refetch } = useQuery({
+        queryKey: ['myArticles', type, from ?? null, to ?? null],
+        queryFn: () => getMyArticles({ type, from, to }),
+        enabled
     })
-    return { data: data, isLoading, error }
+    return { data: data, isLoading, error, refetch }
 }

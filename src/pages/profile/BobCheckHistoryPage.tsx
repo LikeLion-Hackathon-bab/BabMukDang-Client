@@ -1,21 +1,95 @@
 import { useHeader } from '@/hooks'
 import { useEffect } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
 import { useGetMyArticles } from '@/query/articlesQuery'
 import { ArticleSummaryResponse } from '@/apis/dto'
 import { EmptyViewIcon } from '@/assets/icons'
+import { TabHeader } from '@/components/shared/TabHeader'
+import { PeriodFilter } from '@/components/features/profile/PeriodFilter'
+import { usePeriodSearch } from '@/components/features/profile/usePeriodSearch'
+import type { PeriodKey } from '@/lib/statsPeriod'
+
+type HistoryType = 'written' | 'tagged'
+const HISTORY_TABS: { key: HistoryType; label: string }[] = [
+    { key: 'written', label: '내가 올린 글' },
+    { key: 'tagged', label: '태그된 글' }
+]
+// 기본은 전체(기간 없이 예전처럼 모두 보여 준다)
+const HISTORY_PERIODS: PeriodKey[] = ['all', '7d', '30d', '3m', 'custom']
 
 export function BobCheckHistoryPage() {
     const { setTitle, resetHeader } = useHeader()
-    const { data: articles, isLoading, error } = useGetMyArticles()
-    const queryClient = useQueryClient()
-    const list = articles?.data.content ?? []
+    const { period, today, select, setCustom, params, setParams } =
+        usePeriodSearch(HISTORY_PERIODS, 'all')
+    const type: HistoryType =
+        params.get('type') === 'tagged' ? 'tagged' : 'written'
     useEffect(() => {
         setTitle('지난 밥 인증 내역')
         return () => {
             resetHeader()
         }
     }, [])
+    const activeTab = HISTORY_TABS.find(tab => tab.key === type)!
+    return (
+        <div className="flex flex-col gap-16 pb-40">
+            <TabHeader
+                tabs={HISTORY_TABS}
+                activeTab={type}
+                ariaLabel="밥 인증 내역 종류"
+                onTabChange={key =>
+                    setParams(
+                        prev => {
+                            const next = new URLSearchParams(prev)
+                            next.set('type', key)
+                            return next
+                        },
+                        { replace: true }
+                    )
+                }
+            />
+            <PeriodFilter
+                keys={HISTORY_PERIODS}
+                period={period}
+                today={today}
+                onSelect={select}
+                onCustomChange={setCustom}
+            />
+            <div
+                role="tabpanel"
+                aria-label={activeTab.label}>
+                {/* 직접 고른 기간이 틀리면 요청하지 않는다 */}
+                {!period.error && (
+                    <HistoryList
+                        type={type}
+                        range={
+                            period.key === 'all'
+                                ? null
+                                : { from: period.from, to: period.to }
+                        }
+                    />
+                )}
+            </div>
+        </div>
+    )
+}
+
+function HistoryList({
+    type,
+    range
+}: {
+    type: HistoryType
+    range: { from: string; to: string } | null
+}) {
+    const {
+        data: articles,
+        isLoading,
+        error,
+        refetch
+    } = useGetMyArticles({
+        type,
+        from: range?.from,
+        to: range?.to
+    })
+    const list = articles?.data.content ?? []
     // 빈 상태·오류(19번 V4, 20번 BV7)
     if (isLoading)
         return (
@@ -25,14 +99,14 @@ export function BobCheckHistoryPage() {
         )
     if (error)
         return (
-            <button
-                type="button"
-                className="rounded-12 text-body2-semibold text-gray-7 mt-40 min-h-44 w-full bg-white px-16"
-                onClick={() =>
-                    queryClient.invalidateQueries({ queryKey: ['myArticles'] })
-                }>
-                밥 인증 내역을 불러오지 못했어요. 다시 불러오기
-            </button>
+            <div role="alert">
+                <button
+                    type="button"
+                    className="rounded-12 text-body2-semibold text-gray-7 mt-24 min-h-44 w-full bg-white px-16"
+                    onClick={() => refetch()}>
+                    밥 인증 내역을 불러오지 못했어요. 다시 불러오기
+                </button>
+            </div>
         )
     if (list.length === 0)
         return (
@@ -41,28 +115,31 @@ export function BobCheckHistoryPage() {
                 className="flex flex-col items-center gap-10 py-80">
                 <EmptyViewIcon aria-hidden="true" />
                 <span className="text-body1-semibold text-gray-5 text-center break-keep">
-                    아직 밥 인증 내역이 없어요
+                    {range
+                        ? '이 기간에는 기록이 없어요'
+                        : type === 'tagged'
+                          ? '아직 태그된 밥 인증이 없어요'
+                          : '아직 밥 인증 내역이 없어요'}
                 </span>
                 <span className="text-caption-medium text-gray-5 text-center break-keep">
-                    홈에서 먹은 밥을 올려 보세요.
+                    {type === 'tagged'
+                        ? '친구가 식사 인증에 나를 태그하면 여기에 모여요.'
+                        : '홈에서 먹은 밥을 올려 보세요.'}
                 </span>
             </div>
         )
     return (
-        <div className="grid grid-cols-3 justify-items-center gap-12 pt-20">
-            {articles?.data.content.map((article, index) => {
+        <div className="grid grid-cols-3 justify-items-center gap-12">
+            {list.map((article, index) => {
                 const date = formatDate(article.createdAt)
                 const prevDate =
-                    index > 0
-                        ? formatDate(
-                              articles?.data.content[index - 1].createdAt
-                          )
-                        : ''
+                    index > 0 ? formatDate(list[index - 1].createdAt) : ''
                 return (
                     <BobCheckHistoryItem
                         key={article.articleId}
                         article={article}
                         showDate={date !== prevDate}
+                        tagged={type === 'tagged'}
                     />
                 )
             })}
@@ -72,10 +149,12 @@ export function BobCheckHistoryPage() {
 
 function BobCheckHistoryItem({
     article,
-    showDate
+    showDate,
+    tagged
 }: {
     article: ArticleSummaryResponse
     showDate: boolean
+    tagged: boolean
 }) {
     const date = formatDate(article.createdAt)
     return (
@@ -86,7 +165,11 @@ function BobCheckHistoryItem({
                     decoding="async"
                     className="rounded-12 h-full w-full object-cover"
                     src={article.imageUrl}
-                    alt={`${date} 밥 인증 사진`}
+                    alt={
+                        tagged
+                            ? `${date} ${article.authorUsername}님의 밥 인증 사진`
+                            : `${date} 밥 인증 사진`
+                    }
                 />
             )}
             {/* badge_date */}
@@ -100,6 +183,6 @@ function BobCheckHistoryItem({
 }
 
 const formatDate = (date: string) => {
-    const [_, month, day] = date.split('T')[0].split('-')
+    const [, month, day] = date.split('T')[0].split('-')
     return `${month}/${day}`
 }
