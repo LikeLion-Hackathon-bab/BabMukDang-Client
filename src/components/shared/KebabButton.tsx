@@ -2,13 +2,26 @@ import { useEffect, useRef, useState } from 'react'
 import { KebabIcon } from '@/assets/icons'
 import { cn } from '@/lib/utils'
 
+export interface KebabMenuItem {
+    label: string
+    onSelect: () => void
+    danger?: boolean
+}
+
+// 더보기(⋮) 메뉴. items 가 없으면 예전처럼 '삭제하기' 하나만 둔다.
 export function KebabButton({
     onClick,
+    items,
+    label = '더보기',
     className
 }: {
-    onClick: () => void
+    onClick?: () => void
+    items?: KebabMenuItem[]
+    label?: string
     className?: string
 }) {
+    const menuItems: KebabMenuItem[] =
+        items ?? (onClick ? [{ label: '삭제하기', onSelect: onClick }] : [])
     const [open, setOpen] = useState(false)
     const buttonRef = useRef<HTMLButtonElement | null>(null)
     const menuRef = useRef<HTMLDivElement | null>(null)
@@ -44,8 +57,11 @@ export function KebabButton({
                 type="button"
                 aria-haspopup="menu"
                 aria-expanded={open}
-                aria-label="더보기"
-                onClick={() => setOpen(v => !v)}
+                aria-label={label}
+                onClick={e => {
+                    e.stopPropagation()
+                    setOpen(v => !v)
+                }}
                 className="relative flex flex-row items-center justify-center before:absolute before:top-1/2 before:left-1/2 before:size-44 before:-translate-1/2 before:content-['']">
                 <KebabIcon aria-hidden="true" />
             </button>
@@ -54,17 +70,24 @@ export function KebabButton({
                 <div
                     ref={menuRef}
                     role="menu"
-                    className="shadow-drop-1 rounded-8 absolute top-full right-0 z-50 mt-8 flex-shrink-0 bg-white px-12 py-6">
-                    <button
-                        type="button"
-                        role="menuitem"
-                        onClick={() => {
-                            setOpen(false)
-                            onClick()
-                        }}
-                        className="text-body2-medium text-gray-7 min-h-32 text-nowrap">
-                        삭제하기
-                    </button>
+                    className="shadow-drop-1 rounded-8 absolute top-full right-0 z-50 mt-8 flex flex-shrink-0 flex-col bg-white px-12 py-6">
+                    {menuItems.map(item => (
+                        <button
+                            key={item.label}
+                            type="button"
+                            role="menuitem"
+                            onClick={e => {
+                                // 캐러셀 카드처럼 누름을 받는 부모로 올라가지 않게 한다
+                                e.stopPropagation()
+                                setOpen(false)
+                                item.onSelect()
+                            }}
+                            className={`text-body2-medium flex min-h-44 items-center text-left text-nowrap ${
+                                item.danger ? 'text-primary-700' : 'text-gray-7'
+                            }`}>
+                            {item.label}
+                        </button>
+                    ))}
                 </div>
             )}
         </div>

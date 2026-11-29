@@ -3,6 +3,7 @@ import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { restoreSession } from '@/apis/client'
 import { Header, BottomNavigation } from '@/components'
+import { GlobalNotice } from '@/components/shared/GlobalNotice'
 import { useAuthStore } from '@/store'
 import { useGetMyProfile } from '@/query'
 import { sessionRestoreNotice } from '@/lib/sessionNotice'
@@ -67,6 +68,8 @@ export function Layout() {
             </main>
             {/* Bottom Navigation */}
             <BottomNavigation />
+            {/* 화면을 옮겨도 남는 안내(차단 뒤 뒤로 가기 등) */}
+            <GlobalNotice />
         </div>
     )
 }

@@ -1,0 +1,155 @@
+import { useId, useRef, type ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+
+import { useDialogFocus } from '@/hooks/useDialogFocus'
+import { cn } from '@/lib/utils'
+
+// 아래에서 올라오는 시트 모양 대화상자(시연 로그인 시트와 같은 모양).
+// 캐러셀처럼 transform 이 걸린 부모 안에서도 화면 기준으로 뜨게 body 에 그린다.
+// 초점은 useDialogFocus(BaseModal 과 같음): 열리면 안으로, Tab 은 안에서만, 닫히면 여는 버튼으로.
+export function SheetDialog({
+    title,
+    description,
+    onClose,
+    children,
+    footer,
+    variant = 'sheet',
+    closeLabel = '닫기'
+}: {
+    title: string
+    description?: ReactNode
+    onClose: () => void
+    children?: ReactNode
+    footer?: ReactNode
+    /** sheet: 아래 시트, center: 가운데 확인 창 */
+    variant?: 'sheet' | 'center'
+    closeLabel?: string
+}) {
+    const ref = useRef<HTMLDivElement>(null)
+    const titleId = useId()
+    const descId = useId()
+    useDialogFocus(ref, true, onClose)
+    const dialog = (
+        <div
+            className={cn(
+                'fixed inset-0 z-3000 flex justify-center',
+                variant === 'sheet' ? 'items-end' : 'items-center px-35'
+            )}
+            // 포털이라도 React 이벤트는 부모로 올라간다(캐러셀 카드 누름 등). 여기서 끊는다.
+            onClick={e => e.stopPropagation()}
+            onMouseDown={e => e.stopPropagation()}
+            onTouchStart={e => e.stopPropagation()}
+            onKeyDown={e => e.stopPropagation()}>
+            <button
+                type="button"
+                aria-label={closeLabel}
+                tabIndex={-1}
+                className="absolute inset-0 bg-[#1F1F1F]/60"
+                onClick={onClose}
+            />
+            <div
+                ref={ref}
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby={titleId}
+                aria-describedby={description ? descId : undefined}
+                tabIndex={-1}
+                className={cn(
+                    'relative flex max-h-[90dvh] flex-col gap-16 overflow-y-auto bg-white',
+                    variant === 'sheet'
+                        ? 'w-app rounded-t-[20px] px-20 pt-24 pb-32'
+                        : 'rounded-16 w-full max-w-400 px-20 py-24'
+                )}>
+                <div className="flex flex-col gap-8">
+                    <h2
+                        id={titleId}
+                        className={cn(
+                            'text-title2-bold text-black',
+                            variant === 'center' && 'text-center'
+                        )}>
+                        {title}
+                    </h2>
+                    {description && (
+                        <p
+                            id={descId}
+                            className={cn(
+                                'text-body2-medium text-gray-6 break-keep',
+                                variant === 'center' && 'text-center'
+                            )}>
+                            {description}
+                        </p>
+                    )}
+                </div>
+                {children}
+                {footer}
+            </div>
+        </div>
+    )
+    return typeof document === 'undefined'
+        ? dialog
+        : createPortal(dialog, document.body)
+}
+
+// 확인 창: 취소 + 확인 두 버튼
+export function ConfirmDialog({
+    title,
+    description,
+    confirmText,
+    cancelText = '취소',
+    danger = false,
+    pending = false,
+    error,
+    onConfirm,
+    onClose,
+    children
+}: {
+    title: string
+    description?: ReactNode
+    confirmText: string
+    cancelText?: string
+    danger?: boolean
+    pending?: boolean
+    error?: string | null
+    onConfirm: () => void
+    onClose: () => void
+    children?: ReactNode
+}) {
+    return (
+        <SheetDialog
+            variant="center"
+            title={title}
+            description={description}
+            onClose={onClose}
+            footer={
+                <div className="flex flex-col gap-12">
+                    {error && (
+                        <p
+                            role="alert"
+                            className="text-caption-medium text-primary-700 text-center">
+                            {error}
+                        </p>
+                    )}
+                    <div className="flex gap-8">
+                        <button
+                            type="button"
+                            onClick={onClose}
+                            className="bg-gray-1 text-body1-semibold text-gray-7 min-h-48 flex-1 rounded-full">
+                            {cancelText}
+                        </button>
+                        <button
+                            type="button"
+                            disabled={pending}
+                            onClick={onConfirm}
+                            className={cn(
+                                'text-body1-semibold min-h-48 flex-1 rounded-full text-white disabled:opacity-50',
+                                danger ? 'bg-primary-700' : 'bg-gray-7'
+                            )}>
+                            {confirmText}
+                        </button>
+                    </div>
+                </div>
+            }>
+            {children}
+        </SheetDialog>
+    )
+}
