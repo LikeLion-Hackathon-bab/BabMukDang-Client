@@ -505,7 +505,7 @@ const conflict409 = () =>
         statusText: 'Conflict',
         headers: {},
         config: {} as never,
-        data: { message: '모집이 마감된 공고입니다.' }
+        data: { message: '마감되었거나 인원이 가득 찬 공고입니다.' }
     })
 
 describe('(10) 공고 마지막 자리 경합(F32)', () => {
@@ -519,8 +519,9 @@ describe('(10) 공고 마지막 자리 경합(F32)', () => {
         act(() => joinMocks.onError?.(conflict409()))
         expect(screen.queryByText('참여했어요!')).toBeNull()
         expect(screen.queryByRole('dialog')).toBeNull()
+        // 서버 합니다체 사유 대신 화면 문구(CE-01, #113)
         expect(screen.getByRole('status').textContent).toContain(
-            '모집이 마감된 공고입니다.'
+            '모집이 끝났거나 자리가 다 찼어요.'
         )
     })
 
