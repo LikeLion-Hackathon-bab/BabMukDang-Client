@@ -110,6 +110,10 @@ const BobCheckHistoryPage = lazyPage(
     () => import('@/pages/profile/BobCheckHistoryPage'),
     'BobCheckHistoryPage'
 )
+const MyStatsPage = lazyPage(
+    () => import('@/pages/profile/MyStatsPage'),
+    'MyStatsPage'
+)
 const AllergicMenuPage = lazyPage(
     () => import('@/pages/register/AllergicMenuPage'),
     'AllergicMenuPage'
@@ -129,6 +133,15 @@ const FinishRegisterPage = lazyPage(
 const InvitePage = lazyPage(
     () => import('@/pages/register/InvitePage'),
     'InvitePage'
+)
+const TermsAgreePage = lazyPage(
+    () => import('@/pages/register/TermsAgreePage'),
+    'TermsAgreePage'
+)
+const TermsPage = lazyPage(() => import('@/pages/terms/TermsPage'), 'TermsPage')
+const TermsDetailPage = lazyPage(
+    () => import('@/pages/terms/TermsDetailPage'),
+    'TermsDetailPage'
 )
 const ChallengePage = lazyPage(
     () => import('@/pages/profile/ChallengePage'),
@@ -299,12 +312,24 @@ function App() {
                                 element={<BobCheckHistoryPage />}
                             />
                             <Route
+                                path="/my-stats"
+                                element={<MyStatsPage />}
+                            />
+                            <Route
                                 path="/credits/menu-photos"
                                 element={<MenuPhotoCreditsPage />}
                             />
                             <Route
                                 path="/challenge"
                                 element={<ChallengePage />}
+                            />
+                            <Route
+                                path="/terms"
+                                element={<TermsPage />}
+                            />
+                            <Route
+                                path="/terms/:type"
+                                element={<TermsDetailPage />}
                             />
                             <Route
                                 path="/settings"
@@ -352,6 +377,10 @@ function App() {
                                 <Route
                                     path="/prefer-menu"
                                     element={<PreferMenuPage />}
+                                />
+                                <Route
+                                    path="/onboarding/terms"
+                                    element={<TermsAgreePage />}
                                 />
                                 <Route
                                     path="/onboarding"

@@ -29,7 +29,9 @@ export default defineConfig({
             // 설정 화면과 그 아래 화면(탈퇴·알림 설정·약관·차단 목록),
             'src/pages/settings/**/*.test.tsx',
             'src/apis/mealSuggestion.test.ts',
-            'src/components/features/home/post/MealSuggestionCard.test.tsx'
+            'src/components/features/home/post/MealSuggestionCard.test.tsx',
+            // 마이페이지 아래 화면(내 식사 통계·지난 밥 인증 내역)
+            'src/pages/profile/**/*.test.tsx'
         ]
     }
 })
