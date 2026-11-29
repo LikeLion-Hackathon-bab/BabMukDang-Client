@@ -32,6 +32,15 @@ export function MenuRecommendPage() {
                     <p className="text-caption-medium text-gray-5">
                         {basis.text}
                     </p>
+                    {reco.data?.allergyFiltered && (
+                        <p
+                            role="note"
+                            className="text-caption-medium text-gray-6 rounded-12 bg-white px-12 py-8">
+                            등록한 알레르기 재료가 든 메뉴는 뺐어요. 재료는 메뉴
+                            이름으로 추정한 거라 식당마다 다를 수 있으니, 주문
+                            전에 꼭 확인해 주세요.
+                        </p>
+                    )}
                     {basis.askTaste && (
                         <button
                             className="text-caption-medium text-primary-main self-start underline"
