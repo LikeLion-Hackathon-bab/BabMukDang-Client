@@ -7,6 +7,11 @@ import { useNavigate } from 'react-router-dom'
 import { useGetMyProfileDetail, useSaveMyProfile } from '@/query/profileQuery'
 import { PreferenceItem, allergyLabels } from '@/apis/profile'
 import { knownLabelMap, labelsToCodes } from '@/apis/foodCodes'
+import {
+    CUSTOM_ALLERGY_LIMIT_MESSAGE,
+    CUSTOM_ALLERGY_MAX,
+    preferenceSaveErrorMessage
+} from '@/lib/customAllergy'
 
 type ChipVariant = 'good' | 'bad'
 
@@ -108,7 +113,10 @@ export function ProfileEditPage() {
             setToast(
                 isUploadFileError(e)
                     ? e.message
-                    : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
+                    : preferenceSaveErrorMessage(
+                          e,
+                          '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
+                      )
             )
     )
 
@@ -147,6 +155,11 @@ export function ProfileEditPage() {
         const liked = labelsToCodes(favoriteFoods, known)
         const disliked = labelsToCodes(dislikedFoods, known)
         const allergy = labelsToCodes(allergies, known)
+        // 서버가 직접 입력 알레르기를 10개까지만 받는다. 넘으면 이름만 바뀌고 취향은 실패한다.
+        if (allergy.custom.length > CUSTOM_ALLERGY_MAX) {
+            setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
+            return
+        }
         // 알레르기 칸에 넣은 선택지가 비선호 분류라도 사용자가 넣은 칸을 따른다.
         save({
             userName,
