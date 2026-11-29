@@ -1,11 +1,6 @@
 import { LoadingText } from '@/components/shared/LoadState'
 import { ModifyIcon } from '@/assets/icons'
-import {
-    ActionToast,
-    CustomFoodInput,
-    FoodChoiceChips,
-    ProfileAvatar
-} from '@/components'
+import { ActionToast, FoodChoiceChips, ProfileAvatar } from '@/components'
 import {
     checkPickedFile,
     checkPickedImageReadable,
@@ -13,7 +8,7 @@ import {
 } from '@/apis/upload'
 import { useHeader } from '@/hooks'
 import { useEffect, useRef, useState } from 'react'
-import type { Dispatch, SetStateAction } from 'react'
+import type { Dispatch, ReactNode, SetStateAction } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
     PartialSaveError,
@@ -49,6 +44,8 @@ import { useAllergyConsent } from '@/components/features/terms'
 // 온보딩과 같은 선택지. 알레르기 화면의 12개를 저장되는 칸(알레르기·못 먹는 음식)에 맞게 나눈다.
 const DISLIKE_CHOICES = ALLERGY_OPTIONS.filter(o => o.kind === 'dislike')
 const ALLERGY_CHOICES = ALLERGY_OPTIONS.filter(o => o.kind === 'allergy')
+
+const addLimitHint = (max: number) => `직접 추가는 ${max}개까지 할 수 있어요.`
 
 // 선택지에 없는 값(예전 직접 입력, 다른 칸 선택지)
 const notIn = (values: string[], options: { label: string }[]) =>
@@ -90,6 +87,13 @@ export function ProfileEditPage() {
     } | null>(null)
 
     const customAllergies = notIn(allergies, ALLERGY_CHOICES)
+    const customLikes = notIn(favoriteFoods, PREFER_OPTIONS)
+    const customDislikes = notIn(dislikedFoods, DISLIKE_CHOICES)
+    // 서버 한도는 코드가 없는 글자만 센다(addCustomAllergy·handleSave 와 같은 기준)
+    const allergyCodeLabels = knownLabelMap(detail ? detail.data.allergies : [])
+    const typedAllergyCount = customAllergies.filter(
+        v => !allergyCodeLabels.has(v)
+    ).length
     // 옛 서버는 직접 입력한 좋아하는/못 먹는 음식을 저장하지 않으므로 그때는 입력 칸을 숨긴다.
     const canTypeFoods = detail ? supportsCustomFoods(detail.data) : false
 
@@ -347,7 +351,7 @@ export function ProfileEditPage() {
         setRightElement(
             <button
                 type="button"
-                className="text-body1-semibold text-gray-8"
+                className="text-body1-semibold text-primary-500 min-h-44 min-w-44"
                 onClick={() => saveRef.current()}>
                 저장
             </button>
@@ -376,7 +380,7 @@ export function ProfileEditPage() {
         // 아래 여백(하단 내비 높이)도 같이 칠해 키보드로 내비가 숨거나 끝까지 스크롤해도 회색 띠가 안 보인다.
         // 전역 배경은 다른 화면이 쓰므로 그대로 둔다.
         <div className="-mx-20 -mb-[var(--bottom-nav-height,5.625rem)] min-h-[calc(100%+var(--bottom-nav-height,5.625rem))] bg-white px-20 pb-[var(--bottom-nav-height,5.625rem)]">
-            <div className="flex w-full max-w-346 flex-col gap-30 pt-20">
+            <div className="flex w-full flex-col pt-20 pb-40">
                 {/* 프로필 이미지 + 수정 아이콘 */}
                 <div className="flex items-end justify-center">
                     <div className="relative size-86">
@@ -416,118 +420,101 @@ export function ProfileEditPage() {
                     </div>
                 </div>
 
-                {/* 입력 영역 */}
-                <div className="flex flex-col gap-20">
-                    {/* 이름 */}
-                    <div className="flex items-center gap-30">
-                        <label
-                            htmlFor="profileNameInput"
-                            className="text-body1-semibold text-nowrap text-black">
-                            이름
-                        </label>
-                        <div className="rounded-12 border-gray-2 flex w-full min-w-0 items-center gap-10 border bg-white p-12">
-                            <input
-                                id="profileNameInput"
-                                type="text"
-                                value={name}
-                                maxLength={6}
-                                onChange={e =>
-                                    setName(e.target.value.slice(0, 6))
-                                }
-                                placeholder="이름을 입력해 주세요."
-                                className="text-body1-medium min-w-0 flex-1 border-none bg-transparent outline-none"
-                            />
-                        </div>
-                    </div>
+                {/* 기본 정보: 라벨은 입력칸 위에(모바일에서 입력 폭을 다 쓰고 시선이 한 줄로 내려간다) */}
+                <div className="mt-24 flex flex-col gap-20">
+                    <TextField
+                        id="profileNameInput"
+                        label="이름"
+                        value={name}
+                        max={6}
+                        onChange={v => setName(v.slice(0, 6))}
+                        placeholder="이름을 입력해 주세요."
+                    />
+                    <TextField
+                        id="profileBioInput"
+                        label="소개글"
+                        value={bio}
+                        max={150}
+                        onChange={setBio}
+                        placeholder="나를 한 줄로 소개해 주세요."
+                    />
+                </div>
 
-                    {/* 소개글 */}
-                    <div className="flex items-center gap-16">
-                        <label
-                            htmlFor="profileBioInput"
-                            className="text-body1-semibold text-nowrap text-black">
-                            소개글
-                        </label>
-                        <div className="rounded-12 border-gray-2 flex w-full min-w-0 items-center gap-10 border bg-white p-12">
-                            <input
-                                id="profileBioInput"
-                                type="text"
-                                value={bio}
-                                maxLength={150}
-                                onChange={e => setBio(e.target.value)}
-                                placeholder="나를 한 줄로 소개해 주세요."
-                                className="text-body1-medium min-w-0 flex-1 border-none bg-transparent outline-none"
-                            />
-                        </div>
-                    </div>
+                {/* 기본 정보와 음식 취향 사이 구분 띠. Layout 좌우 여백까지 채운다 */}
+                <div
+                    aria-hidden
+                    className="bg-gray-1 -mx-20 my-32 h-8"
+                />
 
+                {/* 음식 취향 */}
+                <div className="flex flex-col gap-32">
                     {/* 좋아하는 음식: 온보딩 "좋아하는 메뉴와 테마" 9개 */}
-                    <div className="flex flex-col gap-8">
-                        <h2
-                            id="favoriteFoodsLabel"
-                            className="text-body1-semibold text-black">
-                            좋아하는 음식
-                        </h2>
-                        <p className="text-caption-medium text-gray-5">
-                            선택한 음식과 맞는 메뉴를 추천에서 앞쪽에 보여 줘요.
-                        </p>
+                    <FoodSection
+                        id="favoriteFoodsLabel"
+                        title="좋아하는 음식"
+                        hint="선택한 음식과 맞는 메뉴를 추천에서 앞쪽에 보여 줘요.">
                         <FoodChoiceChips
                             legendId="favoriteFoodsLabel"
                             options={PREFER_OPTIONS}
                             selected={favoriteFoods}
-                            extra={notIn(favoriteFoods, PREFER_OPTIONS)}
+                            extra={customLikes}
                             onToggle={toggleIn(setFavoriteFoods)}
                             variant="good"
+                            add={
+                                canTypeFoods
+                                    ? {
+                                          name: '좋아하는 음식',
+                                          placeholder:
+                                              '음식 이름을 입력해 주세요',
+                                          onAdd: label =>
+                                              addCustomFood('like', label),
+                                          limitReached:
+                                              customLikes.length >=
+                                              CUSTOM_FOOD_MAX,
+                                          limitMessage:
+                                              addLimitHint(CUSTOM_FOOD_MAX)
+                                      }
+                                    : undefined
+                            }
                         />
-                        {canTypeFoods && (
-                            <CustomFoodInput
-                                placeholder="목록에 없으면 직접 입력하기"
-                                label="목록에 없는 좋아하는 음식 직접 입력"
-                                values={[]}
-                                onAdd={label => addCustomFood('like', label)}
-                                onRemove={() => {}}
-                            />
-                        )}
-                    </div>
+                    </FoodSection>
 
                     {/* 못 먹는 음식: 온보딩 알레르기 화면의 취향 항목 5개 */}
-                    <div className="flex flex-col gap-8">
-                        <h2
-                            id="dislikedFoodsLabel"
-                            className="text-body1-semibold text-black">
-                            못 먹는 음식
-                        </h2>
-                        <p className="text-caption-medium text-gray-5">
-                            선택한 음식이 들어간 메뉴는 추천에서 뒤로 보내요.
-                        </p>
+                    <FoodSection
+                        id="dislikedFoodsLabel"
+                        title="못 먹는 음식"
+                        hint="선택한 음식이 들어간 메뉴는 추천에서 뒤로 보내요.">
                         <FoodChoiceChips
                             legendId="dislikedFoodsLabel"
                             options={DISLIKE_CHOICES}
                             selected={dislikedFoods}
-                            extra={notIn(dislikedFoods, DISLIKE_CHOICES)}
+                            extra={customDislikes}
                             onToggle={toggleIn(setDislikedFoods)}
                             variant="bad"
+                            add={
+                                canTypeFoods
+                                    ? {
+                                          name: '못 먹는 음식',
+                                          placeholder:
+                                              '음식 이름을 입력해 주세요',
+                                          onAdd: label =>
+                                              addCustomFood('dislike', label),
+                                          limitReached:
+                                              customDislikes.length >=
+                                              CUSTOM_FOOD_MAX,
+                                          limitMessage:
+                                              addLimitHint(CUSTOM_FOOD_MAX)
+                                      }
+                                    : undefined
+                            }
                         />
-                        {canTypeFoods && (
-                            <CustomFoodInput
-                                placeholder="목록에 없으면 직접 입력하기"
-                                label="목록에 없는 못 먹는 음식 직접 입력"
-                                values={[]}
-                                onAdd={label => addCustomFood('dislike', label)}
-                                onRemove={() => {}}
-                            />
-                        )}
-                    </div>
+                    </FoodSection>
 
                     {/* 알레르기: 온보딩 알레르기 화면의 재료 7개 + 직접 입력 */}
-                    <div className="flex flex-col gap-8">
-                        <h2
-                            id="allergiesLabel"
-                            className="text-body1-semibold text-black">
-                            알레르기
-                        </h2>
-                        <p className="text-caption-medium text-gray-5">
-                            선택한 재료가 들어간 메뉴는 추천에서 빼요.
-                        </p>
+                    <FoodSection
+                        id="allergiesLabel"
+                        title="알레르기"
+                        hint="선택한 재료가 들어간 메뉴는 추천에서 빼요.">
                         <FoodChoiceChips
                             legendId="allergiesLabel"
                             options={ALLERGY_CHOICES}
@@ -535,16 +522,17 @@ export function ProfileEditPage() {
                             extra={customAllergies}
                             onToggle={toggleAllergy}
                             variant="bad"
+                            add={{
+                                name: '알레르기',
+                                placeholder:
+                                    '재료 이름을 입력해 주세요 (예: 복숭아)',
+                                onAdd: addCustomAllergy,
+                                limitReached:
+                                    typedAllergyCount >= CUSTOM_ALLERGY_MAX,
+                                limitMessage: addLimitHint(CUSTOM_ALLERGY_MAX)
+                            }}
                         />
-                        {/* 직접 입력한 항목은 위 칸에 x 칩으로 같이 보여 준다 */}
-                        <CustomFoodInput
-                            placeholder="목록에 없으면 직접 입력하기"
-                            label="목록에 없는 알레르기 직접 입력"
-                            values={[]}
-                            onAdd={addCustomAllergy}
-                            onRemove={() => {}}
-                        />
-                    </div>
+                    </FoodSection>
                 </div>
                 <ActionToast
                     message={toast}
@@ -553,5 +541,73 @@ export function ProfileEditPage() {
                 {allergyConsent.sheet}
             </div>
         </div>
+    )
+}
+
+// 라벨이 위에 있는 한 줄 입력칸. 아래 오른쪽에 글자 수를 보여 준다(이름은 6자에서 말없이 잘리므로).
+function TextField({
+    id,
+    label,
+    value,
+    max,
+    onChange,
+    placeholder
+}: {
+    id: string
+    label: string
+    value: string
+    max: number
+    onChange: (value: string) => void
+    placeholder: string
+}) {
+    return (
+        <div className="flex flex-col">
+            <label
+                htmlFor={id}
+                className="text-body2-semibold text-gray-7 mb-8">
+                {label}
+            </label>
+            {/* iOS 사파리는 16px보다 작은 입력칸을 누르면 화면을 키운다. 글자는 16px(body1) */}
+            <input
+                id={id}
+                type="text"
+                value={value}
+                maxLength={max}
+                onChange={e => onChange(e.target.value)}
+                placeholder={placeholder}
+                aria-describedby={`${id}Count`}
+                className="text-body1-medium rounded-12 border-gray-2 text-gray-8 placeholder:text-gray-4 focus:border-primary-main focus:ring-primary-main h-48 w-full min-w-0 border bg-white px-16 !outline-none focus:ring-1"
+            />
+            <p
+                id={`${id}Count`}
+                className="text-caption-medium text-gray-5 mt-6 self-end">
+                <span className="sr-only">글자 수 </span>
+                {value.length}/{max}
+            </p>
+        </div>
+    )
+}
+
+function FoodSection({
+    id,
+    title,
+    hint,
+    children
+}: {
+    id: string
+    title: string
+    hint: string
+    children: ReactNode
+}) {
+    return (
+        <section className="flex flex-col">
+            <h2
+                id={id}
+                className="text-body1-semibold text-gray-8">
+                {title}
+            </h2>
+            <p className="text-caption-medium text-gray-5 mt-4 mb-12">{hint}</p>
+            {children}
+        </section>
     )
 }
