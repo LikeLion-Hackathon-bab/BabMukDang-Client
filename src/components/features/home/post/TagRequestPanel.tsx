@@ -4,6 +4,7 @@ import { useArticleTagAction, useArticleTags } from '@/query'
 import type { ArticleTagAction } from '@/query'
 import type { ArticleTagResponse } from '@/apis/article'
 import { apiErrorOf } from '@/lib/serverCopy'
+import { LoadError } from '@/components/shared/LoadState'
 
 // 태그 수락·거절·해제(게시물 화면). 태그는 처음에 대기 상태라 태그된 사람이 수락해야 식사 기록에 들어간다.
 // 태그된 사람: 대기 중이면 수락·거절, 수락했으면 태그 해제.
@@ -43,11 +44,22 @@ export function TagRequestPanel({
 }) {
     const { userId } = useAuthStore()
     const me = Number(userId)
-    const { data: tags } = useArticleTags(articleId)
+    const { data: tags, error: loadError, refetch } = useArticleTags(articleId)
     const { mutate, isPending } = useArticleTagAction(articleId)
     const [error, setError] = useState<string | null>(null)
 
-    if (!tags || !Number.isFinite(me) || me <= 0) return null
+    if (!Number.isFinite(me) || me <= 0) return null
+    // 404(서버가 아직 태그 API 전이거나 글을 볼 수 없음)는 조용히 숨긴다. 그 밖의 실패는 다시 시도할 수 있게 한다.
+    if (!tags) {
+        if (!loadError || apiErrorOf(loadError).status === 404) return null
+        return (
+            <LoadError
+                text="태그 정보를 불러오지 못했어요."
+                onRetry={() => refetch()}
+                className="py-0"
+            />
+        )
+    }
 
     const run = (tagId: number, action: ArticleTagAction) => {
         if (isPending) return
@@ -155,17 +167,19 @@ export function TagRequestPanel({
         return (
             <section
                 aria-label="내 태그"
-                className="rounded-12 flex items-center justify-between gap-8 bg-white p-16">
-                <p className="text-body2-medium text-gray-7 min-w-0">
-                    함께 먹은 식사로 내 기록에 넣었어요.
-                </p>
-                <button
-                    type="button"
-                    disabled={isPending}
-                    onClick={() => run(mine.tagId, 'remove')}
-                    className="text-caption-medium text-gray-6 rounded-8 min-h-44 shrink-0 px-8 underline">
-                    태그 해제
-                </button>
+                className="rounded-12 flex flex-col gap-8 bg-white p-16">
+                <div className="flex items-center justify-between gap-8">
+                    <p className="text-body2-medium text-gray-7 min-w-0">
+                        함께 먹은 식사로 내 기록에 넣었어요.
+                    </p>
+                    <button
+                        type="button"
+                        disabled={isPending}
+                        onClick={() => run(mine.tagId, 'remove')}
+                        className="text-caption-medium text-gray-6 rounded-8 min-h-44 shrink-0 px-8 underline">
+                        태그 해제
+                    </button>
+                </div>
                 {errorLine}
             </section>
         )

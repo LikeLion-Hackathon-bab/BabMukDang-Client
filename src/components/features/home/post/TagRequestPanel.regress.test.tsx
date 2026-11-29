@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ArticleTagResponse } from '@/apis/article'
 
 let me = '3'
-let tags: ArticleTagResponse[] = []
+let tags: ArticleTagResponse[] | undefined = []
+let loadError: unknown = null
+const refetch = vi.fn()
 const mutate = vi.fn()
 vi.mock('@/store', () => ({ useAuthStore: () => ({ userId: me }) }))
 vi.mock('@/query', () => ({
-    useArticleTags: () => ({ data: tags }),
+    useArticleTags: () => ({ data: tags, error: loadError, refetch }),
     useArticleTagAction: () => ({ mutate, isPending: false })
 }))
 
@@ -39,6 +41,7 @@ const panel = () =>
 
 beforeEach(() => {
     mutate.mockReset()
+    loadError = null
     vi.spyOn(window, 'confirm').mockReturnValue(true)
 })
 afterEach(() => {
@@ -98,5 +101,19 @@ describe('글쓴이', () => {
         expect(screen.queryByText(/친구5/)).toBeNull()
         fireEvent.click(screen.getByRole('button', { name: '친구3 태그 빼기' }))
         expect(mutate.mock.calls[0][0]).toEqual({ tagId: 30, action: 'remove' })
+    })
+})
+
+describe('태그 목록을 못 받았을 때', () => {
+    it('404는 조용히 숨기고, 그 밖의 실패는 다시 시도 버튼을 보여 준다', () => {
+        me = '3'
+        tags = undefined
+        loadError = { isAxiosError: true, response: { status: 404, data: {} } }
+        const { container } = panel()
+        expect(container.textContent).toBe('')
+        cleanup()
+        loadError = { isAxiosError: true, response: { status: 500, data: {} } }
+        panel()
+        expect(screen.getByText('태그 정보를 불러오지 못했어요.')).toBeTruthy()
     })
 })
