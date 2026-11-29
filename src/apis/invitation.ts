@@ -154,6 +154,8 @@ export interface InvitationGroupResponse {
     createdAt: string
     expiresAt: string
     // 마감이 지났는데 아직 정리 전(1분 안에 확정·종료된다)
+    // 정해진 그룹 밥약이 취소됐는지(TimeToEat #441). 옛 서버에는 없다.
+    meetingCancelled?: boolean
     deadlinePassed: boolean
     confirmedAt?: string | null
     hasMeeting: boolean
