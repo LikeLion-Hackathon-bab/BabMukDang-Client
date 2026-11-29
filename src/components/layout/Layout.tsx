@@ -9,7 +9,8 @@ import {
 import { restoreSession } from '@/apis/client'
 import { Header, BottomNavigation } from '@/components'
 import { useAuthStore } from '@/store'
-import { useGetMyProfile } from '@/query'
+import { useGetMyProfile, useOnboardingStatus } from '@/query'
+import { shouldSendToOnboarding } from '@/lib/onboardingGuard'
 import { sessionRestoreNotice } from '@/lib/sessionNotice'
 
 export function Layout() {
@@ -61,6 +62,14 @@ export function Layout() {
     useLayoutEffect(() => {
         if (navType !== 'POP' && mainRef.current) mainRef.current.scrollTop = 0
     }, [location.pathname])
+    // 가입 입력을 마치지 않은 회원이 주소로 다른 화면에 들어오면 가입 화면으로 보낸다(G1-01).
+    // 확인 요청이 실패하면 보내지 않는다(연결 문제로 가입한 회원을 막지 않게).
+    const accessToken = useAuthStore(state => state.accessToken)
+    const { data: onboarded } = useOnboardingStatus(!!accessToken)
+    useEffect(() => {
+        if (shouldSendToOnboarding(onboarded, location.pathname))
+            navigate('/onboarding', { replace: true })
+    }, [onboarded, location.pathname, navigate])
     // 대기실·완료 화면 바탕은 흰색(시안 1881:13900, 1983:7358). 투표 단계는 회색 그대로
     const whitePage =
         /^\/(announcement|invitation)\/(waiting|finish)(\/|$)/.test(
