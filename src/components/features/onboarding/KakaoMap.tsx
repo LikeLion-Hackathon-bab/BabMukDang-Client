@@ -75,7 +75,8 @@ export function KakaoMap({
                                 const address = result[0].address.address_name
                                 onLocationSelect?.(lat, lng, address)
                             } else {
-                                onLocationSelect?.(lat, lng, '알 수 없는 주소')
+                                // 주소를 못 찾으면 비워 둔다. 이름은 '지도에서 고른 위치'가 된다(CE-08)
+                                onLocationSelect?.(lat, lng, '')
                             }
                         }
                     )

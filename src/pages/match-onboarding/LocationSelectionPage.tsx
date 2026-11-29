@@ -143,10 +143,11 @@ export function LocationSelectionPage() {
         lng: number,
         address: string
     ) => {
-        // 새로운 위치 옵션 추가
+        // 지도에서 고른 위치는 이름이 없다. 좌표 대신 주소를 이름으로 쓰고,
+        // 주소도 못 찾았으면(빈 주소) '지도에서 고른 위치'라고 쓴다(CE-08)
         const newLocation: LocationOption = {
             id: Date.now().toString(),
-            placeName: `새로운 위치 (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+            placeName: address || '지도에서 고른 위치',
             address: address,
             isSelected: true,
             lat,
