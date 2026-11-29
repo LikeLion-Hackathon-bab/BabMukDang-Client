@@ -154,7 +154,11 @@ export function NotiStoragePage() {
             {tab === 'local' && noLocalNews && (
                 <NotiEmptyState variant="local" />
             )}
-            {tab === 'local' && !noLocalNews && (
+            {/* 전체 소식을 받기 전에는 칩을 그리지 않는다(빈 상태로 바뀌며 칩이 깜빡이지 않게) */}
+            {tab === 'local' && allLocalNews.isLoading && (
+                <p className="px-20 py-16">소식을 불러오는 중…</p>
+            )}
+            {tab === 'local' && !allLocalNews.isLoading && !noLocalNews && (
                 <>
                     <FilterList
                         filterList={LOCAL_NEWS_FILTER_LIST}
