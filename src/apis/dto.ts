@@ -55,7 +55,14 @@ export interface CommentResponse {
     profileImageUrl?: string
     distance?: string
     replies?: CommentResponse[]
+    // 고친 시각. 고친 적 없으면 null
+    editedAt?: string | null
+    // 답글이 있어 자리만 남은 지운 댓글. 이때 글쓴이·내용은 비어 있다
+    deleted?: boolean
 }
+
+// 글 공개 범위. FRIENDS = 친구 공개(기본), PRIVATE = 나만 보기
+export type ArticleVisibility = 'FRIENDS' | 'PRIVATE'
 export interface ArticleSummaryResponse {
     articleId: number
     authorId: number
@@ -70,6 +77,7 @@ export interface ArticleSummaryResponse {
     createdAt: string
     expiresAt: string
     taggedMemberIds: number[]
+    visibility?: ArticleVisibility
 }
 
 interface LocalTime {
@@ -137,6 +145,9 @@ export interface ArticleDetailResponse {
     expiresAt: string
     // Spring 상세 응답에 추가 제안. 지금은 없다.
     taggedMemberIds?: number[]
+    visibility?: ArticleVisibility
+    // 내가 홈 피드에서 숨긴 글인지
+    hiddenInMyFeed?: boolean
 }
 
 export interface ArticlePostRequest {
@@ -148,6 +159,7 @@ export interface ArticlePostRequest {
     taggedMemberIds: number[]
     camera: boolean
     album: boolean
+    visibility?: ArticleVisibility
 }
 export interface LikePostResponse {
     liked: boolean
