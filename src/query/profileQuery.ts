@@ -66,21 +66,21 @@ type SaveProfileVars = {
         likedCodes: string[]
         dislikedCodes: string[]
         allergyCodes: string[]
-        customLikedLabels: string[]
-        customDislikedLabels: string[]
         customAllergyLabels: string[]
+        // 옛 서버면 보내지 않는다(undefined). 새 서버는 보내지 않은 칸을 그대로 둔다.
+        customLikedFoods?: string[]
+        customDislikedFoods?: string[]
     }
-    // 현재 서버에 저장된 코드(프로필 상세에서 읽은 값)
-    saved: { likes: string[]; dislikes: string[]; allergies: string[] }
+    // 화면이 읽은 버전(프로필 상세 version, preferenceRevision). 옛 서버면 undefined라 확인 없이 저장된다.
+    version?: number
+    preferenceRevision?: number
 }
 
-const keepsSavedCodes = (
-    next: SaveProfileVars['preferences'],
-    saved: SaveProfileVars['saved']
-) =>
-    next.likedCodes.some(code => saved.likes.includes(code)) ||
-    next.dislikedCodes.some(code => saved.dislikes.includes(code)) ||
-    next.allergyCodes.some(code => saved.allergies.includes(code))
+// 이름·소개 저장은 끝났고 취향 저장에서 실패했을 때 오류에 붙는 표시
+export type PartialSaveError = Error & {
+    profileSaved?: boolean
+    savedImageUrl?: string | null
+}
 
 // 프로필 수정 저장: 새 사진 업로드 → PATCH /members/me/profile → POST /preferences/onboarding
 export const useSaveMyProfile = (
@@ -93,27 +93,35 @@ export const useSaveMyProfile = (
             file,
             profileImageUrl,
             preferences,
-            saved,
+            version,
+            preferenceRevision,
             ...profile
         }: SaveProfileVars) => {
             const imageUrl = file
                 ? await uploadProfileImage(file)
                 : profileImageUrl
+            // 이름·소개 저장 때 취향 버전도 같이 보낸다. 다른 기기가 취향만 바꿨어도 여기서 409가 나
+            // 이름만 저장되고 취향은 거절되는 반쪽 저장을 막는다.
             await updateMyProfile({
                 ...profile,
-                profileImageUrl: imageUrl ?? ''
+                profileImageUrl: imageUrl ?? '',
+                version,
+                preferenceRevision
             })
-            // Spring 9b5f192 PreferenceCommandService.replace()는 기존 행 delete보다
-            // 새 행 insert가 먼저 flush되어, 이미 저장된 코드를 다시 보내면 uk_member_food_type
-            // 중복으로 500이 난다(spring.patch). 겹치는 코드가 있으면 먼저 비운 뒤 저장한다.
-            if (keepsSavedCodes(preferences, saved)) {
+            // 예전에는 겹치는 코드가 있으면 취향을 한 번 비우고 다시 저장했다(옛 서버의 중복 키 500).
+            // 지금 서버(PreferenceCommandService.replace의 flush)는 같은 코드를 다시 보내도 되므로 한 번만 보낸다.
+            // 두 번 보내면 취향 버전이 두 번 올라 버전 확인이 맞지 않는다.
+            try {
                 await postOnboardingPreference({
-                    likedCodes: [],
-                    dislikedCodes: [],
-                    allergyCodes: []
+                    ...preferences,
+                    expectedRevision: preferenceRevision
                 })
+            } catch (e) {
+                const err = e as PartialSaveError
+                err.profileSaved = true
+                err.savedImageUrl = imageUrl
+                throw err
             }
-            await postOnboardingPreference(preferences)
             return { ...profile, profileImageUrl: imageUrl }
         },
         onSuccess: saved => {
@@ -129,7 +137,11 @@ export const useSaveMyProfile = (
             cache.invalidateQueries({ queryKey: ['myProfileDetail'] })
             onSuccess()
         },
-        onError
+        onError: e => {
+            // 저장 중간에 거절돼도 앞 단계(이름·소개)는 저장됐을 수 있으니 다시 받는다
+            cache.invalidateQueries({ queryKey: ['myProfile'] })
+            onError(e)
+        }
     })
 }
 

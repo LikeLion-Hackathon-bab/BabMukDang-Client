@@ -14,12 +14,15 @@ export function PreferMenuPage() {
     )
 
     const toggle = (key: string) => {
-        setSelectedKeys(prev => {
-            const next = new Set(prev)
-            if (next.has(key)) next.delete(key)
-            else next.add(key)
-            return next
-        })
+        const next = new Set(selectedKeys)
+        if (next.has(key)) next.delete(key)
+        else next.add(key)
+        setSelectedKeys(next)
+        // 고르는 즉시 초안에 남긴다. 새로고침해도 고른 카드가 그대로다
+        draft.setLikes(
+            PREFER_OPTIONS.map(o => o.code).filter(code => next.has(code)),
+            draft.customLikedLabels
+        )
     }
 
     return (

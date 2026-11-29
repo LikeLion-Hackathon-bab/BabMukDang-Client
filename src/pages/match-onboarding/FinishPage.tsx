@@ -5,7 +5,7 @@ import {
     formatRoomTime
 } from '@/components/features/onboarding/roomText'
 import { useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useSocket } from '@/contexts/SocketContext'
 import { useAuthStore } from '@/store'
 import { COLORS } from '@/constants/colors'
@@ -62,7 +62,7 @@ export function FinishPage() {
         <div className="relative flex h-full w-full flex-col items-center justify-baseline pt-100">
             <div className="flex w-full flex-col items-center px-20">
                 {/* 시안처럼 두 줄로 끊는다 */}
-                <h1 className="text-title1-semibold mb-32 text-center break-keep text-black">
+                <h1 className="text-title1-semibold motion-rise-in mb-32 text-center break-keep text-black">
                     약속이 확정되었어요!
                     <br />
                     맛있는 하루되세요🎉
@@ -73,10 +73,16 @@ export function FinishPage() {
                         <ul
                             aria-label="함께하는 친구"
                             className="mb-20 ml-10 flex items-center justify-center">
-                            {friends.slice(0, 4).map(friend => (
+                            {friends.slice(0, 4).map((friend, i) => (
                                 <li
                                     key={friend.userId}
-                                    className="shadow-drop-1 -ml-10 size-[min(120px,26vw)] overflow-hidden rounded-full bg-white">
+                                    // 친구 사진이 하나씩 튀어나온다
+                                    style={
+                                        {
+                                            '--motion-delay': `${150 + i * 80}ms`
+                                        } as CSSProperties
+                                    }
+                                    className="shadow-drop-1 motion-pop-in -ml-10 size-[min(120px,26vw)] overflow-hidden rounded-full bg-white">
                                     <FriendAvatar
                                         name={friend.username}
                                         src={friend.userProfileImageURL}
@@ -84,14 +90,22 @@ export function FinishPage() {
                                 </li>
                             ))}
                         </ul>
-                        <h2 className="text-title1-semibold mb-32 text-center break-keep text-black">
+                        <h2
+                            style={
+                                {
+                                    '--motion-delay': '330ms'
+                                } as CSSProperties
+                            }
+                            className="text-title1-semibold motion-rise-in mb-32 text-center break-keep text-black">
                             {friends.map(friend => friend.username).join(', ')}
                         </h2>
                     </>
                 )}
 
                 {/* 시간(남은 날)·만날 장소·식당(시안 카드) */}
-                <div className="rounded-12 border-primary-400 max-w-full border p-16">
+                <div
+                    style={{ '--motion-delay': '420ms' } as CSSProperties}
+                    className="rounded-12 border-primary-400 motion-rise-in max-w-full border p-16">
                     <div className="flex flex-col gap-4">
                         <div className="flex items-center gap-4">
                             <TimeGrayIcon aria-hidden="true" />
@@ -130,7 +144,9 @@ export function FinishPage() {
             </div>
 
             {/* 하단 주황 버튼(시안 '확인'). 누르면 내 밥약으로 가므로 행선지를 글자로 밝힌다(F61) */}
-            <div className="inset-x-app fixed bottom-38 z-50 px-20">
+            <div
+                style={{ '--motion-delay': '500ms' } as CSSProperties}
+                className="inset-x-app motion-rise-in fixed bottom-38 z-50 px-20">
                 <button
                     type="button"
                     onClick={handleConfirm}

@@ -1,12 +1,13 @@
 import exifr from 'exifr'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { useArticleStore } from '@/store'
 import { RestaurantCard, SearchInput } from '@/components'
 import { useBottomNav, useKakaoMap } from '@/hooks'
 import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
+import { createLatestGuard } from '@/lib/latestRequest'
 import { useUploadArticle } from '@/query'
 import { useAuthStore } from '@/store'
 import { isUploadFileError } from '@/apis/upload'
@@ -47,16 +48,34 @@ export function SearchRestaurantPage() {
         null
     )
     const { isLoaded, error: mapError, kakao, createPlaces } = useKakaoMap()
+    // 검색을 연달아 하면 먼저 보낸 요청이 늦게 올 수 있다. 마지막 요청의 응답만 화면에 넣는다.
+    const searchGuard = useRef(createLatestGuard())
+    // 새 목록에 없는 식당은 선택을 푼다. 화면에 안 보이는 식당이 고른 채로 남아 그대로 게시되지 않게.
+    // 결과는 검색을 시작한 때의 함수로 돌아오므로 지금 고른 식당은 ref 로 읽는다.
+    const selectedRef = useRef<Place | null>(null)
+    const showResults = (list: Place[]) => {
+        setRestaurants(list)
+        const selected = selectedRef.current
+        if (selected && !list.some(place => place.id === selected.id)) {
+            selectedRef.current = null
+            setSelectedRestaurant(null)
+            setRestaurant(null)
+        }
+    }
     const getGps = async () => {
+        // 사진 위치를 읽는 동안 사용자가 검색하면 그 검색이 이긴다. 그래서 읽기 전에 순번을 받는다.
+        const isLatest = searchGuard.current.next()
         try {
             const result = await exifr.parse(image as File, { gps: true })
             gps.current = result
+            if (!isLatest()) return
             if (result.latitude && result.longitude && isLoaded) {
                 places.current = createPlaces()
                 places.current?.categorySearch(
                     'FD6',
                     data => {
-                        setRestaurants(data)
+                        if (!isLatest()) return
+                        showResults(data)
                     },
                     {
                         x: result.longitude,
@@ -72,6 +91,8 @@ export function SearchRestaurantPage() {
     }
 
     const places = useRef<PlaceSearch | null>(null)
+    // 화면을 떠나면 아직 오지 않은 검색 응답은 버린다.
+    useEffect(() => () => searchGuard.current.cancel(), [])
     useEffect(() => {
         if (!image || !isLoaded) return
         getGps()
@@ -80,6 +101,8 @@ export function SearchRestaurantPage() {
 
     const handleSearch = (searchKeyword: string) => {
         if (!searchKeyword.trim()) {
+            // 아직 오지 않은 이전 검색 응답은 버린다.
+            searchGuard.current.cancel()
             setSearchNotice('')
             // 빈 검색어는 사진 위치 주변 식당 목록으로 되돌린다.
             if (gps.current?.longitude && gps.current?.latitude) {
@@ -89,19 +112,21 @@ export function SearchRestaurantPage() {
         }
         if (!isLoaded) return
         places.current = createPlaces()
+        const isLatest = searchGuard.current.next()
         places.current?.keywordSearch(
             searchKeyword,
             (data, status) => {
+                if (!isLatest()) return
                 if (status === kakao.maps.services.Status.OK) {
-                    setRestaurants(data)
+                    showResults(data)
                     setSearchNotice('')
                 } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
-                    setRestaurants([])
+                    showResults([])
                     setSearchNotice(
                         '검색 결과가 없어요. 다른 이름으로 검색해 보세요.'
                     )
                 } else {
-                    setRestaurants([])
+                    showResults([])
                     setSearchNotice(
                         '음식점을 검색하지 못했어요. 잠시 후 다시 검색해 주세요.'
                     )
@@ -119,8 +144,8 @@ export function SearchRestaurantPage() {
         )
     }
     const handleSelectRestaurant = (restaurant: Place) => {
+        selectedRef.current = restaurant
         setSelectedRestaurant(restaurant)
-        console.log(restaurant)
         setRestaurant({
             addressName: restaurant.address_name,
             roadAddressName: restaurant.road_address_name,
@@ -143,6 +168,14 @@ export function SearchRestaurantPage() {
             showBottomNav()
         }
     }, [])
+    // 새로 고침하거나 주소로 바로 들어오면 고른 사진이 없다. 게시할 수 없는 화면 대신 홈으로 보낸다.
+    if (!image)
+        return (
+            <Navigate
+                to="/"
+                replace
+            />
+        )
     return (
         <div className="relative flex h-full w-full flex-col overflow-y-auto pt-16">
             <div className="inset-x-app fixed top-66 px-20">
