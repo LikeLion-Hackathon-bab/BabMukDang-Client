@@ -31,6 +31,14 @@ describe('isTransientServerError (TM-2)', () => {
             isTransientServerError(new AxiosError('c', 'ERR_CANCELED'))
         ).toBe(false)
         expect(isTransientServerError(new Error('x'))).toBe(false)
+        expect(
+            isTransientServerError(
+                new AxiosError('세션 끝', 'ERR_SESSION_ENDED')
+            )
+        ).toBe(false)
+        expect(
+            isTransientServerError(new AxiosError('timeout', 'ECONNABORTED'))
+        ).toBe(true)
     })
     it('최대 두 번, 1초·2초 쉬고', () => {
         const e = withStatus(502)

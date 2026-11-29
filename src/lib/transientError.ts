@@ -5,9 +5,14 @@ import { isAxiosError } from 'axios'
 // 4xx 는 다시 보내도 같은 결과라 넣지 않는다.
 export function isTransientServerError(error: unknown): boolean {
     if (!isAxiosError(error)) return false
-    if (error.code === 'ERR_CANCELED') return false
     const status = error.response?.status
-    if (status === undefined) return true
+    // 응답이 없으면 연결 오류일 때만. 세션 종료(ERR_SESSION_ENDED)·취소 같은 앱 쪽 오류는 다시 보내지 않는다.
+    if (status === undefined)
+        return (
+            error.code === 'ERR_NETWORK' ||
+            error.code === 'ECONNABORTED' ||
+            error.code === 'ETIMEDOUT'
+        )
     return status === 502 || status === 503 || status === 504
 }
 
