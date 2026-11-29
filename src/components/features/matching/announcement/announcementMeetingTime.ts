@@ -103,3 +103,23 @@ export function defaultMeetingAt(now: number) {
     }
     return ''
 }
+
+// 값의 날짜가 오늘(한국 시각)이 아니면(시트를 연 채 날짜가 바뀜, 예전 상태가 남음) 오늘 기본값으로 바꾼다.
+// 화면은 시·분만 보여 주므로, 그대로 두면 보이지 않는 날짜 때문에 등록이 막힌다(리뷰 R1). 바꿀 필요 없으면 같은 값
+export function normalizeMeetingAt(value: string, now: number) {
+    if (value && value.slice(0, 10) === kstToday(now)) return value
+    return defaultMeetingAt(now)
+}
+
+// 오전/오후나 시를 바꿔 지난 시각이 되면 그 시에서 고를 수 있는 가장 이른 분으로 맞춘다(리뷰 R4).
+// 그 시에 남은 분이 없으면 그대로 둔다(그 시 자체가 막힌 칸이라 화면이 알려 준다)
+export function earliestOpenMinute(
+    parts: MeetingTimeParts,
+    now: number
+): MeetingTimeParts {
+    if (!isMinuteDisabled(parts, now)) return parts
+    const minute = MINUTES.find(
+        m => !isMinuteDisabled({ ...parts, minute: m }, now)
+    )
+    return minute === undefined ? parts : { ...parts, minute }
+}

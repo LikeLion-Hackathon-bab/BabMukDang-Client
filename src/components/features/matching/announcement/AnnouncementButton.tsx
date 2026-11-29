@@ -9,24 +9,8 @@ import { Post } from '@/apis/dto'
 import { useNavigate } from 'react-router-dom'
 import { isAxiosError } from 'axios'
 
-import { ANNOUNCEMENT_MESSAGE_MAX } from './announcementRules'
-import { isPastMeetingAt } from './announcementMeetingTime'
+import { announcementFormProblem } from './announcementForm'
 import { useNow } from '@/hooks/useNow'
-
-// 등록 전에 알 수 있는 문제(14번 A1). 빈 문자열이면 통과.
-// 시간은 오늘 기준으로만 고르므로, 시트를 연 채 그 시각이 지나면 다시 고르게 한다.
-export function announcementFormProblem(data: Post, now = Date.now()): string {
-    const message = data.message?.trim() ?? ''
-    if (!message) return '친구들에게 전할 메시지를 적어 주세요.'
-    if (message.length > ANNOUNCEMENT_MESSAGE_MAX)
-        return `메시지는 ${ANNOUNCEMENT_MESSAGE_MAX}자까지 쓸 수 있어요.`
-    if (!data.meetingAt) return '만날 시간을 골라 주세요.'
-    if (isPastMeetingAt(data.meetingAt, now))
-        return '이미 지난 시간이에요. 다시 골라 주세요.'
-    if (!data.location.trim()) return '만날 장소를 정해 주세요.'
-    if (!(data.targetCount > 0)) return '모집 인원을 정해 주세요.'
-    return ''
-}
 
 export function AddAnnouncementButton({
     announcementAddData
@@ -65,12 +49,23 @@ export function AddAnnouncementButton({
                 aria-describedby={
                     problem ? 'announcement-form-problem' : undefined
                 }
-                onClick={() =>
+                onClick={() => {
+                    // 화면의 now는 30초마다 바뀌므로 누르는 순간 시각으로 한 번 더 본다.
+                    // Spring은 meetingAt이 과거인지 검사하지 않는다(리뷰 R2)
+                    const latest = announcementFormProblem(
+                        announcementAddData,
+                        Date.now()
+                    )
+                    if (latest) {
+                        setError(latest)
+                        return
+                    }
+                    setError('')
                     mutate({
                         ...announcementAddData,
                         message: announcementAddData.message.trim()
                     })
-                }>
+                }}>
                 {isPending ? '올리는 중…' : '공고 업로드하기'}
             </button>
             {problem && (
