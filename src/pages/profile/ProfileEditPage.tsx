@@ -1,6 +1,11 @@
 import { LoadingText } from '@/components/shared/LoadState'
 import { ModifyIcon } from '@/assets/icons'
-import { ActionToast, CustomFoodInput, FoodChoiceChips } from '@/components'
+import {
+    ActionToast,
+    CustomFoodInput,
+    FoodChoiceChips,
+    ProfileAvatar
+} from '@/components'
 import {
     checkPickedFile,
     checkPickedImageReadable,
@@ -24,6 +29,7 @@ import {
     labelsToCodes
 } from '@/apis/foodCodes'
 import { allergyGroupNotice, allergyGroupOf, josa } from '@/lib/allergyGroup'
+import { unsavableFoodMessage } from '@/lib/profileFoodCheck'
 import {
     CUSTOM_ALLERGY_LIMIT_MESSAGE,
     CUSTOM_ALLERGY_MAX,
@@ -181,6 +187,16 @@ export function ProfileEditPage() {
             ...me.dislikes,
             ...me.allergies
         ])
+        // 저장되지 않는 입력은 조용히 빼지 않고 알려서 고치게 한다(G1-04).
+        // 옛 서버는 직접 입력한 좋아하는/못 먹는 음식을 저장하지 않으므로 저장 전에 알려서 고치게 한다(G1-04).
+        // 새 서버는 저장하고, 두 칸에 같은 음식이 있으면 400(DUPLICATED_BETWEEN_LIKE_AND_DISLIKE)으로 알려 준다.
+        const unsavable = canTypeFoods
+            ? null
+            : unsavableFoodMessage(favoriteFoods, dislikedFoods, known)
+        if (unsavable) {
+            setToast(unsavable)
+            return
+        }
         const liked = labelsToCodes(favoriteFoods, known)
         const disliked = labelsToCodes(dislikedFoods, known)
         const allergy = labelsToCodes(allergies, known)
@@ -263,13 +279,10 @@ export function ProfileEditPage() {
                 {/* 프로필 이미지 + 수정 아이콘 */}
                 <div className="flex items-end justify-center">
                     <div className="relative size-86">
-                        <div
-                            className="bg-gray-2 size-86 overflow-hidden rounded-full bg-cover bg-center shadow-[-2px_-2px_10px_rgba(153,153,153,0.1),_2px_2px_10px_rgba(153,153,153,0.1)]"
-                            style={{
-                                backgroundImage: imageUrl
-                                    ? `url(${imageUrl})`
-                                    : undefined
-                            }}
+                        <ProfileAvatar
+                            src={imageUrl}
+                            label="내 프로필 사진"
+                            className="size-86 shadow-[-2px_-2px_10px_rgba(153,153,153,0.1),_2px_2px_10px_rgba(153,153,153,0.1)]"
                         />
                         <button
                             type="button"
