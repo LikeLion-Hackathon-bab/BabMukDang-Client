@@ -2,7 +2,7 @@ import { CardBobGraphic } from '@/assets/graphics'
 import { KakaoIcon, LogoTextIcon } from '@/assets/icons'
 import SplashImg from '@/assets/images/SplashImg.webp'
 import { useEffect, useState } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { isDemoLoginEnabled, socialLoginErrorMessage } from '@/apis/auth'
 import { DemoLoginSheet } from './DemoLoginSheet'
@@ -66,6 +66,21 @@ export function StartRegisterPage() {
                     <span className="text-caption-medium text-primary-100">
                         로그인 후 식사 취향 테스트를 완료해 주세요.
                     </span>
+                    <nav
+                        aria-label="약관"
+                        className="text-caption-medium flex items-center gap-4 text-white">
+                        <Link
+                            to="/terms/SERVICE"
+                            className="min-h-44 content-center px-4 underline">
+                            서비스 이용약관
+                        </Link>
+                        <span aria-hidden="true">·</span>
+                        <Link
+                            to="/terms/PRIVACY_POLICY"
+                            className="min-h-44 content-center px-4 underline">
+                            개인정보 처리방침
+                        </Link>
+                    </nav>
                 </div>
             </div>
             {demoOpen && <DemoLoginSheet onClose={() => setDemoOpen(false)} />}
