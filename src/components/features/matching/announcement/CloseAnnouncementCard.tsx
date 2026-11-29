@@ -18,7 +18,7 @@ export function CloseAnnouncementCard({
     const now = useNow()
     return (
         <div
-            className={`shadow-drop-1 rounded-16 h-353 w-full overflow-hidden bg-white px-12 py-8 transition-all duration-200`}>
+            className={`shadow-drop-1 rounded-16 flex h-353 w-full flex-col overflow-hidden bg-white px-12 py-8 transition-all duration-200`}>
             {/* Header with creator info and time left */}
             <div className="mb-12 flex items-center justify-between">
                 <div className="flex items-center gap-8">
@@ -78,19 +78,22 @@ export function CloseAnnouncementCard({
                 </span>
             </div>
 
-            <div className="rounded-50 border-primary-200 border p-8">
-                <div className="flex flex-row flex-wrap gap-8">
+            {/* 참여자가 많으면 줄이 늘어 카드 아래로 잘렸다(C-F30 후속). 남은 높이 안에서 스크롤한다 */}
+            <div className="rounded-20 border-primary-200 min-h-0 shrink overflow-y-auto border p-8">
+                <ul
+                    aria-label="함께 하는 친구"
+                    className="flex flex-row flex-wrap gap-8">
                     {announcement.participants.map((participant, index) => (
-                        <div
+                        <li
                             key={index}
                             className="flex items-center gap-8">
                             <ProfileDefaultIcon className="size-20" />
                             <span className="text-body2-medium">
                                 {participant.name}
                             </span>
-                        </div>
+                        </li>
                     ))}
-                </div>
+                </ul>
             </div>
         </div>
     )

@@ -58,7 +58,7 @@ export function WaitingRoomList({
                                 disabled={disabled}
                                 onClick={() => onEnter(room)}
                                 aria-label={`${title} 입장`}
-                                className="flex min-h-44 w-full flex-col gap-10 bg-white px-20 py-16 text-left disabled:opacity-60">
+                                className="bg-gray-1 flex min-h-44 w-full flex-col gap-10 px-20 py-16 text-left disabled:opacity-60">
                                 <span className="flex flex-row items-center gap-8">
                                     <MatchingIcon
                                         bgcolor={COLORS.primary100}

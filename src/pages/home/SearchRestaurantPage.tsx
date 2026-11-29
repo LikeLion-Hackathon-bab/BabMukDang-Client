@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useArticleStore } from '@/store'
 import { RestaurantCard, SearchInput } from '@/components'
 import { useBottomNav, useKakaoMap } from '@/hooks'
+import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
 import { useUploadArticle } from '@/query'
 import { useAuthStore } from '@/store'
 import { isUploadFileError } from '@/apis/upload'
@@ -43,7 +44,7 @@ export function SearchRestaurantPage() {
     const [selectedRestaurant, setSelectedRestaurant] = useState<Place | null>(
         null
     )
-    const { isLoaded, kakao, createPlaces } = useKakaoMap()
+    const { isLoaded, error: mapError, kakao, createPlaces } = useKakaoMap()
     const getGps = async () => {
         try {
             const result = await exifr.parse(image as File, { gps: true })
@@ -140,6 +141,13 @@ export function SearchRestaurantPage() {
             </div>
             {/* 검색 결과 */}
             <div className="mt-53 flex flex-col items-center gap-10">
+                {mapError && (
+                    <p
+                        role="alert"
+                        className="text-body2-medium text-gray-6 px-20 text-center">
+                        {kakaoMapErrorMessage(mapError)}
+                    </p>
+                )}
                 {restaurants.map(restaurant => (
                     <RestaurantCard
                         key={restaurant.id}

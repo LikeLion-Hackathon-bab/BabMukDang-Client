@@ -55,7 +55,7 @@ export function NotificationFeed() {
     const shownUnread = Math.max(unreadCount, unreadIds.length)
     return (
         <>
-            <div className="flex min-h-44 flex-row items-center justify-between bg-white px-20">
+            <div className="flex min-h-44 flex-row items-center justify-between px-20">
                 <p
                     className="text-caption-medium text-gray-5"
                     aria-live="polite">
@@ -126,6 +126,9 @@ function NotificationCard({
     // click 으로도 잡혀 화면이 이동해 버린다. 누른 위치에서 8px 넘게 움직였으면 click 을 무시한다.
     const downX = useRef<number | null>(null)
     const action = notificationKind(noti.type).action
+    // 분홍 바탕(Primary/200)에서 Gray/5 는 4.16:1 이라 안 읽은 카드만 한 단계 진하게(4.5:1 이상)
+    const sub = noti.read ? 'text-gray-5' : 'text-gray-6'
+    const link = noti.read ? 'text-primary-700' : 'text-primary-800'
     return (
         <button
             type="button"
@@ -139,8 +142,9 @@ function NotificationCard({
                 onClick()
             }}
             aria-label={`${noti.read ? '' : '읽지 않음, '}${noti.title}, ${noti.body}${noti.url ? `, ${action}` : ''}`}
+            // 시안 1232:25612: 안 읽은 알림은 Primary/200 바탕, 읽은 알림은 화면 바탕(Gray/1)과 같은 색. 카드 사이 선 없음.
             className={`flex w-full flex-col gap-10 px-20 py-16 text-left disabled:opacity-60 ${
-                noti.read ? 'bg-white' : 'bg-primary-100'
+                noti.read ? 'bg-gray-1' : 'bg-primary-200'
             }`}>
             <span className="flex w-full flex-row items-center justify-between gap-8">
                 <span className="flex min-w-0 flex-row items-center gap-8">
@@ -152,17 +156,17 @@ function NotificationCard({
                         {noti.title}
                     </span>
                 </span>
-                <span className="text-caption-medium text-gray-5 shrink-0">
+                <span className={`text-caption-medium shrink-0 ${sub}`}>
                     {formatNotificationTime(noti.createdAt)}
                 </span>
             </span>
-            <span className="text-caption-medium text-gray-5 w-full break-keep">
+            <span className={`text-caption-medium w-full break-keep ${sub}`}>
                 {noti.body}
             </span>
             {noti.url && (
                 <span
                     aria-hidden
-                    className="text-caption-medium text-primary-700">
+                    className={`text-caption-medium ${link}`}>
                     {action} ›
                 </span>
             )}

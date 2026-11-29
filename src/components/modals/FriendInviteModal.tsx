@@ -1,7 +1,7 @@
 import { parseServerTime } from '@/lib/serverTime'
 import { useState } from 'react'
 import { COLORS } from '@/constants/colors'
-import { DeleteIcon, ShareIcon } from '@/assets/icons'
+import { DeleteIcon, KakaoIcon, ShareIcon } from '@/assets/icons'
 import { RandomCouponGraphic } from '@/assets/graphics'
 
 import { BaseModal, type BaseModalChildrenProps } from '@/components'
@@ -119,21 +119,14 @@ function FriendInviteModalContent({
                     <span
                         id={titleId}
                         className="text-title1-semibold text-gray-8 text-center">
-                        친구에게 밥먹댕을 공유해요
+                        친구 초대해서 랜덤 쿠폰 받고
+                        <br />
+                        같이 밥 먹어요!
                     </span>
                     <div className="flex w-full flex-col items-center gap-30">
                         <RandomCouponGraphic />
+                        {/* 시안: 그림 아래 검정 "초대 링크 복사하기"와 노랑 "초대장 보내러 가기" 두 버튼 */}
                         <div className="flex w-full flex-col gap-10">
-                            <div className="flex items-center justify-between">
-                                <span className="text-body2-semibold text-gray-8">
-                                    내 초대 코드
-                                </span>
-                                <span
-                                    className="text-body1-semibold text-primary-main"
-                                    aria-label="내 초대 코드 값">
-                                    {shown?.code ?? '-'}
-                                </span>
-                            </div>
                             <CopyLinkButton
                                 onClick={isPending ? undefined : copyLink}
                             />
@@ -142,9 +135,20 @@ function FriendInviteModalContent({
                             />
                             <p role="status">{message}</p>
                         </div>
+                        {/* 시안에 없는 추천인 코드 확인·등록(확정 기능 F85)은 버튼 아래 구분선 밑에 둔다 */}
+                        <div className="border-gray-2 flex w-full items-center justify-between border-t pt-20">
+                            <span className="text-body2-semibold text-gray-8">
+                                내 초대 코드
+                            </span>
+                            <span
+                                className="text-body1-semibold text-primary-700"
+                                aria-label="내 초대 코드 값">
+                                {shown?.code ?? '-'}
+                            </span>
+                        </div>
                         {/* 받은 초대 코드 등록(Spring POST /api/v1/referrals/redeem) */}
                         <form
-                            className="flex w-full flex-col gap-8"
+                            className="-mt-16 flex w-full flex-col gap-8"
                             onSubmit={e => {
                                 e.preventDefault()
                                 const code = codeInput.trim()
@@ -174,7 +178,7 @@ function FriendInviteModalContent({
                                 <button
                                     type="submit"
                                     disabled={isRedeeming}
-                                    className="text-body2-semibold text-primary-main flex-none">
+                                    className="text-body2-semibold text-primary-700 flex-none">
                                     등록
                                 </button>
                             </div>
@@ -217,8 +221,10 @@ function ShareButton({
         <button
             className={`flex w-full cursor-pointer items-center justify-center gap-12 rounded-full bg-[#FEDC2C] py-14 pr-16 pl-17 ${className} `}
             onClick={onClick}>
-            <ShareIcon strokecolor={COLORS.gray8} />
-            <span className="text-body1-semibold text-gray-8">공유하기</span>
+            <KakaoIcon aria-hidden="true" />
+            <span className="text-body1-semibold text-gray-8">
+                초대장 보내러 가기
+            </span>
         </button>
     )
 }

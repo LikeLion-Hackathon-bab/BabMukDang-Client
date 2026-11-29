@@ -3,6 +3,7 @@ import { useState, useEffect, useRef } from 'react'
 import { useSocket } from '@/contexts/SocketContext'
 import { KakaoMap, LocationCadidateItem, SearchInput } from '@/components'
 import { useKakaoMap } from '@/hooks'
+import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
 
 interface LocationCandidateDto {
     placeName: string
@@ -31,7 +32,7 @@ export function LocationSelectionPage() {
     const [locationOptions, setLocationOptions] = useState<LocationOption[]>([])
     // KakaoMap이 생성한 kakao.maps.Map 인스턴스를 넣어 준다.
     const mapRef = useRef<unknown>(null)
-    const { isLoaded, kakao, createPlaces } = useKakaoMap()
+    const { isLoaded, error: mapError, kakao, createPlaces } = useKakaoMap()
     const [searchResults, setSearchResults] = useState<PlaceResult[]>([])
     const [searchMessage, setSearchMessage] = useState('')
 
@@ -41,6 +42,10 @@ export function LocationSelectionPage() {
         if (!query) {
             setSearchResults([])
             setSearchMessage('')
+            return
+        }
+        if (mapError) {
+            setSearchMessage(kakaoMapErrorMessage(mapError))
             return
         }
         if (!isLoaded || !kakao) {
