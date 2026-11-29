@@ -4,6 +4,8 @@ import { BaseResponse } from './dto'
 export interface MeetingParticipant {
     userId: number
     name: string
+    // 사진이 없는 회원은 키가 빠진다(Spring ApiResponse NON_NULL)
+    profileImageUrl?: string | null
 }
 
 export interface MeetingResponse {
