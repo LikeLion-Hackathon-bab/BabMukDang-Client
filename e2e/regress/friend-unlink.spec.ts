@@ -93,3 +93,26 @@ test('이미 친구가 아니면(404) 친구 목록으로 가서 알린다', asy
     await expect(page).toHaveURL(/\/matching\?tab=invitation/)
     await expect(page.getByText('이미 친구가 아니에요.')).toBeVisible()
 })
+
+test('서버에 API가 없을 때의 404는 실패로 안내하고 화면에 남는다', async ({
+    context,
+    page
+}) => {
+    await mockBackend(context, async (route, { method, path }) => {
+        if (path === '/api/v1/members/2/profile/detail')
+            return json(route, ok(friend))
+        if (method === 'DELETE' && path === '/api/v1/friends/2')
+            return json(route, { status: 404, error: 'Not Found' }, 404)
+    })
+    await signIn(context)
+    await page.goto('/friend-profile?memberId=2')
+    const messages: string[] = []
+    page.on('dialog', d => {
+        messages.push(d.message())
+        void d.accept()
+    })
+    await page.getByRole('button', { name: '친구 끊기' }).click()
+    await expect.poll(() => messages.length, { timeout: 5000 }).toBe(2)
+    expect(messages[1]).toBe('친구를 끊지 못했어요. 다시 시도해 주세요.')
+    await expect(page).toHaveURL(/\/friend-profile\?memberId=2/)
+})
