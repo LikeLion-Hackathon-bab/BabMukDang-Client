@@ -202,7 +202,7 @@ function RedemptionPanel({
     const left =
         status === 'PENDING' && redemption
             ? redemption.remainingSeconds -
-              Math.floor((now - dataUpdatedAt) / 1000)
+              Math.floor(Math.max(0, now - dataUpdatedAt) / 1000)
             : 0
     // 0초가 되면 한 번 다시 물어 EXPIRED 로 바꾼다
     const expiredAsked = useRef<number | null>(null)
