@@ -35,7 +35,10 @@ describe('가입을 마치지 않은 회원 막기', () => {
             '/prefer-menu',
             '/allergic-menu',
             '/finish-register',
-            '/onboarding/'
+            '/onboarding/',
+            '/onboarding/terms',
+            '/terms',
+            '/terms/SERVICE'
         ]) {
             expect(isRegisterPath(path)).toBe(true)
             expect(shouldSendToOnboarding(false, path)).toBe(false)

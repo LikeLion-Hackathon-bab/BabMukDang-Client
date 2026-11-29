@@ -102,6 +102,10 @@ const ProfileEditPage = lazyPage(
     () => import('@/pages/profile/ProfileEditPage'),
     'ProfileEditPage'
 )
+const MenuPhotoCreditsPage = lazyPage(
+    () => import('@/pages/profile/MenuPhotoCreditsPage'),
+    'MenuPhotoCreditsPage'
+)
 const BobCheckHistoryPage = lazyPage(
     () => import('@/pages/profile/BobCheckHistoryPage'),
     'BobCheckHistoryPage'
@@ -126,9 +130,26 @@ const InvitePage = lazyPage(
     () => import('@/pages/register/InvitePage'),
     'InvitePage'
 )
+const TermsAgreePage = lazyPage(
+    () => import('@/pages/register/TermsAgreePage'),
+    'TermsAgreePage'
+)
+const TermsPage = lazyPage(() => import('@/pages/terms/TermsPage'), 'TermsPage')
+const TermsDetailPage = lazyPage(
+    () => import('@/pages/terms/TermsDetailPage'),
+    'TermsDetailPage'
+)
 const ChallengePage = lazyPage(
     () => import('@/pages/profile/ChallengePage'),
     'ChallengePage'
+)
+const SettingsPage = lazyPage(
+    () => import('@/pages/settings/SettingsPage'),
+    'SettingsPage'
+)
+const WithdrawPage = lazyPage(
+    () => import('@/pages/settings/WithdrawPage'),
+    'WithdrawPage'
 )
 const FriendProfilePage = lazyPage(
     () => import('@/pages/profile/FriendProfilePage'),
@@ -287,8 +308,28 @@ function App() {
                                 element={<BobCheckHistoryPage />}
                             />
                             <Route
+                                path="/credits/menu-photos"
+                                element={<MenuPhotoCreditsPage />}
+                            />
+                            <Route
                                 path="/challenge"
                                 element={<ChallengePage />}
+                            />
+                            <Route
+                                path="/terms"
+                                element={<TermsPage />}
+                            />
+                            <Route
+                                path="/terms/:type"
+                                element={<TermsDetailPage />}
+                            />
+                            <Route
+                                path="/settings"
+                                element={<SettingsPage />}
+                            />
+                            <Route
+                                path="/settings/withdraw"
+                                element={<WithdrawPage />}
                             />
                             <Route
                                 path="/friend-profile"
@@ -304,6 +345,10 @@ function App() {
                                 <Route
                                     path="/prefer-menu"
                                     element={<PreferMenuPage />}
+                                />
+                                <Route
+                                    path="/onboarding/terms"
+                                    element={<TermsAgreePage />}
                                 />
                                 <Route
                                     path="/onboarding"
