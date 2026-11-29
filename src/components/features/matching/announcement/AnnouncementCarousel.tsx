@@ -46,9 +46,7 @@ export function AnnouncementCarousel({
     const [selectedAnnouncement, setSelectedAnnouncement] =
         useState<PostResponse | null>(null)
     const { mutate: subscribeAnnouncement } = useSubscribeAnnouncement({
-        onSuccess: () => {
-            console.log('subscribeAnnouncement')
-        },
+        onSuccess: () => {},
         onError: () => {
             window.alert('알림을 신청하지 못했어요. 다시 시도해 주세요.')
         }
