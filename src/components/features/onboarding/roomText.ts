@@ -84,3 +84,28 @@ export function stageResultMessage(
             return null
     }
 }
+
+// 약속 날짜(초대 'YYYY-MM-DD'·'YY. MM. DD', 공고 'YYYY-MM-DDTHH:mm' 한국 시각)까지 남은 날 → 'D-3' / 'D-Day'.
+// 지났거나 읽을 수 없으면 undefined(표시하지 않음). 오늘은 한국 날짜 기준이다(시안 완료 화면 'D-3')
+export function dDayLabel(
+    value?: string | null,
+    now: Date = new Date()
+): string | undefined {
+    if (!value) return undefined
+    const m = /^(\d{2}|\d{4})\s*[-.]\s*(\d{1,2})\s*[-.]\s*(\d{1,2})/.exec(
+        value.trim()
+    )
+    if (!m) return undefined
+    const year = m[1].length === 2 ? 2000 + Number(m[1]) : Number(m[1])
+    const target = Date.UTC(year, Number(m[2]) - 1, Number(m[3]))
+    const today = new Intl.DateTimeFormat('en-CA', {
+        timeZone: 'Asia/Seoul',
+        year: 'numeric',
+        month: '2-digit',
+        day: '2-digit'
+    }).format(now)
+    const [y, mo, d] = today.split('-').map(Number)
+    const diff = Math.round((target - Date.UTC(y, mo - 1, d)) / 86400000)
+    if (Number.isNaN(diff) || diff < 0) return undefined
+    return diff === 0 ? 'D-Day' : `D-${diff}`
+}
