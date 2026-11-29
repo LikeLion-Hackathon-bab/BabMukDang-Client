@@ -515,9 +515,9 @@ describe('(10) 공고 마지막 자리 경합(F32)', () => {
         fireEvent.click(button)
         fireEvent.click(button)
         expect(joinMocks.join).toHaveBeenCalledTimes(1)
-        expect(screen.queryByText('참여하기가 완료되었습니다.')).toBeNull()
+        expect(screen.queryByText('참여했어요!')).toBeNull()
         act(() => joinMocks.onError?.(conflict409()))
-        expect(screen.queryByText('참여하기가 완료되었습니다.')).toBeNull()
+        expect(screen.queryByText('참여했어요!')).toBeNull()
         expect(screen.queryByRole('dialog')).toBeNull()
         expect(screen.getByRole('status').textContent).toContain(
             '모집이 마감된 공고입니다.'
@@ -529,9 +529,7 @@ describe('(10) 공고 마지막 자리 경합(F32)', () => {
         fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
         expect(screen.queryByRole('dialog')).toBeNull()
         act(() => joinMocks.onSuccess?.())
-        expect(screen.getByRole('dialog').textContent).toContain(
-            '참여하기가 완료되었습니다.'
-        )
+        expect(screen.getByRole('dialog').textContent).toContain('참여했어요!')
     })
 
     it("'알림 받기'로 닫은 뒤 다음 참여 성공에도 대화상자를 다시 띄운다(M1)", () => {
@@ -541,9 +539,7 @@ describe('(10) 공고 마지막 자리 경합(F32)', () => {
         fireEvent.click(screen.getByRole('button', { name: '알림 받기' }))
         expect(screen.queryByRole('dialog')).toBeNull()
         act(() => joinMocks.onSuccess?.())
-        expect(screen.getByRole('dialog').textContent).toContain(
-            '참여하기가 완료되었습니다.'
-        )
+        expect(screen.getByRole('dialog').textContent).toContain('참여했어요!')
     })
 
     it('실패하면 다시 누를 수 있다', () => {
