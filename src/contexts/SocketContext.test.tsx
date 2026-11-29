@@ -117,6 +117,20 @@ describe('Socket 후속 계약(socket-followups)', () => {
         )
     })
 
+    it('대기실 멤버가 아니면 다시 연결 대신 홈으로 가기를 보여 준다(CE-29)', () => {
+        renderProvider()
+        act(() =>
+            fake.emit(
+                'connect_error',
+                new Error('Forbidden: not a room member')
+            )
+        )
+        const alert = screen.getByRole('alert')
+        expect(alert.textContent).toContain('이 대기실에 들어갈 수 없어요.')
+        expect(alert.textContent).toContain('홈으로 가기')
+        expect(alert.textContent).not.toContain('다시 연결하기')
+    })
+
     it('연결되면 다시 5번 기회가 생긴다', () => {
         renderProvider()
         for (const delay of [1000, 2000, 4000, 5000, 5000]) {
@@ -140,7 +154,10 @@ describe('Socket 후속 계약(socket-followups)', () => {
         )
         act(() => vi.advanceTimersByTime(30000))
         expect(fake.connect).not.toHaveBeenCalled()
-        expect(screen.getByText('식당을 찾지 못했어요.')).toBeTruthy()
+        // Socket 문장 대신 Client 문구를 쓴다(CE-05)
+        expect(
+            screen.getByText('식당을 찾지 못했어요. 다시 검색해 주세요.')
+        ).toBeTruthy()
         act(() => screen.getByText('다시 검색하기').click())
         expect(fake.disconnect).toHaveBeenCalledTimes(1)
         expect(fake.connect).toHaveBeenCalledTimes(1)

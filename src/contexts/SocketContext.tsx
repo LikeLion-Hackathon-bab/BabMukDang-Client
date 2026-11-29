@@ -18,6 +18,13 @@ import {
     STAGE_RESULT_KEY
 } from '@/components/features/onboarding/roomText'
 import { loadMenuCategories, type MenuCategory } from '@/lib/menuCategories'
+import {
+    actionRejectedNotice,
+    isDeniedConnectError,
+    meetingSaveFailedNotice,
+    roomDissolvedNotice,
+    stageRetryNotice
+} from '@/lib/roomNotice'
 
 interface ChatMessageDto {
     messageId: string
@@ -151,6 +158,8 @@ type FinalState = {
 }
 export function SocketProvider({ children }: { children: React.ReactNode }) {
     const [connectionFailed, setConnectionFailed] = useState(false)
+    // 다시 연결해도 안 되는 거절(대기실 멤버 아님, 잘못된 토큰). 다시 연결 대신 홈으로 안내한다(CE-29)
+    const [connectionDenied, setConnectionDenied] = useState(false)
     // 단계 재선택 안내(stage-changed.message, contracts/stage-retry.md)
     const [notice, setNotice] = useState<string | null>(null)
     const [socket, setSocket] = useState<Socket | null>(null)
@@ -284,11 +293,14 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             setConnectionFailed(true)
             // 만료된 토큰으로 재연결을 반복하지 않도록 갱신한다. 새 토큰이 들어오면 소켓이 다시 만들어진다.
             const token = useAuthStore.getState().accessToken
-            if (token && isTokenExpiring(token)) refresh().catch(() => {})
+            const expiring = Boolean(token && isTokenExpiring(token))
+            setConnectionDenied(isDeniedConnectError(err?.message, expiring))
+            if (token && expiring) refresh().catch(() => {})
         })
         on('connect', () => {
             restoreRetries = 0
             setConnectionFailed(false)
+            setConnectionDenied(false)
         })
         // F46 (contracts/room-leave-events.md): 나간 본인(다른 탭 포함)과 해산된 방. 서버가 소켓을 끊는다.
         const leaveTo = (toast: string) => {
@@ -296,8 +308,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             navigate('/matching', { replace: true, state: { toast } })
         }
         on('room-left', () => leaveTo('대기실에서 나왔어요.'))
-        on('room-dissolved', (data?: { message?: string }) =>
-            leaveTo(data?.message || '대기실이 닫혔어요.')
+        on('room-dissolved', (data?: { reason?: string; message?: string }) =>
+            leaveTo(roomDissolvedNotice(data))
         )
         on('leave-room', data => {
             if (Array.isArray(data)) setParticipants(data)
@@ -313,23 +325,25 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         // contracts/socket-followups.md §1: {reason, message, retryable}. 옛 Socket 은 본문이 없다
         on(
             'meeting-save-failed',
-            (data?: { message?: string; retryable?: boolean }) => {
+            (data?: {
+                reason?: string
+                message?: string
+                retryable?: boolean
+            }) => {
                 setIsSelfReady(false)
                 setReadyCount(0)
                 // retryable=false(운영 설정 문제)는 다시 준비해도 실패하므로 나중에 시도하라고만 안내한다
-                const fallback =
-                    data?.retryable === false
-                        ? '지금은 밥약을 저장할 수 없어요. 잠시 후 다시 시도해 주세요.'
-                        : '밥약을 저장하지 못했어요. 식당을 확인하고 다시 준비해 주세요.'
-                setNotice(data?.message || fallback)
+                setNotice(meetingSaveFailedNotice(data))
             }
         )
         // §2: 카운트다운·저장 중이라 표·선택이 거부됨. 곧 오는 initial-state-response 로 화면이 되돌아간다
         // search-failed 는 방 전체에 온다. 자동으로 다시 연결하지 않고, 식당 화면의 '다시 검색하기'로만 다시 연결한다
         on(
             'action-rejected',
-            (data?: { reason?: string; message?: string }) => {
-                if (data?.message) setNotice(data.message)
+            (data?: { reason?: string; message?: string; event?: string }) => {
+                // reason 으로 Client 문구를 고른다. 식당 단계의 검색 실패는 식당 화면 안내만 쓴다(CE-05, CE-06)
+                const message = actionRejectedNotice(data, stageRef.current)
+                if (message) setNotice(message)
             }
         )
         // §11: 장소 후보를 1인 한도(2개)보다 많이 넣으면 마지막 후보가 바뀌었다고 넣은 사람에게만 알려 준다(F48)
@@ -340,9 +354,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         on('stage-changed', data => {
             // 동점(tie)·공통 날짜/시간 없음(no-common-date/time)이면 message가 붙어 같은/이전 단계로 돌아온다.
             // 보통 전환이면 이전 단계의 안내를 지운다(16번 R-2: 동점 안내가 완료 화면까지 남음).
-            if (typeof data?.message === 'string' && data.message)
-                setNotice(data.message)
-            else setNotice(null)
+            setNotice(stageRetryNotice(data))
             // 동점이면 Socket 이 먼저 보낸 final-state(최다 득표 중 첫 후보)는 결정이 아니다.
             // 그 단계 값을 태그·토스트에서 뺀다(16번 R-2, F55·F57).
             if (data?.reason === 'tie') {
@@ -483,14 +495,26 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 notice,
                 reconnect
             }}>
-            {connectionFailed && (
-                <p role="alert">
-                    대기실에 연결하지 못했어요.{' '}
-                    <button onClick={() => socket?.connect()}>
-                        다시 연결하기
-                    </button>
-                </p>
-            )}
+            {connectionFailed &&
+                (connectionDenied ? (
+                    <p role="alert">
+                        이 대기실에 들어갈 수 없어요.{' '}
+                        <button
+                            type="button"
+                            onClick={() => navigate('/', { replace: true })}>
+                            홈으로 가기
+                        </button>
+                    </p>
+                ) : (
+                    <p role="alert">
+                        대기실에 연결하지 못했어요.{' '}
+                        <button
+                            type="button"
+                            onClick={() => socket?.connect()}>
+                            다시 연결하기
+                        </button>
+                    </p>
+                ))}
             {children}
             <ActionToast
                 message={notice}
