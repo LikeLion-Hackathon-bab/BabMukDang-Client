@@ -202,6 +202,7 @@ vi.mock('@/query', () => ({
         return { mutate: commentMocks.send, isPending: false }
     },
     useDeleteArticleComment: () => ({ mutate: vi.fn(), isPending: false }),
+    useUpdateArticleComment: () => ({ mutateAsync: vi.fn() }),
     useGetArticleComments: () => ({
         data: NO_COMMENTS,
         refetch: refetchComments
