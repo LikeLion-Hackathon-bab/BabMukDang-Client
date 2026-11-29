@@ -109,8 +109,10 @@ const ContentBlocker = () => {
             {!(isWaiting || isFinish) && (
                 <>
                     <OnboardingHeader isSkipable={false} />
-                    {/* 단계 마감(서버 기준)과 '1분 더' */}
-                    <StageTimerBar />
+                    {/* 단계 마감(서버 기준)과 '1분 더'. 준비한 뒤에도 누를 수 있게 막힘을 푼다 */}
+                    <div className="pointer-events-auto">
+                        <StageTimerBar />
+                    </div>
                 </>
             )}
             {socket ? (

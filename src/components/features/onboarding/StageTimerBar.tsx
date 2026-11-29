@@ -25,6 +25,8 @@ export function StageTimerBar() {
     } = useSocket()
     const now = useNow(1000)
     const [announce, setAnnounce] = useState('')
+    // '1분 더'를 보낸 뒤 서버 답(stage-timer)이 올 때까지 다시 못 누르게 한다
+    const [extending, setExtending] = useState(false)
     const announced = useRef<Set<number>>(new Set())
     const [menuOpen, setMenuOpen] = useState(false)
     const [confirming, setConfirming] = useState<{
@@ -41,7 +43,14 @@ export function StageTimerBar() {
     useEffect(() => {
         announced.current = new Set()
         setAnnounce('')
+        setExtending(false)
     }, [stageTimer?.deadlineAt])
+    // 거절되어 마감이 그대로면 잠시 뒤 다시 누를 수 있게 한다
+    useEffect(() => {
+        if (!extending) return
+        const t = setTimeout(() => setExtending(false), 5000)
+        return () => clearTimeout(t)
+    }, [extending])
     // 단계가 바뀌면 열어 둔 다시 고르기 목록을 닫는다
     useEffect(() => {
         setMenuOpen(false)
@@ -91,7 +100,11 @@ export function StageTimerBar() {
                     {stageTimer && !stageTimer.extended && !ended && (
                         <button
                             type="button"
-                            onClick={extendStage}
+                            disabled={extending}
+                            onClick={() => {
+                                setExtending(true)
+                                extendStage()
+                            }}
                             className="text-caption-medium text-gray-7 min-h-44 px-8 underline">
                             1분 더
                         </button>

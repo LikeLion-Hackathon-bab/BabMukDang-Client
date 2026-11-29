@@ -193,4 +193,29 @@ describe('단계 번호와 마감', () => {
         )
         expect(state().deadlineAt).toBe(at)
     })
+    it('연결 뒤 첫 상태와 서버가 다시 보낸 상태는 번호가 줄어도 받는다', () => {
+        renderProvider()
+        act(() => fire('stage-changed', { stage: 'menu', stageSeq: 6 }))
+        // 다시 연결됐더니 서버 방은 번호가 더 작다(새로 만든 방 등)
+        act(() => fire('connect'))
+        act(() => fire('stage-changed', { stage: 'location', stageSeq: 1 }))
+        expect(state()).toEqual(
+            expect.objectContaining({ stage: 'location', stageSeq: 1 })
+        )
+        expect(state().payload).toEqual({ isReady: true, stageSeq: 1 })
+        // 거절 뒤 서버가 보낸 지금 상태(snapshot)도 받는다
+        act(() => fire('stage-changed', { stage: 'menu', stageSeq: 4 }))
+        act(() =>
+            fire('stage-changed', {
+                stage: 'location-vote',
+                stageSeq: 2,
+                snapshot: true
+            })
+        )
+        expect(state().stage).toBe('location-vote')
+        expect(state().stageSeq).toBe(2)
+        // 그 밖의 늦게 온 옛 전환은 여전히 버린다
+        act(() => fire('stage-changed', { stage: 'location', stageSeq: 1 }))
+        expect(state().stage).toBe('location-vote')
+    })
 })
