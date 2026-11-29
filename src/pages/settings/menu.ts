@@ -31,5 +31,12 @@ export const SETTINGS_MENU: SettingsMenuItem[] = [
         section: '서비스 정보',
         label: '메뉴 사진 출처',
         to: '/credits/menu-photos'
+    },
+    {
+        key: 'withdraw',
+        section: '계정',
+        label: '회원 탈퇴',
+        to: '/settings/withdraw',
+        danger: true
     }
 ]
