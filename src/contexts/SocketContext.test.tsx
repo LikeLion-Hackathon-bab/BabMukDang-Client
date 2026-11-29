@@ -154,10 +154,10 @@ describe('Socket 후속 계약(socket-followups)', () => {
         )
         act(() => vi.advanceTimersByTime(30000))
         expect(fake.connect).not.toHaveBeenCalled()
-        // Socket 문장 대신 Client 문구를 쓴다(CE-05)
+        // 식당 화면이 안내와 '다시 검색하기'를 보여 주므로 토스트는 띄우지 않는다(CE-06)
         expect(
-            screen.getByText('식당을 찾지 못했어요. 다시 검색해 주세요.')
-        ).toBeTruthy()
+            screen.queryByText('식당을 찾지 못했어요. 다시 검색해 주세요.')
+        ).toBeNull()
         act(() => screen.getByText('다시 검색하기').click())
         expect(fake.disconnect).toHaveBeenCalledTimes(1)
         expect(fake.connect).toHaveBeenCalledTimes(1)

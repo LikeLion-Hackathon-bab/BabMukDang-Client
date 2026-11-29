@@ -1,7 +1,6 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { useKakaoMap } from '@/hooks'
 import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
-import { MAP_ADDRESS_UNKNOWN } from '@/lib/roomNotice'
 
 interface KakaoMapProps {
     ref?: React.RefObject<any>
@@ -76,11 +75,8 @@ export function KakaoMap({
                                 const address = result[0].address.address_name
                                 onLocationSelect?.(lat, lng, address)
                             } else {
-                                onLocationSelect?.(
-                                    lat,
-                                    lng,
-                                    MAP_ADDRESS_UNKNOWN
-                                )
+                                // 주소를 못 찾으면 비워 둔다. 이름은 '지도에서 고른 위치'가 된다(CE-08)
+                                onLocationSelect?.(lat, lng, '')
                             }
                         }
                     )
