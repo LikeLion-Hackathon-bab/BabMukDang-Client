@@ -12,6 +12,7 @@ import { useAuthStore } from '@/store'
 import { useGetMyProfile, useOnboardingStatus } from '@/query'
 import { shouldSendToOnboarding } from '@/lib/onboardingGuard'
 import { sessionRestoreNotice } from '@/lib/sessionNotice'
+import { useRouteEnter } from '@/hooks/useRouteEnter'
 
 export function Layout() {
     const { userId, username, setUserId, setUsername, setProfile } =
@@ -62,6 +63,8 @@ export function Layout() {
     useLayoutEffect(() => {
         if (navType !== 'POP' && mainRef.current) mainRef.current.scrollTop = 0
     }, [location.pathname])
+    // 새 화면은 짧게 흐렸다가 보인다(useRouteEnter)
+    useRouteEnter(mainRef, location.pathname)
     // 가입 입력을 마치지 않은 회원이 주소로 다른 화면에 들어오면 가입 화면으로 보낸다(G1-01).
     // 확인 요청이 실패하면 보내지 않는다(연결 문제로 가입한 회원을 막지 않게).
     const accessToken = useAuthStore(state => state.accessToken)

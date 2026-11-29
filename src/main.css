@@ -70,6 +70,15 @@
     --radius-full: 9999px;
 }
 
+/* 움직임 값(모션 토큰). 짧게, 끝에서 부드럽게 멈추는 곡선 하나만 쓴다.
+   fast: 누름·색 바뀜, base: 모달·화면 전환, slow: 큰 덩어리(시트)가 들어올 때 */
+:root {
+    --motion-duration-fast: 120ms;
+    --motion-duration-base: 200ms;
+    --motion-duration-slow: 300ms;
+    --motion-ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
 /* 앱 틀(MB-02·MB-05)
    - 높이: 100vh는 주소창이 접힌 높이라 문서가 스크롤되지 않는 이 앱에서는 주소창만큼 아래가 잘린다.
      지금 보이는 높이(100dvh)를 쓰고, dvh를 모르는 브라우저는 100vh로 둔다.
@@ -461,15 +470,47 @@ body {
         transform: translate(-50%, -100%);
     }
 }
-/* Popover: center overlay + backdrop */
-.popover-overlay:popover-open::backdrop {
-    background: rgba(18, 18, 18, 0.2);
-    animation: overlayFadeIn 200ms ease-out both;
-}
-.popover-overlay:popover-open {
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+/* Popover: center overlay + backdrop
+   열 때는 살짝 커지며 나타나고, 닫을 때는 반대로 사라진다. 닫히는 동안에도 자리를 지키도록
+   위치는 열림 상태가 아니라 기본 상태에 둔다. 빌드(lightningcss)가 scale 속성을 transform 에 합치므로
+   위치와 크기를 transform 한 줄에 함께 쓴다. */
+/* popover 를 모르는 브라우저(iOS 16 사파리 등)는 닫힌 모달도 화면에 그린다. 그곳에서 투명·이동 규칙이
+   먹으면 보이지 않는 상자가 다른 버튼을 덮으므로, popover 를 아는 브라우저에서만 적용한다. */
+@supports selector(:popover-open) {
+    .popover-overlay {
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.96);
+        opacity: 0;
+        transition:
+            opacity var(--motion-duration-base) var(--motion-ease-out),
+            transform var(--motion-duration-base) var(--motion-ease-out),
+            overlay var(--motion-duration-base) allow-discrete,
+            display var(--motion-duration-base) allow-discrete;
+    }
+    .popover-overlay:popover-open {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+    .popover-overlay::backdrop {
+        background: rgba(18, 18, 18, 0);
+        transition:
+            background-color var(--motion-duration-base) var(--motion-ease-out),
+            overlay var(--motion-duration-base) allow-discrete,
+            display var(--motion-duration-base) allow-discrete;
+    }
+    .popover-overlay:popover-open::backdrop {
+        background: rgba(18, 18, 18, 0.2);
+    }
+    @starting-style {
+        .popover-overlay:popover-open {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.96);
+        }
+        .popover-overlay:popover-open::backdrop {
+            background: rgba(18, 18, 18, 0);
+        }
+    }
 }
 
 @theme inline {
@@ -595,4 +636,46 @@ body {
 :focus-visible {
     outline: 2px solid var(--color-primary-main) !important;
     outline-offset: 2px;
+}
+
+/*
+ * 누름 반응. 손가락을 대는 순간 버튼이 살짝 작아져 눌렸다는 걸 바로 알 수 있다.
+ * - 브라우저 기본 파란·회색 터치 상자는 끄고 이 반응으로 바꾼다.
+ * - 위치용 transform 과 겹치지 않게 scale 속성만 쓴다. 클래스(utilities)가 transition·scale 을 주면 그쪽이 이긴다.
+ * - 끄려면 data-press="off" (사진 전체처럼 넓은 영역).
+ */
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
+    }
+    :where(button, [role='button'], a[href], summary) {
+        transition-property:
+            color, background-color, border-color, opacity, scale, box-shadow;
+        transition-duration: var(--motion-duration-fast);
+        transition-timing-function: var(--motion-ease-out);
+    }
+    :where(button, [role='button'], a[href], summary):where(
+            :not(:disabled, [aria-disabled='true'], [data-press='off'])
+        ):active {
+        scale: 0.97;
+    }
+}
+
+/*
+ * 기기에서 '동작 줄이기'를 켠 사람에게는 움직임을 거의 없앤다(WCAG 2.3.3).
+ * 상태가 바뀐 결과는 그대로 보이고, 바뀌는 과정만 생략한다. 누름 반응도 크기 대신 그대로 둔다.
+ */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    :where(button, [role='button'], a[href], summary):active {
+        scale: none !important;
+    }
 }

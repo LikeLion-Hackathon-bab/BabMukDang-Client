@@ -11,6 +11,7 @@ export default defineConfig({
         environment: 'jsdom',
         include: [
             'src/pages/stability.test.tsx',
+            'src/hooks/useRouteEnter.test.tsx',
             'src/apis/push.test.ts',
             'src/apis/article.like.test.ts',
             'src/apis/notification.readAll.test.ts',
