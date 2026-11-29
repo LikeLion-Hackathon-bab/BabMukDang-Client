@@ -11,6 +11,7 @@ import {
     invitationRouteVoteLimitMap
 } from '@/constants/onboardingRoute'
 import { cn } from '@/lib/utils'
+import { useAuthStore } from '@/store'
 import { STAGE_RESULT_KEY, formatRoomTime } from './roomText'
 export function OnboardingHeader({
     isSkipable = false,
@@ -19,7 +20,14 @@ export function OnboardingHeader({
     isSkipable?: boolean
     subTitle?: string
 }) {
-    const { finalStateMessage, finalState, stage, matchType } = useSocket()
+    const { finalStateMessage, finalState, stage, matchType, participants } =
+        useSocket()
+    const myId = useAuthStore(s => s.userId)
+    // 진행 막대 아래 함께하는 친구 칩(시안 '@유가은'). 나는 빼고 보인다
+    const friendNames = participants
+        .filter(p => String(p.userId) !== String(myId))
+        .filter(p => Boolean(p.username))
+        .map(p => ({ id: String(p.userId), name: p.username }))
     const [finalTags, setFinalTags] = useState<string[]>([])
     const pathname = useLocation()
     useEffect(() => {
@@ -78,6 +86,18 @@ export function OnboardingHeader({
             <ProgressBar />
             <div className="flex flex-col gap-10 px-20">
                 <div className="flex flex-col gap-12">
+                    {/* 함께하는 친구 칩 */}
+                    {friendNames.length > 0 && (
+                        <ul
+                            aria-label="함께하는 친구"
+                            className="flex flex-row flex-wrap gap-8">
+                            {friendNames.map(({ id, name }) => (
+                                <li key={id}>
+                                    <FinalTag text={`@${name}`} />
+                                </li>
+                            ))}
+                        </ul>
+                    )}
                     {/* 태그 목록 */}
                     <div className="flex flex-row flex-wrap gap-8">
                         {finalTags.map(tag => (
