@@ -43,6 +43,22 @@ export function MeetingAttendanceActions({
             if (!mounted.current) return
             setError('')
             setSaved(result)
+            // 상세 캐시에 결과를 먼저 넣어 다시 불러오기가 늦거나 실패해도 칸이 되돌아가지 않게 한다.
+            // 이름 옆 '참석' 표시는 응답에 내 회원 번호가 없어 다시 불러온 상세로 맞춘다.
+            queryClient.setQueriesData<MeetingResponse>(
+                { queryKey: ['meeting-detail'] },
+                old =>
+                    old &&
+                    old.id === meeting.id &&
+                    old.detailPath === meeting.detailPath
+                        ? {
+                              ...old,
+                              myAttendance: result.myAttendance,
+                              completion: result.completion,
+                              attendedCount: result.attendedCount
+                          }
+                        : old
+            )
             queryClient.invalidateQueries({ queryKey: ['meetings'] })
             queryClient.invalidateQueries({ queryKey: ['meeting-detail'] })
         },
@@ -106,9 +122,10 @@ export function MeetingAttendanceActions({
                     <button
                         type="button"
                         aria-pressed={mine === 'ATTENDED'}
-                        disabled={mutation.isPending}
+                        // disabled 로 막으면 키보드 초점이 사라진다. 두 번 보내기는 sending 이 막는다
+                        aria-disabled={mutation.isPending}
                         onClick={() => send(true)}
-                        className={`text-body1-semibold min-h-44 flex-1 rounded-full disabled:opacity-60 ${
+                        className={`text-body1-semibold min-h-44 flex-1 rounded-full aria-disabled:opacity-60 ${
                             mine === 'ATTENDED'
                                 ? 'bg-primary-main text-white'
                                 : 'bg-primary-200 text-gray-7'
@@ -118,9 +135,9 @@ export function MeetingAttendanceActions({
                     <button
                         type="button"
                         aria-pressed={mine === 'ABSENT'}
-                        disabled={mutation.isPending}
+                        aria-disabled={mutation.isPending}
                         onClick={() => send(false)}
-                        className={`text-body1-semibold min-h-44 flex-1 rounded-full disabled:opacity-60 ${
+                        className={`text-body1-semibold min-h-44 flex-1 rounded-full aria-disabled:opacity-60 ${
                             mine === 'ABSENT'
                                 ? 'bg-gray-7 text-white'
                                 : 'bg-gray-2 text-gray-7'
