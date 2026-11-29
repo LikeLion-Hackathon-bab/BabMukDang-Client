@@ -37,6 +37,8 @@ export default defineConfig({
             'src/components/features/report/**/*.test.tsx',
             // 관리자 화면
             'src/pages/admin/**/*.test.tsx',
+            // 회원 검색·친구 요청함
+            'src/pages/friends/**/*.test.tsx',
             'src/apis/mealSuggestion.test.ts',
             'src/components/features/home/post/MealSuggestionCard.test.tsx',
             // 마이페이지 아래 화면(내 식사 통계·지난 밥 인증 내역)

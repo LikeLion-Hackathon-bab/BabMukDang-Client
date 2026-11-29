@@ -7,6 +7,7 @@ import { ConfirmDialog } from '@/components/shared/SheetDialog'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { formatReportDate } from '@/lib/reportCopy'
 import { useNoticeStore } from '@/store/noticeStore'
+import { Avatar } from '@/components/shared/Avatar'
 
 // 설정 > 차단한 회원. 줄마다 해제(확인 → DELETE → 목록 다시 받기)
 export function BlockedMembersPage() {
@@ -100,25 +101,5 @@ export function BlockedMembersPage() {
                 />
             )}
         </div>
-    )
-}
-
-export function Avatar({ url, name }: { url: string | null; name: string }) {
-    const [failed, setFailed] = useState(false)
-    if (url && !failed)
-        return (
-            <img
-                src={url}
-                alt=""
-                onError={() => setFailed(true)}
-                className="bg-gray-2 size-40 shrink-0 rounded-full object-cover"
-            />
-        )
-    return (
-        <span
-            aria-hidden="true"
-            className="bg-gray-2 text-body2-semibold text-gray-6 flex size-40 shrink-0 items-center justify-center rounded-full">
-            {name.slice(0, 1)}
-        </span>
     )
 }

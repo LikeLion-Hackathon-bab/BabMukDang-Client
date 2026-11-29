@@ -3,7 +3,14 @@ import { useAuthStore } from '@/store'
 import { KebabButton, TagPerson } from '@/components'
 import { RelativeTime } from '@/components/shared/RelativeTime'
 import { ProfileDefaultIcon } from '@/assets/icons'
-import { useDeleteArticle, useGetProfiles } from '@/query'
+import {
+    useChangeArticleVisibility,
+    useDeleteArticle,
+    useGetProfiles,
+    useHideArticleInMyFeed,
+    useUndoHideInMyFeed
+} from '@/query'
+import { useNoticeStore } from '@/store/noticeStore'
 import { useQueryClient } from '@tanstack/react-query'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 
@@ -12,13 +19,17 @@ export const PostCardHeader = ({
     authorId,
     authorUsername,
     tags,
-    postedAt
+    postedAt,
+    visibility = 'FRIENDS',
+    hiddenInMyFeed = false
 }: {
     postId: number
     authorId: number
     authorUsername: string
     tags?: number[]
     postedAt: string
+    visibility?: 'FRIENDS' | 'PRIVATE'
+    hiddenInMyFeed?: boolean
 }) => {
     const { userId } = useAuthStore()
     // 작성자가 자기 자신을 태그한 값만 뺀다. 이름이 바로 옆에 있어서 칩이 겹친다.
@@ -44,6 +55,55 @@ export const PostCardHeader = ({
         () => window.alert('게시물을 삭제하지 못했어요. 다시 시도해 주세요.')
     )
     const { openReport, reportUi } = useReportFlow()
+    const isPrivate = visibility === 'PRIVATE'
+    const notify = useNoticeStore(state => state.show)
+    const { mutate: changeVisibility, isPending: isChanging } =
+        useChangeArticleVisibility()
+    const handleVisibility = () => {
+        if (isChanging) return
+        const next = isPrivate ? 'FRIENDS' : 'PRIVATE'
+        changeVisibility(
+            { articleId: postId, visibility: next },
+            {
+                onSuccess: () =>
+                    notify(
+                        next === 'PRIVATE'
+                            ? '나만 보기로 바꿨어요. 친구에게 보이지 않아요.'
+                            : '친구 공개로 바꿨어요.'
+                    ),
+                onError: () =>
+                    notify('공개 범위를 바꾸지 못했어요. 다시 시도해 주세요.')
+            }
+        )
+    }
+    // 숨기면 카드가 바로 홈에서 빠져 이 컴포넌트가 사라진다. mutate 의 onSuccess 는
+    // 사라진 컴포넌트에서 불리지 않으므로 mutateAsync 의 결과로 안내를 띄운다.
+    const { mutateAsync: setHidden } = useHideArticleInMyFeed()
+    const undoHide = useUndoHideInMyFeed()
+    const handleHide = (hidden: boolean) =>
+        setHidden({ articleId: postId, hidden })
+            .then(() =>
+                hidden
+                    ? notify('홈에서 이 글을 숨겼어요.', {
+                          label: '되돌리기',
+                          run: () =>
+                              undoHide(postId)
+                                  .then(() => notify('다시 홈에 보여요.'))
+                                  .catch(() =>
+                                      notify(
+                                          '숨기기를 취소하지 못했어요. 다시 시도해 주세요.'
+                                      )
+                                  )
+                      })
+                    : notify('다시 홈에 보여요.')
+            )
+            .catch(() =>
+                notify(
+                    hidden
+                        ? '글을 숨기지 못했어요. 다시 시도해 주세요.'
+                        : '숨기기를 취소하지 못했어요. 다시 시도해 주세요.'
+                )
+            )
     const handleDelete = () => {
         if (isDeleting) return
         if (!window.confirm('게시물을 삭제할까요?')) return
@@ -76,6 +136,11 @@ export const PostCardHeader = ({
             {/* 시간 케밥 */}
             <div className="flex shrink-0 flex-row items-end gap-6">
                 {/* 시간 */}
+                {isPrivate && (
+                    <span className="text-caption-medium text-gray-6 bg-gray-2 rounded-full px-8 py-2 text-nowrap">
+                        나만 보기
+                    </span>
+                )}
                 <RelativeTime
                     value={postedAt}
                     className="text-caption-medium text-gray-5 text-right text-nowrap"
@@ -83,11 +148,35 @@ export const PostCardHeader = ({
                 {/* 케밥 버튼 */}
                 {/* 내 글은 삭제, 남의 글은 신고 */}
                 {Number(userId) === authorId ? (
-                    <KebabButton onClick={handleDelete} />
+                    <KebabButton
+                        label="내 게시물 더보기"
+                        items={[
+                            {
+                                label: isPrivate
+                                    ? '친구 공개로 바꾸기'
+                                    : '나만 보기로 바꾸기',
+                                onSelect: handleVisibility
+                            },
+                            {
+                                label: '삭제하기',
+                                onSelect: handleDelete,
+                                danger: true
+                            }
+                        ]}
+                    />
                 ) : (
                     <KebabButton
                         label={`${authorUsername}님 게시물 더보기`}
                         items={[
+                            hiddenInMyFeed
+                                ? {
+                                      label: '숨기기 취소',
+                                      onSelect: () => handleHide(false)
+                                  }
+                                : {
+                                      label: '홈에서 숨기기',
+                                      onSelect: () => handleHide(true)
+                                  },
                             {
                                 label: '신고하기',
                                 onSelect: () =>

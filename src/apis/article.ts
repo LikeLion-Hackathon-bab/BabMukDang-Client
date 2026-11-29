@@ -2,6 +2,7 @@ import { client } from './client'
 import {
     ArticleDetailResponse,
     ArticlePostRequest,
+    ArticleVisibility,
     CommentPostRequest,
     CommentResponse,
     LikePostResponse,
@@ -133,4 +134,38 @@ export const getMyArticles = async (
         }
     )
     return res.data as BaseResponse<PageArticleSummaryResponse>
+}
+
+// 댓글 고치기(쓴 사람만). 고친 댓글을 돌려준다.
+export const updateArticleComment = async (
+    articleId: number,
+    commentId: number,
+    content: string
+): Promise<CommentResponse> => {
+    const res = await client.patch(
+        `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}/comments/${commentId}`,
+        { content }
+    )
+    return res.data as CommentResponse
+}
+
+// 글 공개 범위 바꾸기(글쓴이만)
+export const changeArticleVisibility = async (
+    articleId: number,
+    visibility: ArticleVisibility
+): Promise<void> => {
+    await client.patch(
+        `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}/visibility`,
+        { visibility }
+    )
+}
+
+// 내 홈 피드에서 숨기기 / 되돌리기. 여러 번 보내도 결과가 같다.
+export const setArticleHiddenInMyFeed = async (
+    articleId: number,
+    hidden: boolean
+): Promise<void> => {
+    const url = `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}/hide`
+    if (hidden) await client.post(url)
+    else await client.delete(url)
 }
