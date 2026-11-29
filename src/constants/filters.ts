@@ -9,7 +9,7 @@ export const MEETING_FILTER_LIST = [
 ]
 export const COUPON_FILTER_LIST = [
     { key: 'unused', label: '사용 전' },
-    { key: 'used', label: '사용 후' }
+    { key: 'used', label: '사용 완료' }
 ]
 export const LOCAL_NEWS_FILTER_LIST = [
     { key: 'school', label: '우리 학교 제휴' },
