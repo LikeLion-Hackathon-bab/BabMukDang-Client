@@ -132,5 +132,10 @@ describe('설정 화면 틀', () => {
         expect(screen.getByRole('alert').textContent).toBe(
             '시연 계정은 이 기기에서만 로그아웃할 수 있어요.'
         )
+        // 막다른 길이 되지 않게 이 기기 로그아웃 버튼을 준다
+        fireEvent.click(
+            screen.getByRole('button', { name: '이 기기에서 로그아웃' })
+        )
+        expect(logout).toHaveBeenCalledTimes(1)
     })
 })

@@ -7,6 +7,7 @@ import { LogoutAllDialog } from './LogoutAllDialog'
 import { SETTINGS_MENU, SETTINGS_SECTIONS, type SettingsMenuItem } from './menu'
 import { useLogoutAccount } from './useLogoutAccount'
 import {
+    isDemoLogoutAllRefused,
     logoutAllErrorMessage,
     useLogoutAllDevices
 } from './useLogoutAllDevices'
@@ -43,6 +44,10 @@ export function SettingsPage({
     const { mutate: logout, isPending } = useLogoutAccount()
     const logoutAll = useLogoutAllDevices()
     const [confirmAll, setConfirmAll] = useState(false)
+    // 보내는 중에 창을 닫았다가 실패하면 안내를 볼 곳이 없다. 실패하면 창을 다시 연다
+    useEffect(() => {
+        if (logoutAll.isError) setConfirmAll(true)
+    }, [logoutAll.isError])
 
     useEffect(() => {
         setTitle('설정')
@@ -121,6 +126,12 @@ export function SettingsPage({
                             : null
                     }
                     onConfirm={() => logoutAll.mutate()}
+                    onLogoutThisDevice={
+                        logoutAll.isError &&
+                        isDemoLogoutAllRefused(logoutAll.error)
+                            ? () => logout()
+                            : undefined
+                    }
                 />
             </BaseModal>
         </div>

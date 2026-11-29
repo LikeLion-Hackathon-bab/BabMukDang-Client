@@ -6,11 +6,14 @@ export function LogoutAllDialog({
     onClose,
     onConfirm,
     pending,
-    error
+    error,
+    onLogoutThisDevice
 }: BaseModalChildrenProps & {
     onConfirm: () => void
     pending: boolean
     error: string | null
+    /** 시연 계정처럼 이 기기 로그아웃만 되는 경우 그 버튼을 보인다 */
+    onLogoutThisDevice?: () => void
 }) {
     return (
         <div className="shadow-drop-1 rounded-16 mx-auto flex w-full max-w-400 flex-col items-center gap-20 bg-white px-20 py-24">
@@ -39,13 +42,25 @@ export function LogoutAllDialog({
                     className="bg-gray-2 text-body1-semibold text-gray-7 min-h-44 flex-1 rounded-full">
                     취소
                 </button>
-                <button
-                    type="button"
-                    disabled={pending}
-                    onClick={onConfirm}
-                    className="bg-gray-7 text-body1-semibold min-h-44 flex-1 rounded-full text-white disabled:opacity-60">
-                    {pending ? '로그아웃하는 중…' : '모두 로그아웃'}
-                </button>
+                {onLogoutThisDevice ? (
+                    <button
+                        type="button"
+                        onClick={onLogoutThisDevice}
+                        className="bg-gray-7 text-body1-semibold min-h-44 flex-1 rounded-full text-white">
+                        이 기기에서 로그아웃
+                    </button>
+                ) : (
+                    // disabled 대신 aria-disabled: 누르는 중에도 초점이 창 밖으로 빠지지 않게
+                    <button
+                        type="button"
+                        aria-disabled={pending}
+                        onClick={() => {
+                            if (!pending) onConfirm()
+                        }}
+                        className="bg-gray-7 text-body1-semibold min-h-44 flex-1 rounded-full text-white aria-disabled:opacity-60">
+                        {pending ? '로그아웃하는 중…' : '모두 로그아웃'}
+                    </button>
+                )}
             </div>
         </div>
     )
