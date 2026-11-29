@@ -141,7 +141,7 @@ export function CommentPage() {
                     onRetry={() => refetchArticle()}
                 />
             )}
-            {article && (
+            {article && !articleGone && (
                 <PostCard
                     post={{
                         ...article,
@@ -168,7 +168,7 @@ export function CommentPage() {
                         />
                     ) : (
                         commentsData &&
-                        comments.length === 0 && (
+                        commentsData.length === 0 && (
                             <p className="text-body2-medium text-gray-5 -mt-28 text-center">
                                 아직 댓글이 없어요. 첫 댓글을 남겨 보세요.
                             </p>
