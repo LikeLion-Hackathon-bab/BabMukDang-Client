@@ -177,6 +177,26 @@ export async function mockBackend(context: BrowserContext, handler?: Handler) {
                 })
             )
         if (path === '/api/v1/posts') return json(route, ok([]))
+        // 친구 요청(#352) 기본값: 프로필로 들어가는 기존 시험은 친구 사이를 전제한다
+        const relation = path.match(/^\/api\/v1\/friends\/relation\/(\d+)$/)
+        if (relation && method === 'GET')
+            return json(
+                route,
+                ok({
+                    memberId: Number(relation[1]),
+                    relation: 'FRIEND',
+                    requestId: null
+                })
+            )
+        if (path === '/api/v1/friends/requests/count' && method === 'GET')
+            return json(route, ok({ received: 0 }))
+        if (
+            method === 'GET' &&
+            (path === '/api/v1/members/search' ||
+                path === '/api/v1/friends/requests' ||
+                path === '/api/v1/friends/suggestions')
+        )
+            return json(route, ok([]))
         // 홈 피드는 감싸지 않은 쪽 단위 응답이다(#195). 빈 배열로 답하면 홈이 깨져 다른 시험까지 막는다.
         if (path === '/api/v1/articles/home')
             return json(route, {

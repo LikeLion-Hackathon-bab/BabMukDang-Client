@@ -6,7 +6,7 @@ import {
     safeExternalUrl
 } from './notificationKinds'
 
-// ALARM type 15개
+// ALARM type 17개(친구 요청 2개 포함)
 const CONTRACT_TYPES = [
     'POST_TAGGED',
     'POST_LIKED',
@@ -22,11 +22,13 @@ const CONTRACT_TYPES = [
     'MEETING_REMINDER',
     'REFERRAL_ACTIVITY',
     'CHALLENGE_ACHIEVED',
-    'COUPON_ISSUED'
+    'COUPON_ISSUED',
+    'FRIEND_REQUEST_RECEIVED',
+    'FRIEND_REQUEST_ACCEPTED'
 ]
 
 describe('notificationKind (F25)', () => {
-    it('계약의 15종 모두 기본값이 아닌 이동 문구를 가진다', () => {
+    it('계약의 17종 모두 기본값이 아닌 이동 문구를 가진다', () => {
         for (const type of CONTRACT_TYPES) {
             expect(notificationKind(type).action, type).not.toBe('자세히 보기')
         }
@@ -43,6 +45,8 @@ describe('isInternalPath', () => {
     it.each([
         ['/post/7?comment=3', true],
         ['/meeting?type=INVITATION&id=4', true],
+        ['/friends/requests', true],
+        ['/friend-profile?memberId=12', true],
         ['//evil.example/x', false],
         ['/\\evil.example', false],
         ['/\t/evil.example/x', false],
