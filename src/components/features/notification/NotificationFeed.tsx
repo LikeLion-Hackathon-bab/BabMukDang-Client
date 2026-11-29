@@ -126,6 +126,9 @@ function NotificationCard({
     // click 으로도 잡혀 화면이 이동해 버린다. 누른 위치에서 8px 넘게 움직였으면 click 을 무시한다.
     const downX = useRef<number | null>(null)
     const action = notificationKind(noti.type).action
+    // 분홍 바탕(Primary/200)에서 Gray/5 는 4.16:1 이라 안 읽은 카드만 한 단계 진하게(4.5:1 이상)
+    const sub = noti.read ? 'text-gray-5' : 'text-gray-6'
+    const link = noti.read ? 'text-primary-700' : 'text-primary-800'
     return (
         <button
             type="button"
@@ -153,17 +156,17 @@ function NotificationCard({
                         {noti.title}
                     </span>
                 </span>
-                <span className="text-caption-medium text-gray-5 shrink-0">
+                <span className={`text-caption-medium shrink-0 ${sub}`}>
                     {formatNotificationTime(noti.createdAt)}
                 </span>
             </span>
-            <span className="text-caption-medium text-gray-5 w-full break-keep">
+            <span className={`text-caption-medium w-full break-keep ${sub}`}>
                 {noti.body}
             </span>
             {noti.url && (
                 <span
                     aria-hidden
-                    className="text-caption-medium text-primary-700">
+                    className={`text-caption-medium ${link}`}>
                     {action} ›
                 </span>
             )}
