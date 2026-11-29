@@ -1,4 +1,6 @@
+import { useState } from 'react'
 import { kstParts, parseServerTime } from '@/lib/serverTime'
+import { CommentEditor, DeletedComment } from './CommentEditor'
 import { CommentIcon, ProfileDefaultIcon } from '@/assets/icons'
 import { KebabButton } from '@/components'
 import { COLORS } from '@/constants/colors'
@@ -12,7 +14,10 @@ export function CommentItem({
     authorId,
     onClickReply,
     onDelete,
-    onReport
+    onReport,
+    editedAt,
+    deleted = false,
+    onEdit
 }: {
     profileImageUrl?: string
     commentAuthorName: string
@@ -23,11 +28,20 @@ export function CommentItem({
     onDelete: () => void
     /** 남의 댓글 신고. 없으면 메뉴를 두지 않는다 */
     onReport?: () => void
+    /** 고친 시각. 있으면 날짜 옆에 '수정됨' */
+    editedAt?: string | null
+    /** 답글이 있어 자리만 남은 지운 댓글 */
+    deleted?: boolean
+    /** 내 댓글 고치기. 없으면 메뉴에 두지 않는다 */
+    onEdit?: (content: string) => Promise<unknown>
 }) {
     const { userId } = useAuthStore()
+    const [editing, setEditing] = useState(false)
+    const isMine = Number(userId) === authorId
+    if (deleted) return <DeletedComment reply={false} />
     return (
         <div className="flex flex-row items-start justify-between">
-            <div className="flex flex-col gap-6">
+            <div className="flex min-w-0 flex-1 flex-col gap-6">
                 <div className="flex flex-col gap-8">
                     <div className="flex flex-row items-center gap-6">
                         {profileImageUrl ? (
@@ -45,15 +59,29 @@ export function CommentItem({
                             {commentAuthorName}
                         </span>
                     </div>
-                    <span className="text-body1-medium text-gray-7">
-                        {comment}
-                    </span>
+                    {editing && onEdit ? (
+                        <CommentEditor
+                            initial={comment}
+                            authorName={commentAuthorName}
+                            onSave={async content => {
+                                await onEdit(content)
+                                setEditing(false)
+                            }}
+                            onCancel={() => setEditing(false)}
+                        />
+                    ) : (
+                        <span className="text-body1-medium text-gray-7 break-words whitespace-pre-wrap">
+                            {comment}
+                        </span>
+                    )}
                 </div>
                 <span className="text-caption-regular text-gray-5">
                     {dateFormat(parseServerTime(createdAt))}
+                    {editedAt ? ' · 수정됨' : ''}
                 </span>
             </div>
-            <div className="flex flex-row items-center gap-4">
+            <div
+                className={`flex flex-row items-center gap-4 ${editing ? 'hidden' : ''}`}>
                 {/* 키보드로도 누를 수 있게 버튼으로(12번 검증) */}
                 <button
                     type="button"
@@ -65,8 +93,25 @@ export function CommentItem({
                         aria-hidden="true"
                     />
                 </button>
-                {Number(userId) === authorId ? (
-                    <KebabButton onClick={onDelete} />
+                {isMine ? (
+                    <KebabButton
+                        label="내 댓글 더보기"
+                        items={[
+                            ...(onEdit
+                                ? [
+                                      {
+                                          label: '수정하기',
+                                          onSelect: () => setEditing(true)
+                                      }
+                                  ]
+                                : []),
+                            {
+                                label: '삭제하기',
+                                onSelect: onDelete,
+                                danger: true
+                            }
+                        ]}
+                    />
                 ) : (
                     onReport && (
                         <KebabButton
