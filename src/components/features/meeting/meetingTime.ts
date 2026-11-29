@@ -63,3 +63,14 @@ export function upcomingMeeting<T extends Pick<MeetingResponse, 'isCompleted'>>(
     }
     return undefined
 }
+
+// 서버 마감 시각(2026-11-30T13:00:00+09:00, 한국 시각)을 '11월 30일 오후 1:00'으로. 숫자만 읽어 기기 시간대와 상관없다.
+export function formatAttendanceDeadline(iso?: string): string {
+    const m = iso?.match(/^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+    if (!m) return ''
+    const [, month, day, hh, mm] = m
+    const hour = Number(hh)
+    const half = hour < 12 ? '오전' : '오후'
+    const h12 = hour % 12 === 0 ? 12 : hour % 12
+    return `${Number(month)}월 ${Number(day)}일 ${half} ${h12}:${mm}`
+}
