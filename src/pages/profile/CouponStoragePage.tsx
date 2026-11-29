@@ -176,7 +176,8 @@ const CouponCard = ({
                     } flex-none flex-col items-center justify-center overflow-hidden pt-21 pr-22 pb-20 pl-23`}>
                     <div className="flex flex-col items-center justify-between gap-8">
                         {isUsed ? <ChallengeFillIcon /> : <BarcodeIcon />}
-                        <span className="text-caption-medium text-gray-6">
+                        <span
+                            className={`text-caption-medium ${isUsed ? 'text-gray-6' : 'text-primary-700'}`}>
                             {isUsed ? '사용 완료' : '사용하기'}
                         </span>
                     </div>
