@@ -51,12 +51,14 @@ export function SearchRestaurantPage() {
     // 검색을 연달아 하면 먼저 보낸 요청이 늦게 올 수 있다. 마지막 요청의 응답만 화면에 넣는다.
     const searchGuard = useRef(createLatestGuard())
     const getGps = async () => {
+        // 사진 위치를 읽는 동안 사용자가 검색하면 그 검색이 이긴다. 그래서 읽기 전에 순번을 받는다.
+        const isLatest = searchGuard.current.next()
         try {
             const result = await exifr.parse(image as File, { gps: true })
             gps.current = result
+            if (!isLatest()) return
             if (result.latitude && result.longitude && isLoaded) {
                 places.current = createPlaces()
-                const isLatest = searchGuard.current.next()
                 places.current?.categorySearch(
                     'FD6',
                     data => {
@@ -77,6 +79,8 @@ export function SearchRestaurantPage() {
     }
 
     const places = useRef<PlaceSearch | null>(null)
+    // 화면을 떠나면 아직 오지 않은 검색 응답은 버린다.
+    useEffect(() => () => searchGuard.current.cancel(), [])
     useEffect(() => {
         if (!image || !isLoaded) return
         getGps()
