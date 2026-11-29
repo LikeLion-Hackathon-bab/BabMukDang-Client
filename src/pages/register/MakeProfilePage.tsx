@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { AlbumIcon } from '@/assets/icons'
-import { ActionToast, NextButton } from '@/components'
+import { ActionToast, NextButton, ProfileAvatar } from '@/components'
 import { useNavigate } from 'react-router-dom'
 import { useRegisterStore } from '@/store/registerStore'
 import { checkPickedFile, checkPickedImageReadable } from '@/apis/upload'
@@ -75,15 +75,10 @@ export function MakeProfilePage() {
             {/* Avatar + album overlay */}
             <div className="flex w-full flex-col items-center justify-center gap-54">
                 <div className="relative">
-                    <div
-                        role={shownImageUrl ? 'img' : undefined}
-                        aria-label={shownImageUrl ? '프로필 사진' : undefined}
-                        className="shadow-drop-1 bg-gray-3 size-176 overflow-hidden rounded-full bg-cover bg-center"
-                        style={{
-                            backgroundImage: shownImageUrl
-                                ? `url("${encodeURI(shownImageUrl)}")`
-                                : undefined
-                        }}
+                    <ProfileAvatar
+                        src={shownImageUrl}
+                        label="내 프로필 사진"
+                        className="shadow-drop-1 size-176"
                     />
                     {/* 프로필 이미지 업로드 버튼 */}
                     <button

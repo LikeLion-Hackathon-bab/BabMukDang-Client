@@ -1,6 +1,6 @@
 import { LoadingText } from '@/components/shared/LoadState'
 import { ModifyIcon } from '@/assets/icons'
-import { ActionToast, GoodBadChip } from '@/components'
+import { ActionToast, GoodBadChip, ProfileAvatar } from '@/components'
 import {
     checkPickedFile,
     checkPickedImageReadable,
@@ -230,13 +230,10 @@ export function ProfileEditPage() {
                 {/* 프로필 이미지 + 수정 아이콘 */}
                 <div className="flex items-end justify-center">
                     <div className="relative size-86">
-                        <div
-                            className="bg-gray-2 size-86 overflow-hidden rounded-full bg-cover bg-center shadow-[-2px_-2px_10px_rgba(153,153,153,0.1),_2px_2px_10px_rgba(153,153,153,0.1)]"
-                            style={{
-                                backgroundImage: imageUrl
-                                    ? `url(${imageUrl})`
-                                    : undefined
-                            }}
+                        <ProfileAvatar
+                            src={imageUrl}
+                            label="내 프로필 사진"
+                            className="size-86 shadow-[-2px_-2px_10px_rgba(153,153,153,0.1),_2px_2px_10px_rgba(153,153,153,0.1)]"
                         />
                         <button
                             type="button"

@@ -71,7 +71,8 @@ async function setup(page: Page, kakaoImage: string | null) {
     return posts
 }
 
-const avatar = (page: Page) => page.getByRole('img', { name: '프로필 사진' })
+const avatar = (page: Page) =>
+    page.getByRole('img', { name: '내 프로필 사진', exact: true })
 
 test('가입 때 받은 카카오 사진이 온보딩 첫 화면에 보이고, 안 바꾸면 사진 주소를 보내지 않는다', async ({
     page
@@ -79,10 +80,7 @@ test('가입 때 받은 카카오 사진이 온보딩 첫 화면에 보이고, �
     const posts = await setup(page, KAKAO)
     await page.goto('/onboarding')
     await expect(avatar(page)).toBeVisible()
-    await expect(avatar(page)).toHaveAttribute(
-        'style',
-        new RegExp(KAKAO.replace(/[.*+?^${}()|[\]\\/]/g, '\\$&'))
-    )
+    await expect(avatar(page)).toHaveAttribute('src', KAKAO)
     await page.screenshot({ path: 'test-results/onboarding-kakao-photo.png' })
 
     await page.getByLabel('이름 (6자 이내)').fill('새친구')
@@ -102,9 +100,14 @@ test('가입 때 받은 카카오 사진이 온보딩 첫 화면에 보이고, �
     expect(posts[0].profileImageUrl).toBeUndefined()
 })
 
-test('카카오 사진이 없으면 기본 회색 사진을 보여 준다', async ({ page }) => {
+test('카카오 사진이 없으면 앱 공통 기본 아바타를 보여 준다', async ({
+    page
+}) => {
     await setup(page, null)
     await page.goto('/onboarding')
     await expect(page.getByLabel('이름 (6자 이내)')).toBeVisible()
     await expect(avatar(page)).toHaveCount(0)
+    await expect(
+        page.getByRole('img', { name: '내 프로필 사진 없음' })
+    ).toBeVisible()
 })
