@@ -34,6 +34,8 @@ export function memberLabel(
 ) {
     if (shown === 'EXPIRED' && group.status !== 'OPEN' && !group.deadlinePassed)
         return '답하기 전에 확정됐어요'
+    // 확정 뒤 취소된 수락은 그 친구가 대기실·약속에서 빠진 것이다(TimeToEat #441)
+    if (shown === 'CANCELLED' && group.status === 'CONFIRMED') return '빠졌어요'
     return STATUS_LABEL[shown]
 }
 
