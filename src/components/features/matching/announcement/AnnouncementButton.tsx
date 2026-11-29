@@ -7,7 +7,7 @@ import {
 import { useState } from 'react'
 import { Post } from '@/apis/dto'
 import { useNavigate } from 'react-router-dom'
-import { isAxiosError } from 'axios'
+import { apiErrorOf, springReasonCopy } from '@/lib/serverCopy'
 
 import { announcementFormProblem } from './announcementForm'
 import { useNow } from '@/hooks/useNow'
@@ -25,15 +25,12 @@ export function AddAnnouncementButton({
             refetch()
         },
         e => {
-            const status = isAxiosError(e) ? e.response?.status : undefined
-            const message = isAxiosError(e)
-                ? (e.response?.data as { message?: string } | undefined)
-                      ?.message
-                : undefined
+            // 서버 문구("잘못된 요청입니다.")는 화면에 내지 않는다(CE-04).
+            const { status } = apiErrorOf(e)
             setError(
                 status === 400 || status === 409
-                    ? message || '입력한 내용을 확인해 주세요.'
-                    : '공고를 등록하지 못했어요. 잠시 뒤 다시 시도해 주세요.'
+                    ? '입력한 내용을 확인해 주세요. 메시지는 100자까지, 모집 인원은 1명 이상이어야 해요.'
+                    : '공고를 등록하지 못했어요. 잠시 후 다시 시도해 주세요.'
             )
         }
     )
@@ -85,23 +82,37 @@ export function CloseAnnouncementButton({
     announcementId: number | undefined
 }) {
     const navigate = useNavigate()
+    const [error, setError] = useState('')
     const { mutate: closeAnnouncement } = useCloseAnnouncement(
         () => {
             navigate('/noti')
         },
-        error => {
-            console.log(error)
-        }
+        // 실패해도 아무 안내가 없었다(CE-18).
+        e =>
+            setError(
+                springReasonCopy(e) ||
+                    '공고를 마감하지 못했어요. 잠시 후 다시 시도해 주세요.'
+            )
     )
     const handleCloseAnnouncement = () => {
         if (announcementId) {
+            setError('')
             closeAnnouncement(announcementId)
         }
     }
 
     return (
-        <MutalButtonSmall
-            text="공고 마감하기"
-            onClick={handleCloseAnnouncement}></MutalButtonSmall>
+        <>
+            <MutalButtonSmall
+                text="공고 마감하기"
+                onClick={handleCloseAnnouncement}></MutalButtonSmall>
+            {error && (
+                <p
+                    role="alert"
+                    className="text-caption-medium text-gray-6">
+                    {error}
+                </p>
+            )}
+        </>
     )
 }
