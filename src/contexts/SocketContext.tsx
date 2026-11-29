@@ -345,7 +345,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         // search-failed 는 방 전체에 온다. 자동으로 다시 연결하지 않고, 식당 화면의 '다시 검색하기'로만 다시 연결한다
         on(
             'action-rejected',
-            (data?: { reason?: string; message?: string; event?: string }) => {
+            (data?: {
+                reason?: string
+                message?: string
+                event?: string
+                stage?: string
+            }) => {
                 // reason 으로 Client 문구를 고른다. 식당 단계의 검색 실패는 식당 화면 안내만 쓴다(CE-05, CE-06)
                 const message = actionRejectedNotice(data, stageRef.current)
                 if (message) setNotice(message)
@@ -418,7 +423,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 const excludeMenu = data?.excludeMenu
                     ?.map(menu => menu.label)
                     .filter(Boolean)
-                const location = data?.location?.address || undefined
+                // 지도에서 고른 곳의 주소를 못 찾았으면 주소가 비어 있다. 이름으로 대신한다(CE-08)
+                const location =
+                    data?.location?.address ||
+                    data?.location?.placeName ||
+                    undefined
                 const menu = data?.menu?.label || undefined
                 const restaurant = data?.restaurant?.place_name || undefined
                 // 초대방에서 정한 날짜(N3). Socket 은 'YYYY-MM-DD' 또는 'YY. MM. DD'를 준다(17번 N4).
