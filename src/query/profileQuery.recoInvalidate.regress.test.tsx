@@ -51,8 +51,7 @@ describe('useSaveMyProfile', () => {
                     customLikedFoods: [],
                     customDislikedFoods: [],
                     customAllergyLabels: []
-                },
-                saved: { likes: [], dislikes: [], allergies: [] }
+                }
             })
         )
         await waitFor(() => expect(onSuccess).toHaveBeenCalled())
