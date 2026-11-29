@@ -41,7 +41,8 @@ function MeetingParticipants({
                 className="flex items-center">
                 {participants.slice(0, MAX_AVATARS).map((person, i) => (
                     <ParticipantAvatar
-                        key={`${person.userId}-${i}`}
+                        // 주소가 바뀌면 새로 그려 실패 상태를 지운다
+                        key={`${person.userId}-${person.profileImageUrl ?? ''}`}
                         url={person.profileImageUrl}
                         className={`h-20 w-20 rounded-full ring-2 ring-white ${
                             i > 0 ? '-ml-6' : ''
