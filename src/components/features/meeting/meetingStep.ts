@@ -1,15 +1,17 @@
+import { kstParts, parseServerTime } from '@/lib/serverTime'
+
 export const MEETING_STEPS = ['매칭', '약속 잡기', '만남', '식사 완료'] as const
 
-// 한국 날짜(월·일). 서버 time 은 'M월 d일 HH:mm'(Asia/Seoul)
-function seoulMonthDay(now: Date) {
-    const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone: 'Asia/Seoul',
-        month: 'numeric',
-        day: 'numeric'
-    }).formatToParts(now)
-    const get = (type: string) =>
-        Number(parts.find(part => part.type === type)?.value)
-    return { month: get('month'), day: get('day') }
+// 약속의 한국 날짜(월·일). 서버 time 은 오프셋 없는 KST 벽시계 ISO('2027-01-02T13:00',
+// contracts/time-format.md). 옛 표기 'M월 d일 HH:mm' 도 받는다.
+function meetingMonthDay(time: string) {
+    const m = /(\d{1,2})월\s*(\d{1,2})일/.exec(time)
+    if (m) return { month: Number(m[1]), day: Number(m[2]) }
+    if (!/^\d{4}-\d{2}-\d{2}/.test(time.trim())) return null
+    const date = parseServerTime(time)
+    if (Number.isNaN(date.getTime())) return null
+    const { month, day } = kstParts(date)
+    return { month, day }
 }
 
 // 진행 단계(1부터): 목록의 밥약은 모두 확정된 것(매칭·약속 잡기 끝) → 2.
@@ -19,10 +21,10 @@ export function meetingStep(
     now: Date = new Date()
 ) {
     if (meeting.isCompleted) return 4
-    const m = /(\d{1,2})월\s*(\d{1,2})일/.exec(meeting.time ?? '')
-    if (m) {
-        const today = seoulMonthDay(now)
-        if (Number(m[1]) === today.month && Number(m[2]) === today.day) return 3
+    const target = meetingMonthDay(meeting.time ?? '')
+    if (target) {
+        const today = kstParts(now)
+        if (target.month === today.month && target.day === today.day) return 3
     }
     return 2
 }
