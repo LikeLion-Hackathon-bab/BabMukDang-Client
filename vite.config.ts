@@ -63,7 +63,23 @@ const dropDebugLogs = (): Plugin => ({
     config: () => ({ esbuild: { pure: ['console.log', 'console.debug'] } })
 })
 
+// 버전 정보 화면에 보일 앱 버전(package.json)과 빌드 커밋. 커밋은 배포 환경(Vercel·GitHub Actions)이 줄 때만 넣는다.
+const appVersion = (
+    JSON.parse(
+        readFileSync(new URL('./package.json', import.meta.url), 'utf8')
+    ) as { version: string }
+).version
+const buildCommit = (
+    process.env.VERCEL_GIT_COMMIT_SHA ||
+    process.env.GITHUB_SHA ||
+    ''
+).slice(0, 7)
+
 export default defineConfig({
+    define: {
+        'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
+        'import.meta.env.VITE_APP_COMMIT': JSON.stringify(buildCommit)
+    },
     plugins: [
         dropDebugLogs(),
         firebaseMessagingSw(),

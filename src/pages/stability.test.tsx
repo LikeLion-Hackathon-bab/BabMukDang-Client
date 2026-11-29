@@ -33,7 +33,11 @@ const socketState: { socket: FakeSocket | null; initialState: unknown } = {
     initialState: null
 }
 vi.mock('@/contexts/SocketContext', () => ({
-    useSocket: () => ({ ...socketState, matchType: 'announcement' })
+    useSocket: () => ({
+        ...socketState,
+        matchType: 'announcement',
+        withSeq: <T,>(p: T) => p
+    })
 }))
 vi.mock('@/hooks', () => ({
     useKakaoMap: () => ({

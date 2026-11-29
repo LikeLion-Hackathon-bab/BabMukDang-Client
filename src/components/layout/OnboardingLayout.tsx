@@ -9,6 +9,7 @@ import {
     OnboardingButton,
     ProgressBar,
     OnboardingHeader,
+    StageTimerBar,
     Header
 } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
@@ -106,7 +107,13 @@ const ContentBlocker = () => {
         <div
             className={`${isWaiting ? 'pb-[150px]' : 'pb-120'} ${isSelfReady ? 'pointer-events-none' : ''}`}>
             {!(isWaiting || isFinish) && (
-                <OnboardingHeader isSkipable={false} />
+                <>
+                    <OnboardingHeader isSkipable={false} />
+                    {/* 단계 마감(서버 기준)과 '1분 더'. 준비한 뒤에도 누를 수 있게 막힘을 푼다 */}
+                    <div className="pointer-events-auto">
+                        <StageTimerBar />
+                    </div>
+                </>
             )}
             {socket ? (
                 // 단계 화면 청크를 받는 동안 이 레이아웃(소켓 Provider)까지 함께 멈추지 않도록 여기서 기다린다

@@ -13,6 +13,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { buildCommentTree } from '@/lib'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { LoadError } from '@/components/shared/LoadState'
+import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
 import { MealSuggestionCard } from '@/components/features/home/post/MealSuggestionCard'
 import { useAuthStore } from '@/store'
@@ -128,6 +129,9 @@ export function CommentPage() {
         deleteComment({ commentId })
     }
 
+    // 댓글 신고 안내는 아래 입력칸에 가리지 않게 위 토스트로 띄운다
+    const { openReport, reportUi } = useReportFlow(setToast)
+
     const handleReply = (commentId: number, authorUsername: string) => {
         setReplyCommentId(commentId)
         setNewMessage(`@${authorUsername} `)
@@ -204,6 +208,9 @@ export function CommentPage() {
                         totalCommentCount={totalCommentCount}
                         onClickReply={handleReply}
                         onDelete={handleDeleteComment}
+                        onReport={commentId =>
+                            openReport({ type: 'COMMENT', id: commentId })
+                        }
                     />
                     {commentsError && !commentsData ? (
                         <LoadError
@@ -227,6 +234,7 @@ export function CommentPage() {
                     />
                 </>
             )}
+            {reportUi}
             <CommentToast
                 message={toast}
                 onClose={() => setToast(null)}

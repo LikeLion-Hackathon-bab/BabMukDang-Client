@@ -1,5 +1,9 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { loadMenuCategories, resetMenuCategoriesCache } from './menuCategories'
+import {
+    isFoodCategory,
+    loadMenuCategories,
+    resetMenuCategoriesCache
+} from './menuCategories'
 
 const sample = [
     {
@@ -59,5 +63,25 @@ describe('loadMenuCategories', () => {
         vi.stubGlobal('fetch', fetchMock)
         await expect(loadMenuCategories('/c.json')).rejects.toThrow()
         expect(await loadMenuCategories('/c.json')).toEqual(sample)
+    })
+})
+
+describe('isFoodCategory', () => {
+    const c = (id: string, name: string) => ({ id, name })
+    it('음식이 아닌 코드와 이름은 뺀다', () => {
+        for (const id of [
+            '00000000',
+            '00000001',
+            '00000002',
+            '15011018',
+            '15011019',
+            'spoon'
+        ])
+            expect(isFoodCategory(c(id, '김치찌개'))).toBe(false)
+        for (const name of ['blank', 'Test', '식별 불가', '숟가락', '  '])
+            expect(isFoodCategory(c('1', name))).toBe(false)
+    })
+    it('보통 메뉴는 남긴다', () => {
+        expect(isFoodCategory(c('11011001', '김치찌개'))).toBe(true)
     })
 })
