@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AxiosError, type AxiosResponse } from 'axios'
 
 const getMealSuggestion = vi.fn()
 const putMealSuggestion = vi.fn()
@@ -29,6 +30,7 @@ import {
     MEAL_SUGGESTION_DONE_MS,
     MEAL_SUGGESTION_ERROR_COPY,
     MEAL_SUGGESTION_RETRY_MS,
+    MEAL_SUGGESTION_STALE_COPY,
     MealSuggestionCard
 } from './MealSuggestionCard'
 
@@ -213,5 +215,47 @@ describe('MealSuggestionCard', () => {
                 }) as HTMLButtonElement
             ).disabled
         ).toBe(false)
+    })
+
+    it('고르면 결과 문구로 초점을 옮긴다', async () => {
+        getMealSuggestion.mockResolvedValue(pending())
+        putMealSuggestion.mockResolvedValue({
+            ...pending(),
+            status: 'CONFIRMED'
+        })
+        draw()
+        await flush()
+        const chip = screen.getByRole('button', { name: '비빔밥' })
+        chip.focus()
+        fireEvent.click(chip)
+        await flush()
+        const status = screen.getByRole('status')
+        expect(status.getAttribute('tabindex')).toBe('-1')
+        expect(document.activeElement).toBe(status)
+    })
+
+    it('400(후보가 바뀜)이면 후보를 다시 받고 전용 문구를 넘긴다', async () => {
+        getMealSuggestion.mockResolvedValueOnce(pending()).mockResolvedValue({
+            ...pending(),
+            candidates: [
+                { code: '01017001', label: '짜장면', confidence: 0.7 },
+                ...candidates.slice(0, 2)
+            ]
+        })
+        putMealSuggestion.mockRejectedValue(
+            new AxiosError('Bad Request', 'ERR_BAD_REQUEST', undefined, null, {
+                status: 400,
+                data: { code: 'HTTP_400', message: '후보에 없는 메뉴입니다.' }
+            } as AxiosResponse)
+        )
+        const { onError } = draw()
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '냉면' }))
+        await flush()
+        expect(onError).toHaveBeenCalledWith(MEAL_SUGGESTION_STALE_COPY)
+        expect(onError).not.toHaveBeenCalledWith(MEAL_SUGGESTION_ERROR_COPY)
+        expect(getMealSuggestion).toHaveBeenCalledTimes(2)
+        expect(screen.getByRole('button', { name: '짜장면' })).toBeTruthy()
+        expect(screen.queryByRole('button', { name: '냉면' })).toBeNull()
     })
 })
