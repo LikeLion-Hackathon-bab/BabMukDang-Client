@@ -5,7 +5,10 @@ import {
     closeAnnouncement,
     joinAnnouncement,
     subscribeAnnouncement,
-    deleteAnnouncement
+    deleteAnnouncement,
+    updateAnnouncement,
+    cancelAnnouncement,
+    getAnnouncement
 } from '@/apis'
 
 export const useGetAnnouncements = () => {
@@ -78,3 +81,37 @@ export const useDeleteAnnouncement = (
     })
     return { mutate, isPending, error }
 }
+
+// E2E-11 공고 수정·취소
+export const useUpdateAnnouncement = (
+    onSuccess: () => void,
+    onError: (error: Error) => void
+) => {
+    const { mutate, isPending, error } = useMutation({
+        mutationFn: updateAnnouncement,
+        onSuccess,
+        onError
+    })
+    return { mutate, isPending, error }
+}
+
+export const useCancelAnnouncement = (
+    onSuccess: () => void,
+    onError: (error: Error) => void
+) => {
+    const { mutate, isPending, error } = useMutation({
+        mutationFn: cancelAnnouncement,
+        onSuccess,
+        onError
+    })
+    return { mutate, isPending, error }
+}
+
+// 공고 하나. id 가 없으면 부르지 않는다
+export const useGetAnnouncement = (announcementId: number | undefined) =>
+    useQuery({
+        queryKey: ['announcement', announcementId],
+        queryFn: () => getAnnouncement(announcementId as number),
+        enabled: Number.isFinite(announcementId) && (announcementId ?? 0) > 0,
+        select: res => res.data
+    })
