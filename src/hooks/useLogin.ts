@@ -5,8 +5,7 @@ export const useLogin = () => {
     useEffect(() => {
         const loginAsync = async () => {
             try {
-                const tokenData = await login()
-                console.log('tokenData', tokenData)
+                await login()
             } catch (error) {
                 // 에러 처리
             }
