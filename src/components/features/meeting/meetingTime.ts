@@ -1,4 +1,4 @@
-import { kstParts, parseServerTime } from '@/lib/serverTime'
+import { formatClock, kstParts, parseServerTime } from '@/lib/serverTime'
 import type { MeetingResponse } from '@/apis/meeting'
 
 export type MeetingTimeParts = {
@@ -47,9 +47,7 @@ export function formatMeetingClock(value: string): string {
     const parts = parseMeetingTime(value)
     if (!parts || parts.hour === undefined || parts.minute === undefined)
         return ''
-    const ampm = parts.hour >= 12 ? '오후' : '오전'
-    const h12 = parts.hour % 12 === 0 ? 12 : parts.hour % 12
-    return `${ampm} ${h12}:${String(parts.minute).padStart(2, '0')}`
+    return formatClock(parts.hour, parts.minute)
 }
 
 // 헤더의 '곧 다가오는 약속'(F67). 서버 목록은 만남 시각 내림차순(contracts/invitation-result.md §3)이라
