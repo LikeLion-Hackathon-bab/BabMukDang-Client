@@ -1,14 +1,9 @@
-import {
-    HeartIcon,
-    CommentIcon,
-    HeartFilledIcon,
-    HeartWhiteIcon
-} from '@/assets/icons'
+import { CommentIcon, HeartFilledIcon, HeartWhiteIcon } from '@/assets/icons'
 import { useLikeArticle } from '@/query'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { COLORS } from '@/constants/colors'
-import { mealTimeMapReverse, MealTimeText } from '@/constants/post'
+import { toMealTimeLabel } from '@/constants/post'
 import { LikePostResponse } from '@/apis/dto'
 
 export const PostCardContent = ({
@@ -17,15 +12,15 @@ export const PostCardContent = ({
     isComment,
     mealTime,
     likedByMe,
-    likeCount,
-    commentCount
+    likeCount
 }: {
     postImageUrl: string
     postId: number
     isComment?: boolean
-    mealTime: MealTimeText
+    mealTime: unknown
     likedByMe: boolean
     likeCount: number
+    // 시안 댓글 버튼은 숫자 없이 아이콘만이라 지금은 쓰지 않는다.
     commentCount: number
 }) => {
     const [isLiked, setIsLiked] = useState(likedByMe)
@@ -53,6 +48,7 @@ export const PostCardContent = ({
         likeArticle({ articleId: postId, like: !isLiked })
     }
 
+    const mealLabel = toMealTimeLabel(mealTime)
     const navigate = useNavigate()
     const onClickComment = () => {
         navigate(`/post/${postId}`)
@@ -82,10 +78,12 @@ export const PostCardContent = ({
                     />
                 </button>
             )}
-            <PostTypeChip
-                mealTime={mealTime}
-                className="absolute top-16 left-20 z-10"
-            />
+            {mealLabel && (
+                <PostTypeChip
+                    label={mealLabel}
+                    className="absolute top-16 left-20 z-10"
+                />
+            )}
             <div className="absolute bottom-16 left-16 flex flex-row items-center gap-14">
                 <button
                     type="button"
@@ -128,19 +126,18 @@ export const PostCardContent = ({
     )
 }
 
+// 시안 1060:14145 사진 왼쪽 위 "점심" 칩.
 const PostTypeChip = ({
-    mealTime,
+    label,
     className
 }: {
-    mealTime: MealTimeText
+    label: string
     className?: string
 }) => {
     return (
         <div
-            className={`flex items-center justify-center rounded-full bg-gray-100 px-12 py-4 ${className}`}>
-            <span className="text-caption-medium text-gray-700">
-                {mealTimeMapReverse[mealTime]}
-            </span>
+            className={`flex items-center justify-center rounded-full bg-white/90 px-12 py-4 ${className}`}>
+            <span className="text-caption-medium text-gray-700">{label}</span>
         </div>
     )
 }
