@@ -1,4 +1,3 @@
-import { CardBobGraphic } from '@/assets/graphics'
 import { KakaoIcon, LogoTextIcon } from '@/assets/icons'
 import SplashImg from '@/assets/images/SplashImg.webp'
 import { useEffect, useRef, useState } from 'react'
@@ -38,16 +37,25 @@ export function StartRegisterPage() {
             <img
                 src={SplashImg}
                 fetchPriority="high"
-                alt="start-register"
+                alt=""
                 className="h-full w-full object-cover"
             />
             <div className="absolute flex h-full w-full flex-col items-center justify-between px-20 pb-123">
                 <div></div>
                 <div className="flex flex-col items-center gap-12">
-                    <div className="rounded-8 bg-primary-500 flex h-100 w-100 items-center justify-center">
-                        <CardBobGraphic />
-                    </div>
-                    <LogoTextIcon fillcolor="#fff" />
+                    {/* 앱 아이콘·파비콘과 같은 로고 파일을 쓴다(BR-01). 바로 아래 글자 로고가 이름을 읽어 주므로 장식으로 둔다 */}
+                    <img
+                        src="/app_logo.svg"
+                        alt=""
+                        width={100}
+                        height={100}
+                        className="h-100 w-100"
+                    />
+                    <LogoTextIcon
+                        fillcolor="#fff"
+                        role="img"
+                        aria-label="밥먹댕"
+                    />
                 </div>
                 <div className="flex w-full flex-col items-center gap-20">
                     {loginError && (
