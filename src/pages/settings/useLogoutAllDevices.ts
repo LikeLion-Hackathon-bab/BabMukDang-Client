@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 
 import { logoutAll } from '@/apis/auth'
 import { forgetLocalPushToken } from '@/apis/push'
+import { clearPendingReferralCode } from '@/apis/referral'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { useAuthStore } from '@/store'
 
@@ -21,7 +22,8 @@ export function logoutAllErrorMessage(error: unknown): string {
 
 /**
  * 모든 기기에서 로그아웃한다. 서버가 모든 기기의 로그인과 푸시 토큰을 지우므로
- * 이 기기 푸시 토큰은 서버에 해제 요청을 보내지 않고 기억값만 지운다. 끝나면 로그인 화면에 안내를 띄운다.
+ * 이 기기 푸시 토큰은 서버에 해제 요청을 보내지 않고 기억값만 지운다. 받아 둔 초대 코드도 지워
+ * 같은 기기에서 다음에 가입하는 사람에게 넘어가지 않게 한다. 끝나면 로그인 화면에 안내를 띄운다.
  */
 export function useLogoutAllDevices() {
     const clearSession = useAuthStore(state => state.logout)
@@ -31,6 +33,7 @@ export function useLogoutAllDevices() {
         mutationFn: () => logoutAll(),
         onSuccess: () => {
             forgetLocalPushToken()
+            clearPendingReferralCode()
             clearSession()
             cache.clear()
             navigate('/login', {

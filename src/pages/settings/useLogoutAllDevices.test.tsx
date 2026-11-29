@@ -39,6 +39,7 @@ describe('모든 기기 로그아웃 훅', () => {
         logoutAll.mockResolvedValue({ code: 'SUCCESS' })
         useAuthStore.getState().setTokens({ accessToken: 'a.b.c' })
         localStorage.setItem('bmd-push-token', 'fcm-1')
+        localStorage.setItem('pendingReferralCode', 'ABC123')
         const qc = new QueryClient()
         qc.setQueryData(['me'], { name: '김민준' })
         render(
@@ -65,6 +66,7 @@ describe('모든 기기 로그아웃 훅', () => {
         )
         expect(useAuthStore.getState().accessToken).toBeNull()
         expect(localStorage.getItem('bmd-push-token')).toBeNull()
+        expect(localStorage.getItem('pendingReferralCode')).toBeNull()
         expect(qc.getQueryData(['me'])).toBeUndefined()
     })
 
