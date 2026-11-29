@@ -7,6 +7,7 @@ import {
 import { AddAnnouncementCard } from './AddAnnouncementCard'
 import { CloseAnnouncementCard } from './CloseAnnouncementCard'
 import { EditAnnouncementButton } from './EditAnnouncementButton'
+import { JoinRequestList } from './JoinRequestList'
 import { AnnouncementConfirm } from './AnnouncementConfirm'
 import { editDraftOf } from './announcementEdit'
 import { KebabButton } from '@/components'
@@ -18,17 +19,22 @@ import { defaultMeetingAt } from './announcementMeetingTime'
 
 export function AnnouncementBottomSheet({
     isAdd,
-    myAnnouncement
+    myAnnouncement,
+    openRequests = false
 }: {
     isAdd: boolean
     myAnnouncement: PostResponse | null
+    // 참가 신청 알림에서 들어오면(E2E-12 ?requests=) 시트를 연 채로 시작한다
+    openRequests?: boolean
 }) {
     const [announcementAddData, setAnnouncementAddData] = useState<Post>({
         location: '',
         message: '',
         targetCount: 2,
         // 시간 입력은 오늘 기준이라(피그마 1614:15163) 지금 뒤 가장 가까운 30분 단위로 시작한다
-        meetingAt: defaultMeetingAt(Date.now())
+        meetingAt: defaultMeetingAt(Date.now()),
+        // E2E-12 승인 후 참여. 기본은 바로 참여
+        approvalRequired: false
     })
     // E2E-11: 나의 공고 ⋮ → 수정하기(같은 입력 카드) / 취소하기(확인 뒤 내림)
     const [editing, setEditing] = useState<Post | null>(null)
@@ -69,7 +75,9 @@ export function AnnouncementBottomSheet({
           ? '공고 수정하기'
           : '나의 공고'
     return (
-        <BottomSheet initialExposure={75}>
+        <BottomSheet
+            initialExposure={75}
+            initialSnapPoint={openRequests && !isAdd ? 1 : 0}>
             <div className="relative flex h-full w-full flex-col items-center justify-baseline gap-35 bg-gradient-to-b from-white to-[#FED9CB] pt-12">
                 {!isAdd && !editing && (
                     <KebabButton
@@ -136,6 +144,11 @@ export function AnnouncementBottomSheet({
                                     myAnnouncement || ({} as PostResponse)
                                 }
                             />
+                            {myAnnouncement?.approvalRequired && (
+                                <JoinRequestList
+                                    announcement={myAnnouncement}
+                                />
+                            )}
                             <CloseAnnouncementButton
                                 announcementId={myAnnouncement?.postId}
                             />
