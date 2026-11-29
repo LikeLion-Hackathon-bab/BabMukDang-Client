@@ -174,7 +174,9 @@ export function ProfileEditPage() {
             !(await allergyConsent.ensure())
         ) {
             setToast(
-                '알레르기를 지우거나 알레르기 정보 수집·이용에 동의해 주세요.'
+                allergyConsent.declineMessage(
+                    '알레르기를 지우거나 알레르기 정보 수집·이용에 동의해 주세요.'
+                )
             )
             return
         }
@@ -373,7 +375,9 @@ export function ProfileEditPage() {
                                     !(await allergyConsent.ensure())
                                 ) {
                                     setToast(
-                                        '동의하지 않으면 알레르기는 저장하지 않아요.'
+                                        allergyConsent.declineMessage(
+                                            '동의하지 않으면 알레르기는 저장하지 않아요.'
+                                        )
                                     )
                                     return
                                 }

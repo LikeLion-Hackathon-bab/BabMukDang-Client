@@ -209,7 +209,7 @@ test('약관 본문을 못 받으면 알레르기를 고르지 않고 안내한�
     const egg = page.getByRole('button', { name: /계란/ })
     await egg.click()
     await expect(
-        page.getByText('동의하지 않으면 알레르기는 저장하지 않아요.')
+        page.getByText('약관을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.')
     ).toBeVisible()
     await expect(egg).toHaveAttribute('aria-pressed', 'false')
 })
@@ -244,6 +244,7 @@ test('알레르기 동의를 끌 때 한 번 더 묻는다', async ({ context, p
         page.getByText('철회하면 저장된 알레르기 정보가 지워져요.')
     ).toBeVisible()
     expect(posted).toBe(0)
+    await expect(page.getByRole('button', { name: '철회하기' })).toBeFocused()
     await page.getByRole('button', { name: '철회하기' }).click()
     await expect(
         page.getByText('동의를 철회했어요. 저장된 알레르기 정보를 지웠어요.')
