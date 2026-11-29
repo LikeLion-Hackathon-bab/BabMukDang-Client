@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { parseServerTime } from '@/lib/serverTime'
 import {
     defaultMeetingAt,
+    earliestOpenMinute,
+    normalizeMeetingAt,
     fromMeetingAt,
     isHourDisabled,
     isMeridiemDisabled,
@@ -71,5 +73,38 @@ describe('공고 시간 입력(피그마 1614:15163, 오늘 기준)', () => {
         expect(
             defaultMeetingAt(parseServerTime('2026-11-28T23:57:00').getTime())
         ).toBe('')
+    })
+    it('값의 날짜가 오늘이 아니면 오늘 기본값으로 바꾼다(R1)', () => {
+        // 어제 22:30을 둔 채 오늘 14:07이 됨
+        expect(normalizeMeetingAt('2026-11-27T22:30', now)).toBe(
+            '2026-11-28T14:30'
+        )
+        expect(normalizeMeetingAt('', now)).toBe('2026-11-28T14:30')
+        // 오늘 값은 지났어도 그대로(지난 시간 안내가 맡는다)
+        expect(normalizeMeetingAt('2026-11-28T15:00', now)).toBe(
+            '2026-11-28T15:00'
+        )
+        expect(normalizeMeetingAt('2026-11-28T09:00', now)).toBe(
+            '2026-11-28T09:00'
+        )
+        // 고를 칸이 없는 23:57에는 빈 값
+        expect(
+            normalizeMeetingAt(
+                '2026-11-27T22:30',
+                parseServerTime('2026-11-28T23:57:00').getTime()
+            )
+        ).toBe('')
+    })
+    it('오전/오후·시를 바꿔 지난 분이 되면 그 시의 가장 이른 분으로(R4)', () => {
+        expect(
+            earliestOpenMinute({ meridiem: 'PM', hour12: 2, minute: 5 }, now)
+        ).toEqual({ meridiem: 'PM', hour12: 2, minute: 10 })
+        expect(
+            earliestOpenMinute({ meridiem: 'PM', hour12: 3, minute: 5 }, now)
+        ).toEqual({ meridiem: 'PM', hour12: 3, minute: 5 })
+        // 시 전체가 지났으면 그대로
+        expect(
+            earliestOpenMinute({ meridiem: 'PM', hour12: 1, minute: 0 }, now)
+        ).toEqual({ meridiem: 'PM', hour12: 1, minute: 0 })
     })
 })

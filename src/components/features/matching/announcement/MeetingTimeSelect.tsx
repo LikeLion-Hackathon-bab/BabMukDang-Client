@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useNow } from '@/hooks/useNow'
 import {
     HOURS_12,
@@ -8,7 +9,9 @@ import {
     fromMeetingAt,
     isHourDisabled,
     isMeridiemDisabled,
+    earliestOpenMinute,
     isMinuteDisabled,
+    normalizeMeetingAt,
     toMeetingAt
 } from './announcementMeetingTime'
 
@@ -32,8 +35,18 @@ export function MeetingTimeSelect({
         hour12: 12,
         minute: 0
     }
-    const update = (next: Partial<MeetingTimeParts>) =>
-        onChange(toMeetingAt({ ...parts, ...next }, now))
+    // 날짜가 오늘이 아니면 오늘 기본값으로 맞춘다(R1). now가 바뀔 때(1분 주기·탭 복귀)마다 본다
+    useEffect(() => {
+        const normalized = normalizeMeetingAt(value, now)
+        if (normalized !== value) onChange(normalized)
+    }, [value, now, onChange])
+    // 분을 직접 고를 때는 그대로, 오전/오후·시를 바꿀 때는 지난 분이면 가장 이른 분으로(R4)
+    const update = (next: Partial<MeetingTimeParts>) => {
+        const merged = { ...parts, ...next }
+        const adjusted =
+            next.minute === undefined ? earliestOpenMinute(merged, now) : merged
+        onChange(toMeetingAt(adjusted, now))
+    }
     return (
         <div
             role="group"
