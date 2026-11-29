@@ -34,7 +34,7 @@ const defaultConfig: BottomNavConfig = {
             path: '/profile',
             label: '내 밥그릇',
             icon: DishIcon,
-            sectionPaths: ['/coupon', '/profile-edit']
+            sectionPaths: ['/coupon', '/profile-edit', '/credits/menu-photos']
         }
     ]
 }

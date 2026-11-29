@@ -17,7 +17,7 @@ import { useMyChallenge } from '@/query/challengeQuery'
 import { logout as logoutAccount } from '@/apis/auth'
 import { unregisterPushTokenBeforeLogout } from '@/apis/push'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { useAuthStore } from '@/store'
 
 export function ProfilePage() {
@@ -119,14 +119,12 @@ export function ProfilePage() {
                 }}>
                 로그아웃
             </button>
-            {/* 메뉴 사진은 CC BY·CC BY-SA 사진이라 앱 안에서 출처 표로 가는 길을 둔다 */}
-            <a
-                href="/CREDITS-menu-images.md"
-                target="_blank"
-                rel="noopener noreferrer"
+            {/* 메뉴 사진은 CC BY·CC BY-SA 사진이라 앱 안에서 출처 화면으로 가는 길을 둔다 */}
+            <Link
+                to="/credits/menu-photos"
                 className="text-caption-regular text-gray-5 mx-auto flex min-h-44 w-fit items-center px-12 underline">
                 메뉴 사진 출처
-            </a>
+            </Link>
             <FriendInviteModal id="friend-invite-notify-modal" />
             <ProfileModal
                 id="profile-notify-modal"
