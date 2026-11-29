@@ -148,6 +148,8 @@ export interface ArticlePostRequest {
     taggedMemberIds: number[]
     camera: boolean
     album: boolean
+    // 작성 한 번마다 만드는 값. 응답을 못 받아 다시 보낼 때 같은 값을 보내면 서버가 글을 하나만 만든다.
+    idempotencyKey?: string
 }
 export interface LikePostResponse {
     liked: boolean

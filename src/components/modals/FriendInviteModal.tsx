@@ -1,5 +1,5 @@
 import { parseServerTime } from '@/lib/serverTime'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { COLORS } from '@/constants/colors'
 import { DeleteIcon, KakaoIcon, ShareIcon } from '@/assets/icons'
 import { RandomCouponGraphic } from '@/assets/graphics'
@@ -59,11 +59,21 @@ function FriendInviteModalContent({
         refetch: refetchReferrals
     } = useMyReferrals()
     const { mutateAsync: ensureReferral, isPending } = useEnsureReferral()
-    const { mutate: redeem, isPending: isRedeeming } = useRedeemReferral(() => {
-        clearPendingReferralCode()
-        setCodeInput('')
-        setRedeemMessage(REDEEM_SUCCESS_MESSAGE)
-    }, setRedeemMessage)
+    // 등록을 한 번만 보내기 위한 표시. isPending 은 다음 렌더에야 바뀌어서 같은 순간 두 번 누르면
+    // 둘 다 나가고, 뒤 요청의 "이미 사용된 초대 코드예요."가 성공 안내를 덮었다(G1-06).
+    const redeemingRef = useRef(false)
+    const { mutate: redeem, isPending: isRedeeming } = useRedeemReferral(
+        () => {
+            redeemingRef.current = false
+            clearPendingReferralCode()
+            setCodeInput('')
+            setRedeemMessage(REDEEM_SUCCESS_MESSAGE)
+        },
+        message => {
+            redeemingRef.current = false
+            setRedeemMessage(message)
+        }
+    )
     // 이미 만든 코드가 있으면 바로 보여준다(미사용·미만료, 최근 생성 순).
     const now = Date.now()
     const existing = referrals?.data.find(
@@ -186,7 +196,13 @@ function FriendInviteModalContent({
                             onSubmit={e => {
                                 e.preventDefault()
                                 const code = codeInput.trim()
-                                if (!code || isRedeeming) return
+                                if (
+                                    !code ||
+                                    isRedeeming ||
+                                    redeemingRef.current
+                                )
+                                    return
+                                redeemingRef.current = true
                                 redeem(code)
                             }}>
                             <label

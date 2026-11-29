@@ -40,8 +40,14 @@ import { SocketProvider, restoreRetryDelay, useSocket } from './SocketContext'
 import { useAuthStore } from '@/store/authStore'
 
 function ReconnectButton() {
-    const { reconnect } = useSocket()
-    return <button onClick={reconnect}>다시 검색하기</button>
+    const { reconnect, isSelfReady, setIsSelfReady } = useSocket()
+    return (
+        <>
+            <button onClick={reconnect}>다시 검색하기</button>
+            <button onClick={() => setIsSelfReady(true)}>준비</button>
+            <p>{isSelfReady ? '준비함' : '준비 전'}</p>
+        </>
+    )
 }
 
 const renderProvider = () =>
@@ -176,5 +182,27 @@ describe('Socket 후속 계약(socket-followups)', () => {
             })
         )
         expect(screen.getByText(message)).toBeTruthy()
+    })
+    it('누가 나가서 서버가 내 준비를 풀면 버튼도 준비 전으로 돌아온다', () => {
+        useAuthStore.setState({ userId: '1' })
+        renderProvider()
+        act(() => screen.getByText('준비').click())
+        expect(screen.getByText('준비함')).toBeTruthy()
+        // 다른 사람 연결만 끊긴 경우: 내 준비는 그대로다
+        act(() =>
+            fake.emit('leave-room', [
+                { userId: '1', ready: true },
+                { userId: '2', ready: false }
+            ])
+        )
+        expect(screen.getByText('준비함')).toBeTruthy()
+        // 3번이 나가 서버가 모두의 준비를 푼 경우
+        act(() =>
+            fake.emit('leave-room', [
+                { userId: '1', ready: false },
+                { userId: '2', ready: false }
+            ])
+        )
+        expect(screen.getByText('준비 전')).toBeTruthy()
     })
 })
