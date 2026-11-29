@@ -50,6 +50,18 @@ export function SearchRestaurantPage() {
     const { isLoaded, error: mapError, kakao, createPlaces } = useKakaoMap()
     // 검색을 연달아 하면 먼저 보낸 요청이 늦게 올 수 있다. 마지막 요청의 응답만 화면에 넣는다.
     const searchGuard = useRef(createLatestGuard())
+    // 새 목록에 없는 식당은 선택을 푼다. 화면에 안 보이는 식당이 고른 채로 남아 그대로 게시되지 않게.
+    // 결과는 검색을 시작한 때의 함수로 돌아오므로 지금 고른 식당은 ref 로 읽는다.
+    const selectedRef = useRef<Place | null>(null)
+    const showResults = (list: Place[]) => {
+        setRestaurants(list)
+        const selected = selectedRef.current
+        if (selected && !list.some(place => place.id === selected.id)) {
+            selectedRef.current = null
+            setSelectedRestaurant(null)
+            setRestaurant(null)
+        }
+    }
     const getGps = async () => {
         // 사진 위치를 읽는 동안 사용자가 검색하면 그 검색이 이긴다. 그래서 읽기 전에 순번을 받는다.
         const isLatest = searchGuard.current.next()
@@ -63,7 +75,7 @@ export function SearchRestaurantPage() {
                     'FD6',
                     data => {
                         if (!isLatest()) return
-                        setRestaurants(data)
+                        showResults(data)
                     },
                     {
                         x: result.longitude,
@@ -106,15 +118,15 @@ export function SearchRestaurantPage() {
             (data, status) => {
                 if (!isLatest()) return
                 if (status === kakao.maps.services.Status.OK) {
-                    setRestaurants(data)
+                    showResults(data)
                     setSearchNotice('')
                 } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
-                    setRestaurants([])
+                    showResults([])
                     setSearchNotice(
                         '검색 결과가 없어요. 다른 이름으로 검색해 보세요.'
                     )
                 } else {
-                    setRestaurants([])
+                    showResults([])
                     setSearchNotice(
                         '음식점을 검색하지 못했어요. 잠시 후 다시 검색해 주세요.'
                     )
@@ -132,8 +144,8 @@ export function SearchRestaurantPage() {
         )
     }
     const handleSelectRestaurant = (restaurant: Place) => {
+        selectedRef.current = restaurant
         setSelectedRestaurant(restaurant)
-        console.log(restaurant)
         setRestaurant({
             addressName: restaurant.address_name,
             roadAddressName: restaurant.road_address_name,
