@@ -24,16 +24,20 @@ function currentState(): PushState {
 export function PushOptInCard() {
     const [state, setState] = useState<PushState>(currentState)
     const [pending, setPending] = useState(false)
+    const [failed, setFailed] = useState(false)
     if (state === 'hidden') return null
     const onClick = async () => {
         if (pending) return
         setPending(true)
+        setFailed(false)
         await enableWebPushFromUserGesture()
         setPending(false)
         const permission =
             'Notification' in window ? Notification.permission : 'denied'
         if (permission === 'granted' && hasRegisteredPushToken()) setState('on')
         else if (permission === 'denied') setState('blocked')
+        // 권한은 받았는데 토큰 등록이 실패했으면 버튼만 다시 나와서 눌린 줄 몰랐다(CE-33).
+        else if (permission === 'granted') setFailed(true)
     }
     return (
         <section
@@ -51,6 +55,14 @@ export function PushOptInCard() {
                         className="rounded-12 text-body2-semibold min-h-44 bg-black px-16 text-white disabled:opacity-60">
                         {pending ? '설정하는 중…' : '푸시 알림 받기'}
                     </button>
+                    {failed && (
+                        <p
+                            role="alert"
+                            className="text-caption-medium text-gray-6">
+                            푸시 알림을 켜지 못했어요. 잠시 후 다시 시도해
+                            주세요.
+                        </p>
+                    )}
                 </>
             )}
             {state === 'on' && (
