@@ -2,6 +2,7 @@ import { CardBobGraphic } from '@/assets/graphics'
 import { KakaoIcon, LogoTextIcon } from '@/assets/icons'
 import SplashImg from '@/assets/images/SplashImg.webp'
 import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
 
 import { isDemoLoginEnabled, socialLoginErrorMessage } from '@/apis/auth'
 import { DemoLoginSheet } from './DemoLoginSheet'
@@ -9,8 +10,13 @@ import { DemoLoginSheet } from './DemoLoginSheet'
 export function StartRegisterPage() {
     const [demoOpen, setDemoOpen] = useState(false)
     // 첫 렌더에서 읽어 둔다. Layout의 세션 복원 실패 처리가 곧바로 /login(쿼리 없음)으로 replace 하기 때문.
-    const [loginError] = useState(() =>
-        socialLoginErrorMessage(window.location.search)
+    const location = useLocation()
+    const [loginError] = useState(
+        () =>
+            socialLoginErrorMessage(window.location.search) ??
+            // 로그인 복원이 연결·서버 문제로 실패했을 때 Layout이 넘긴 안내(CE-34)
+            (location.state as { notice?: string } | null)?.notice ??
+            null
     )
     return (
         <div className="fixed inset-0 z-2000 flex h-screen w-screen flex-col items-center justify-center">
