@@ -100,7 +100,7 @@ export default defineConfig({
                     /^\/CREDITS-/
                 ]
             },
-            srcDir: './src',
+            // generateSW 모드라 workbox 가 service-worker.js 를 새로 만든다. src 에 손으로 쓴 서비스워커는 없다.
             filename: 'service-worker.js',
             includeManifestIcons: true,
             manifest: {

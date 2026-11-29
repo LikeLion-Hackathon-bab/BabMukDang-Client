@@ -1,7 +1,6 @@
 import { CallIcon, LocationGrayIcon, ShareIcon } from '@/assets/icons'
 import { useAuthStore } from '@/store'
 import { FriendProfileList } from '../features/onboarding'
-import { Link } from 'react-router-dom'
 import { COLORS } from '@/constants/colors'
 // import { Restaurant } from '@/types/restaurant'
 
@@ -17,6 +16,20 @@ interface Restaurant {
     selectUsers: string[]
     place_url?: string
 }
+// place_url 은 카카오 장소 페이지(외부 주소)다. 라우터 Link 대신 <a> 로 열고,
+// javascript: 같은 주소가 들어와도 링크가 되지 않게 http(s) 만 받는다.
+const externalHttpUrl = (url?: string) => {
+    if (!url) return undefined
+    try {
+        const parsed = new URL(url)
+        return parsed.protocol === 'http:' || parsed.protocol === 'https:'
+            ? parsed.href
+            : undefined
+    } catch {
+        return undefined
+    }
+}
+
 interface RestaurantCardProps {
     restaurant: Restaurant
     gps?: any
@@ -31,6 +44,7 @@ export function RestaurantCard({
 }: RestaurantCardProps) {
     const { userId } = useAuthStore()
     const selected = Boolean(restaurant?.selectUsers?.includes(userId!))
+    const placeUrl = externalHttpUrl(restaurant.place_url)
     return (
         // 카드 전체를 누르는 범위는 이름 버튼의 ::after가 덮는다(카드 안 '식당 정보 보러가기' 링크와 겹치지 않게 링크는 위층).
         <div
@@ -84,10 +98,11 @@ export function RestaurantCard({
                         </div>
                     )}
                     {/* 링크 */}
-                    {restaurant.place_url && (
-                        <Link
-                            to={restaurant.place_url}
+                    {placeUrl && (
+                        <a
+                            href={placeUrl}
                             target="_blank"
+                            rel="noopener noreferrer"
                             className="relative z-10 flex min-h-24 items-center gap-2">
                             <ShareIcon
                                 strokecolor={COLORS.gray5}
@@ -96,7 +111,7 @@ export function RestaurantCard({
                             <span className="text-caption-medium text-gray-5">
                                 식당 정보 보러가기
                             </span>
-                        </Link>
+                        </a>
                     )}
                 </div>
             </div>
