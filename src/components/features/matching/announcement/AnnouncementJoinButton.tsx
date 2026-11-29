@@ -206,8 +206,8 @@ export function JoinButton({
                 <>
                     {isFullPost(announcement) && (
                         <p className="text-caption-medium text-gray-6 text-center break-keep">
-                            인원이 다 찼어요. 다시 모집하면 빈자리 알림으로 알려
-                            드려요.
+                            모집이 끝난 공고예요. 참여한 사람이 모두 나가 다시
+                            모집하면 알려 드려요.
                         </p>
                     )}
                     <SeatAlertToggle announcement={announcement} />
