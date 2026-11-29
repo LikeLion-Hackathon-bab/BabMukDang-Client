@@ -76,10 +76,5 @@
         "vite-plugin-pwa": "^1.0.1",
         "vite-plugin-svgr": "^4.3.0",
         "vitest": "^3.1.2"
-    },
-    "msw": {
-        "workerDirectory": [
-            "public"
-        ]
     }
 }

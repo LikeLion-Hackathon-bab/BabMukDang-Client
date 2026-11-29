@@ -10,6 +10,10 @@ export interface OnboardingPreferenceRequest extends Onboarding {
     customLikedLabels?: string[]
     customDislikedLabels?: string[]
     customAllergyLabels?: string[]
+    // 직접 입력한 좋아하는/못 먹는 음식(TimeToEat#398). 보내지 않으면 서버는 저장된 값을 그대로 둔다.
+    // 위의 customLikedLabels 는 예전부터 보내던 이름이라 서버가 무시한다(옛 앱이 빈 목록으로 지우지 않게 이름을 나눔).
+    customLikedFoods?: string[]
+    customDislikedFoods?: string[]
 }
 // Spring ProfileOnboardingRequest (userName 필수, 최대 50자)
 export interface ProfileOnboardingRequest extends OnboardingPreferenceRequest {
