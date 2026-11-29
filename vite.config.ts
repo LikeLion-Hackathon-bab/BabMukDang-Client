@@ -54,8 +54,18 @@ const firebaseMessagingSw = (): Plugin => {
     }
 }
 
+// 운영 빌드에서 console.log·console.debug 호출을 지운다. 화면 곳곳에 남은 디버그 로그가
+// 프로필·초대 목록·글 본문 같은 사용자 데이터를 브라우저 콘솔에 찍고 있었다. warn·error는 남긴다.
+// 개발 서버와 vitest(serve)에는 적용하지 않는다.
+const dropDebugLogs = (): Plugin => ({
+    name: 'drop-debug-logs',
+    apply: 'build',
+    config: () => ({ esbuild: { pure: ['console.log', 'console.debug'] } })
+})
+
 export default defineConfig({
     plugins: [
+        dropDebugLogs(),
         firebaseMessagingSw(),
         react(),
         tailwindcss(),
