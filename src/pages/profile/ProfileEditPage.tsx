@@ -1,5 +1,5 @@
 import { LoadingText } from '@/components/shared/LoadState'
-import { ModifyIcon } from '@/assets/icons'
+import { ModifyIcon, ProfileDefaultIcon } from '@/assets/icons'
 import { ActionToast, GoodBadChip } from '@/components'
 import {
     checkPickedFile,
@@ -208,6 +208,10 @@ export function ProfileEditPage() {
     }, [])
 
     const imageUrl = previewUrl ?? detail?.data.profileImageUrl ?? undefined
+    // 사진이 없거나 주소가 깨졌으면 내 밥그릇과 같은 기본 아바타를 보인다.
+    // 새 사진을 고르면 주소가 바뀌므로 실패 표시는 그 주소에만 둔다.
+    const [failedImageUrl, setFailedImageUrl] = useState<string>()
+    const showImage = Boolean(imageUrl) && imageUrl !== failedImageUrl
 
     if (isError)
         return (
@@ -230,14 +234,22 @@ export function ProfileEditPage() {
                 {/* 프로필 이미지 + 수정 아이콘 */}
                 <div className="flex items-end justify-center">
                     <div className="relative size-86">
-                        <div
-                            className="bg-gray-2 size-86 overflow-hidden rounded-full bg-cover bg-center shadow-[-2px_-2px_10px_rgba(153,153,153,0.1),_2px_2px_10px_rgba(153,153,153,0.1)]"
-                            style={{
-                                backgroundImage: imageUrl
-                                    ? `url(${imageUrl})`
-                                    : undefined
-                            }}
-                        />
+                        <div className="bg-gray-2 size-86 overflow-hidden rounded-full shadow-[-2px_-2px_10px_rgba(153,153,153,0.1),_2px_2px_10px_rgba(153,153,153,0.1)]">
+                            {showImage ? (
+                                <img
+                                    src={imageUrl}
+                                    alt="내 프로필 사진"
+                                    onError={() => setFailedImageUrl(imageUrl)}
+                                    className="size-86 object-cover"
+                                />
+                            ) : (
+                                <ProfileDefaultIcon
+                                    role="img"
+                                    aria-label="프로필 사진 없음"
+                                    className="size-86"
+                                />
+                            )}
+                        </div>
                         <button
                             type="button"
                             className="rounded-15 bg-gray-2 absolute top-66 left-66 flex size-20 items-center justify-center before:absolute before:-inset-12 before:content-['']"
