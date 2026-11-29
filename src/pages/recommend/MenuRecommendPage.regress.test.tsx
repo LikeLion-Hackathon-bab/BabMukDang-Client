@@ -288,6 +288,62 @@ describe('추천 화면', () => {
     })
 })
 
+describe('추천 근거 안내(RC-1)', () => {
+    it('취향을 반영했으면 그렇게 말하고 취향 등록을 권하지 않는다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(
+            reco({ personalized: true, tasteApplied: true })
+        )
+        setup()
+        expect(
+            await screen.findByText(
+                '내 음식 취향과 최근 3일 동안 먹은 음식을 반영해 골랐어요.'
+            )
+        ).toBeTruthy()
+        expect(
+            screen.queryByRole('button', { name: '음식 취향 등록하기' })
+        ).toBeNull()
+        expect(screen.queryByRole('note')).toBeNull()
+        expect(
+            screen.getByRole('link', { name: '지난 추천 보기' })
+        ).toBeTruthy()
+    })
+
+    it('최근 식사만 반영했으면 취향 등록으로 보낸다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(
+            reco({ personalized: true, tasteApplied: false })
+        )
+        setup()
+        await screen.findByText(
+            '최근 3일 동안 먹은 음식은 빼고 골랐어요. 음식 취향을 등록하면 더 잘 맞춰 드려요.'
+        )
+        fireEvent.click(
+            screen.getByRole('button', { name: '음식 취향 등록하기' })
+        )
+        expect(navigate).toHaveBeenCalledWith('/profile-edit')
+    })
+
+    it('알레르기로 걸렀으면 주문 전 확인 안내를 보인다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(
+            reco({ personalized: true, allergyFiltered: true })
+        )
+        setup()
+        expect((await screen.findByRole('note')).textContent).toContain(
+            '주문 전에 꼭 확인해 주세요'
+        )
+    })
+
+    it('옛 서버처럼 근거 값이 없으면 중립 문구만 보인다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(reco())
+        setup()
+        expect(
+            await screen.findByText('한 끼로 먹기 좋은 메뉴를 골랐어요.')
+        ).toBeTruthy()
+        expect(
+            screen.queryByRole('button', { name: '음식 취향 등록하기' })
+        ).toBeNull()
+    })
+})
+
 describe('추천 실패', () => {
     const expectFallback = async (message: string) => {
         const alert = await screen.findByRole('alert')

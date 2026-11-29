@@ -47,13 +47,48 @@ export function kstParts(date: Date): KstParts {
     }
 }
 
+// 앱 안 시각 표기는 '오전/오후 h:mm'(분은 두 자리) 하나로 맞춘다. 0시는 '오전 12', 12시는 '오후 12'.
+export function formatClock(hour: number, minute: number): string {
+    const ampm = hour >= 12 ? '오후' : '오전'
+    const h12 = hour % 12 === 0 ? 12 : hour % 12
+    return `${ampm} ${h12}:${String(minute).padStart(2, '0')}`
+}
+
 // 서버 시각 문자열 → 'M월 D일 오전/오후 h:mm'(한국 시각, 시안 표기 '오후 2:30').
 // 정각도 '오후 1:00', 자정은 '오전 12:05', 정오는 '오후 12:00'.
 export function formatServerMeetingTime(value: string): string {
     const date = parseServerTime(value)
     if (Number.isNaN(date.getTime())) return value
     const { month, day, hour, minute } = kstParts(date)
-    const ampm = hour >= 12 ? '오후' : '오전'
-    const h12 = hour % 12 === 0 ? 12 : hour % 12
-    return `${month}월 ${day}일 ${ampm} ${h12}:${String(minute).padStart(2, '0')}`
+    return `${month}월 ${day}일 ${formatClock(hour, minute)}`
+}
+
+// 서버 시각 문자열 → 'YYYY년 M월 D일 오전/오후 h:mm'(한국 시각). 상대 시각 옆 title·화면낭독기용 전체 시각.
+export function formatServerDateTime(value: string): string {
+    const date = parseServerTime(value)
+    if (Number.isNaN(date.getTime())) return ''
+    const { year, month, day, hour, minute } = kstParts(date)
+    return `${year}년 ${month}월 ${day}일 ${formatClock(hour, minute)}`
+}
+
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+
+// 글·댓글·알림의 작성 시각(상대 시각). 앱 전체가 이 규칙 하나를 쓴다.
+//   1분 미만 '방금 전' → 1시간 미만 'N분 전' → 24시간 미만 'N시간 전' → 7일 미만 'N일 전'
+//   → 그 뒤는 날짜 'M월 D일', 올해가 아니면 'YYYY년 M월 D일'(한국 날짜 기준).
+// '0시간 전'이 나오지 않게 분 단위를 먼저 본다. 서버 시계가 조금 앞서 미래 값이 와도 '방금 전'.
+// 'N주 전·N달 전'은 쓰지 않는다. 일주일이 지나면 정확한 날짜가 더 쓸모 있다.
+export function formatRelativeTime(value: string, now = new Date()): string {
+    const at = parseServerTime(value)
+    if (Number.isNaN(at.getTime())) return ''
+    const diff = now.getTime() - at.getTime()
+    if (diff < MINUTE) return '방금 전'
+    if (diff < HOUR) return `${Math.floor(diff / MINUTE)}분 전`
+    if (diff < DAY) return `${Math.floor(diff / HOUR)}시간 전`
+    if (diff < 7 * DAY) return `${Math.floor(diff / DAY)}일 전`
+    const { year, month, day } = kstParts(at)
+    if (year !== kstParts(now).year) return `${year}년 ${month}월 ${day}일`
+    return `${month}월 ${day}일`
 }

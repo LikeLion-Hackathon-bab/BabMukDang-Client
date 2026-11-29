@@ -21,6 +21,7 @@ import {
     recommendationKey,
     secondaryAction
 } from '@/components/features/recommend/recommendLinks'
+import { menuRecommendationBasis } from '@/lib/menuRecommendationBasis'
 
 const TOP_K = 5
 const RECENT_MODE_KEY = 'reco.recentMode'
@@ -63,7 +64,8 @@ const emptyLocal = (id: number | undefined): LocalState => ({
 
 const itemKey = (item: MenuRecommendationItem) => item.code ?? item.label
 
-// SCR-24 AI 메뉴 추천: 선호·비선호·알레르기·최근 3일 식사를 반영한 개인 메뉴 후보.
+// SCR-24 AI 메뉴 추천: 선호·비선호·알레르기·최근 72시간 식사를 반영한 개인 메뉴 후보.
+// 반영할 정보가 없는 새 계정이면 서버가 personalized=false 를 주고, 안내 문구도 그에 맞춘다.
 export function MenuRecommendPage() {
     const navigate = useNavigate()
     const cache = useQueryClient()
@@ -344,6 +346,10 @@ export function MenuRecommendPage() {
     const [first, ...rest] = items
     const canRecord = recId != null
     const selected = local.selected
+    const basis = menuRecommendationBasis(
+        data?.personalized,
+        data?.tasteApplied
+    )
 
     const renderActions = (item: MenuRecommendationItem) => {
         const isSelected =
@@ -391,15 +397,34 @@ export function MenuRecommendPage() {
 
     return (
         <div className="flex w-full min-w-0 flex-col gap-20 px-20 pt-16 pb-120">
-            <div className="flex flex-wrap items-center justify-between gap-8">
-                <p className="text-caption-medium text-gray-5 min-w-0 flex-1">
-                    내 음식 취향과 최근 3일 동안 먹은 음식을 보고 골랐어요.
-                </p>
-                <Link
-                    to="/recommend/history"
-                    className="text-caption-medium text-gray-6 flex min-h-44 items-center underline">
-                    지난 추천 보기
-                </Link>
+            <div className="flex flex-col gap-4">
+                <div className="flex flex-wrap items-center justify-between gap-8">
+                    <p className="text-caption-medium text-gray-5 min-w-0 flex-1">
+                        {first ? basis.text : null}
+                    </p>
+                    <Link
+                        to="/recommend/history"
+                        className="text-caption-medium text-gray-6 flex min-h-44 items-center underline">
+                        지난 추천 보기
+                    </Link>
+                </div>
+                {first && data?.allergyFiltered && (
+                    <p
+                        role="note"
+                        className="text-caption-medium text-gray-6 rounded-12 bg-white px-12 py-8">
+                        등록한 알레르기 재료가 든 메뉴는 뺐어요. 재료는 메뉴
+                        이름으로 추정한 거라 식당마다 다를 수 있으니, 주문 전에
+                        꼭 확인해 주세요.
+                    </p>
+                )}
+                {first && basis.askTaste && (
+                    <button
+                        type="button"
+                        className="text-caption-medium text-primary-main self-start py-8 underline"
+                        onClick={() => navigate('/profile-edit')}>
+                        음식 취향 등록하기
+                    </button>
+                )}
             </div>
 
             <fieldset className="flex flex-col gap-8">
