@@ -18,6 +18,7 @@ import {
 } from '@/apis/meeting'
 
 import { useAuthStore } from '@/store'
+import { apiErrorOf } from '@/lib/serverCopy'
 
 export function MeetingPage() {
     const { resetHeader, hideHeader } = useHeader()
@@ -53,6 +54,7 @@ export function MeetingPage() {
                 detail={detail.data}
                 isLoading={detail.isLoading}
                 isError={detail.isError}
+                notFound={apiErrorOf(detail.error).status === 404}
                 onRetry={() => detail.refetch()}
                 onBack={() => setSelected(null)}
             />
