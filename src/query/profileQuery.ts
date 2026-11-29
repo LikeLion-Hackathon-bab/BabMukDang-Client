@@ -66,9 +66,10 @@ type SaveProfileVars = {
         likedCodes: string[]
         dislikedCodes: string[]
         allergyCodes: string[]
-        customLikedLabels: string[]
-        customDislikedLabels: string[]
         customAllergyLabels: string[]
+        // 옛 서버면 보내지 않는다(undefined). 새 서버는 보내지 않은 칸을 그대로 둔다.
+        customLikedFoods?: string[]
+        customDislikedFoods?: string[]
     }
     // 현재 서버에 저장된 코드(프로필 상세에서 읽은 값)
     saved: { likes: string[]; dislikes: string[]; allergies: string[] }

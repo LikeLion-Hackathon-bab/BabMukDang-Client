@@ -1,5 +1,9 @@
 import { create } from 'zustand'
 import { persist, PersistOptions } from 'zustand/middleware'
+import {
+    clearRegisterDraft,
+    forgetDraftOnOwnerChange
+} from '@/lib/registerDraft'
 
 // 보안 S2: refresh 토큰은 HttpOnly 쿠키에만 있다. Client는 저장하지도 읽지도 않는다.
 interface AuthState {
@@ -71,7 +75,11 @@ export const useAuthStore = create<AuthState>()(
                 meetingCount: null
             },
             setTokens: ({ accessToken }: { accessToken: string }) =>
-                set({ accessToken }),
+                set(state => {
+                    // 다른 회원으로 바뀌었으면 이전 회원의 가입 입력 초안을 지운다
+                    forgetDraftOnOwnerChange(state.accessToken, accessToken)
+                    return { accessToken }
+                }),
             clearTokens: () => set({ accessToken: null }),
             setUsername: (username: string) => set({ username }),
             setUserId: (userId: string) => set({ userId }),
@@ -81,7 +89,9 @@ export const useAuthStore = create<AuthState>()(
                 bio: string | null
                 meetingCount: number | null
             }) => set({ profile }),
-            switchAccount: (accessToken: string) =>
+            switchAccount: (accessToken: string) => {
+                // 가입 입력 초안도 이전 계정 것이라 지운다(가입 화면을 연 적 없는 탭도)
+                clearRegisterDraft()
                 set({
                     accessToken,
                     username: null,
@@ -92,8 +102,10 @@ export const useAuthStore = create<AuthState>()(
                         bio: null,
                         meetingCount: null
                     }
-                }),
+                })
+            },
             logout: () => {
+                clearRegisterDraft()
                 set({
                     accessToken: null,
                     username: null,
