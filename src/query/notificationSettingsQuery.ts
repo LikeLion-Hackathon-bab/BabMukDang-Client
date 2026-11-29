@@ -11,14 +11,17 @@ import {
 
 const SETTINGS_KEY = ['notificationSettings']
 const MARKETING_KEY = ['agreements', 'MARKETING']
+const UPDATE_KEY = ['updateNotificationSettings']
 
 export const useNotificationSettings = () =>
     useQuery({ queryKey: SETTINGS_KEY, queryFn: getNotificationSettings })
 
-// 스위치는 누르자마자 바뀌어 보이게 하고, 저장이 실패하면 되돌린다.
+// 스위치는 누르자마자 바뀌어 보이게 하고, 저장이 실패하면 서버 값으로 다시 맞춘다.
+// 여러 번 빠르게 누르면 마지막 저장이 끝난 뒤에만 서버 값을 다시 받는다(중간 응답이 뒤 스위치를 덮지 않게).
 export const useUpdateNotificationSettings = (onError: () => void) => {
     const cache = useQueryClient()
     return useMutation({
+        mutationKey: UPDATE_KEY,
         mutationFn: (patch: NotificationSettingsPatch) =>
             updateNotificationSettings(patch),
         onMutate: async patch => {
@@ -33,11 +36,18 @@ export const useUpdateNotificationSettings = (onError: () => void) => {
             return { before }
         },
         onError: (_e, _patch, ctx) => {
-            if (ctx?.before) cache.setQueryData(SETTINGS_KEY, ctx.before)
+            // 다른 저장이 아직 진행 중이면 그 변경까지 지우지 않게, 혼자일 때만 바로 되돌린다
+            if (
+                ctx?.before &&
+                cache.isMutating({ mutationKey: UPDATE_KEY }) === 1
+            )
+                cache.setQueryData(SETTINGS_KEY, ctx.before)
             onError()
         },
-        // 여러 번 빠르게 눌러도 마지막 서버 값으로 맞춘다
-        onSettled: () => cache.invalidateQueries({ queryKey: SETTINGS_KEY })
+        onSettled: () => {
+            if (cache.isMutating({ mutationKey: UPDATE_KEY }) === 1)
+                cache.invalidateQueries({ queryKey: SETTINGS_KEY })
+        }
     })
 }
 

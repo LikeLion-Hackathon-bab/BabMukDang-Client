@@ -30,7 +30,16 @@ export function quietRangeLabel(start: string, end: string): string {
  */
 export function marketingNotice(agreed: boolean, changedAt: string | null) {
     const result = agreed ? '동의했어요' : '철회했어요'
-    const m = changedAt?.match(/^(\d{4})-(\d{2})-(\d{2})/)
+    const m = kstDate(changedAt)?.match(/^(\d{4})-(\d{2})-(\d{2})/)
     const date = m ? `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일 ` : ''
     return `밥먹댕 광고성 알림 수신을 ${date}${result}.`
+}
+
+// 서버는 KST 로컬 시각("2026-11-29T21:30:00")을 준다. 혹시 UTC(Z)나 시차가 붙어 오면 KST 날짜로 바꾼다.
+function kstDate(value: string | null): string | null {
+    if (!value) return null
+    if (!/(Z|[+-]\d{2}:?\d{2})$/.test(value)) return value
+    const t = Date.parse(value)
+    if (Number.isNaN(t)) return null
+    return new Date(t + 9 * 3600 * 1000).toISOString()
 }

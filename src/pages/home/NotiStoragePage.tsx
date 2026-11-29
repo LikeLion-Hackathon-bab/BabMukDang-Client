@@ -135,7 +135,7 @@ export function NotiStoragePage() {
                 onTabChange={tab => setTab(tab as 'noti' | 'local')}
             />
             {tab === 'noti' && (
-                // 알림 종류별 끄기·방해 금지 시간(E2E-19). 설정 화면 목록에서도 들어간다.
+                // 알림 종류별 끄기·방해 금지 시간(E2E-19)
                 <div className="flex justify-end px-20">
                     <Link
                         to="/settings/notifications"
