@@ -17,6 +17,7 @@ import {
 } from '@/lib/notificationSettings'
 
 const SAVE_FAILED = '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
+const SAME_TIME = '시작과 끝 시간을 다르게 골라 주세요.'
 
 type GroupKey = 'activity' | 'meal' | 'benefit' | 'news'
 
@@ -124,7 +125,8 @@ function TimeField({
     label: string
     value: string
     disabled?: boolean
-    onCommit: (hhmm: string) => void
+    /** 저장을 시작했으면 true. false면 입력칸을 원래 값으로 되돌린다. */
+    onCommit: (hhmm: string) => boolean
 }) {
     const id = useId()
     const [draft, setDraft] = useState(value)
@@ -135,7 +137,7 @@ function TimeField({
             setDraft(value)
             return
         }
-        if (v !== value) onCommit(v)
+        if (v !== value && !onCommit(v)) setDraft(value)
     }
     return (
         <div className="flex flex-1 flex-col gap-4">
@@ -181,9 +183,7 @@ export function NotificationSettingsPage() {
         update.mutate(patch)
     }
     const quietError =
-        s && s.quietEnabled && s.quietStart === s.quietEnd
-            ? '시작과 끝 시간을 다르게 골라 주세요.'
-            : null
+        s && s.quietEnabled && s.quietStart === s.quietEnd ? SAME_TIME : null
 
     return (
         <div className="flex flex-col pb-40">
@@ -274,11 +274,12 @@ export function NotificationSettingsPage() {
                                     value={s.quietStart}
                                     disabled={!s.pushEnabled}
                                     onCommit={v => {
-                                        if (v === s.quietEnd)
-                                            setToast(
-                                                '시작과 끝 시간을 다르게 골라 주세요.'
-                                            )
-                                        else save({ quietStart: v })
+                                        if (v === s.quietEnd) {
+                                            setToast(SAME_TIME)
+                                            return false
+                                        }
+                                        save({ quietStart: v })
+                                        return true
                                     }}
                                 />
                                 <TimeField
@@ -286,11 +287,12 @@ export function NotificationSettingsPage() {
                                     value={s.quietEnd}
                                     disabled={!s.pushEnabled}
                                     onCommit={v => {
-                                        if (v === s.quietStart)
-                                            setToast(
-                                                '시작과 끝 시간을 다르게 골라 주세요.'
-                                            )
-                                        else save({ quietEnd: v })
+                                        if (v === s.quietStart) {
+                                            setToast(SAME_TIME)
+                                            return false
+                                        }
+                                        save({ quietEnd: v })
+                                        return true
                                     }}
                                 />
                             </div>

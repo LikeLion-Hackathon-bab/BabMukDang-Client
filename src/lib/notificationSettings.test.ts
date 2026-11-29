@@ -38,6 +38,9 @@ describe('알림 설정 도우미', () => {
         expect(marketingNotice(false, '2026-01-05T08:00:00')).toBe(
             '밥먹댕 광고성 알림 수신을 2026년 1월 5일 철회했어요.'
         )
+        expect(marketingNotice(true, '2026-11-29T15:30:00Z')).toBe(
+            '밥먹댕 광고성 알림 수신을 2026년 11월 30일 동의했어요.'
+        )
         expect(marketingNotice(false, null)).toBe(
             '밥먹댕 광고성 알림 수신을 철회했어요.'
         )
