@@ -28,13 +28,23 @@ describe('추천 현황 문구', () => {
         expect(inviteeStatusLabel({ ...base, status: 'REWARDED' })).toBe(
             '쿠폰 받음'
         )
+        // 예전 규칙으로 끝난 건(초대한 사람 쿠폰 없음)에 한도 문구를 붙이지 않는다(리뷰 C1)
         expect(
             inviteeStatusLabel({
                 ...base,
                 status: 'REWARDED',
                 inviterRewarded: false
             })
-        ).toContain('친구만 쿠폰 받음')
+        ).toBe('친구가 쿠폰 받음')
+        expect(
+            inviteeStatusLabel(
+                { ...base, status: 'REWARDED', inviterRewarded: false },
+                true
+            )
+        ).toBe('친구만 쿠폰 받음 · 초대 보상 한도를 다 썼어요')
+        expect(inviteeStatusLabel({ ...base, status: null })).toBe(
+            '친구가 됐어요'
+        )
         expect(inviteeStatusLabel({ ...base, status: 'EXPIRED' })).toBe(
             '기간이 지나 보상 없음'
         )

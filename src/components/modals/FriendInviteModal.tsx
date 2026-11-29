@@ -291,7 +291,11 @@ function ReferralStatusSection() {
                             </span>
                             <span
                                 className={`text-caption-medium flex-none ${item.status === 'REWARDED' ? 'text-primary-700' : 'text-gray-5'}`}>
-                                {inviteeStatusLabel(item)}
+                                {inviteeStatusLabel(
+                                    item,
+                                    status.inviterRewardedCount >=
+                                        status.inviterRewardLimit
+                                )}
                             </span>
                         </li>
                     ))}

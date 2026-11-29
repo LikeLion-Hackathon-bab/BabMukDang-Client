@@ -11,12 +11,17 @@ export const kstMonthDay = (value: string | null | undefined) => {
     return `${month}월 ${day}일`
 }
 
-// 내 코드로 가입한 친구 한 줄의 상태 문구
-export function inviteeStatusLabel(item: {
-    status: Status
-    qualifyDeadline: string | null
-    inviterRewarded: boolean
-}): string {
+// 내 코드로 가입한 친구 한 줄의 상태 문구.
+// limitReached: 초대 보상 한도를 다 썼는지. 예전 규칙(가입한 사람만 쿠폰)으로 끝난 건도
+// 초대한 사람 쿠폰이 없으므로, 한도 문구는 정말 한도를 다 썼을 때만 붙인다.
+export function inviteeStatusLabel(
+    item: {
+        status: Status | null
+        qualifyDeadline: string | null
+        inviterRewarded: boolean
+    },
+    limitReached = false
+): string {
     switch (item.status) {
         case 'PENDING': {
             const by = kstMonthDay(item.qualifyDeadline)
@@ -27,20 +32,23 @@ export function inviteeStatusLabel(item: {
         case 'QUALIFIED':
             return '쿠폰 준비 중'
         case 'REWARDED':
-            return item.inviterRewarded
-                ? '쿠폰 받음'
-                : '친구만 쿠폰 받음 · 초대 보상 한도를 다 썼어요'
+            if (item.inviterRewarded) return '쿠폰 받음'
+            return limitReached
+                ? '친구만 쿠폰 받음 · 초대 보상 한도를 다 썼어요'
+                : '친구가 쿠폰 받음'
         case 'EXPIRED':
             return '기간이 지나 보상 없음'
         case 'INELIGIBLE':
             return '친구가 됐어요 · 보상 대상 아님'
+        default:
+            return '친구가 됐어요'
     }
 }
 
 // 내가 받은 초대(가입한 사람 쪽)의 안내 문구
 export function invitedStatusLabel(item: {
     inviterName: string
-    status: Status
+    status: Status | null
     qualifyDeadline: string | null
 }): string {
     switch (item.status) {
@@ -57,5 +65,7 @@ export function invitedStatusLabel(item: {
         // 가입 7일이 지났거나, 서로 등록했거나, 같은 카카오 계정으로 이미 등록한 적이 있을 때
         case 'INELIGIBLE':
             return `${item.inviterName}님과 친구가 됐어요. 초대 보상은 새로 가입한 분이 처음 등록할 때만 드려요.`
+        default:
+            return `${item.inviterName}님의 초대로 친구가 됐어요.`
     }
 }
