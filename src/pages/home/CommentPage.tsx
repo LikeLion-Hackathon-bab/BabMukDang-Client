@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { PostCard, CommentList, ChatInput } from '@/components'
+import { PostCard, CommentList, ChatInput, TagRequestPanel } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
 import { Link, useParams } from 'react-router-dom'
 import {
@@ -149,6 +149,13 @@ export function CommentPage() {
                         taggedMemberIds: article.taggedMemberIds ?? feedTags
                     }}
                     isComment={true}
+                />
+            )}
+            {article && !articleGone && (
+                <TagRequestPanel
+                    articleId={article.articleId}
+                    authorId={article.authorId}
+                    authorUsername={article.authorUsername}
                 />
             )}
             {/* 댓글 영역 */}
