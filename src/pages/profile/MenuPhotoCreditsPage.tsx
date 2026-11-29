@@ -20,18 +20,10 @@ async function fetchCredits(): Promise<MenuPhotoCredit[]> {
     return rows
 }
 
-// 줄마다 같은 변경 내용은 위 안내에 한 번만 쓰고, 다른 줄만 따로 적는다
-function mostCommon(values: string[]) {
-    const counts = new Map<string, number>()
-    for (const v of values) counts.set(v, (counts.get(v) ?? 0) + 1)
-    let best = ''
-    let bestCount = 0
-    for (const [v, n] of counts)
-        if (n > bestCount) {
-            best = v
-            bestCount = n
-        }
-    return best
+// 모든 줄의 변경 내용이 같을 때만 위 안내에 한 번 쓰고, 아니면 줄마다 적는다
+function sharedValue(values: string[]) {
+    if (values.length === 0) return ''
+    return values.every(v => v === values[0]) ? values[0] : ''
 }
 
 function ExternalLink({ text, url }: { text: string; url?: string }) {
@@ -43,6 +35,7 @@ function ExternalLink({ text, url }: { text: string; url?: string }) {
             rel="noopener noreferrer"
             className="text-gray-7 break-all underline underline-offset-2">
             {text}
+            <span className="sr-only"> (새 창)</span>
         </a>
     )
 }
@@ -54,10 +47,9 @@ function CreditItem({
     credit: MenuPhotoCredit
     commonChanges: string
 }) {
-    const shareAlike = credit.license.text.includes('BY-SA')
     return (
         <li className="rounded-12 flex flex-col gap-6 bg-white px-16 py-14">
-            <p className="text-body1-semibold text-black">{credit.menu}</p>
+            <h2 className="text-body1-semibold text-black">{credit.menu}</h2>
             <dl className="text-caption-medium text-gray-6 grid grid-cols-[auto_1fr] gap-x-10 gap-y-4">
                 <dt className="text-gray-5">사진</dt>
                 <dd className="min-w-0">
@@ -68,8 +60,9 @@ function CreditItem({
                 <dt className="text-gray-5">라이선스</dt>
                 <dd className="min-w-0">
                     <ExternalLink {...credit.license} />
-                    {shareAlike && ' (바꾼 사진도 같은 라이선스)'}
                 </dd>
+                <dt className="text-gray-5">결과물</dt>
+                <dd className="min-w-0">{credit.resultLicense}</dd>
                 {credit.changes && credit.changes !== commonChanges && (
                     <>
                         <dt className="text-gray-5">변경</dt>
@@ -78,7 +71,7 @@ function CreditItem({
                 )}
                 {credit.note && (
                     <>
-                        <dt className="text-gray-5">참고</dt>
+                        <dt className="text-gray-5">대체</dt>
                         <dd className="min-w-0 break-words">{credit.note}</dd>
                     </>
                 )}
@@ -88,7 +81,7 @@ function CreditItem({
 }
 
 export function MenuPhotoCreditsPage() {
-    const { setTitle } = useHeader()
+    const { setTitle, resetHeader } = useHeader()
     const [keyword, setKeyword] = useState('')
     const { data, isLoading, isError, refetch } = useQuery({
         queryKey: ['menuPhotoCredits'],
@@ -98,11 +91,14 @@ export function MenuPhotoCreditsPage() {
 
     useEffect(() => {
         setTitle('메뉴 사진 출처')
+        return () => {
+            resetHeader()
+        }
     }, [])
 
     const rows = useMemo(() => data ?? [], [data])
     const commonChanges = useMemo(
-        () => mostCommon(rows.map(row => row.changes)),
+        () => sharedValue(rows.map(row => row.changes)),
         [rows]
     )
     const shown = useMemo(
@@ -114,20 +110,38 @@ export function MenuPhotoCreditsPage() {
         <div className="flex flex-col gap-16 pt-12 pb-24">
             <section className="rounded-12 text-caption-medium text-gray-7 flex flex-col gap-8 bg-white px-16 py-14 leading-relaxed break-keep">
                 <p>
-                    메뉴 사진은 위키미디어 공용(Wikimedia Commons)에 올라온
-                    사진을 각 라이선스 조건에 맞춰 썼어요. 사진마다 작가와
-                    라이선스가 달라 아래에 모두 적었어요.
+                    메뉴 사진은 위키미디어 공용(Wikimedia Commons)에서
+                    가져왔어요. 사진마다 라이선스가 달라요(CC0, 퍼블릭 도메인,
+                    CC BY, CC BY-SA). 아래에 메뉴마다 원본 사진, 작가,
+                    라이선스를 모두 적었어요.
                 </p>
                 {commonChanges && (
                     <p>
-                        모든 사진에 같은 변경을 했어요({commonChanges}). 원본
-                        사진은 링크에서 볼 수 있어요.
+                        모든 사진에 같은 변경을 했어요. 정사각형으로 자르고
+                        480px·240px로 줄였고, 채도를 5% 올렸고, WebP·AVIF로
+                        바꿨어요({commonChanges}).
                     </p>
                 )}
                 <p>
-                    CC BY-SA 사진을 바꾼 사진은 원본과 같은 CC BY-SA 라이선스로
-                    배포해요. 사진을 구하지 못한 몇 개 메뉴는 직접 그린
-                    그림(CC0)을 써요.
+                    '결과물'은 바꾼 사진의 라이선스예요. CC BY-SA 사진을 바꾼
+                    결과물은 원본과 같은 CC BY-SA 버전으로 배포해요.
+                </p>
+                <p>
+                    비슷한 메뉴의 사진을 빌려 쓴 경우 '대체'에 사진을 빌려 온
+                    메뉴를 적었어요. 여러 메뉴가 같은 사진을 함께 쓰면 '같은
+                    사진:' 뒤에 함께 쓰는 메뉴를 적었어요. 사진이 없는
+                    9개(식별불가·숟가락·테스트 코드 등 8개와 양배추구이)는 직접
+                    그린 그림(CC0)이에요.
+                </p>
+                <p>
+                    <a
+                        href={MENU_PHOTO_CREDITS_URL}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline underline-offset-2">
+                        출처 표 원문 보기
+                        <span className="sr-only"> (새 창)</span>
+                    </a>
                 </p>
             </section>
 
