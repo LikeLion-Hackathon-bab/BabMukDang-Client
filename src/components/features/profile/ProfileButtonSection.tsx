@@ -9,10 +9,11 @@ export function ProfileButtonSection({
     uncompletedMeetings,
     challengeCount
 }: {
-    friends: number
-    completedMeetings: number
-    uncompletedMeetings: number
-    challengeCount: number
+    // 불러오지 못하면 null을 받아 0 대신 '-'를 보여 준다(CE-22).
+    friends: number | null
+    completedMeetings: number | null
+    uncompletedMeetings: number | null
+    challengeCount: number | null
 }) {
     const navigate = useNavigate()
     return (
@@ -27,7 +28,7 @@ export function ProfileButtonSection({
                         친구
                     </span>
                     <span className="text-body2-semibold text-gray-6">
-                        {friends}
+                        {friends ?? '-'}
                     </span>
                 </button>
                 <button
@@ -38,7 +39,7 @@ export function ProfileButtonSection({
                         완료 밥약
                     </span>
                     <span className="text-body2-semibold text-gray-6">
-                        {completedMeetings}
+                        {completedMeetings ?? '-'}
                     </span>
                 </button>
                 <button
@@ -49,7 +50,7 @@ export function ProfileButtonSection({
                         예정 밥약
                     </span>
                     <span className="text-body2-semibold text-gray-6">
-                        {uncompletedMeetings}
+                        {uncompletedMeetings ?? '-'}
                     </span>
                 </button>
             </div>

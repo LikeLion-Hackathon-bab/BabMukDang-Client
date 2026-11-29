@@ -1,7 +1,8 @@
 import { CardBobGraphic } from '@/assets/graphics'
 import { KakaoIcon, LogoTextIcon } from '@/assets/icons'
 import SplashImg from '@/assets/images/SplashImg.webp'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import { isDemoLoginEnabled, socialLoginErrorMessage } from '@/apis/auth'
 import { DemoLoginSheet } from './DemoLoginSheet'
@@ -9,9 +10,24 @@ import { DemoLoginSheet } from './DemoLoginSheet'
 export function StartRegisterPage() {
     const [demoOpen, setDemoOpen] = useState(false)
     // 첫 렌더에서 읽어 둔다. Layout의 세션 복원 실패 처리가 곧바로 /login(쿼리 없음)으로 replace 하기 때문.
-    const [loginError] = useState(() =>
-        socialLoginErrorMessage(window.location.search)
+    const location = useLocation()
+    const [loginError] = useState(
+        () =>
+            socialLoginErrorMessage(window.location.search) ??
+            // 로그인 복원이 연결·서버 문제로 실패했을 때 Layout이 넘긴 안내(CE-34)
+            (location.state as { notice?: string } | null)?.notice ??
+            null
     )
+    // 안내는 한 번만 보인다. 새로고침해도 history.state 에 남아 낡은 안내가 다시 뜨지 않게 지운다.
+    const navigate = useNavigate()
+    useEffect(() => {
+        if ((location.state as { notice?: string } | null)?.notice)
+            navigate(
+                { pathname: location.pathname, search: location.search },
+                { replace: true, state: null }
+            )
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
     return (
         <div className="inset-x-app fixed inset-y-0 z-2000 flex flex-col items-center justify-center">
             {/* 딤드 배경 */}

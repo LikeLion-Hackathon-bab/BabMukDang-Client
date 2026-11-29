@@ -42,11 +42,11 @@ export function RestaurantPage() {
             const state = initialState.initialState
             setLoaded(true)
             setRetrying(false)
+            // 안내는 한 문장으로 쓰고 아래 '다시 검색하기' 버튼과 맞춘다. 같은 때 오는
+            // action-rejected search-failed 토스트는 이 단계에서 띄우지 않는다(CE-06)
             setSearchFailed(
                 state?.searchFailed
-                    ? typeof state.message === 'string' && state.message
-                        ? state.message
-                        : '식당을 찾지 못했어요. 잠시 뒤 다시 시도해 주세요'
+                    ? '식당을 찾지 못했어요. 다시 검색해 주세요.'
                     : null
             )
             setRestaurantList(
@@ -90,7 +90,7 @@ export function RestaurantPage() {
     return (
         <>
             <div className="flex flex-col gap-10">
-                {/* 검색 실패·후보 없음은 빈 목록 대신 안내(D2). action-rejected search-failed 는 SocketContext 토스트 */}
+                {/* 검색 실패·후보 없음은 빈 목록 대신 안내(D2). 검색 실패 토스트는 이 단계에서 띄우지 않는다(CE-06) */}
                 {restaurantList.length === 0 && (searchFailed || loaded) && (
                     <div className="rounded-12 flex flex-col items-center gap-12 bg-white p-16">
                         <p

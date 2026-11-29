@@ -14,6 +14,7 @@ import {
 import { COUPON_FILTER_LIST } from '@/constants/filters'
 import { CouponResponse } from '@/apis/coupon'
 import { useMyCoupons, useRedeemCoupon } from '@/query/couponQuery'
+import { springReasonCopy } from '@/lib/serverCopy'
 
 const COUPON_TYPE_LABEL: Record<CouponResponse['type'], string> = {
     DISCOUNT: '할인',
@@ -38,7 +39,16 @@ export function CouponStoragePage() {
     const [toast, setToast] = useState<string | null>(null)
     const { mutate: redeem, isPending } = useRedeemCoupon(
         () => setToast('쿠폰을 사용했어요.'),
-        () => setToast('쿠폰을 사용하지 못했어요. 다시 시도해 주세요.')
+        // 이미 썼거나 기간이 지난 쿠폰은 다시 해도 안 되므로 이유를 알려 준다
+        e => {
+            const reason = springReasonCopy(e)
+            setToast(
+                reason ||
+                    '쿠폰을 사용하지 못했어요. 잠시 후 다시 시도해 주세요.'
+            )
+            // 이미 쓴·없어진 쿠폰이 '사용 전'에 남아 다시 눌리지 않게 목록을 새로 받는다
+            if (reason) refetch()
+        }
     )
 
     useEffect(() => {
@@ -73,7 +83,15 @@ export function CouponStoragePage() {
                     쿠폰을 불러오지 못했어요. 다시 불러오기
                 </button>
             )}
-            {data && coupons.length === 0 && <CouponEmptyView />}
+            {data && (data.data ?? []).length === 0 && <CouponEmptyView />}
+            {/* 다른 분류에는 쿠폰이 있는데 보관함이 비었다고 하지 않는다(CE-35) */}
+            {data && (data.data ?? []).length > 0 && coupons.length === 0 && (
+                <p className="text-body2-medium text-gray-5 py-40 text-center">
+                    {activeFilter.key === 'used'
+                        ? '아직 사용한 쿠폰이 없어요'
+                        : '지금 쓸 수 있는 쿠폰이 없어요'}
+                </p>
+            )}
             {coupons.map(coupon => (
                 <CouponCard
                     key={coupon.couponId}

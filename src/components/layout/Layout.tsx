@@ -5,6 +5,7 @@ import { restoreSession } from '@/apis/client'
 import { Header, BottomNavigation } from '@/components'
 import { useAuthStore } from '@/store'
 import { useGetMyProfile } from '@/query'
+import { sessionRestoreNotice } from '@/lib/sessionNotice'
 
 export function Layout() {
     const { userId, username, setUserId, setUsername, setProfile } =
@@ -31,22 +32,32 @@ export function Layout() {
     useEffect(() => {
         if (useAuthStore.getState().accessToken) return
         let active = true
-        restoreSession().catch(() => {
+        restoreSession().catch(e => {
             // 쿼리를 유지한다: Spring이 로그인 실패를 /?error=social_login_failed 처럼 알려 주므로(N4)
             // 쿼리를 버리면 로그인 화면이 실패 안내를 띄우지 못한다.
+            // 연결·서버 문제면 로그인이 풀린 게 아니므로 그 이유를 함께 넘긴다(CE-34).
             if (active)
                 navigate(
                     { pathname: '/login', search: location.search },
-                    { replace: true }
+                    {
+                        replace: true,
+                        state: { notice: sessionRestoreNotice(e) }
+                    }
                 )
         })
         return () => {
             active = false
         }
     }, [])
+    // 대기실·완료 화면 바탕은 흰색(시안 1881:13900, 1983:7358). 투표 단계는 회색 그대로
+    const whitePage =
+        /^\/(announcement|invitation)\/(waiting|finish)(\/|$)/.test(
+            location.pathname
+        )
     return (
         // 높이는 실제 보이는 화면(dvh), 폭은 휴대폰 폭까지만(태블릿·PC에서는 가운데). main.css 앱 틀 참고(MB-02·MB-05)
-        <div className="bg-gray-1 h-app-screen w-app mx-auto flex flex-col">
+        <div
+            className={`${whitePage ? 'bg-white' : 'bg-gray-1'} h-app-screen w-app mx-auto flex flex-col`}>
             {/* Header */}
             <Header />
             {/* Main Content */}

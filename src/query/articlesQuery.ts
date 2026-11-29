@@ -22,11 +22,11 @@ import {
 } from '@/apis/dto'
 
 export const useGetArticle = (articleId: number) => {
-    const { data, isLoading, error } = useQuery({
+    const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['article', articleId],
         queryFn: () => getArticle(articleId)
     })
-    return { data: data, isLoading, error }
+    return { data: data, isLoading, error, refetch }
 }
 
 export const useGetArticleComments = (articleId: number) => {
@@ -38,11 +38,11 @@ export const useGetArticleComments = (articleId: number) => {
 }
 
 export const useGetHomeArticles = () => {
-    const { data, isLoading, error } = useQuery({
+    const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['homeArticles'],
         queryFn: getHomeArticles
     })
-    return { data: data, isLoading, error }
+    return { data: data, isLoading, error, refetch }
 }
 
 export const useGetArticlesByAuthor = (authorId: number) => {
@@ -174,11 +174,12 @@ export const useDeleteArticleComment = (
 }
 
 export const useGetArticlesByMember = (memberId: number) => {
-    const { data, isLoading, error } = useQuery({
+    const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['articlesByMember', memberId],
-        queryFn: () => getArticlesByMember(memberId)
+        queryFn: () => getArticlesByMember(memberId),
+        enabled: Number.isInteger(memberId) && memberId > 0
     })
-    return { data: data, isLoading, error }
+    return { data: data, isLoading, error, refetch }
 }
 
 export const useGetMyArticles = () => {

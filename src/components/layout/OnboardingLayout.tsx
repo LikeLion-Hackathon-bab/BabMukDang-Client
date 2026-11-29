@@ -12,6 +12,7 @@ import {
     Header
 } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
+import { LoadingText } from '@/components/shared/LoadState'
 
 export const OnboardingLayout = () => {
     const [isChatOpen, setIsChatOpen] = useState(false)
@@ -71,13 +72,14 @@ const RoomActions = ({
     onOpenChat: () => void
 }) => {
     const { pathname } = useLocation()
-    if (pathname.split('/')[2] === 'finish') return null
+    const page = pathname.split('/')[2]
+    if (page === 'finish') return null
     return (
         <>
             {/* 버튼 뒤로 목록이 비쳐 글자가 겹쳐 보이지 않게 화면 바탕색으로 덮는다(시안 대조 27번 ②) */}
             <div
                 aria-hidden="true"
-                className="from-gray-1 inset-x-app pointer-events-none fixed bottom-0 z-40 h-[130px] bg-gradient-to-t from-75% to-transparent"
+                className={`${page === 'waiting' ? 'from-white' : 'from-gray-1'} inset-x-app pointer-events-none fixed bottom-0 z-40 h-[130px] bg-gradient-to-t from-75% to-transparent`}
             />
             <div className="inset-x-app fixed bottom-38 z-50 flex h-60 flex-row gap-20 rounded-full pr-94 pl-20">
                 {/* Next Button */}
@@ -100,7 +102,9 @@ const ContentBlocker = () => {
     const isFinish = pathname.split('/')[2] === 'finish'
     const navigate = useNavigate()
     return (
-        <div className={`pb-120 ${isSelfReady ? 'pointer-events-none' : ''}`}>
+        // 대기실은 버튼 위 '현재 대기중인 친구 n/m' 줄만큼 아래 여백을 더 둔다
+        <div
+            className={`${isWaiting ? 'pb-[150px]' : 'pb-120'} ${isSelfReady ? 'pointer-events-none' : ''}`}>
             {!(isWaiting || isFinish) && (
                 <OnboardingHeader isSkipable={false} />
             )}
@@ -110,9 +114,19 @@ const ContentBlocker = () => {
                     <Outlet />
                 </Suspense>
             ) : (
-                <div className="flex h-full w-full items-center justify-center">
-                    오류가 발생했습니다. 다시 시도해주세요.
-                    <button onClick={() => navigate('/')}>홈으로 이동</button>
+                // 소켓이 없는 때는 로그인 갱신을 기다리는 중이다. 갱신이 실패하면 SocketContext가
+                // 홈으로 보낸다. 그래서 오류 문구 대신 들어가는 중이라고 알린다(CE-30).
+                <div className="flex w-full flex-col items-center gap-12 py-40">
+                    <LoadingText
+                        text="대기실에 들어가는 중…"
+                        className="py-0"
+                    />
+                    <button
+                        type="button"
+                        className="text-body2-semibold text-gray-7 min-h-44 underline"
+                        onClick={() => navigate('/')}>
+                        홈으로 가기
+                    </button>
                 </div>
             )}
         </div>
