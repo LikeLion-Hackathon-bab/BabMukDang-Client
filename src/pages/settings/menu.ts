@@ -17,4 +17,12 @@ export interface SettingsMenuItem {
     danger?: boolean
 }
 
-export const SETTINGS_MENU: SettingsMenuItem[] = []
+export const SETTINGS_MENU: SettingsMenuItem[] = [
+    {
+        key: 'withdraw',
+        section: '계정',
+        label: '회원 탈퇴',
+        to: '/settings/withdraw',
+        danger: true
+    }
+]
