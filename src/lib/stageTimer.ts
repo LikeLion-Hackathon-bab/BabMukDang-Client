@@ -52,3 +52,47 @@ export const spokenRemaining = (ms: number) => {
     if (m === 0) return `${sec}초`
     return sec === 0 ? `${m}분` : `${m}분 ${sec}초`
 }
+
+// 재조율(앞 단계로 돌아가기)로 갈 수 있는 단계와 버튼 이름. Socket RECOORDINATE_TARGETS 와 같다
+const STAGE_ORDER: Record<'announcement' | 'invitation', string[]> = {
+    announcement: [
+        'waiting',
+        'location',
+        'location-vote',
+        'exclude-menu',
+        'menu',
+        'restaurant',
+        'finish'
+    ],
+    invitation: [
+        'waiting',
+        'date',
+        'time',
+        'location',
+        'location-vote',
+        'exclude-menu',
+        'menu',
+        'restaurant',
+        'finish'
+    ]
+}
+const RECOORDINATE_LABEL: Record<string, string> = {
+    date: '날짜·시간 다시 고르기',
+    'location-vote': '장소 다시 고르기',
+    'exclude-menu': '못 먹는 메뉴 다시 고르기',
+    menu: '메뉴 다시 고르기'
+}
+
+// 지금 단계에서 돌아갈 수 있는 앞 단계들(가까운 순서가 아니라 진행 순서)
+export const recoordinateTargets = (
+    matchType: 'announcement' | 'invitation',
+    stage: string
+): { stage: string; label: string }[] => {
+    const order = STAGE_ORDER[matchType] ?? STAGE_ORDER.announcement
+    const at = order.indexOf(stage)
+    if (at < 0 || stage === 'finish') return []
+    return order
+        .slice(0, at)
+        .filter(s => s in RECOORDINATE_LABEL)
+        .map(s => ({ stage: s, label: RECOORDINATE_LABEL[s] }))
+}
