@@ -60,17 +60,19 @@ export function ProfileEditPage() {
     const addCustomAllergy = (raw: string) => {
         const label = raw.trim()
         if (!label) return
-        // 다른 칸 선택지 이름이면 그 칸에서 고르게 한다.
-        if (DISLIKE_CHOICES.some(o => o.label === label)) {
+        // 다른 칸 선택지 이름이면 그 칸에서 고르게 한다(띄어쓰기는 무시).
+        const dislike = allergyGroupOf(label, DISLIKE_CHOICES)
+        if (dislike && DISLIKE_CHOICES.includes(dislike)) {
+            const name = dislike.label
             setDislikedFoods(prev =>
-                prev.includes(label) ? prev : [...prev, label]
+                prev.includes(name) ? prev : [...prev, name]
             )
             setToast(
-                `${label}${josa(label, '은', '는')} 못 먹는 음식에서 골랐어요.`
+                `${name}${josa(name, '은', '는')} 못 먹는 음식에서 골랐어요.`
             )
             return
         }
-        if (PREFER_OPTIONS.some(o => o.label === label)) {
+        if (allergyGroupOf(label, PREFER_OPTIONS)) {
             setToast('알레르기에는 재료 이름을 써 주세요.')
             return
         }
