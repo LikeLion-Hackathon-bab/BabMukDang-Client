@@ -1,4 +1,8 @@
-import { ArticlePostRequest, RestaurantInfo } from '@/apis/dto'
+import {
+    ArticlePostRequest,
+    ArticleVisibility,
+    RestaurantInfo
+} from '@/apis/dto'
 import { create } from 'zustand'
 
 interface ArticleStore {
@@ -8,6 +12,9 @@ interface ArticleStore {
     restaurant: RestaurantInfo | null
     taggedMemberIds: number[]
     method: 'ALBUM' | 'CAMERA'
+    // 공개 범위. 나만 보기면 태그를 보낼 수 없다(Spring 400)
+    visibility: ArticleVisibility
+    setVisibility: (visibility: ArticleVisibility) => void
     // setMealDate: (mealDate: string) => void
     setMealTime: (mealTime: string) => void
     setRestaurant: (restaurant: RestaurantInfo) => void
@@ -34,6 +41,7 @@ export const useArticleStore = create<ArticleStore>(set => ({
     restaurant: null,
     taggedMemberIds: [],
     method: 'ALBUM',
+    visibility: 'FRIENDS',
     buildRequest: (cdnUrl: string): ArticlePostRequest => {
         return {
             imageUrl: cdnUrl,
@@ -42,7 +50,11 @@ export const useArticleStore = create<ArticleStore>(set => ({
             mealDate: kstDate(),
             mealTime: useArticleStore.getState().mealTime,
             restaurant: useArticleStore.getState().restaurant as RestaurantInfo,
-            taggedMemberIds: useArticleStore.getState().taggedMemberIds
+            taggedMemberIds:
+                useArticleStore.getState().visibility === 'PRIVATE'
+                    ? []
+                    : useArticleStore.getState().taggedMemberIds,
+            visibility: useArticleStore.getState().visibility
         } as ArticlePostRequest
     },
     setImage: image => set({ image }),
@@ -50,5 +62,12 @@ export const useArticleStore = create<ArticleStore>(set => ({
     setMealTime: mealTime => set({ mealTime }),
     setRestaurant: restaurant => set({ restaurant }),
     setTaggedMemberIds: taggedMemberIds => set({ taggedMemberIds }),
-    setMethod: method => set({ method })
+    setMethod: method => set({ method }),
+    // 나만 보기로 바꾸면 고른 태그를 비운다
+    setVisibility: visibility =>
+        set(state => ({
+            visibility,
+            taggedMemberIds:
+                visibility === 'PRIVATE' ? [] : state.taggedMemberIds
+        }))
 }))
