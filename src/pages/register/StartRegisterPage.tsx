@@ -1,8 +1,8 @@
 import { CardBobGraphic } from '@/assets/graphics'
 import { KakaoIcon, LogoTextIcon } from '@/assets/icons'
 import SplashImg from '@/assets/images/SplashImg.webp'
-import { useState } from 'react'
-import { useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 
 import { isDemoLoginEnabled, socialLoginErrorMessage } from '@/apis/auth'
 import { DemoLoginSheet } from './DemoLoginSheet'
@@ -18,6 +18,16 @@ export function StartRegisterPage() {
             (location.state as { notice?: string } | null)?.notice ??
             null
     )
+    // 안내는 한 번만 보인다. 새로고침해도 history.state 에 남아 낡은 안내가 다시 뜨지 않게 지운다.
+    const navigate = useNavigate()
+    useEffect(() => {
+        if ((location.state as { notice?: string } | null)?.notice)
+            navigate(
+                { pathname: location.pathname, search: location.search },
+                { replace: true, state: null }
+            )
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
     return (
         <div className="fixed inset-0 z-2000 flex h-screen w-screen flex-col items-center justify-center">
             {/* 딤드 배경 */}
