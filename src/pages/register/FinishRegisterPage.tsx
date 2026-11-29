@@ -2,6 +2,8 @@ import { CongratsGraphic } from '@/assets/graphics'
 import { ActionToast, MutalButton } from '@/components'
 import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { cn } from '@/lib/utils'
+import { REGISTER_SCREEN } from './registerScreen'
 
 export function FinishRegisterPage() {
     const navigate = useNavigate()
@@ -17,7 +19,12 @@ export function FinishRegisterPage() {
                 .join(' ') || null
     )
     return (
-        <div className="flex h-screen w-full flex-col items-center justify-between pb-40">
+        // 시안 2329:14223: 화면 전체 분홍 바탕(#FFE2D9 = 토큰 primary-200).
+        <div
+            className={cn(
+                REGISTER_SCREEN,
+                'bg-primary-200 flex flex-col items-center justify-between pb-40'
+            )}>
             <div></div>
             <div className="flex flex-col items-center gap-28">
                 <CongratsGraphic />
