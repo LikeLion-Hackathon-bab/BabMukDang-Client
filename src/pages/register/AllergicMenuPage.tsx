@@ -5,6 +5,7 @@ import {
     NextButton
 } from '@/components'
 import { useNavigate } from 'react-router-dom'
+import { isAxiosError } from 'axios'
 import { useRef, useState } from 'react'
 import { ALLERGY_OPTIONS, ALL_FOOD_OPTIONS } from '@/apis/foodCodes'
 import { useRegisterStore } from '@/store/registerStore'
@@ -18,6 +19,7 @@ import { redeemErrorMessage } from '@/query/referralQuery'
 import { isUploadFileError } from '@/apis/upload'
 import { cn } from '@/lib/utils'
 import { REGISTER_SCREEN } from './registerScreen'
+import { useAllergyConsent } from '@/components/features/terms'
 import {
     CUSTOM_ALLERGY_LIMIT_MESSAGE,
     CUSTOM_ALLERGY_MAX,
@@ -62,6 +64,17 @@ export function AllergicMenuPage() {
         },
         e => {
             submittingRef.current = false
+            // 그사이 약관이 바뀌었거나 동의 기록이 없다. 약관 화면에서 다시 동의받는다(입력은 store 에 남는다).
+            if (
+                isAxiosError(e) &&
+                (e.response?.data as { code?: string } | undefined)?.code ===
+                    'REQUIRED_TERMS_NOT_AGREED'
+            ) {
+                navigate('/onboarding/terms', {
+                    state: { from: '/allergic-menu' }
+                })
+                return
+            }
             setToast(
                 isUploadFileError(e)
                     ? e.message
@@ -73,7 +86,17 @@ export function AllergicMenuPage() {
         }
     )
 
-    const toggle = (key: string) => {
+    // 알레르기 성분·직접 입력은 건강 정보라 따로 동의해야 고를 수 있다. 못 먹는 음식은 그대로.
+    const allergyConsent = useAllergyConsent()
+    const needsConsent = (key: string) =>
+        ALLERGY_OPTIONS.find(o => o.code === key)?.kind === 'allergy' &&
+        !selectedKeys.has(key)
+
+    const toggle = async (key: string) => {
+        if (needsConsent(key) && !(await allergyConsent.ensure())) {
+            setToast('동의하지 않으면 알레르기는 저장하지 않아요.')
+            return
+        }
         setSelectedKeys(prev => {
             const next = new Set(prev)
             if (next.has(key)) next.delete(key)
@@ -83,8 +106,12 @@ export function AllergicMenuPage() {
     }
 
     // 직접 입력이 선택지 라벨과 같으면 그 카드를 선택한다.
-    const addCustom = (label: string) => {
+    const addCustom = async (label: string) => {
         const option = ALLERGY_OPTIONS.find(o => o.label === label)
+        if (option?.kind !== 'dislike' && !(await allergyConsent.ensure())) {
+            setToast('동의하지 않으면 알레르기는 저장하지 않아요.')
+            return
+        }
         if (option) {
             setSelectedKeys(prev => new Set(prev).add(option.code))
             return
@@ -185,6 +212,7 @@ export function AllergicMenuPage() {
                 message={toast}
                 onClose={() => setToast(null)}
             />
+            {allergyConsent.sheet}
         </div>
     )
 }

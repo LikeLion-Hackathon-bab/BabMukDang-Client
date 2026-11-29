@@ -17,6 +17,7 @@ import {
     CUSTOM_ALLERGY_MAX,
     preferenceSaveErrorMessage
 } from '@/lib/customAllergy'
+import { useAllergyConsent } from '@/components/features/terms'
 
 type ChipVariant = 'good' | 'bad'
 
@@ -107,6 +108,7 @@ export function ProfileEditPage() {
     const [favoriteFoods, setFavoriteFoods] = useState<string[]>([])
     const [dislikedFoods, setDislikedFoods] = useState<string[]>([])
     const [allergies, setAllergies] = useState<string[]>([])
+    const allergyConsent = useAllergyConsent()
     const [file, setFile] = useState<File | null>(null)
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
     const [toast, setToast] = useState<string | null>(null)
@@ -144,7 +146,7 @@ export function ProfileEditPage() {
         }
     }, [previewUrl])
 
-    const handleSave = () => {
+    const handleSave = async () => {
         if (!detail || isPending) return
         const userName = name.trim()
         if (!userName) {
@@ -163,6 +165,17 @@ export function ProfileEditPage() {
         // 서버가 직접 입력 알레르기를 10개까지만 받는다. 넘으면 이름만 바뀌고 취향은 실패한다.
         if (allergy.custom.length > CUSTOM_ALLERGY_MAX) {
             setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
+            return
+        }
+        // 알레르기 동의 없이 알레르기가 남아 있으면(약관 기능 전에 저장한 회원) 서버가 400으로 막는다.
+        // 저장 전에 동의를 받거나, 알레르기를 지우게 한다.
+        if (
+            allergy.codes.length + allergy.custom.length > 0 &&
+            !(await allergyConsent.ensure())
+        ) {
+            setToast(
+                '알레르기를 지우거나 알레르기 정보 수집·이용에 동의해 주세요.'
+            )
             return
         }
         // 알레르기 칸에 넣은 선택지가 비선호 분류라도 사용자가 넣은 칸을 따른다.
@@ -353,7 +366,19 @@ export function ProfileEditPage() {
                         <TagInput
                             id="allergiesInput"
                             value={allergies}
-                            onChange={setAllergies}
+                            onChange={async next => {
+                                // 알레르기를 더할 때만 별도 동의를 확인한다(지우기는 언제나 된다).
+                                if (
+                                    next.length > allergies.length &&
+                                    !(await allergyConsent.ensure())
+                                ) {
+                                    setToast(
+                                        '동의하지 않으면 알레르기는 저장하지 않아요.'
+                                    )
+                                    return
+                                }
+                                setAllergies(next)
+                            }}
                             variant="bad"
                         />
                     </div>
@@ -362,6 +387,7 @@ export function ProfileEditPage() {
                     message={toast}
                     onClose={() => setToast(null)}
                 />
+                {allergyConsent.sheet}
             </div>
         </div>
     )
