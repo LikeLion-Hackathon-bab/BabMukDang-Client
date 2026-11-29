@@ -12,7 +12,7 @@ export function FinishRegisterPage() {
         () =>
             [
                 location.state?.prefsSkipped &&
-                    '취향은 저장하지 못했어요. 내 정보 수정에서 다시 골라주세요.',
+                    '취향은 저장하지 못했어요. 내 정보 수정에서 다시 골라 주세요.',
                 location.state?.referral
             ]
                 .filter(Boolean)
@@ -29,7 +29,7 @@ export function FinishRegisterPage() {
             <div className="flex flex-col items-center gap-28">
                 <CongratsGraphic />
                 <span className="text-title2-semibold text-gray-8">
-                    맛있는 하루되세요!
+                    맛있는 하루 되세요!
                 </span>
             </div>
             <MutalButton

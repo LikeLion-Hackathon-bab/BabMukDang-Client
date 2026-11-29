@@ -43,7 +43,7 @@ export function MakeProfilePage() {
     const onNext = () => {
         const userName = name.trim()
         if (!userName) {
-            setToast('프로필 이름을 입력해주세요.')
+            setToast('프로필 이름을 입력해 주세요.')
             return
         }
         draft.setProfileDraft({ userName, file, previewUrl: null })
@@ -62,7 +62,7 @@ export function MakeProfilePage() {
                     프로필을 만들어주세요!
                 </h1>
                 <p className="text-caption-medium text-gray-5">
-                    앱에서 사용될 프로필 이름을 정해주세요.
+                    앱에서 사용될 프로필 이름을 정해 주세요.
                 </p>
             </div>
 
@@ -102,7 +102,7 @@ export function MakeProfilePage() {
                             aria-label="이름 (6자 이내)"
                             value={name}
                             onChange={e => setName(e.target.value.slice(0, 6))}
-                            placeholder="이름을 입력해주세요."
+                            placeholder="이름을 입력해 주세요."
                             className="text-body1-medium text-gray-6 w-full min-w-0 flex-1 bg-transparent focus:outline-none"
                         />
                         <span

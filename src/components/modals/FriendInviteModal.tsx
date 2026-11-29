@@ -172,7 +172,7 @@ function FriendInviteModalContent({
                                             e.target.value.toUpperCase()
                                         )
                                     }
-                                    placeholder="초대 코드를 입력해주세요."
+                                    placeholder="초대 코드를 입력해 주세요."
                                     className="text-body1-medium min-w-0 flex-1 border-none bg-transparent outline-none"
                                 />
                                 <button

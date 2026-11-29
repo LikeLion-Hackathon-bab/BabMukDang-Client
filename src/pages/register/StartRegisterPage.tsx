@@ -48,7 +48,7 @@ export function StartRegisterPage() {
                         </button>
                     )}
                     <span className="text-caption-medium text-primary-100">
-                        로그인 후 식사 취향 테스트를 완료해주세요
+                        로그인 후 식사 취향 테스트를 완료해 주세요.
                     </span>
                 </div>
             </div>

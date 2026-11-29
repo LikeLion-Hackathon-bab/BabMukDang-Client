@@ -35,7 +35,7 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
     return (
         <div className="flex w-full flex-col gap-16">
             <div className="flex flex-col gap-16">
-                <span className="text-title2-bold text-gray-8">친구목록</span>
+                <span className="text-title2-bold text-gray-8">친구 목록</span>
                 <SearchInput
                     handleSearch={handleSearch}
                     placeholder="친구 검색하기"
