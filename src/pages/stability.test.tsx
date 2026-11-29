@@ -324,7 +324,7 @@ describe('(6) 단계 화면 소켓 리스너', () => {
         }
         render(wrap(<RestaurantPage />))
         expect(screen.getByRole('alert').textContent).toBe(
-            '식당을 찾지 못했어요. 잠시 뒤 다시 시도해 주세요'
+            '식당을 찾지 못했어요. 다시 검색해 주세요.'
         )
     })
 })
