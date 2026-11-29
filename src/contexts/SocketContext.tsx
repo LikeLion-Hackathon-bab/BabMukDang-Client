@@ -17,6 +17,7 @@ import {
     formatRoomDate,
     STAGE_RESULT_KEY
 } from '@/components/features/onboarding/roomText'
+import { loadMenuCategories, type MenuCategory } from '@/lib/menuCategories'
 
 interface ChatMessageDto {
     messageId: string
@@ -29,17 +30,7 @@ interface ChatMessageDto {
     imageUrl?: string
     createdAt: string
 }
-type Category = {
-    id: string
-    name: string
-    aspectRatio: number
-    placeholder: { blurhash: string; thumbhashDataURL: string }
-    images: {
-        src: string
-        avifSrcset: string
-    }
-    priority?: boolean
-}
+type Category = MenuCategory
 const RESTORE_RETRY_MAX = 5
 // 1초에서 시작해 두 배씩, 5초를 넘지 않게
 // 리스너 effect 가 처음 connect() 를 부른 소켓(#78 리뷰 minor)
@@ -208,11 +199,18 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         { userId: string; times: string[] }[]
     >([])
     useEffect(() => {
-        fetch(`${import.meta.env.VITE_CDN_URL}/categories.json`)
-            .then(res => res.json())
+        let active = true
+        // 실패해도 메뉴 카드는 '이미지 준비 중'과 이름으로 보인다(ThumbImg). 처리하지 않은 거부로 남기지 않는다.
+        loadMenuCategories()
             .then(data => {
-                setCategories(data)
+                if (active) setCategories(data)
             })
+            .catch(error =>
+                console.warn('메뉴 카테고리를 받지 못했어요.', error)
+            )
+        return () => {
+            active = false
+        }
     }, [])
 
     // token이 설정된 후에 socket 생성
