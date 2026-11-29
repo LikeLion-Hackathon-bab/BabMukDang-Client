@@ -28,8 +28,11 @@ export function FriendProfilePage() {
     const unlink = useRemoveFriend(
         () => goToFriendList('친구를 끊었어요.'),
         e =>
-            // 이미 친구가 아니면(다른 기기에서 끊음 등) 끊은 것과 같다
-            isAxiosError(e) && e.response?.status === 404
+            // 이미 친구가 아니면(다른 기기에서 끊음 등) 끊은 것과 같다.
+            // 서버에 이 API가 없을 때의 404와 섞이지 않게 오류 코드까지 본다.
+            isAxiosError(e) &&
+            e.response?.status === 404 &&
+            e.response.data?.code === 'FRIEND_NOT_FOUND'
                 ? goToFriendList('이미 친구가 아니에요.')
                 : window.alert('친구를 끊지 못했어요. 다시 시도해 주세요.')
     )
