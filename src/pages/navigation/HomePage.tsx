@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 import { LogoTextIcon } from '@/assets/icons'
 import { useHeader } from '@/hooks'
@@ -12,12 +12,31 @@ export function HomePage() {
         useHeader()
     // 불러오는 중이나 실패를 "게시물이 없어요"로 보여 주지 않는다(CE-12).
     const {
-        data: postListData,
+        posts: postList,
         isLoading,
         error,
-        refetch
+        refetch,
+        hasNextPage,
+        fetchNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError
     } = useGetHomeArticles()
-    const postList = postListData?.content ?? []
+    // 목록 끝이 화면에 들어오면 다음 10건을 불러온다. 실패하면 자동으로 다시 부르지 않고 버튼을 보여 준다.
+    const moreRef = useRef<HTMLDivElement>(null)
+    useEffect(() => {
+        const el = moreRef.current
+        if (!el || !hasNextPage || isFetchingNextPage || isFetchNextPageError)
+            return
+        if (typeof IntersectionObserver === 'undefined') return
+        const observer = new IntersectionObserver(
+            entries => {
+                if (entries.some(e => e.isIntersecting)) fetchNextPage()
+            },
+            { rootMargin: '200px' }
+        )
+        observer.observe(el)
+        return () => observer.disconnect()
+    }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage])
     useEffect(() => {
         setLeftElement(<LogoTextIcon fillcolor="black" />)
         hideCenterElement()
@@ -50,6 +69,27 @@ export function HomePage() {
                             isComment={false}
                         />
                     ))}
+                    {hasNextPage && (
+                        <div
+                            ref={moreRef}
+                            className="w-full">
+                            {isFetchingNextPage ? (
+                                <LoadingText text="게시물을 더 불러오는 중…" />
+                            ) : isFetchNextPageError ? (
+                                <LoadError
+                                    text="게시물을 더 불러오지 못했어요."
+                                    onRetry={() => fetchNextPage()}
+                                />
+                            ) : (
+                                <button
+                                    type="button"
+                                    className="text-body2-semibold text-gray-7 min-h-44 w-full py-12 text-center"
+                                    onClick={() => fetchNextPage()}>
+                                    게시물 더 보기
+                                </button>
+                            )}
+                        </div>
+                    )}
                 </div>
             )}
             <UploadButton />
