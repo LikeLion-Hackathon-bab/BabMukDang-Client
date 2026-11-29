@@ -129,9 +129,9 @@ export function UploadButton() {
                 aria-haspopup="menu"
                 aria-expanded={open}
                 aria-controls={open ? menuId : undefined}
-                className="border-primary-400 flex size-60 flex-row items-center justify-center rounded-full border-1 bg-white"
+                className="bg-primary-main shadow-drop-1 focus-visible:outline-primary-700 flex size-60 flex-row items-center justify-center rounded-full focus-visible:outline-2 focus-visible:outline-offset-2"
                 onClick={() => setOpen(v => !v)}>
-                {/* + 아이콘. 메뉴가 열리면 45도 돌려 닫기(×)로 보인다. */}
+                {/* 시안 1060:14145·1063:21763: 주황 채움 원 + 흰 +. 메뉴가 열리면 45도 돌려 닫기(×)로 보인다. */}
                 <svg
                     aria-hidden
                     width="24"
@@ -142,15 +142,15 @@ export function UploadButton() {
                     xmlns="http://www.w3.org/2000/svg">
                     <path
                         d="M12 0.925781V23.2115"
-                        stroke={COLORS.primaryMain}
-                        strokeWidth="1.5"
+                        stroke={COLORS.white}
+                        strokeWidth="2"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                     />
                     <path
                         d="M0.857147 12H23.1429"
-                        stroke={COLORS.primaryMain}
-                        strokeWidth="1.5"
+                        stroke={COLORS.white}
+                        strokeWidth="2"
                         strokeLinecap="round"
                         strokeLinejoin="round"
                     />
