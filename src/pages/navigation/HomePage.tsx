@@ -5,11 +5,18 @@ import { useHeader } from '@/hooks'
 import { PostCard, PostEmptyView, UploadButton } from '@/components'
 import { useGetHomeArticles } from '@/query'
 import { HomeRecommendBanner } from '@/components/features/recommend/HomeRecommendBanner'
+import { LoadError, LoadingText } from '@/components/shared/LoadState'
 
 export function HomePage() {
     const { setLeftElement, hideCenterElement, resetHeader, showRightButton } =
         useHeader()
-    const { data: postListData } = useGetHomeArticles()
+    // 불러오는 중이나 실패를 "게시물이 없어요"로 보여 주지 않는다(CE-12).
+    const {
+        data: postListData,
+        isLoading,
+        error,
+        refetch
+    } = useGetHomeArticles()
     const postList = postListData?.content ?? []
     useEffect(() => {
         setLeftElement(<LogoTextIcon fillcolor="black" />)
@@ -24,7 +31,14 @@ export function HomePage() {
             {/* 머리 영역에 로고만 있어 화면 제목은 화면낭독기용으로 둔다(A5) */}
             <h1 className="sr-only">홈</h1>
             <HomeRecommendBanner />
-            {postList.length === 0 ? (
+            {isLoading ? (
+                <LoadingText text="게시물을 불러오는 중…" />
+            ) : error && postList.length === 0 ? (
+                <LoadError
+                    text="게시물을 불러오지 못했어요."
+                    onRetry={() => refetch()}
+                />
+            ) : postList.length === 0 ? (
                 <PostEmptyView />
             ) : (
                 <div className="flex flex-col items-center justify-center gap-48">

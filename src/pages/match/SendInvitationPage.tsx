@@ -27,14 +27,17 @@ export function describeSendFailure(error: unknown): {
             retry: false
         }
     if (status === 404)
-        return { message: '친구를 찾을 수 없어요.', retry: false }
+        return {
+            message: '친구를 찾을 수 없어요. 친구 목록에서 다시 골라 주세요.',
+            retry: false
+        }
     if (status === 400)
         return {
             message: `초대장을 보낼 수 없어요. 문구(1~${INVITATION_MESSAGE_MAX}자)와 받는 친구를 확인해 주세요.`,
             retry: true
         }
     return {
-        message: '초대장을 보내지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+        message: '초대장을 보내지 못했어요. 잠시 후 다시 시도해 주세요.',
         retry: true
     }
 }

@@ -113,13 +113,13 @@ function CouponModalContent({
                     {/* 하단 쿠폰 정보 */}
                     <div className="flex flex-col items-start gap-2">
                         <span className="text-caption-medium text-gray-5">
-                            사용조건: {condition}
+                            사용 조건: {condition}
                         </span>
                         <span className="text-caption-medium text-gray-5">
-                            사용기간: {expirationDate}
+                            사용 기한: {expirationDate}
                         </span>
                         <span className="text-caption-medium text-gray-5">
-                            중복사용 {canUseAgain ? 'O' : 'x'}
+                            중복 사용: {canUseAgain ? '가능' : '불가'}
                         </span>
                     </div>
                 </div>
