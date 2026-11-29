@@ -76,34 +76,34 @@ export const PostCardHeader = ({
             }
         )
     }
-    const { mutate: setHidden } = useHideArticleInMyFeed()
+    // 숨기면 카드가 바로 홈에서 빠져 이 컴포넌트가 사라진다. mutate 의 onSuccess 는
+    // 사라진 컴포넌트에서 불리지 않으므로 mutateAsync 의 결과로 안내를 띄운다.
+    const { mutateAsync: setHidden } = useHideArticleInMyFeed()
     const undoHide = useUndoHideInMyFeed()
     const handleHide = (hidden: boolean) =>
-        setHidden(
-            { articleId: postId, hidden },
-            {
-                onSuccess: () =>
-                    hidden
-                        ? notify('홈에서 이 글을 숨겼어요.', {
-                              label: '되돌리기',
-                              run: () =>
-                                  undoHide(postId)
-                                      .then(() => notify('다시 홈에 보여요.'))
-                                      .catch(() =>
-                                          notify(
-                                              '숨기기를 취소하지 못했어요. 다시 시도해 주세요.'
-                                          )
+        setHidden({ articleId: postId, hidden })
+            .then(() =>
+                hidden
+                    ? notify('홈에서 이 글을 숨겼어요.', {
+                          label: '되돌리기',
+                          run: () =>
+                              undoHide(postId)
+                                  .then(() => notify('다시 홈에 보여요.'))
+                                  .catch(() =>
+                                      notify(
+                                          '숨기기를 취소하지 못했어요. 다시 시도해 주세요.'
                                       )
-                          })
-                        : notify('다시 홈에 보여요.'),
-                onError: () =>
-                    notify(
-                        hidden
-                            ? '글을 숨기지 못했어요. 다시 시도해 주세요.'
-                            : '숨기기를 취소하지 못했어요. 다시 시도해 주세요.'
-                    )
-            }
-        )
+                                  )
+                      })
+                    : notify('다시 홈에 보여요.')
+            )
+            .catch(() =>
+                notify(
+                    hidden
+                        ? '글을 숨기지 못했어요. 다시 시도해 주세요.'
+                        : '숨기기를 취소하지 못했어요. 다시 시도해 주세요.'
+                )
+            )
     const handleDelete = () => {
         if (isDeleting) return
         if (!window.confirm('게시물을 삭제할까요?')) return
