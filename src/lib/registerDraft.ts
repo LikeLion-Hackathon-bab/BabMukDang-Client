@@ -60,7 +60,9 @@ export function saveRegisterDraft(
 ) {
     if (!store) return
     try {
-        if (!owner || isEmptyDraft(draft)) {
+        // 토큰을 아직 받기 전(로그인 직후 잠깐)이면 지우지도 쓰지도 않는다. 토큰이 오면 다시 저장한다
+        if (!owner) return
+        if (isEmptyDraft(draft)) {
             store.removeItem(REGISTER_DRAFT_KEY)
             return
         }
@@ -81,13 +83,14 @@ export function saveRegisterDraft(
     }
 }
 
-/** 이 회원의 초안. 없거나, 주인이 다르거나, 오래됐거나, 모양이 틀리면 지우고 null. */
+/** 이 회원의 초안. 없거나, 주인이 다르거나, 오래됐거나, 모양이 틀리면 지우고 null. 주인을 모르면 그냥 null. */
 export function loadRegisterDraft(
     owner: string | null,
     now = Date.now(),
     store: StorageLike | null = storage()
 ): RegisterDraft | null {
-    if (!store) return null
+    // 주인을 아직 모르면 지우지 않고 기다린다(토큰이 늦게 올 수 있다)
+    if (!store || !owner) return null
     let raw: string | null
     try {
         raw = store.getItem(REGISTER_DRAFT_KEY)
@@ -102,7 +105,6 @@ export function loadRegisterDraft(
         parsed = null
     }
     const ok =
-        !!owner &&
         !!parsed &&
         parsed.v === VERSION &&
         parsed.owner === owner &&

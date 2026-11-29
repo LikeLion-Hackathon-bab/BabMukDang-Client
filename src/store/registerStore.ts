@@ -62,6 +62,8 @@ function restored() {
 }
 
 function persist(s: RegisterStore) {
+    // 가입을 마친 뒤(완료 화면에서 뒤로 와서 고친 값)는 초안으로 남기지 않는다
+    if (s.completed) return
     saveRegisterDraft(currentOwner(), {
         nameInput: s.nameInput,
         userName: s.userName,
@@ -86,8 +88,8 @@ export const useRegisterStore = create<RegisterStore>((set, get) => ({
         set({
             ...draft,
             nameInput: draft.userName,
-            // 사진을 새로 골랐으면 '다시 골라 주세요' 안내는 끝
-            photoLost: draft.file ? false : get().photoLost,
+            // 다음을 눌렀으면 사진 안내는 끝(다시 골랐거나 사진 없이 가기로 했다)
+            photoLost: false,
             completed: false
         })
         persist(get())
@@ -112,12 +114,22 @@ export const useRegisterStore = create<RegisterStore>((set, get) => ({
 // 로그아웃하거나 다른 계정으로 바뀌면 이전 계정의 입력을 지운다. 토큰 갱신(같은 회원)은 그대로 둔다.
 useAuthStore.subscribe((state, prev) => {
     const now = tokenSubject(state.accessToken)
-    if (now === tokenSubject(prev.accessToken)) return
+    const before = tokenSubject(prev.accessToken)
+    if (now === before) return
     const s = useRegisterStore.getState()
     if (now === null) {
         s.reset()
         return
     }
-    // 로그인 전 화면에서 막 로그인한 경우: 이 회원의 초안이 있으면 불러오고, 없으면 비운다
+    if (before === null) {
+        // 로그인 직후 토큰이 막 왔다. 그 사이 쓴 입력이 있으면 이 회원 초안으로 저장하고, 없으면 저장된 초안을 불러온다
+        if (s.nameInput || s.userName || s.likedCodes.length || s.file) {
+            persist(s)
+            return
+        }
+        useRegisterStore.setState(restored())
+        return
+    }
+    // 다른 계정으로 바뀜: 저장된 초안이 다른 회원 것이면 restored() 가 지운다
     useRegisterStore.setState(restored())
 })

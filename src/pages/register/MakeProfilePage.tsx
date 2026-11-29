@@ -101,9 +101,7 @@ export function MakeProfilePage() {
                     </div>
                     {/* 사진은 초안에 남기지 않는다. 새로고침 전에 골랐으면 다시 고르라고 알린다 */}
                     {draft.photoLost && !file && (
-                        <p
-                            role="status"
-                            className="text-caption-medium text-gray-6 text-center">
+                        <p className="text-caption-medium text-gray-6 text-center">
                             새로고침해서 사진이 빠졌어요. 다시 골라 주세요.
                         </p>
                     )}
