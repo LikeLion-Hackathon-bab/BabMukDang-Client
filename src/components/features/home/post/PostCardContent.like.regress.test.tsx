@@ -51,7 +51,9 @@ const renderCard = () =>
     )
 
 describe('홈 카드 좋아요(TM-2)', () => {
-    beforeEach(() => likeArticle.mockReset())
+    beforeEach(() => {
+        likeArticle.mockReset()
+    })
     afterEach(cleanup)
 
     it('배포 중 502 가 한 번 나도 다시 보내 좋아요가 된다', async () => {
@@ -73,6 +75,21 @@ describe('홈 카드 좋아요(TM-2)', () => {
         expect(likeArticle).toHaveBeenNthCalledWith(2, 1, true)
         expect(screen.queryByText(/좋아요를 반영하지 못했어요/)).toBeNull()
     })
+
+    it('502 가 세 번 이어지면 안내는 한 번만', async () => {
+        likeArticle.mockImplementation(() => Promise.reject(httpError(502)))
+        renderCard()
+        fireEvent.click(screen.getByRole('button', { name: '좋아요 0개' }))
+        await screen.findByText(
+            '좋아요를 반영하지 못했어요. 다시 눌러 주세요.',
+            undefined,
+            { timeout: 5000 }
+        )
+        expect(likeArticle).toHaveBeenCalledTimes(3)
+        expect(
+            screen.getAllByText('좋아요를 반영하지 못했어요. 다시 눌러 주세요.')
+        ).toHaveLength(1)
+    }, 8000)
 
     it('400 같은 오류는 다시 보내지 않고 바로 알린다', async () => {
         likeArticle.mockRejectedValueOnce(httpError(400))
