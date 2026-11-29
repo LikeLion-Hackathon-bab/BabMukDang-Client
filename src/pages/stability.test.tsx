@@ -152,11 +152,20 @@ const sendMocks: {
     isPending: boolean
     isSuccess: boolean
 } = { send: vi.fn(), isPending: false, isSuccess: false }
+vi.mock('@/query/friendsQuery', () => ({
+    useFriendMeals: () => ({ data: { data: [] }, isLoading: false })
+}))
 vi.mock('@/query/invitationQuery', () => ({
     useSendInvitation: () => ({
         mutate: sendMocks.send,
         isPending: sendMocks.isPending,
         isSuccess: sendMocks.isSuccess
+    }),
+    // 그룹 초대(TimeToEat #399). 1:1 보내기 시험에서는 쓰지 않는다
+    useSendGroupInvitation: () => ({
+        mutate: vi.fn(),
+        isPending: false,
+        isSuccess: false
     }),
     useGetInvitations: () => ({
         data: { data: invitationMocks.list },

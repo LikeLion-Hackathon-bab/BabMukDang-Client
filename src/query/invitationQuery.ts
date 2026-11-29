@@ -7,9 +7,24 @@ import {
 } from '@/apis'
 import {
     cancelInvitation,
+    cancelInvitationGroup,
+    confirmInvitationGroup,
     getInvitation,
-    getSentInvitations
+    getInvitationGroup,
+    getSentInvitations,
+    sendGroupInvitation
 } from '@/apis/invitation'
+
+const noRetryOn = (codes: number[]) => (count: number, error: unknown) =>
+    count < 2 &&
+    !(
+        error &&
+        typeof error === 'object' &&
+        'response' in error &&
+        codes.includes(
+            (error as { response?: { status?: number } }).response?.status ?? 0
+        )
+    )
 
 export const useGetInvitations = () => {
     return useQuery({
@@ -103,5 +118,44 @@ export const useRejectInvitation = ({
         mutationFn: rejectInvitation,
         onSuccess,
         onError
+    })
+}
+
+// 그룹 초대 한 건(TimeToEat #399). 답 받는 중이면 30초마다 새로 받는다(친구가 수락·거절했을 수 있다).
+export const useGetInvitationGroup = (groupId: number) => {
+    return useQuery({
+        queryKey: ['invitations', 'group', groupId],
+        queryFn: () => getInvitationGroup(groupId),
+        enabled: Number.isFinite(groupId) && groupId > 0,
+        retry: noRetryOn([403, 404]),
+        refetchInterval: query =>
+            query.state.data?.data?.status === 'OPEN' ? 30_000 : false
+    })
+}
+
+export const useSendGroupInvitation = () => {
+    return useMutation({
+        mutationFn: ({
+            inviteeIds,
+            message,
+            key
+        }: {
+            inviteeIds: number[]
+            message: string
+            key: string
+        }) => sendGroupInvitation({ inviteeIds, message }, key)
+    })
+}
+
+// 지금 확정·그룹 취소. 성공·실패 모두 초대 목록과 그룹을 다시 불러온다.
+export const useInvitationGroupAction = (action: 'confirm' | 'cancel') => {
+    const queryClient = useQueryClient()
+    return useMutation({
+        mutationFn:
+            action === 'confirm'
+                ? confirmInvitationGroup
+                : cancelInvitationGroup,
+        onSettled: () =>
+            queryClient.invalidateQueries({ queryKey: ['invitations'] })
     })
 }
