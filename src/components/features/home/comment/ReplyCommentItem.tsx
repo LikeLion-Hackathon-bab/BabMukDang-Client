@@ -1,6 +1,6 @@
-import { kstParts, parseServerTime } from '@/lib/serverTime'
 import { CommentIcon, ProfileDefaultIcon, RepplyIcon } from '@/assets/icons'
 import { KebabButton } from '@/components'
+import { RelativeTime } from '@/components/shared/RelativeTime'
 import { COLORS } from '@/constants/colors'
 import { useAuthStore } from '@/store'
 
@@ -51,9 +51,10 @@ export function ReplyCommentItem({
                             {comment}
                         </span>
                     </div>
-                    <span className="text-caption-regular text-gray-5">
-                        {dateFormat(parseServerTime(createdAt))}
-                    </span>
+                    <RelativeTime
+                        value={createdAt}
+                        className="text-caption-regular text-gray-5"
+                    />
                 </div>
                 <div className="flex flex-row items-center gap-4">
                     {/* 키보드로도 누를 수 있게 버튼으로(12번 검증) */}
@@ -83,9 +84,4 @@ export function ReplyCommentItem({
             </div>
         </div>
     )
-}
-
-const dateFormat = (date: Date) => {
-    const { year, month, day, hour: hours, minute: minutes } = kstParts(date)
-    return `${year}/${month}/${day} ${hours}:${minutes}`
 }
