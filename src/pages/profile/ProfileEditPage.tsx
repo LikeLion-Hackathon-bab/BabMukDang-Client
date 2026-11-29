@@ -18,7 +18,7 @@ import {
     knownLabelMap,
     labelsToCodes
 } from '@/apis/foodCodes'
-import { allergyGroupNotice, allergyGroupOf } from '@/lib/allergyGroup'
+import { allergyGroupNotice, allergyGroupOf, josa } from '@/lib/allergyGroup'
 import {
     CUSTOM_ALLERGY_LIMIT_MESSAGE,
     CUSTOM_ALLERGY_MAX,
@@ -56,27 +56,39 @@ export function ProfileEditPage() {
     const fileInputRef = useRef<HTMLInputElement | null>(null)
     const customAllergies = notIn(allergies, ALLERGY_CHOICES)
 
-    // 직접 입력: 선택지 이름이거나 그 묶음 재료(새우 → 갑각류)면 그 칩을 고른다.
-    // 추천은 묶음 코드로 메뉴를 빼므로 묶음으로 고르는 편이 더 확실하다.
+    // 직접 입력 알레르기. 서버 한도(10개)는 코드가 없는 글자만 센다(handleSave의 labelsToCodes와 같은 기준).
     const addCustomAllergy = (raw: string) => {
         const label = raw.trim()
         if (!label) return
-        const group = allergyGroupOf(label, ALLERGY_CHOICES)
-        if (group) {
-            setAllergies(prev =>
-                prev.includes(group.label) ? prev : [...prev, group.label]
+        // 다른 칸 선택지 이름이면 그 칸에서 고르게 한다.
+        if (DISLIKE_CHOICES.some(o => o.label === label)) {
+            setDislikedFoods(prev =>
+                prev.includes(label) ? prev : [...prev, label]
             )
-            const notice = allergyGroupNotice(label, group)
-            if (notice) setToast(notice)
+            setToast(
+                `${label}${josa(label, '은', '는')} 못 먹는 음식에서 골랐어요.`
+            )
             return
         }
-        if (allergies.includes(label)) return
-        // Spring MemberCustomAllergy.MAX_COUNT(10개)를 넘으면 저장이 400으로 막힌다.
-        if (customAllergies.length >= CUSTOM_ALLERGY_MAX) {
+        if (PREFER_OPTIONS.some(o => o.label === label)) {
+            setToast('알레르기에는 재료 이름을 써 주세요.')
+            return
+        }
+        // 묶음 재료(새우 → 갑각류)면 묶음 칩도 고른다. 추천이 재료표로 거르게 하려는 것.
+        const group = allergyGroupOf(label, ALLERGY_CHOICES)
+        const isCode = (v: string) =>
+            knownLabelMap(detail ? detail.data.allergies : []).has(v)
+        const typed = group && group.label === label ? [] : [label]
+        const next = Array.from(
+            new Set([...allergies, ...(group ? [group.label] : []), ...typed])
+        )
+        if (next.filter(v => !isCode(v)).length > CUSTOM_ALLERGY_MAX) {
             setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
             return
         }
-        setAllergies(prev => [...prev, label])
+        setAllergies(next)
+        const notice = group && allergyGroupNotice(label, group)
+        if (notice) setToast(notice)
     }
     const { setTitle, resetHeader, setRightElement } = useHeader()
     const { mutate: save, isPending } = useSaveMyProfile(

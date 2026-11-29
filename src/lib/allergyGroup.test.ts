@@ -16,10 +16,10 @@ describe('allergyGroupOf', () => {
         expect(allergyGroupOf('고등어')?.label).toBe('생선')
         expect(allergyGroupOf('밀')?.label).toBe('밀가루')
         expect(allergyGroupOf('알류')?.label).toBe('계란')
-        expect(allergyGroupOf('복숭아')?.label).toBe('과일류')
     })
     it('묶음이 없는 재료와 빈 값은 그대로 둔다', () => {
         expect(allergyGroupOf('메밀')).toBeUndefined()
+        expect(allergyGroupOf('복숭아')).toBeUndefined()
         expect(allergyGroupOf('돼지고기')).toBeUndefined()
         expect(allergyGroupOf('새우깡')).toBeUndefined()
         expect(allergyGroupOf('  ')).toBeUndefined()
@@ -34,18 +34,18 @@ describe('allergyGroupOf', () => {
 describe('allergyGroupNotice', () => {
     it('받침에 맞는 조사', () => {
         expect(allergyGroupNotice('새우', allergyGroupOf('새우')!)).toBe(
-            '새우는 갑각류로 골랐어요.'
+            '새우를 넣고 갑각류도 함께 골랐어요.'
         )
         expect(allergyGroupNotice('땅콩', allergyGroupOf('땅콩')!)).toBe(
-            '땅콩은 견과류로 골랐어요.'
+            '땅콩을 넣고 견과류도 함께 골랐어요.'
         )
         expect(allergyGroupNotice('달걀', allergyGroupOf('달걀')!)).toBe(
-            '달걀은 계란으로 골랐어요.'
+            '달걀을 넣고 계란도 함께 골랐어요.'
         )
     })
-    it('ㄹ 받침 뒤에는 로', () => {
-        expect(allergyGroupNotice('글루텐', allergyGroupOf('글루텐')!)).toBe(
-            '글루텐은 밀가루로 골랐어요.'
+    it('받침 없는 말 뒤에는 를', () => {
+        expect(allergyGroupNotice('우유', allergyGroupOf('우유')!)).toBe(
+            '우유를 넣고 유제품도 함께 골랐어요.'
         )
     })
     it('선택지 이름 그대로면 안내 없음', () => {

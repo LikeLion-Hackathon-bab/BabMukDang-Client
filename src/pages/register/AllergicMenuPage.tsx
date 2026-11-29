@@ -83,13 +83,21 @@ export function AllergicMenuPage() {
         })
     }
 
-    // 직접 입력이 선택지 라벨이거나 그 묶음 재료(새우 → 갑각류)면 그 카드를 선택한다.
-    // 추천은 묶음 코드로 메뉴를 빼므로 묶음으로 고르는 편이 더 확실하다(내 정보 수정과 같은 규칙).
+    // 직접 입력이 선택지 라벨이면 그 카드를 선택한다.
+    // 묶음 재료(새우 → 갑각류)면 카드도 고르고 입력한 글자도 남긴다(내 정보 수정과 같은 규칙).
+    // 추천은 카드 코드로 재료표를, 글자로 메뉴 이름을 거른다.
     const addCustom = (label: string) => {
         const option = allergyGroupOf(label)
         if (option) {
-            setSelectedKeys(prev => new Set(prev).add(option.code))
             const notice = allergyGroupNotice(label, option)
+            if (notice && !custom.includes(label)) {
+                if (custom.length >= CUSTOM_ALLERGY_MAX) {
+                    setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
+                    return
+                }
+                setCustom(prev => [...prev, label])
+            }
+            setSelectedKeys(prev => new Set(prev).add(option.code))
             if (notice) setToast(notice)
             return
         }
