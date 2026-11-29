@@ -1,5 +1,6 @@
 import { allergyLabels } from '@/apis/profile'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
+import { isAxiosError } from 'axios'
 
 import {
     ProfileModal,
@@ -13,25 +14,41 @@ import { useGetArticlesByMember } from '@/query/articlesQuery'
 export function FriendProfilePage() {
     const [params] = useSearchParams()
     const memberId = Number(params.get('memberId'))
-    const { data, isLoading, isError, refetch } =
+    const { data, isLoading, isError, error, refetch } =
         useGetMemberProfileDetail(memberId)
-    const { data: articles } = useGetArticlesByMember(memberId)
+    const articles = useGetArticlesByMember(memberId)
     const profile = data?.data
+    // 주소가 잘못됐거나 없는 회원이면 다시 불러와도 소용없어서 친구 목록으로 안내한다(CE-24).
+    const notFound =
+        !Number.isInteger(memberId) ||
+        memberId <= 0 ||
+        (isAxiosError(error) && error.response?.status === 404)
 
-    if (!Number.isInteger(memberId) || memberId <= 0 || isError)
+    if (notFound)
+        return (
+            <div className="flex h-full flex-col items-center justify-center gap-12">
+                <span className="text-body2-medium text-gray-6">
+                    친구를 찾을 수 없어요.
+                </span>
+                <Link
+                    to="/matching?tab=invitation"
+                    className="rounded-12 text-body2-semibold text-gray-7 flex min-h-44 items-center bg-white px-16">
+                    친구 목록으로
+                </Link>
+            </div>
+        )
+    if (isError)
         return (
             <div className="flex h-full flex-col items-center justify-center gap-12">
                 <span className="text-body2-medium text-gray-6">
                     친구 프로필을 불러오지 못했어요.
                 </span>
-                {memberId > 0 && (
-                    <button
-                        type="button"
-                        className="text-body2-semibold text-gray-8"
-                        onClick={() => refetch()}>
-                        다시 불러오기
-                    </button>
-                )}
+                <button
+                    type="button"
+                    className="text-body2-semibold text-gray-8"
+                    onClick={() => refetch()}>
+                    다시 불러오기
+                </button>
             </div>
         )
     if (isLoading || !profile)
@@ -63,7 +80,15 @@ export function FriendProfilePage() {
                 friends={null}
                 completedMeetings={null}
                 uncompletedMeetings={null}
-                articles={articles?.data.content ?? []}
+                articles={articles.data?.data.content ?? []}
+                articlesState={
+                    articles.isLoading
+                        ? 'loading'
+                        : articles.error && !articles.data
+                          ? 'error'
+                          : 'ready'
+                }
+                onRetryArticles={() => articles.refetch()}
             />
             <ProfileModal
                 id="profile-notify-modal"

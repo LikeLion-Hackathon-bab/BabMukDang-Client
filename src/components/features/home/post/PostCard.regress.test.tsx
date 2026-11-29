@@ -5,6 +5,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 
 const names: Record<number, string> = {
+    1: '김민준',
+    2: '서은우',
     3: '최강',
     4: '김성휘',
     5: '고수아',
@@ -71,6 +73,23 @@ const tags = () =>
 
 describe('PostCard 시안(1060:14145)', () => {
     afterEach(cleanup)
+
+    it('남이 나를 태그한 글은 내 화면에도 "@나"가 보인다', () => {
+        draw({ authorId: 2, taggedMemberIds: [1, 5] })
+        expect(tags()).toEqual(['@김민준', '@고수아'])
+    })
+
+    it('작성자가 자기 자신을 태그한 값만 뺀다', () => {
+        draw({ authorId: 1, authorUsername: '김민준', taggedMemberIds: [1, 5] })
+        expect(tags()).toEqual(['@고수아'])
+        cleanup()
+        draw({ authorId: 2, taggedMemberIds: [2, 5] })
+        expect(tags()).toEqual(['@고수아'])
+        cleanup()
+        // 뺀 뒤 남은 사람으로 '외 N인'을 센다
+        draw({ authorId: 2, taggedMemberIds: [2, 4, 3, 5] })
+        expect(tags()).toEqual(['@김성휘', '@최강 외 1인'])
+    })
 
     it('태그 2명은 "@이름" 칩 두 개', () => {
         draw({ taggedMemberIds: [5, 6] })

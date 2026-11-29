@@ -1,4 +1,4 @@
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { client } from '@/apis/client'
 import type { BaseResponse } from '@/apis/dto'
 import { useEffect, useState } from 'react'
@@ -17,9 +17,15 @@ import {
 } from '@/components/features/notification'
 import { getNotifications } from '@/apis/notification'
 import { NotiEmptyState } from '@/components/features/home/noti/NotiEmptyState'
+import { FINISHED_ROOM_NOTICE } from '@/components/features/notification/useOpenNotification'
+import { apiErrorOf } from '@/lib/serverCopy'
+
+const isFinishedRoom = (e: unknown) =>
+    [404, 409, 410].includes(apiErrorOf(e).status ?? 0)
 
 export function NotiStoragePage() {
     const navigate = useNavigate()
+    const queryClient = useQueryClient()
 
     // 헤더 관련
     const { resetHeader, setTitle, showCenterElement } = useHeader()
@@ -50,7 +56,17 @@ export function NotiStoragePage() {
             await client.post(`${import.meta.env.VITE_BASE_API_URL}/${path}`)
             return room
         },
-        onSuccess: room => navigate(`/${room.kind}/waiting/${room.id}`)
+        onSuccess: room => navigate(`/${room.kind}/waiting/${room.id}`),
+        // 끝난 대기실(404·409·410)은 다시 눌러도 열리지 않는다. 알림에서 열 때와 같이
+        // 내 밥약으로 보내고 이유를 알려 준다(CE-17).
+        onError: e => {
+            if (isFinishedRoom(e)) {
+                queryClient.invalidateQueries({ queryKey: ['waiting-rooms'] })
+                navigate('/meeting', {
+                    state: { notice: FINISHED_ROOM_NOTICE }
+                })
+            }
+        }
     })
     const rooms = useQuery({
         queryKey: ['waiting-rooms'],
@@ -134,11 +150,11 @@ export function NotiStoragePage() {
                             대기실 목록을 불러오지 못했어요. 다시 불러오기
                         </button>
                     )}
-                    {enter.isError && (
+                    {enter.isError && !isFinishedRoom(enter.error) && (
                         <p
                             role="alert"
                             className="px-20 py-8">
-                            대기실을 열지 못했어요. 다시 눌러 주세요.
+                            대기실을 열지 못했어요. 잠시 후 다시 눌러 주세요.
                         </p>
                     )}
                     <WaitingRoomList

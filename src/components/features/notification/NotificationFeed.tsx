@@ -94,7 +94,7 @@ export function NotificationFeed() {
                     <p
                         role="alert"
                         className="px-20 py-8">
-                        알림을 삭제하지 못했어요.
+                        알림을 삭제하지 못했어요. 다시 밀어서 삭제해 주세요.
                     </p>
                 )}
                 {items.map(noti => (

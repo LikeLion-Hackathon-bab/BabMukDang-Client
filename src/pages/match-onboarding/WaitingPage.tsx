@@ -8,6 +8,7 @@ import {
     TimeGrayIcon
 } from '@/assets/icons'
 import { useMemo, useRef, useState } from 'react'
+import { useAuthStore } from '@/store'
 import { isAxiosError } from 'axios'
 import { BaseModal, type BaseModalChildrenProps } from '@/components'
 import { cancelParticipation } from '@/apis/announcement'
@@ -17,6 +18,9 @@ import { springReasonCopy } from '@/lib/serverCopy'
 export function WaitingPage() {
     const { matchType, participants, locationInitial, meetingAtInitial } =
         useSocket()
+    const myId = useAuthStore(s => s.userId)
+    // 사진·이름은 함께할 친구만 보인다(시안 '유가은, 최강'). 인원 수는 나를 포함한다
+    const friends = participants.filter(p => String(p.userId) !== String(myId))
 
     // 참가자는 소켓 입장 뒤에 들어오므로 participants.length 도 의존성에 둔다(13번 검증 결함 1, F24)
     const meetingInfo = useMemo(
@@ -34,7 +38,7 @@ export function WaitingPage() {
                 {/* 매칭 완료 메시지 */}
                 <h1
                     className={`text-title1-semibold text-center text-black ${
-                        participants.length > 0 ? 'mb-24' : 'mb-32'
+                        friends.length > 0 ? 'mb-24' : 'mb-32'
                     }`}>
                     {matchType === 'announcement'
                         ? '오늘의 한끼 멤버'
@@ -46,12 +50,12 @@ export function WaitingPage() {
                 </h1>
 
                 {/* 참여자 프로필·이름(시안 1881:13900, 34번 F45). 좁은 화면에서도 한 줄에 들어가게 크기를 줄인다 */}
-                {participants.length > 0 && (
+                {friends.length > 0 && (
                     <>
                         <ul
                             aria-label="참여자"
                             className="mb-20 ml-10 flex items-center justify-center">
-                            {participants.slice(0, 4).map(participant => (
+                            {friends.slice(0, 4).map(participant => (
                                 <li
                                     key={participant.userId}
                                     className="shadow-drop-1 -ml-10 size-[min(120px,26vw)] overflow-hidden rounded-full bg-white">
@@ -63,10 +67,9 @@ export function WaitingPage() {
                             ))}
                         </ul>
                         <h2 className="text-title1-semibold mb-32 px-20 text-center break-keep text-black">
-                            {participants
+                            {friends
                                 .map(participant => participant.username)
-                                .join(', ')}{' '}
-                            님
+                                .join(', ')}
                         </h2>
                     </>
                 )}

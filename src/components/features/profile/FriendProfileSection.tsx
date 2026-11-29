@@ -1,15 +1,21 @@
+import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { ArticleSummaryResponse } from '@/apis/dto'
 
 export function FriendProfileSection({
     friends,
     completedMeetings,
     uncompletedMeetings,
-    articles
+    articles,
+    articlesState = 'ready',
+    onRetryArticles
 }: {
     friends: number | null
     completedMeetings: number | null
     uncompletedMeetings: number | null
     articles: ArticleSummaryResponse[]
+    // 밥 인증 내역을 불러오는 중·실패를 빈 칸과 구별한다(CE-24).
+    articlesState?: 'loading' | 'error' | 'ready'
+    onRetryArticles?: () => void
 }) {
     return (
         <section className="flex flex-col gap-10 pt-10">
@@ -44,14 +50,31 @@ export function FriendProfileSection({
             <span className="text-body2-semibold text-gray-8">
                 지난 밥 인증 내역
             </span>
-            <div className="grid grid-cols-3 justify-items-center gap-12 pt-20">
-                {articles.map(article => (
-                    <BobCheckHistoryItem
-                        key={article.articleId}
-                        imageUrl={article.imageUrl}
-                    />
-                ))}
-            </div>
+            {articlesState === 'loading' ? (
+                <LoadingText
+                    text="밥 인증 내역을 불러오는 중…"
+                    className="py-20"
+                />
+            ) : articlesState === 'error' ? (
+                <LoadError
+                    text="밥 인증 내역을 불러오지 못했어요."
+                    onRetry={() => onRetryArticles?.()}
+                    className="py-20"
+                />
+            ) : articles.length === 0 ? (
+                <p className="text-body2-medium text-gray-5 py-20 text-center">
+                    아직 밥 인증 내역이 없어요
+                </p>
+            ) : (
+                <div className="grid grid-cols-3 justify-items-center gap-12 pt-20">
+                    {articles.map(article => (
+                        <BobCheckHistoryItem
+                            key={article.articleId}
+                            imageUrl={article.imageUrl}
+                        />
+                    ))}
+                </div>
+            )}
         </section>
     )
 }

@@ -41,6 +41,8 @@ export function SearchRestaurantPage() {
     const { image, setRestaurant } = useArticleStore()
     const gps = useRef<{ longitude?: number; latitude?: number } | null>(null)
     const [restaurants, setRestaurants] = useState<Place[]>([])
+    // 검색 결과가 없거나 검색이 실패하면 빈 목록 대신 이유를 보여 준다(CE-25).
+    const [searchNotice, setSearchNotice] = useState('')
     const [selectedRestaurant, setSelectedRestaurant] = useState<Place | null>(
         null
     )
@@ -78,6 +80,7 @@ export function SearchRestaurantPage() {
 
     const handleSearch = (searchKeyword: string) => {
         if (!searchKeyword.trim()) {
+            setSearchNotice('')
             // 빈 검색어는 사진 위치 주변 식당 목록으로 되돌린다.
             if (gps.current?.longitude && gps.current?.latitude) {
                 getGps()
@@ -91,8 +94,17 @@ export function SearchRestaurantPage() {
             (data, status) => {
                 if (status === kakao.maps.services.Status.OK) {
                     setRestaurants(data)
+                    setSearchNotice('')
                 } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
                     setRestaurants([])
+                    setSearchNotice(
+                        '검색 결과가 없어요. 다른 이름으로 검색해 보세요.'
+                    )
+                } else {
+                    setRestaurants([])
+                    setSearchNotice(
+                        '음식점을 검색하지 못했어요. 잠시 후 다시 검색해 주세요.'
+                    )
                 }
             },
             {
@@ -146,6 +158,13 @@ export function SearchRestaurantPage() {
                         role="alert"
                         className="text-body2-medium text-gray-6 px-20 text-center">
                         {kakaoMapErrorMessage(mapError)}
+                    </p>
+                )}
+                {searchNotice && (
+                    <p
+                        role="status"
+                        className="text-body2-medium text-gray-6 px-20 text-center">
+                        {searchNotice}
                     </p>
                 )}
                 {restaurants.map(restaurant => (
