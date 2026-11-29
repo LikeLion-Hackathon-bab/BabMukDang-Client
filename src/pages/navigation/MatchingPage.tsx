@@ -15,6 +15,7 @@ import { useGetAnnouncements } from '@/query'
 import { useAuthStore } from '@/store'
 import { useGetInvitations } from '@/query/invitationQuery'
 import { useFriendMeals } from '@/query/friendsQuery'
+import { LoadError, LoadingText } from '@/components/shared/LoadState'
 
 export function MatchingPage() {
     const [params] = useSearchParams()
@@ -83,9 +84,15 @@ function AnnouncementTab() {
     const myAnnouncements =
         announcements.find(post => post.author.authorId === Number(userId)) ??
         null
-    if (isLoading) return <p>공고를 불러오는 중…</p>
-    if (error)
-        return <button onClick={() => refetch()}>공고 다시 불러오기</button>
+    if (isLoading) return <LoadingText text="공고를 불러오는 중…" />
+    // 이미 받은 목록이 있으면 뒤에서 다시 불러오다 실패해도 목록을 그대로 둔다
+    if (error && announcements.length === 0)
+        return (
+            <LoadError
+                text="공고를 불러오지 못했어요."
+                onRetry={() => refetch()}
+            />
+        )
     return (
         <div className="bg-primary-100 flex h-full flex-col justify-center pb-90">
             <div className="flex flex-1 flex-col justify-center pb-90">
@@ -106,19 +113,40 @@ function AnnouncementTab() {
 }
 
 function InvitationTab() {
-    const { data: invitations } = useGetInvitations()
-    const { data: friendMeals } = useFriendMeals()
-    console.log('invitations', invitations)
-    console.log('friendMeals', friendMeals)
+    // 불러오는 중이나 실패를 "아직 없어요"로 보여 주지 않는다(CE-13).
+    const invitations = useGetInvitations()
+    const friendMeals = useFriendMeals()
     return (
         <div className="flex flex-col gap-40 px-20 pt-18 pb-90">
             {/* 식사 상태 토글 버튼 */}
             <div className="flex flex-col gap-16">
                 <InvitationToggleButton />
-                <RecieveInvitationList invitations={invitations?.data || []} />
+                {invitations.isLoading ? (
+                    <LoadingText text="초대장을 불러오는 중…" />
+                ) : invitations.isError && !invitations.data ? (
+                    <LoadError
+                        text="초대장을 불러오지 못했어요."
+                        onRetry={() => invitations.refetch()}
+                    />
+                ) : (
+                    <RecieveInvitationList
+                        invitations={invitations.data?.data || []}
+                    />
+                )}
             </div>
             <div className="flex flex-col items-center justify-center pb-10">
-                <FriendListSection friendList={friendMeals?.data || []} />
+                {friendMeals.isLoading ? (
+                    <LoadingText text="친구 목록을 불러오는 중…" />
+                ) : friendMeals.isError && !friendMeals.data ? (
+                    <LoadError
+                        text="친구 목록을 불러오지 못했어요."
+                        onRetry={() => friendMeals.refetch()}
+                    />
+                ) : (
+                    <FriendListSection
+                        friendList={friendMeals.data?.data || []}
+                    />
+                )}
             </div>
         </div>
     )
