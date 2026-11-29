@@ -1,4 +1,4 @@
-// 알림 종류(계약 qa-cloud/contracts/notification-types.md, 기획 §14.2) → 카드 아이콘과 이동 안내 문구.
+// 알림 종류(기획 §14.2) → 카드 아이콘과 이동 안내 문구.
 // 문구(title/body)는 Spring 이 만든 그대로 보여 주고, Client 는 아이콘과 "어디로 가는지"만 덧붙인다.
 // 모르는 type 이 와도 카드는 기본 모양으로 보인다(Spring 이 먼저 배포돼도 깨지지 않게).
 export type NotificationIconName =

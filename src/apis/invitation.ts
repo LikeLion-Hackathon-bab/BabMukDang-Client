@@ -12,7 +12,7 @@ export interface InvitationResponse {
     invitationId: number
     inviterName: string
     inviterProfileImageUrl?: string
-    // Spring 목록 응답에 message가 추가되어야 채워진다(qa-cloud/client-actions/spring.patch).
+    // Spring 목록 응답에 message가 추가되어야 채워진다.
     message?: string
 }
 
