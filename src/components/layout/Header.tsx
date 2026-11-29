@@ -27,7 +27,9 @@ export function Header({ title, config }: HeaderProps) {
 
     return (
         // 화면 위 머리 영역(banner)과 화면 제목(h1). 제목이 없는 화면은 각 페이지가 h1을 둔다(A5)
-        <header className="flex flex-row justify-between bg-white px-20 pt-15 pb-10">
+        // 머리 영역은 고르거나 복사할 글이 아니다. 빈 곳을 누르면 가운데 빈 칸에 글 커서가 생겨
+        // 세로 막대가 보이던 문제(HD-01)를 막으려고 글 선택을 끈다.
+        <header className="flex flex-row justify-between bg-white px-20 pt-15 pb-10 select-none">
             <div className="flex flex-row items-center gap-2">
                 {finalConfig.left || (
                     <button

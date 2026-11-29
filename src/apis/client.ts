@@ -10,6 +10,14 @@ export const client = axios.create({
 type AuthRequestConfig = InternalAxiosRequestConfig & {
     _retry?: boolean
     _sentToken?: string | null
+    /** 탈퇴 요청처럼, 탈퇴한 계정(401 MEMBER_WITHDRAWN)을 화면이 직접 처리하는 요청 */
+    handlesWithdrawn?: boolean
+}
+
+declare module 'axios' {
+    interface AxiosRequestConfig {
+        handlesWithdrawn?: boolean
+    }
 }
 
 const REFRESH_PATH = '/auth/refresh'
@@ -242,6 +250,16 @@ client.interceptors.response.use(
     response => response,
     async error => {
         const request = error.config as AuthRequestConfig | undefined
+        // 탈퇴한 계정은 갱신해도 소용없다(서버가 기기 행을 지움). 갱신하지 않고 세션을 끝낸다.
+        // 탈퇴 화면은 이 응답을 '탈퇴 완료'로 보므로 그대로 넘긴다.
+        if (
+            error.response?.status === 401 &&
+            (error.response?.data as { code?: string } | undefined)?.code ===
+                'MEMBER_WITHDRAWN'
+        ) {
+            if (!request?.handlesWithdrawn) expireSession()
+            throw error
+        }
         if (
             error.response?.status !== 401 ||
             !request ||
