@@ -27,6 +27,16 @@ const CLOSED_TEXT: Record<string, string> = {
     DISSOLVED: '대기실이 해산된 그룹 초대예요.'
 }
 
+// 마감 전에 확정되면 서버가 남은 대기 초대를 EXPIRED 로 닫는다. '기한이 지났어요'로 보이면 틀린 말이라 바꾼다.
+export function memberLabel(
+    shown: keyof typeof STATUS_LABEL,
+    group: Pick<InvitationGroupResponse, 'status' | 'deadlinePassed'>
+) {
+    if (shown === 'EXPIRED' && group.status !== 'OPEN' && !group.deadlinePassed)
+        return '답하기 전에 확정됐어요'
+    return STATUS_LABEL[shown]
+}
+
 // 그룹 초대(TimeToEat #399) 한 건. 함께 받은 친구와 답, 마감, 확정 상태를 보여 준다.
 // 보낸 사람: 지금 확정·그룹 취소. 확정 뒤: 명단에 있으면 대기실 가기, 약속이 정해졌으면 밥약 보기.
 export function GroupInvitationPage() {
@@ -158,7 +168,9 @@ export function GroupInvitationPage() {
                           : group.status === 'CONFIRMED'
                             ? group.hasMeeting
                                 ? '약속이 정해졌어요.'
-                                : `확정됐어요. 수락한 친구 ${accepted}명과 대기실에서 약속을 정해요.`
+                                : !inRoster
+                                  ? '확정됐어요. 수락하지 않아서 이번 대기실에는 들어가지 않아요.'
+                                  : `확정됐어요. 수락한 친구 ${accepted}명과 대기실에서 약속을 정해요.`
                             : (CLOSED_TEXT[group.closeReason ?? ''] ??
                               '끝난 그룹 초대예요.')}
                 </p>
@@ -188,7 +200,7 @@ export function GroupInvitationPage() {
                             </span>
                             <span
                                 className={`text-caption-medium shrink-0 ${m.shown === 'APPROVED' ? 'text-primary-700' : 'text-gray-6'}`}>
-                                {STATUS_LABEL[m.shown]}
+                                {memberLabel(m.shown, group)}
                             </span>
                         </li>
                     ))}
