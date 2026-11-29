@@ -76,11 +76,16 @@ export const useSubmitOnboarding = (
         },
         onSuccess: saved => {
             const prev = useAuthStore.getState().profile
+            // 사진을 새로 고르지 않았으면 서버가 가입 때 받은 카카오 사진을 그대로 둔다.
+            const kept = cache.getQueryData<{
+                data?: { profileImageUrl?: string | null }
+            }>(['myProfile'])?.data?.profileImageUrl
             setUsername(saved.userName)
             setProfile({
                 ...prev,
                 userName: saved.userName,
-                profileImageUrl: saved.profileImageUrl ?? prev.profileImageUrl
+                profileImageUrl:
+                    saved.profileImageUrl ?? kept ?? prev.profileImageUrl
             })
             cache.invalidateQueries({ queryKey: ['myProfile'] })
             cache.invalidateQueries({ queryKey: ['myProfileDetail'] })
