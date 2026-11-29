@@ -43,12 +43,18 @@ function FriendInviteModalContent({
     onClose
 }: BaseModalChildrenProps) {
     const [message, setMessage] = useState('')
+    // 클립보드를 못 쓰면 링크를 직접 보여 주고 길게 눌러 복사하게 한다(CE-28).
+    const [fallbackUrl, setFallbackUrl] = useState('')
     const [invite, setInvite] = useState<{ code: string; link: string }>()
     const [codeInput, setCodeInput] = useState(
         () => readPendingReferralCode() ?? ''
     )
     const [redeemMessage, setRedeemMessage] = useState('')
-    const { data: referrals } = useMyReferrals()
+    const {
+        data: referrals,
+        isError: referralsError,
+        refetch: refetchReferrals
+    } = useMyReferrals()
     const { mutateAsync: ensureReferral, isPending } = useEnsureReferral()
     const { mutate: redeem, isPending: isRedeeming } = useRedeemReferral(() => {
         clearPendingReferralCode()
@@ -83,9 +89,13 @@ function FriendInviteModalContent({
         }
         try {
             await navigator.clipboard.writeText(url)
+            setFallbackUrl('')
             setMessage('초대 링크를 복사했어요.')
         } catch {
-            setMessage(url)
+            setFallbackUrl(url)
+            setMessage(
+                '복사하지 못했어요. 아래 링크를 길게 눌러 복사해 주세요.'
+            )
         }
     }
     const share = async () => {
@@ -134,17 +144,32 @@ function FriendInviteModalContent({
                                 onClick={isPending ? undefined : share}
                             />
                             <p role="status">{message}</p>
+                            {fallbackUrl && (
+                                <p className="text-body2-medium text-gray-7 break-all select-all">
+                                    {fallbackUrl}
+                                </p>
+                            )}
                         </div>
                         {/* 시안에 없는 추천인 코드 확인·등록(확정 기능 F85)은 버튼 아래 구분선 밑에 둔다 */}
                         <div className="border-gray-2 flex w-full items-center justify-between border-t pt-20">
                             <span className="text-body2-semibold text-gray-8">
                                 내 초대 코드
                             </span>
-                            <span
-                                className="text-body1-semibold text-primary-700"
-                                aria-label="내 초대 코드 값">
-                                {shown?.code ?? '-'}
-                            </span>
+                            {!shown && referralsError ? (
+                                // 코드를 못 불러온 것을 '-'(코드 없음)와 구별한다(CE-28).
+                                <button
+                                    type="button"
+                                    className="text-body2-medium text-gray-6 min-h-44"
+                                    onClick={() => refetchReferrals()}>
+                                    코드를 불러오지 못했어요. 다시 불러오기
+                                </button>
+                            ) : (
+                                <span
+                                    className="text-body1-semibold text-primary-700"
+                                    aria-label="내 초대 코드 값">
+                                    {shown?.code ?? '-'}
+                                </span>
+                            )}
                         </div>
                         {/* 받은 초대 코드 등록(Spring POST /api/v1/referrals/redeem) */}
                         <form

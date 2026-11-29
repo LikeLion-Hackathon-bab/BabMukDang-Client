@@ -7,7 +7,7 @@ import React from 'react'
 export function ChallengeButton({
     challengeCount
 }: {
-    challengeCount: number
+    challengeCount: number | null
 }) {
     return (
         <Link
@@ -17,7 +17,7 @@ export function ChallengeButton({
                 <span className="text-body1-semibold text-gray-8">챌린지</span>
                 <div className="flex items-center gap-4">
                     <span className="text-body2-medium text-gray-5">
-                        {challengeCount}/7일
+                        {challengeCount ?? '-'}/7일
                     </span>
                     <ArrowForwardIcon />
                 </div>
@@ -28,24 +28,24 @@ export function ChallengeButton({
                         <ChallengeIcon
                             className="z-1 flex h-20 w-20 items-center"
                             strokecolor={
-                                index < challengeCount
+                                index < (challengeCount ?? 0)
                                     ? COLORS.primary200
                                     : COLORS.gray2
                             }
                             bgcolor={
-                                index < challengeCount
+                                index < (challengeCount ?? 0)
                                     ? COLORS.primary400
                                     : 'none'
                             }
                             fillcolor={
-                                index < challengeCount
+                                index < (challengeCount ?? 0)
                                     ? COLORS.primaryMain
                                     : COLORS.gray3
                             }
                         />
                         <div
                             className={`${
-                                index < challengeCount - 1
+                                index < (challengeCount ?? 0) - 1
                                     ? 'border-primary-200'
                                     : 'border-gray-2'
                             } -mr-1 -ml-1 h-0 flex-1 border-2 last:hidden`}></div>
