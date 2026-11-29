@@ -7,6 +7,7 @@ import React, { useState } from 'react'
 import { JoinCompleteModal } from '@/components'
 import { useSubscribeAnnouncement } from '@/query'
 import { enableWebPushFromUserGesture } from '@/lib/webPushOptIn'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 
 const JOIN_COMPLETE_MODAL_ID = 'join-complete-modal'
 
@@ -57,6 +58,9 @@ export function AnnouncementCarousel({
     const handleJoined = (announcement: PostResponse) => {
         setSelectedAnnouncement(announcement)
     }
+    // 참여 실패 안내. 경합에서 지면 목록을 다시 불러와 그 카드가 빠지므로,
+    // 카드 안이 아니라 캐러셀이 들고 있다가 토스트로 보여 준다(C-F32).
+    const [joinNotice, setJoinNotice] = useState<string | null>(null)
     return (
         <div
             className="flex w-full flex-row overflow-hidden select-none"
@@ -131,6 +135,7 @@ export function AnnouncementCarousel({
                                         disabled={isDragging}
                                         announcement={announcement}
                                         setSelectedAnnouncement={handleJoined}
+                                        onJoinFailed={setJoinNotice}
                                     />
                                 )}
                             </div>
@@ -143,6 +148,11 @@ export function AnnouncementCarousel({
                     <EmptyAnnouncementCard />
                 </div>
             )}
+            <ActionToast
+                message={joinNotice}
+                onClose={() => setJoinNotice(null)}
+                durationMs={4000}
+            />
             {selectedAnnouncement && (
                 <JoinCompleteModal
                     open
