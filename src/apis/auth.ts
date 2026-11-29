@@ -3,7 +3,6 @@ import { BaseResponse, TokenResponse } from './dto'
 
 export const login = async (): Promise<BaseResponse<TokenResponse>> => {
     const res = await client.get(`/auth2/authorization/kakao`)
-    console.log(res.data)
     return res.data
 }
 

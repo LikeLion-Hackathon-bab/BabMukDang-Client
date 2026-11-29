@@ -13,8 +13,6 @@ export function Layout() {
     const navigate = useNavigate()
     const location = useLocation()
     useEffect(() => {
-        console.log('myProfile', myProfile, userId, username)
-
         if (!userId && !username) {
             if (myProfile) {
                 setUserId(myProfile.data.memberId.toString())
@@ -25,7 +23,6 @@ export function Layout() {
                     bio: myProfile.data.bio,
                     meetingCount: myProfile.data.meetingCount
                 })
-                console.log(myProfile.data)
             } else {
                 refetch()
             }
