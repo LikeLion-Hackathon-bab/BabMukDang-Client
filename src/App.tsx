@@ -79,6 +79,10 @@ const ReadInvitationPage = lazyPage(
     () => import('@/pages/match/ReadInvitationPage'),
     'ReadInvitationPage'
 )
+const MerchantPage = lazyPage(
+    () => import('@/pages/merchant/MerchantPage'),
+    'MerchantPage'
+)
 const CouponStoragePage = lazyPage(
     () => import('@/pages/profile/CouponStoragePage'),
     'CouponStoragePage'
@@ -246,6 +250,11 @@ function App() {
                             <Route
                                 path="/coupon"
                                 element={<CouponStoragePage />}
+                            />
+                            {/* 가맹점 직원: 손님 쿠폰 사용 코드 확인·승인 */}
+                            <Route
+                                path="/merchant"
+                                element={<MerchantPage />}
                             />
                             <Route
                                 path="/profile-edit"
