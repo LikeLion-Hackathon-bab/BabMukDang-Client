@@ -1,6 +1,7 @@
 // SocketContext.tsx
 import React, {
     createContext,
+    useCallback,
     useContext,
     useEffect,
     useRef,
@@ -26,6 +27,7 @@ import {
     roomDissolvedNotice,
     stageRetryNotice
 } from '@/lib/roomNotice'
+import { toStageTimer, type StageTimer } from '@/lib/stageTimer'
 
 interface ChatMessageDto {
     messageId: string
@@ -82,6 +84,14 @@ const SocketContext = createContext<{
     notice: string | null
     // 식당 검색 실패(action-rejected search-failed) 뒤 사용자가 누를 때만 다시 연결해 다시 검색한다(§2)
     reconnect: () => void
+    // 단계 번호(stage-changed.stageSeq). 옛 Socket 은 보내지 않아 0
+    stageSeq: number
+    // 단계 마감(서버 기준). 마감이 없으면 null
+    stageTimer: StageTimer | null
+    // 고르기·준비 요청에 단계 번호를 붙인다. 옛 Socket(번호 0)이면 그대로 둔다
+    withSeq: <T extends object>(payload: T) => T & { stageSeq?: number }
+    // 지금 단계 마감을 1분 늘린다(단계마다 한 번)
+    extendStage: () => void
 } | null>(null)
 export const useSocket = () => {
     const ctx = useContext(SocketContext)
@@ -183,6 +193,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         stageRef.current = stage
     }, [stage])
     const [isSelfReady, setIsSelfReady] = useState(false)
+    // 단계 번호와 마감. 리스너는 소켓마다 한 번 붙으므로 번호는 ref 로도 둔다
+    const [stageSeq, setStageSeq] = useState(0)
+    const stageSeqRef = useRef(0)
+    const [stageTimer, setStageTimer] = useState<StageTimer | null>(null)
     const [finalState, setFinalState] = useState<FinalState | null>(null)
     const [finalStateMessage, setFinalStateMessage] = useState<{
         date?: string
@@ -361,7 +375,51 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             if (typeof data?.message === 'string' && data.message)
                 setNotice(data.message)
         })
+        // 단계 마감이 바뀜(연장, 마감, 아무도 없어서 멈춤 뒤 다시 걸림)
+        on(
+            'stage-timer',
+            (data?: {
+                stage?: unknown
+                stageSeq?: unknown
+                deadlineAt?: unknown
+                serverNow?: unknown
+                extended?: unknown
+                extendMs?: unknown
+                message?: unknown
+            }) => {
+                if (!data) return
+                // 늦게 온 이전 단계의 타이머는 버린다
+                if (
+                    typeof data.stageSeq === 'number' &&
+                    data.stageSeq < stageSeqRef.current
+                )
+                    return
+                setStageTimer(toStageTimer(data, stageRef.current))
+                if (typeof data.message === 'string' && data.message)
+                    setNotice(data.message)
+            }
+        )
         on('stage-changed', data => {
+            // 단계 번호(E2E-16-E01): 늦게 온 옛 전환은 버리고, 번호가 건너뛰면 방 상태를 다시 받는다
+            const seq =
+                typeof data?.stageSeq === 'number' ? data.stageSeq : undefined
+            if (seq !== undefined) {
+                const known = stageSeqRef.current
+                if (seq < known) return
+                setStageTimer(toStageTimer(data, data.stage))
+                // 다시 보낸 같은 단계(sync-room·거절 뒤 상태)는 화면을 그대로 둔다. 준비 표시도 풀지 않는다
+                if (
+                    data.snapshot === true &&
+                    seq === known &&
+                    data.stage === stageRef.current
+                )
+                    return
+                if (known > 0 && seq > known + 1) socket.emit('sync-room')
+                stageSeqRef.current = seq
+                setStageSeq(seq)
+            } else {
+                setStageTimer(null)
+            }
             // 동점(tie)·공통 날짜/시간 없음(no-common-date/time)이면 message가 붙어 같은/이전 단계로 돌아온다.
             // 보통 전환이면 이전 단계의 안내를 지운다(16번 R-2: 동점 안내가 완료 화면까지 남음).
             setNotice(stageRetryNotice(data))
@@ -478,6 +536,17 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         socket.disconnect()
         socket.connect()
     }
+    // 번호는 ref 로 읽으므로 한 번만 만든다(화면 effect 의 의존값이 바뀌지 않게)
+    const withSeq = useCallback(
+        <T extends object>(payload: T): T & { stageSeq?: number } =>
+            stageSeqRef.current > 0
+                ? { ...payload, stageSeq: stageSeqRef.current }
+                : payload,
+        []
+    )
+    const extendStage = () => {
+        socket?.emit('extend-stage', withSeq({}))
+    }
 
     return (
         <SocketContext.Provider
@@ -507,7 +576,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 locationInitial,
                 meetingAtInitial,
                 notice,
-                reconnect
+                reconnect,
+                stageSeq,
+                stageTimer,
+                withSeq,
+                extendStage
             }}>
             {connectionFailed &&
                 (connectionDenied ? (
