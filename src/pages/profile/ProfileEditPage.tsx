@@ -1,6 +1,10 @@
 import { ModifyIcon } from '@/assets/icons'
 import { ActionToast, GoodBadChip } from '@/components'
-import { checkPickedFile, isUploadFileError } from '@/apis/upload'
+import {
+    checkPickedFile,
+    checkPickedImageReadable,
+    isUploadFileError
+} from '@/apis/upload'
 import { useHeader } from '@/hooks'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -245,11 +249,12 @@ export function ProfileEditPage() {
                             type="file"
                             accept="image/*"
                             className="hidden"
-                            onChange={e => {
+                            onChange={async e => {
                                 const next = e.target.files?.[0]
                                 if (!next) return
                                 try {
                                     checkPickedFile(next)
+                                    await checkPickedImageReadable(next)
                                 } catch (err) {
                                     setToast((err as Error).message)
                                     return

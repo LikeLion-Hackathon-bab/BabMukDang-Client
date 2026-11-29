@@ -3,7 +3,7 @@ import { AlbumIcon } from '@/assets/icons'
 import { ActionToast, NextButton } from '@/components'
 import { useNavigate } from 'react-router-dom'
 import { useRegisterStore } from '@/store/registerStore'
-import { checkPickedFile } from '@/apis/upload'
+import { checkPickedFile, checkPickedImageReadable } from '@/apis/upload'
 import { cn } from '@/lib/utils'
 import { REGISTER_SCREEN } from './registerScreen'
 
@@ -24,11 +24,12 @@ export function MakeProfilePage() {
         }
     }, [previewUrl])
 
-    const onSelectImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const onSelectImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
         if (file) {
             try {
                 checkPickedFile(file)
+                await checkPickedImageReadable(file)
             } catch (err) {
                 setToast((err as Error).message)
                 return

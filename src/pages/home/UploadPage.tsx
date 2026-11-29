@@ -68,7 +68,7 @@ export function UploadPage() {
                         <img
                             className="aspect-square w-full overflow-hidden object-cover"
                             src={image}
-                            alt="uploaded image"
+                            alt="올릴 사진 미리보기"
                         />
                     </>
                 )}
