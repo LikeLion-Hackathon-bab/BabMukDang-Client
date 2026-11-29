@@ -44,7 +44,7 @@ export function MatchingPage() {
     }, [])
 
     return (
-        <div className="absolute top-0 left-0 flex h-full w-screen flex-col">
+        <div className="w-app absolute top-0 left-0 flex h-full flex-col">
             {/* 대기실에서 나오거나 방이 닫혀 이동해 왔을 때 안내(F46) */}
             <ActionToast
                 message={leaveToast}

@@ -130,7 +130,7 @@ export function FinishPage() {
             </div>
 
             {/* 하단 주황 버튼(시안 '확인'). 누르면 내 밥약으로 가므로 행선지를 글자로 밝힌다(F61) */}
-            <div className="fixed bottom-38 left-0 z-50 w-full px-20">
+            <div className="inset-x-app fixed bottom-38 z-50 px-20">
                 <button
                     type="button"
                     onClick={handleConfirm}

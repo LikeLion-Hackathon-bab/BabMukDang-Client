@@ -145,7 +145,7 @@ export function SearchRestaurantPage() {
     }, [])
     return (
         <div className="relative flex h-full w-full flex-col overflow-y-auto pt-16">
-            <div className="fixed top-66 left-0 w-full px-20">
+            <div className="inset-x-app fixed top-66 px-20">
                 <SearchInput
                     handleSearch={handleSearch}
                     placeholder="음식점 이름을 검색해 주세요."
@@ -181,7 +181,7 @@ export function SearchRestaurantPage() {
                     />
                 ))}
             </div>
-            <div className="fixed bottom-40 left-0 w-full px-20">
+            <div className="inset-x-app fixed bottom-40 px-20">
                 <UploadButton hasRestaurant={Boolean(selectedRestaurant)} />
             </div>
         </div>

@@ -58,7 +58,7 @@ export const PostCardContent = ({
         navigate(`/post/${postId}`)
     }
     return (
-        <div className="relative -ml-20 aspect-square w-screen bg-gray-200">
+        <div className="w-app relative -ml-20 aspect-square bg-gray-200">
             {isComment ? (
                 <img
                     loading="lazy"

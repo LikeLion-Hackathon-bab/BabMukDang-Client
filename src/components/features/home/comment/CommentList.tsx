@@ -77,5 +77,5 @@ export function CommentList({
 }
 
 const Separator = () => {
-    return <div className="border-gray-2 -ml-20 h-0 w-screen border-b" />
+    return <div className="border-gray-2 w-app -ml-20 h-0 border-b" />
 }
