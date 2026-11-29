@@ -9,7 +9,7 @@ import {
     type NotificationItem
 } from '@/apis/notification'
 
-import { formatNotificationTime } from './notificationTime'
+import { RelativeTime } from '@/components/shared/RelativeTime'
 import {
     useMarkAllNotificationsRead,
     useOpenNotification
@@ -159,7 +159,7 @@ function NotificationCard({
                     </span>
                 </span>
                 <span className={`text-caption-medium shrink-0 ${sub}`}>
-                    {formatNotificationTime(noti.createdAt)}
+                    <RelativeTime value={noti.createdAt} />
                 </span>
             </span>
             <span className={`text-caption-medium w-full break-keep ${sub}`}>
