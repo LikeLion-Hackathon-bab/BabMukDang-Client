@@ -50,10 +50,15 @@ export function FriendProfilePage() {
     const profileStatus = apiErrorOf(error).status
     const restricted =
         isError && (profileStatus === 403 || profileStatus === 404)
-    // 관계 API가 없는 서버(구버전)에서는 프로필을 받았으면 친구로 본다(예전 동작).
+    // 관계 API가 없는 서버(구버전, 404 HTTP_404)에서만 프로필을 받았으면 친구로 본다(예전 동작).
+    // 5xx·망 오류는 관계를 모르는 것으로 두어, 친구 아닌 회원에게 '친구 끊기'가 보이지 않게 한다.
+    const relationMissingApi =
+        relationQuery.isError &&
+        relationError.status === 404 &&
+        relationError.code !== 'FRIEND_MEMBER_NOT_FOUND'
     const relation =
         relationQuery.data?.data?.relation ??
-        (relationQuery.isError && profile ? 'FRIEND' : undefined)
+        (relationMissingApi && profile ? 'FRIEND' : undefined)
     const requestId = relationQuery.data?.data?.requestId ?? null
     const name =
         profile?.userName ||
