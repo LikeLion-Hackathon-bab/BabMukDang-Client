@@ -117,6 +117,7 @@ export function EditPostPage() {
             article={article}
             tags={tags}
             notice={reloadNotice}
+            onClearNotice={() => setReloadNotice(null)}
             onReload={notice => {
                 setReloadNotice(notice)
                 refetchArticle()
@@ -130,11 +131,13 @@ function EditForm({
     article,
     tags,
     notice,
+    onClearNotice,
     onReload
 }: {
     article: ArticleDetailResponse
     tags: ArticleTagResponse[]
     notice: string | null
+    onClearNotice: () => void
     onReload: (notice: string) => void
 }) {
     const navigate = useNavigate()
@@ -237,6 +240,8 @@ function EditForm({
     const submit = () => {
         if (!changed || isPending) return
         setMessage(null)
+        // 옛 409 안내가 다음에 다시 마운트될 때 또 뜨지 않게 지운다
+        onClearNotice()
         save(
             {
                 articleId: article.articleId,
