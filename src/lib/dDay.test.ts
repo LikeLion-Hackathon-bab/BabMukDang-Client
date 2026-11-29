@@ -22,6 +22,11 @@ describe('dDayLabel', () => {
             'D-Day'
         )
     })
+    it('오프셋이 붙은 시각은 한국 날짜로 센다', () => {
+        // 2026-12-01 15:30 UTC = 2026-12-02 00:30 KST
+        expect(dDayLabel('2026-12-01T15:30:00Z', now)).toBe('D-3')
+        expect(dDayLabel('2026-12-02T00:30:00+09:00', now)).toBe('D-3')
+    })
     it('해를 넘겨도 센다', () => {
         expect(dDayLabel('2027-01-02', now)).toBe('D-34')
     })

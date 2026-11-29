@@ -54,9 +54,9 @@ export function FinishPage() {
     )
     const place = finalState?.location?.placeName?.startsWith('새로운 위치')
         ? finalState?.location?.address
-        : (finalState?.location?.placeName ?? finalState?.location?.address)
+        : finalState?.location?.placeName || finalState?.location?.address
     const restaurant =
-        finalState?.restaurant?.place_name ?? finalState?.restaurant?.name
+        finalState?.restaurant?.place_name || finalState?.restaurant?.name
 
     return (
         <div className="relative flex h-full w-full flex-col items-center justify-baseline pt-100">

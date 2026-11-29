@@ -1,3 +1,4 @@
+import { kstParts, parseServerTime } from '@/lib/serverTime'
 // 매칭 단계 안내·태그 문구 도우미(16번 R-2, 17번 N1·N4, F57)
 
 // 'YYYY-MM-DD' 또는 Socket 이 쓰는 'YY. MM. DD' → 'M월 D일'. 모르는 형식은 그대로.
@@ -92,12 +93,21 @@ export function dDayLabel(
     now: Date = new Date()
 ): string | undefined {
     if (!value) return undefined
-    const m = /^(\d{2}|\d{4})\s*[-.]\s*(\d{1,2})\s*[-.]\s*(\d{1,2})/.exec(
-        value.trim()
-    )
-    if (!m) return undefined
-    const year = m[1].length === 2 ? 2000 + Number(m[1]) : Number(m[1])
-    const target = Date.UTC(year, Number(m[2]) - 1, Number(m[3]))
+    let target: number
+    if (/T.*([zZ]|[+-]\d{2}:?\d{2})$/.test(value.trim())) {
+        // 오프셋이 붙은 시각은 한국 날짜로 바꿔 센다(시간 줄 표시와 같은 날)
+        const at = parseServerTime(value)
+        if (Number.isNaN(at.getTime())) return undefined
+        const { year, month, day } = kstParts(at)
+        target = Date.UTC(year, month - 1, day)
+    } else {
+        const m = /^(\d{2}|\d{4})\s*[-.]\s*(\d{1,2})\s*[-.]\s*(\d{1,2})/.exec(
+            value.trim()
+        )
+        if (!m) return undefined
+        const year = m[1].length === 2 ? 2000 + Number(m[1]) : Number(m[1])
+        target = Date.UTC(year, Number(m[2]) - 1, Number(m[3]))
+    }
     const today = new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Seoul',
         year: 'numeric',
