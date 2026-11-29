@@ -6,7 +6,19 @@ export interface MeetingParticipant {
     name: string
     // 사진이 없는 회원은 키가 빠진다(Spring ApiResponse NON_NULL)
     profileImageUrl?: string | null
+    // 참석을 확인했으면 true(TimeToEat #345). 약속 시각 전에는 null, 옛 서버에는 없다.
+    // 못 갔다고 남긴 것과 확인 안 한 것은 둘 다 false라 다른 사람에게 노쇼로 보이지 않는다.
+    attended?: boolean | null
 }
+
+// 약속 완료 상태(TimeToEat #345). 약속 시각부터 24시간 동안 참가자가 자기 참석을 남기고, 두 명 이상 확인하면 완료.
+export type MeetingCompletion =
+    | 'UPCOMING'
+    | 'COMPLETION_PENDING'
+    | 'COMPLETED'
+    | 'NOT_COMPLETED'
+    | 'CANCELLED'
+export type MyAttendance = 'ATTENDED' | 'ABSENT'
 
 export interface MeetingResponse {
     id: number
@@ -24,6 +36,19 @@ export interface MeetingResponse {
     status?: 'CONFIRMED' | 'CANCELLED'
     canCancel?: boolean
     canLeave?: boolean
+    // 참석 확인(TimeToEat #345). 옛 서버에는 없다(없으면 참석 확인 칸을 내지 않는다).
+    completion?: MeetingCompletion
+    myAttendance?: MyAttendance | null
+    canConfirmAttendance?: boolean
+    // 확인 마감(오프셋 포함 ISO 8601)
+    attendanceDeadline?: string
+    attendedCount?: number
+}
+
+export interface AttendanceResult {
+    myAttendance: MyAttendance
+    completion: MeetingCompletion
+    attendedCount: number
 }
 
 export const isCancelledMeeting = (meeting: Pick<MeetingResponse, 'status'>) =>
@@ -84,6 +109,18 @@ export const getMeetings = async (): Promise<
 export const getMeeting = async (id: number): Promise<MeetingResponse> => {
     const response = await client.get<BaseResponse<MeetingResponse>>(
         `${import.meta.env.VITE_BASE_API_URL}/meetings/${id}`
+    )
+    return response.data.data
+}
+
+// 내 참석 여부만 남긴다(남의 참석은 보낼 칸이 없다). 기간 안에서는 다시 보내 바꿀 수 있다.
+export const confirmAttendance = async (
+    meeting: Pick<MeetingResponse, 'id' | 'detailPath'>,
+    attended: boolean
+): Promise<AttendanceResult> => {
+    const response = await client.post<BaseResponse<AttendanceResult>>(
+        `${import.meta.env.VITE_BASE_API_URL}${meetingPath(meeting)}/attendance`,
+        { attended }
     )
     return response.data.data
 }
