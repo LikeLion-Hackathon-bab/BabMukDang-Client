@@ -2,6 +2,7 @@ import { Link } from 'react-router-dom'
 
 import { ProfileDefaultIcon } from '@/assets/icons'
 import { InvitationResponse } from '@/apis/invitation'
+import { remainingText } from './invitationStatus'
 
 export function RecieveInvitationList({
     invitations
@@ -31,7 +32,7 @@ export function RecieveInvitationList({
                 {invitations.map(invitation => (
                     <Link
                         key={invitation.invitationId}
-                        aria-label={`${invitation.inviterName}님이 보낸 초대장 열기`}
+                        aria-label={`${invitation.inviterName}님이 보낸 초대장 열기${invitation.expiresAt ? `, ${remainingText(invitation.expiresAt, new Date())}` : ''}`}
                         to={`/read-invitation/${invitation.invitationId}`}
                         className="flex flex-col items-center justify-center gap-4">
                         <ProfileDefaultIcon
@@ -41,6 +42,15 @@ export function RecieveInvitationList({
                         <span className="text-caption-medium text-gray-5 text-center">
                             {invitation.inviterName}
                         </span>
+                        {/* 응답 마감(보낸 뒤 24시간, TimeToEat #344) */}
+                        {invitation.expiresAt && (
+                            <span className="text-caption-medium text-primary-700 text-center">
+                                {remainingText(
+                                    invitation.expiresAt,
+                                    new Date()
+                                )}
+                            </span>
+                        )}
                     </Link>
                 ))}
             </div>
