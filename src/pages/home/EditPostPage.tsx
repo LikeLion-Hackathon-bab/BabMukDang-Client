@@ -63,6 +63,8 @@ export function EditPostPage() {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
 
+    // 다시 불러온 이유(409). 새 version 으로 폼이 다시 마운트돼도 안내가 남게 여기에 둔다
+    const [reloadNotice, setReloadNotice] = useState<string | null>(null)
     const {
         data: article,
         isLoading,
@@ -114,7 +116,9 @@ export function EditPostPage() {
             key={`${article.articleId}-${article.version ?? 0}`}
             article={article}
             tags={tags}
-            onReload={() => {
+            notice={reloadNotice}
+            onReload={notice => {
+                setReloadNotice(notice)
                 refetchArticle()
                 refetchTags()
             }}
@@ -125,11 +129,13 @@ export function EditPostPage() {
 function EditForm({
     article,
     tags,
+    notice,
     onReload
 }: {
     article: ArticleDetailResponse
     tags: ArticleTagResponse[]
-    onReload: () => void
+    notice: string | null
+    onReload: (notice: string) => void
 }) {
     const navigate = useNavigate()
     const windowOpen = canChangePhotoAndMeal(article.createdAt)
@@ -150,7 +156,7 @@ function EditForm({
         setPreview(url)
         return () => URL.revokeObjectURL(url)
     }, [newPhoto])
-    const [message, setMessage] = useState<string | null>(null)
+    const [message, setMessage] = useState<string | null>(notice)
     const onPickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
         if (!file) return
@@ -252,9 +258,10 @@ function EditForm({
                         }
                     }),
                 onError: e => {
-                    setMessage(editErrorCopy(e))
+                    const copy = editErrorCopy(e)
+                    setMessage(copy)
                     if (apiErrorOf(e).code === 'ARTICLE_EDIT_CONFLICT')
-                        onReload()
+                        onReload(copy)
                 }
             }
         )
@@ -388,7 +395,7 @@ function EditForm({
                             type="button"
                             aria-label={`@${nameOf(id)} 태그 빼기`}
                             onClick={() => toggleTag(id)}
-                            className="bg-gray-2 text-body1-semibold text-gray-7 rounded-full px-12 py-6">
+                            className="bg-gray-2 text-body1-semibold text-gray-7 min-h-44 rounded-full px-12 py-6">
                             @{nameOf(id)} ×
                         </button>
                     ))}
@@ -397,7 +404,7 @@ function EditForm({
                         aria-label="친구 태그하기"
                         aria-expanded={pickerOpen}
                         onClick={() => setPickerOpen(v => !v)}
-                        className="bg-gray-2 text-body1-semibold text-gray-7 rounded-full px-12 py-6">
+                        className="bg-gray-2 text-body1-semibold text-gray-7 min-h-44 rounded-full px-12 py-6">
                         태그+
                     </button>
                 </div>

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { PostCard, CommentList, ChatInput, TagRequestPanel } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
-import { Link, useLocation, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
     useCommentArticle,
     useDeleteArticleComment,
@@ -29,6 +29,13 @@ export function CommentPage() {
     const [toast, setToast] = useState<string | null>(
         (location.state as { toast?: string } | null)?.toast ?? null
     )
+    const navigate = useNavigate()
+    // 안내는 한 번만. 새로고침·뒤로 가기로 다시 뜨지 않게 기록의 state 를 비운다
+    useEffect(() => {
+        if ((location.state as { toast?: string } | null)?.toast)
+            navigate(location.pathname, { replace: true, state: null })
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
     const { mutate: sendMessage, isPending: isSending } = useCommentArticle(
         () => {
             refetch()

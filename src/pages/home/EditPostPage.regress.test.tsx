@@ -170,13 +170,21 @@ describe('글 고치기', () => {
                 })
             )
         )
+        // 다시 불러오면 새 version 이 와서 폼이 새로 마운트된다. 그래도 안내는 남아야 한다
+        refetch.mockImplementation(() => {
+            article = { ...article, version: 5 }
+        })
         page()
         fireEvent.click(screen.getByRole('button', { name: /식사 시간 점심/ }))
         fireEvent.click(screen.getByRole('button', { name: '고친 내용 저장' }))
+        expect(refetch).toHaveBeenCalled()
         expect(screen.getByRole('alert').textContent).toMatch(
             '다른 기기에서 먼저 고쳤어요'
         )
-        expect(refetch).toHaveBeenCalled()
+        // 입력은 서버 값(점심)으로 다시 채워졌다
+        expect(
+            screen.getByRole('button', { name: /식사 시간 점심/ })
+        ).toBeTruthy()
     })
 
     it('저장하면 글 화면으로 돌아간다', () => {

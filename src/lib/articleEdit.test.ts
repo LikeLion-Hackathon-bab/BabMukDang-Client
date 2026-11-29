@@ -26,6 +26,13 @@ describe('사진·끼니 바꾸기 기간', () => {
             false
         )
     })
+    it('서버 형식(오프셋 없는 KST)도 KST 로 읽는다', () => {
+        // 2026-11-29 11:59 KST 는 24시간 1분 전, 12:30 KST 는 23시간 30분 전
+        expect(canChangePhotoAndMeal('2026-11-29T11:59:00', now)).toBe(false)
+        expect(canChangePhotoAndMeal('2026-11-29T12:30:00.123456', now)).toBe(
+            true
+        )
+    })
     it('시각을 읽지 못하면 막는다', () => {
         expect(canChangePhotoAndMeal('없음', now)).toBe(false)
     })

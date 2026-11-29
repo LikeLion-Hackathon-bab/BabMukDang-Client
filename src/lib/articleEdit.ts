@@ -1,10 +1,12 @@
 import { apiErrorOf } from '@/lib/serverCopy'
+import { parseServerTime } from '@/lib/serverTime'
 
 // 사진·끼니는 올린 뒤 24시간(홈에 보이는 동안)만 바꾼다. 서버(ARTICLE_EDIT_WINDOW_CLOSED)와 같은 규칙.
 export const EDIT_WINDOW_MS = 24 * 60 * 60 * 1000
 
 export const canChangePhotoAndMeal = (createdAt: string, now = Date.now()) => {
-    const posted = new Date(createdAt).getTime()
+    // 서버 시각은 오프셋 없는 KST 문자열이다. 브라우저 시간대로 읽으면 UTC 기기에서 9시간 어긋난다
+    const posted = parseServerTime(createdAt).getTime()
     return Number.isFinite(posted) && now - posted <= EDIT_WINDOW_MS
 }
 

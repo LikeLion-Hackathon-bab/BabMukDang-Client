@@ -68,6 +68,8 @@ export const useEditArticle = () => {
             })
             cache.invalidateQueries({ queryKey: ['homeArticles'] })
             cache.invalidateQueries({ queryKey: ['myArticles'] })
+            cache.invalidateQueries({ queryKey: ['articlesByAuthor'] })
+            cache.invalidateQueries({ queryKey: ['articlesByMember'] })
             cache.invalidateQueries({ queryKey: ['friends', 'meals'] })
         }
     })
