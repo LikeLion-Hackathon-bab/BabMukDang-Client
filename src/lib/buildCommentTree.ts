@@ -8,6 +8,8 @@ interface Comment {
     content: string
     createdAt: string
     profileImageUrl?: string
+    editedAt?: string | null
+    deleted?: boolean
     replies?: Comment[] // 트리 변환 후에만 생김
 }
 

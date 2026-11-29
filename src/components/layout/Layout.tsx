@@ -7,7 +7,8 @@ import {
 } from 'react-router-dom'
 
 import { restoreSession } from '@/apis/client'
-import { Header, BottomNavigation, ActionToast } from '@/components'
+import { Header, BottomNavigation } from '@/components'
+import { GlobalNotice } from '@/components/shared/GlobalNotice'
 import { useAuthStore, useNoticeStore } from '@/store'
 import { useGetMyProfile, useOnboardingStatus } from '@/query'
 import { useMyAgreements } from '@/query/termsQuery'
@@ -107,7 +108,6 @@ export function Layout() {
             navigate('/onboarding', { replace: true })
     }, [agreements?.allRequiredAgreed, onboarded, location.pathname, navigate])
     const notice = useNoticeStore(s => s.message)
-    const clearNotice = useNoticeStore(s => s.clear)
     // 대기실·완료 화면 바탕은 흰색(시안 1881:13900, 1983:7358). 투표 단계는 회색 그대로
     const whitePage =
         /^\/(announcement|invitation)\/(waiting|finish)(\/|$)/.test(
@@ -128,14 +128,9 @@ export function Layout() {
             </main>
             {/* Bottom Navigation */}
             <BottomNavigation />
-            {/* 화면을 옮긴 뒤에도 보여야 하는 안내(광고성 정보 수신 결과 등).
+            {/* 화면을 옮긴 뒤에도 보여야 하는 안내(광고성 정보 수신 결과, 홈 숨기기 되돌리기 등).
                 안내가 있을 때만 그린다. 늘 두면 화면마다 알림 상자(role=status)가 하나 더 생긴다. */}
-            {notice && (
-                <ActionToast
-                    message={notice}
-                    onClose={clearNotice}
-                />
-            )}
+            {notice && <GlobalNotice />}
         </div>
     )
 }

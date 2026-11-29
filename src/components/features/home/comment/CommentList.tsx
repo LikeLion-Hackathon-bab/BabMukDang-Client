@@ -10,6 +10,8 @@ interface Comment {
     content: string
     createdAt: string
     profileImageUrl?: string
+    editedAt?: string | null
+    deleted?: boolean
     replies?: Comment[] // 트리 변환 후에만 생김
 }
 
@@ -18,13 +20,15 @@ export function CommentList({
     totalCommentCount,
     onClickReply,
     onDelete,
-    onReport
+    onReport,
+    onEdit
 }: {
     comments: Comment[]
     totalCommentCount: number
     onClickReply: (commentId: number, authorUsername: string) => void
     onDelete: (commentId: number) => void
     onReport?: (commentId: number) => void
+    onEdit?: (commentId: number, content: string) => Promise<unknown>
 }) {
     return (
         <div className="flex flex-col gap-20">
@@ -50,6 +54,14 @@ export function CommentList({
                                 )
                             }
                             onDelete={() => onDelete(comment.commentId)}
+                            editedAt={comment.editedAt}
+                            deleted={comment.deleted}
+                            onEdit={
+                                onEdit
+                                    ? content =>
+                                          onEdit(comment.commentId, content)
+                                    : undefined
+                            }
                             onReport={
                                 onReport
                                     ? () => onReport(comment.commentId)
@@ -73,6 +85,17 @@ export function CommentList({
                                         )
                                     }
                                     onDelete={() => onDelete(reply.commentId)}
+                                    editedAt={reply.editedAt}
+                                    deleted={reply.deleted}
+                                    onEdit={
+                                        onEdit
+                                            ? content =>
+                                                  onEdit(
+                                                      reply.commentId,
+                                                      content
+                                                  )
+                                            : undefined
+                                    }
                                     onReport={
                                         onReport
                                             ? () => onReport(reply.commentId)

@@ -142,6 +142,7 @@ function EditForm({
 }) {
     const navigate = useNavigate()
     const windowOpen = canChangePhotoAndMeal(article.createdAt)
+    const isPrivate = article.visibility === 'PRIVATE'
 
     // 사진
     const [newPhoto, setNewPhoto] = useState<{
@@ -404,16 +405,24 @@ function EditForm({
                             @{nameOf(id)} ×
                         </button>
                     ))}
-                    <button
-                        type="button"
-                        aria-label="친구 태그하기"
-                        aria-expanded={pickerOpen}
-                        onClick={() => setPickerOpen(v => !v)}
-                        className="bg-gray-2 text-body1-semibold text-gray-7 min-h-44 rounded-full px-12 py-6">
-                        태그+
-                    </button>
+                    {!isPrivate && (
+                        <button
+                            type="button"
+                            aria-label="친구 태그하기"
+                            aria-expanded={pickerOpen}
+                            onClick={() => setPickerOpen(v => !v)}
+                            className="bg-gray-2 text-body1-semibold text-gray-7 min-h-44 rounded-full px-12 py-6">
+                            태그+
+                        </button>
+                    )}
                 </div>
+                {isPrivate && (
+                    <p className="text-body2-medium text-gray-6">
+                        나만 보기 글에는 친구를 새로 태그할 수 없어요.
+                    </p>
+                )}
                 {pickerOpen &&
+                    !isPrivate &&
                     (friendsLoading ? (
                         <p
                             role="status"

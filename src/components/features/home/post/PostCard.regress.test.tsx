@@ -29,6 +29,9 @@ vi.mock('@/store', () => ({ useAuthStore: () => ({ userId: '1' }) }))
 vi.mock('@/query', () => ({
     useLikeArticle: () => ({ mutate: vi.fn(), isPending: false }),
     useDeleteArticle: () => ({ mutate: vi.fn(), isPending: false }),
+    useChangeArticleVisibility: () => ({ mutate: vi.fn(), isPending: false }),
+    useHideArticleInMyFeed: () => ({ mutateAsync: vi.fn(), isPending: false }),
+    useUndoHideInMyFeed: () => vi.fn(),
     useGetProfiles: (ids: number[]) => ({
         data: ids.map(id => ({ memberId: id, username: names[id] }))
     })
@@ -161,5 +164,13 @@ describe('PostCard 시안(1060:14145)', () => {
     it('식당 이름이 없으면 카드 자체가 없다', () => {
         draw({ restaurantName: null })
         expect(screen.queryByRole('region')).toBeNull()
+    })
+
+    it('나만 보기 글은 머리에 "나만 보기" 표시, 친구 공개 글은 없음(#347)', () => {
+        draw({ visibility: 'PRIVATE' })
+        expect(screen.getByText('나만 보기')).toBeTruthy()
+        cleanup()
+        draw({ visibility: 'FRIENDS' })
+        expect(screen.queryByText('나만 보기')).toBeNull()
     })
 })

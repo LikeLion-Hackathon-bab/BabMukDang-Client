@@ -20,6 +20,8 @@ export const editErrorCopy = (error: unknown): string => {
     if (code === 'TAG_REFUSED')
         return '태그를 거절했거나 스스로 푼 친구는 다시 태그할 수 없어요.'
     if (code === 'TAG_NOT_FRIEND') return '친구만 태그할 수 있어요.'
+    if (code === 'TAG_NOT_ALLOWED_PRIVATE')
+        return '나만 보기 글에는 친구를 새로 태그할 수 없어요.'
     if (code === 'NOT_OWNED_IMAGE' || code === 'INVALID_IMAGE_URL')
         return '이 사진은 쓸 수 없어요. 사진을 다시 골라 주세요.'
     if (code === 'NO_PERMISSION' || status === 403)

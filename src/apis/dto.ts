@@ -55,7 +55,14 @@ export interface CommentResponse {
     profileImageUrl?: string
     distance?: string
     replies?: CommentResponse[]
+    // 고친 시각. 고친 적 없으면 null
+    editedAt?: string | null
+    // 답글이 있어 자리만 남은 지운 댓글. 이때 글쓴이·내용은 비어 있다
+    deleted?: boolean
 }
+
+// 글 공개 범위. FRIENDS = 친구 공개(기본), PRIVATE = 나만 보기
+export type ArticleVisibility = 'FRIENDS' | 'PRIVATE'
 export interface ArticleSummaryResponse {
     articleId: number
     authorId: number
@@ -72,6 +79,7 @@ export interface ArticleSummaryResponse {
     taggedMemberIds: number[]
     // 마지막으로 고친 시각. 고친 적 없으면 null(없는 서버면 undefined).
     editedAt?: string | null
+    visibility?: ArticleVisibility
 }
 
 interface LocalTime {
@@ -144,6 +152,9 @@ export interface ArticleDetailResponse {
     version?: number
     // 마지막으로 고친 시각. 고친 적 없으면 null. "수정됨"을 보인다.
     editedAt?: string | null
+    visibility?: ArticleVisibility
+    // 내가 홈 피드에서 숨긴 글인지
+    hiddenInMyFeed?: boolean
 }
 
 // 글 고치기(PUT /articles/{id}). 고친 뒤 모습을 통째로 보낸다(빠진 값 = 없음).
@@ -174,6 +185,7 @@ export interface ArticlePostRequest {
     taggedMemberIds: number[]
     camera: boolean
     album: boolean
+    visibility?: ArticleVisibility
     // 작성 한 번마다 만드는 값. 응답을 못 받아 다시 보낼 때 같은 값을 보내면 서버가 글을 하나만 만든다.
     idempotencyKey?: string
 }

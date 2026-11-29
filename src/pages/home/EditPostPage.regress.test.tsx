@@ -187,6 +187,21 @@ describe('글 고치기', () => {
         ).toBeTruthy()
     })
 
+    it('나만 보기 글은 친구를 새로 태그할 수 없다', () => {
+        article = { ...article, visibility: 'PRIVATE' }
+        page()
+        expect(
+            screen.queryByRole('button', { name: '친구 태그하기' })
+        ).toBeNull()
+        expect(
+            screen.getByText('나만 보기 글에는 친구를 새로 태그할 수 없어요.')
+        ).toBeTruthy()
+        // 이미 있던 태그는 뺄 수 있다
+        expect(
+            screen.getByRole('button', { name: '@수락친구 태그 빼기' })
+        ).toBeTruthy()
+    })
+
     it('저장하면 글 화면으로 돌아간다', () => {
         mutate.mockImplementation((_vars, opts) =>
             opts.onSuccess({
