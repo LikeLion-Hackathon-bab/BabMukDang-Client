@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { client } from '@/apis/client'
 import type { BaseResponse } from '@/apis/dto'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { useBottomNav, useHeader } from '@/hooks'
 import { TabHeader, FilterList } from '@/components'
@@ -134,6 +134,16 @@ export function NotiStoragePage() {
                 activeTab={tab}
                 onTabChange={tab => setTab(tab as 'noti' | 'local')}
             />
+            {tab === 'noti' && (
+                // 알림 종류별 끄기·방해 금지 시간(E2E-19). 설정 화면 목록에서도 들어간다.
+                <div className="flex justify-end px-20">
+                    <Link
+                        to="/settings/notifications"
+                        className="text-body2-medium text-gray-6 flex min-h-44 items-center underline-offset-2 hover:underline">
+                        알림 설정
+                    </Link>
+                </div>
+            )}
             {tab === 'noti' && <PushOptInCard />}
             {tab === 'noti' && allEmpty && <NotiEmptyState />}
             {tab === 'noti' && !allEmpty && !noAlarms && <NotificationFeed />}
