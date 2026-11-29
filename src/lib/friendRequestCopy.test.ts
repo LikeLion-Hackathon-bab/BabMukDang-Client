@@ -33,7 +33,7 @@ describe('friendErrorMessage', () => {
 
     it('모든 code 문구는 해요체이고 서버 문장(합니다체)을 그대로 쓰지 않는다', () => {
         for (const code of [
-            'FRIEND_INVALID_TARGET',
+            'FRIEND_REQUEST_INVALID_TARGET',
             'FRIEND_MEMBER_NOT_FOUND',
             'FRIEND_ALREADY_FRIEND',
             'FRIEND_REQUEST_REVERSE_PENDING',

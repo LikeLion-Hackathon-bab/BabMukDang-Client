@@ -15,7 +15,7 @@ export const REVERSE_PENDING_NOTICE =
     '상대가 먼저 친구 요청을 보냈어요. 수락하면 바로 친구가 돼요.'
 
 const CODE_COPY: Record<string, string> = {
-    FRIEND_INVALID_TARGET: '친구 요청을 보낼 수 없는 회원이에요.',
+    FRIEND_REQUEST_INVALID_TARGET: '친구 요청을 보낼 수 없는 회원이에요.',
     FRIEND_MEMBER_NOT_FOUND: '찾을 수 없는 회원이에요.',
     FRIEND_ALREADY_FRIEND: '이미 친구예요.',
     FRIEND_REQUEST_REVERSE_PENDING: REVERSE_PENDING_NOTICE,
