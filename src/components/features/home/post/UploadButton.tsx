@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { AlbumIcon } from '@/assets/icons'
-import { checkPickedFile } from '@/apis/upload'
+import { checkPickedFile, checkPickedImageReadable } from '@/apis/upload'
 import { ActionToast } from '@/components/features/profile/ActionToast'
 import { COLORS } from '@/constants/colors'
 import { useArticleStore } from '@/store'
@@ -54,12 +54,14 @@ export function UploadButton() {
     }
 
     const onFileChange =
-        (method: UploadMethod) => (e: React.ChangeEvent<HTMLInputElement>) => {
+        (method: UploadMethod) =>
+        async (e: React.ChangeEvent<HTMLInputElement>) => {
             const file = e.target.files?.[0]
             if (!file) return
-            // 너무 큰 파일·빈 파일은 고르는 순간 알려 준다. 10MB 상한은 줄인 뒤에 다시 본다.
+            // 너무 큰 파일·빈 파일·열 수 없는 HEIC는 고르는 순간 알려 준다. 10MB 상한은 줄인 뒤에 다시 본다.
             try {
                 checkPickedFile(file)
+                await checkPickedImageReadable(file)
             } catch (err) {
                 setToast((err as Error).message)
                 return
