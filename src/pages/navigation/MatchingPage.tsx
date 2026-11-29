@@ -91,11 +91,12 @@ function AnnouncementTab() {
         null
     if (isLoading)
         return (
-            <LoadingSkeleton
-                text="공고를 불러오는 중…"
-                className="bg-primary-100 flex flex-1 flex-col justify-center py-56">
-                <AnnouncementCardSkeleton />
-            </LoadingSkeleton>
+            // 바탕색은 바깥에 둬서 처음부터 보이고, 카드 자리만 늦게 나타난다
+            <div className="bg-primary-100 flex flex-1 flex-col justify-center py-56">
+                <LoadingSkeleton text="공고를 불러오는 중…">
+                    <AnnouncementCardSkeleton />
+                </LoadingSkeleton>
+            </div>
         )
     // 이미 받은 목록이 있으면 뒤에서 다시 불러오다 실패해도 목록을 그대로 둔다
     if (error && announcements.length === 0)
