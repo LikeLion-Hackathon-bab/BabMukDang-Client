@@ -1,0 +1,36 @@
+# 의존성 업데이트 PR을 매주 한 번 묶어서 연다. 운영 브랜치(archive/local/legacy/local-main-2025-08)로 보낸다.
+# Vercel은 운영 브랜치만 배포하므로 이 PR들은 배포 횟수를 쓰지 않는다.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: 'archive/local/legacy/local-main-2025-08'
+    schedule:
+      interval: weekly
+      day: monday
+      time: '09:00'
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: build
+      include: scope
+    groups:
+      # 큰 버전 변경은 따로, 나머지는 운영·개발 의존성별로 한 PR에 묶는다
+      prod-minor-patch:
+        dependency-type: production
+        update-types: [minor, patch]
+      dev-minor-patch:
+        dependency-type: development
+        update-types: [minor, patch]
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: 'archive/local/legacy/local-main-2025-08'
+    schedule:
+      interval: monthly
+      timezone: Asia/Seoul
+    open-pull-requests-limit: 2
+    commit-message:
+      prefix: ci
+    groups:
+      actions:
+        patterns: ['*']
