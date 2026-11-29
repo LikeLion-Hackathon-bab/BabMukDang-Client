@@ -1,0 +1,654 @@
+// 안정성 회귀 시험: 소켓 리스너 재등록·해제(6), 전역 오류 경계(7), 초대장 중복 클릭(8), 댓글 실패 안내(9)
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { useState, type ReactNode } from 'react'
+
+type Handler = (...args: unknown[]) => void
+class FakeSocket {
+    handlers = new Map<string, Set<Handler>>()
+    connected = true
+    on(event: string, fn: Handler) {
+        if (!this.handlers.has(event)) this.handlers.set(event, new Set())
+        this.handlers.get(event)!.add(fn)
+        return this
+    }
+    off(event: string, fn?: Handler) {
+        if (fn) this.handlers.get(event)?.delete(fn)
+        else this.handlers.delete(event)
+        return this
+    }
+    emit = vi.fn()
+    count(event: string) {
+        return this.handlers.get(event)?.size ?? 0
+    }
+    fire(event: string, data: unknown) {
+        this.handlers.get(event)?.forEach(fn => fn(data))
+    }
+}
+
+const socketState: { socket: FakeSocket | null; initialState: unknown } = {
+    socket: null,
+    initialState: null
+}
+vi.mock('@/contexts/SocketContext', () => ({
+    useSocket: () => ({ ...socketState, matchType: 'announcement' })
+}))
+vi.mock('@/hooks', () => ({
+    useKakaoMap: () => ({
+        isLoaded: false,
+        kakao: null,
+        createPlaces: () => null
+    }),
+    useHeader: () => ({ setTitle: () => {}, resetHeader: () => {} }),
+    useBottomNav: () => ({ hideBottomNav: () => {}, resetBottomNav: () => {} }),
+    useCarousel: () => ({
+        containerRef: { current: null },
+        cardRef: { current: null },
+        translateX: 0,
+        currentIndex: 0,
+        isDragging: false,
+        handleCardClick: () => {}
+    })
+}))
+vi.mock('@/assets/graphics', () => ({
+    CardPlateGraphic: () => <svg />,
+    CardBobGraphic: () => <svg />,
+    CardGiftboxGraphic: () => <svg />,
+    CardMailGraphic: () => <svg />
+}))
+// 아이콘은 svg 주소 import 라 jsdom 에서 그릴 수 없다. 어떤 이름이든 빈 svg 로.
+vi.mock('@/assets/icons', async () => {
+    const actual =
+        await vi.importActual<Record<string, unknown>>('@/assets/icons')
+    return Object.fromEntries(
+        Object.keys(actual).map(key => [key, () => <svg />])
+    )
+})
+vi.mock('@/lib/webPushOptIn', () => ({
+    enableWebPushFromUserGesture: vi.fn(async () => undefined)
+}))
+vi.mock('@/lib', () => ({ buildCommentTree: (c: unknown[]) => c }))
+vi.mock('@/components', () => ({
+    KakaoMap: () => <div />,
+    SearchInput: () => <div />,
+    LocationCadidateItem: ({
+        location
+    }: {
+        location: { placeName: string }
+    }) => <div>{location.placeName}</div>,
+    RestaurantCard: ({
+        restaurant
+    }: {
+        restaurant: { place_name: string; selectUsers: string[] }
+    }) => (
+        <div>
+            {restaurant.place_name}:{restaurant.selectUsers.join(',')}
+        </div>
+    ),
+    InvitationCard: ({ editText }: { editText: string }) => (
+        <div>{editText}</div>
+    ),
+    PostCard: () => <div />,
+    // BaseModal 처럼 '알림 받기'(onAccept)로 닫으면 onClose 없이 스스로 숨는다.
+    // 다시 보이려면 새로 마운트돼야 한다.
+    JoinCompleteModal: function MockJoinCompleteModal({
+        title,
+        acceptText,
+        onAccept
+    }: {
+        title: string
+        acceptText: string
+        onAccept?: () => void
+    }) {
+        const [hidden, setHidden] = useState(false)
+        if (hidden) return null
+        return (
+            <div role="dialog">
+                {title}
+                <button
+                    onClick={() => {
+                        onAccept?.()
+                        setHidden(true)
+                    }}>
+                    {acceptText}
+                </button>
+            </div>
+        )
+    },
+    CommentList: () => <div />,
+    ChatInput: ({
+        newMessage,
+        setNewMessage,
+        handleKeyPress,
+        handleSendMessage
+    }: {
+        newMessage: string
+        setNewMessage: (v: string) => void
+        handleKeyPress: (e: unknown) => void
+        handleSendMessage: () => void
+    }) => (
+        <>
+            <input
+                aria-label="댓글"
+                value={newMessage}
+                onChange={e => setNewMessage(e.target.value)}
+                onKeyDown={handleKeyPress}
+            />
+            <button onClick={handleSendMessage}>보내기</button>
+        </>
+    )
+}))
+
+const invitationMocks = {
+    accept: vi.fn(),
+    reject: vi.fn(),
+    acceptPending: false,
+    list: [{ invitationId: 7, inviterName: '친구2', message: '같이 밥 먹자' }]
+}
+const sendMocks: {
+    send: ReturnType<typeof vi.fn>
+    isPending: boolean
+    isSuccess: boolean
+} = { send: vi.fn(), isPending: false, isSuccess: false }
+vi.mock('@/query/invitationQuery', () => ({
+    useSendInvitation: () => ({
+        mutate: sendMocks.send,
+        isPending: sendMocks.isPending,
+        isSuccess: sendMocks.isSuccess
+    }),
+    useGetInvitations: () => ({
+        data: { data: invitationMocks.list },
+        isLoading: false
+    }),
+    useAcceptInvitation: () => ({
+        mutate: invitationMocks.accept,
+        isPending: invitationMocks.acceptPending
+    }),
+    useRejectInvitation: () => ({
+        mutate: invitationMocks.reject,
+        isPending: false
+    })
+}))
+
+const commentMocks: {
+    send: ReturnType<typeof vi.fn>
+    hookOnError: (() => void) | null
+} = { send: vi.fn(), hookOnError: null }
+const NO_COMMENTS: unknown[] = []
+const refetchComments = vi.fn()
+const joinMocks: {
+    join: ReturnType<typeof vi.fn>
+    onSuccess: (() => void) | null
+    onError: ((e: unknown) => void) | null
+} = { join: vi.fn(), onSuccess: null, onError: null }
+vi.mock('@/query', () => ({
+    useJoinAnnouncement: (
+        onSuccess: () => void,
+        onError: (e: unknown) => void
+    ) => {
+        joinMocks.onSuccess = onSuccess
+        joinMocks.onError = onError
+        return { mutate: joinMocks.join, isPending: false, isSuccess: false }
+    },
+    useSubscribeAnnouncement: () => ({ mutate: vi.fn() }),
+    useCommentArticle: (_s: () => void, onError: () => void) => {
+        commentMocks.hookOnError = onError
+        return { mutate: commentMocks.send, isPending: false }
+    },
+    useDeleteArticleComment: () => ({ mutate: vi.fn(), isPending: false }),
+    useGetArticleComments: () => ({
+        data: NO_COMMENTS,
+        refetch: refetchComments
+    }),
+    useGetArticle: () => ({ data: undefined })
+}))
+
+const demoMocks = {
+    login: vi.fn(),
+    unregister: vi.fn(async () => undefined)
+}
+vi.mock('@/apis/auth', () => ({
+    DEMO_ACCOUNTS: [
+        { account: 1, name: '김민준' },
+        { account: 2, name: '최서연' }
+    ],
+    demoLogin: (...args: unknown[]) => demoMocks.login(...args),
+    demoLoginErrorMessage: () => '시연 로그인에 실패했어요.'
+}))
+vi.mock('@/apis/push', () => ({
+    unregisterPushTokenBeforeLogout: () => demoMocks.unregister()
+}))
+
+import { LocationSelectionPage } from './match-onboarding/LocationSelectionPage'
+import { RestaurantPage } from './match-onboarding/RestaurantPage'
+import { ReadInvitationPage } from './match/ReadInvitationPage'
+import { CommentPage } from './home/CommentPage'
+import { ErrorBoundary } from '@/components/shared/ErrorBoundary'
+import { AnnouncementCarousel } from '@/components/features/matching/announcement/AnnouncementCarousel'
+import { SendInvitationPage } from './match/SendInvitationPage'
+import { AxiosError } from 'axios'
+import type { PostResponse } from '@/apis/dto'
+import { DemoLoginSheet } from './register/DemoLoginSheet'
+import { useAuthStore } from '@/store'
+
+const wrap = (ui: ReactNode, path = '/', route = '/') => (
+    <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter initialEntries={[path]}>
+            <Routes>
+                <Route
+                    path={route}
+                    element={ui}
+                />
+                <Route
+                    path="*"
+                    element={<div>다른 화면</div>}
+                />
+            </Routes>
+        </MemoryRouter>
+    </QueryClientProvider>
+)
+
+beforeEach(() => {
+    socketState.socket = null
+    socketState.initialState = null
+    vi.clearAllMocks()
+})
+afterEach(cleanup)
+
+describe('(6) 단계 화면 소켓 리스너', () => {
+    it.each([
+        ['위치', LocationSelectionPage, 'location-candidate-added'],
+        ['식당', RestaurantPage, 'restaurant-pick-updated']
+    ] as const)(
+        '%s: 소켓이 바뀌면 새 소켓에 다시 붙고 이전 소켓·언마운트에서는 뗀다',
+        (_n, Page, event) => {
+            const first = new FakeSocket()
+            socketState.socket = first
+            const view = render(wrap(<Page />))
+            expect(first.count(event)).toBe(1)
+            const second = new FakeSocket()
+            socketState.socket = second
+            view.rerender(wrap(<Page />))
+            expect(first.count(event)).toBe(0)
+            expect(second.count(event)).toBe(1)
+            view.rerender(wrap(<Page />))
+            expect(second.count(event)).toBe(1)
+            view.unmount()
+            expect(second.count(event)).toBe(0)
+        }
+    )
+
+    it('위치: 처음에 소켓이 없다가 생겨도 갱신을 받는다', () => {
+        const view = render(wrap(<LocationSelectionPage />))
+        const s = new FakeSocket()
+        socketState.socket = s
+        view.rerender(wrap(<LocationSelectionPage />))
+        act(() =>
+            s.fire('location-candidate-added', [
+                { id: 'c1', placeName: '검증로 앞', lat: 37, lng: 127 }
+            ])
+        )
+        expect(screen.getByText('검증로 앞')).toBeTruthy()
+    })
+
+    it('식당: 방송받은 선택이 카드에 반영된다', () => {
+        const s = new FakeSocket()
+        socketState.socket = s
+        socketState.initialState = {
+            stage: 'restaurant',
+            initialState: {
+                initialRestaurants: [{ id: 'r1', place_name: '확정 초밥집' }],
+                restaurantUserList: []
+            }
+        }
+        render(wrap(<RestaurantPage />))
+        act(() =>
+            s.fire('restaurant-pick-updated', [
+                { restaurantId: 'r1', userId: '3' }
+            ])
+        )
+        expect(screen.getByText('확정 초밥집:3')).toBeTruthy()
+    })
+
+    it('식당: 검색 실패(searchFailed)면 빈 목록 대신 안내를 보인다', () => {
+        socketState.socket = new FakeSocket()
+        socketState.initialState = {
+            stage: 'restaurant',
+            initialState: {
+                initialRestaurants: [],
+                restaurantUserList: [],
+                searchFailed: true
+            }
+        }
+        render(wrap(<RestaurantPage />))
+        expect(screen.getByRole('alert').textContent).toBe(
+            '식당을 찾지 못했어요. 다시 검색해 주세요.'
+        )
+    })
+})
+
+describe('(7) 전역 오류 경계', () => {
+    it('렌더 예외가 나면 복구 화면과 새로고침 버튼을 보인다', () => {
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {})
+        const Boom = () => {
+            throw new Error('null.map')
+        }
+        render(
+            <ErrorBoundary>
+                <Boom />
+            </ErrorBoundary>
+        )
+        expect(screen.getByRole('alert').textContent).toContain(
+            '화면을 불러오지 못했어요'
+        )
+        expect(
+            screen.getByRole('button', { name: '새로고침하기' })
+        ).toBeTruthy()
+        expect(screen.getByRole('button', { name: '홈으로 가기' })).toBeTruthy()
+        spy.mockRestore()
+    })
+})
+
+describe('(8) 초대장 수락·거절 중복 방지', () => {
+    const page = () =>
+        wrap(
+            <ReadInvitationPage />,
+            '/read-invitation/7',
+            '/read-invitation/:invitationId'
+        )
+
+    it('같은 순간 연타·수락 후 거절은 요청 1건만 보낸다', () => {
+        render(page())
+        const accept = screen.getByRole('button', { name: '수락하기' })
+        fireEvent.click(accept)
+        fireEvent.click(accept)
+        fireEvent.click(screen.getByRole('button', { name: '거절하기' }))
+        expect(invitationMocks.accept).toHaveBeenCalledTimes(1)
+        expect(invitationMocks.reject).not.toHaveBeenCalled()
+    })
+
+    it('이미 참여한 뒤에도 버튼이 초점을 받아 대화상자를 닫으면 초점이 돌아온다(A3)', () => {
+        render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
+        const button = screen.getByRole('button', { name: '참여하기' })
+        button.focus()
+        fireEvent.click(button)
+        act(() =>
+            joinMocks.onError?.(
+                new AxiosError(
+                    'conflict',
+                    'ERR_BAD_REQUEST',
+                    undefined,
+                    undefined,
+                    {
+                        status: 409,
+                        statusText: 'Conflict',
+                        headers: {},
+                        config: {} as never,
+                        data: { message: '이미 신청한 공고입니다.' }
+                    }
+                )
+            )
+        )
+        const done = screen.getByRole('button', { name: '참여 완료' })
+        expect(done.getAttribute('aria-disabled')).toBe('true')
+        expect((done as HTMLButtonElement).disabled).toBe(false)
+        expect(document.activeElement).toBe(done)
+        fireEvent.click(done)
+        expect(joinMocks.join).toHaveBeenCalledTimes(1)
+    })
+
+    it('실패하면 다시 누를 수 있다', () => {
+        render(page())
+        fireEvent.click(screen.getByRole('button', { name: '수락하기' }))
+        const opts = invitationMocks.accept.mock.calls[0][1] as {
+            onError: () => void
+        }
+        act(() => opts.onError())
+        fireEvent.click(screen.getByRole('button', { name: '수락하기' }))
+        expect(invitationMocks.accept).toHaveBeenCalledTimes(2)
+    })
+
+    it('요청 중이거나 초대장이 없으면 버튼을 막는다', () => {
+        invitationMocks.acceptPending = true
+        render(page())
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: '수락하는 중…'
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(true)
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: '거절하기'
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(true)
+        invitationMocks.acceptPending = false
+        cleanup()
+        render(
+            wrap(
+                <ReadInvitationPage />,
+                '/read-invitation/999',
+                '/read-invitation/:invitationId'
+            )
+        )
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: '수락하기'
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(true)
+    })
+})
+
+describe('(9) 댓글 전송 실패', () => {
+    const page = () => wrap(<CommentPage />, '/post/5', '/post/:postId')
+
+    it('실패하면 토스트를 띄우고 쓰던 글을 되돌린다', () => {
+        render(page())
+        const input = screen.getByLabelText('댓글') as HTMLInputElement
+        fireEvent.change(input, { target: { value: '맛있어 보여요' } })
+        fireEvent.click(screen.getByRole('button', { name: '보내기' }))
+        expect(commentMocks.send).toHaveBeenCalledTimes(1)
+        expect(input.value).toBe('')
+        const opts = commentMocks.send.mock.calls[0][1] as {
+            onError: () => void
+        }
+        act(() => {
+            commentMocks.hookOnError!()
+            opts.onError()
+        })
+        expect(screen.getByRole('status').textContent).toContain(
+            '댓글을 남기지 못했어요'
+        )
+        expect(input.value).toBe('맛있어 보여요')
+    })
+
+    it('빈 글과 한글 조합 중 Enter는 보내지 않는다', () => {
+        render(page())
+        const input = screen.getByLabelText('댓글')
+        fireEvent.click(screen.getByRole('button', { name: '보내기' }))
+        fireEvent.change(input, { target: { value: '   ' } })
+        fireEvent.keyDown(input, { key: 'Enter' })
+        fireEvent.change(input, { target: { value: '맛있' } })
+        fireEvent.keyDown(input, { key: 'Enter', isComposing: true })
+        expect(commentMocks.send).not.toHaveBeenCalled()
+        fireEvent.keyDown(input, { key: 'Enter' })
+        expect(commentMocks.send).toHaveBeenCalledTimes(1)
+    })
+})
+
+const in1h = () => {
+    // 서버 KST 벽시계(오프셋 없음)로 1시간 뒤
+    const d = new Date(Date.now() + 60 * 60 * 1000 + 9 * 60 * 60 * 1000)
+    return d.toISOString().slice(0, 19)
+}
+const lastSeat = (): PostResponse => ({
+    postId: 1,
+    message: '함께 점심 먹어요',
+    meetingAt: '2027-01-02T13:00:00',
+    location: '검증로',
+    targetCount: 2,
+    author: { authorId: 99, name: '김민준', profileImageUrl: '' },
+    createdAt: in1h(),
+    expiredAt: in1h(),
+    participants: [{ name: '최서연', profileImageUrl: '' }]
+})
+const conflict409 = () =>
+    new AxiosError('conflict', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 409,
+        statusText: 'Conflict',
+        headers: {},
+        config: {} as never,
+        data: { message: '마감되었거나 인원이 가득 찬 공고입니다.' }
+    })
+
+describe('(10) 공고 마지막 자리 경합(F32)', () => {
+    it('응답 전에는 성공 대화상자가 없고, 진 쪽(409)에는 실패 안내만 나온다', () => {
+        render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
+        const button = screen.getByRole('button', { name: '참여하기' })
+        fireEvent.click(button)
+        fireEvent.click(button)
+        expect(joinMocks.join).toHaveBeenCalledTimes(1)
+        expect(screen.queryByText('참여했어요!')).toBeNull()
+        act(() => joinMocks.onError?.(conflict409()))
+        expect(screen.queryByText('참여했어요!')).toBeNull()
+        expect(screen.queryByRole('dialog')).toBeNull()
+        // 서버 합니다체 사유 대신 화면 문구(CE-01, #113)
+        expect(screen.getByRole('status').textContent).toContain(
+            '모집이 끝났거나 자리가 다 찼어요.'
+        )
+    })
+
+    it('2xx 응답 뒤에만 성공 대화상자를 띄운다', () => {
+        render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
+        fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
+        expect(screen.queryByRole('dialog')).toBeNull()
+        act(() => joinMocks.onSuccess?.())
+        expect(screen.getByRole('dialog').textContent).toContain('참여했어요!')
+    })
+
+    it("'알림 받기'로 닫은 뒤 다음 참여 성공에도 대화상자를 다시 띄운다(M1)", () => {
+        render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
+        fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
+        act(() => joinMocks.onSuccess?.())
+        fireEvent.click(screen.getByRole('button', { name: '알림 받기' }))
+        expect(screen.queryByRole('dialog')).toBeNull()
+        act(() => joinMocks.onSuccess?.())
+        expect(screen.getByRole('dialog').textContent).toContain('참여했어요!')
+    })
+
+    it('실패하면 다시 누를 수 있다', () => {
+        render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
+        fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
+        act(() => joinMocks.onError?.(new AxiosError('network')))
+        fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
+        expect(joinMocks.join).toHaveBeenCalledTimes(2)
+    })
+})
+
+describe('(11) 초대장 보내기 연타(F40)', () => {
+    const page = () =>
+        wrap(
+            <SendInvitationPage />,
+            '/send-invitation/2',
+            '/send-invitation/:userId'
+        )
+    it('같은 순간 두 번 눌러도 요청은 1건', () => {
+        render(page())
+        const button = screen.getByRole('button', { name: '초대장 보내기' })
+        fireEvent.click(button)
+        fireEvent.click(button)
+        expect(sendMocks.send).toHaveBeenCalledTimes(1)
+    })
+    it('다시 시도할 수 있는 실패면 잠금을 풀고, 409면 막는다', () => {
+        render(page())
+        fireEvent.click(screen.getByRole('button', { name: '초대장 보내기' }))
+        const first = sendMocks.send.mock.calls[0][1] as {
+            onError: (e: unknown) => void
+        }
+        act(() => first.onError(new AxiosError('network')))
+        fireEvent.click(screen.getByRole('button', { name: '초대장 보내기' }))
+        expect(sendMocks.send).toHaveBeenCalledTimes(2)
+        const second = sendMocks.send.mock.calls[1][1] as {
+            onError: (e: unknown) => void
+        }
+        act(() => second.onError(conflict409()))
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: '초대장 보내기'
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(true)
+        expect(screen.getByRole('alert').textContent).toContain(
+            '이미 이 친구에게 보낸 초대장이 있어요.'
+        )
+    })
+    it('시연용 친구(음수 id)에게는 보낼 수 없다', () => {
+        render(
+            wrap(
+                <SendInvitationPage />,
+                '/send-invitation/-3',
+                '/send-invitation/:userId'
+            )
+        )
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: '초대장 보내기'
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(true)
+        expect(sendMocks.send).not.toHaveBeenCalled()
+    })
+})
+
+describe('(12) 시연 계정 바꿔 들어오기(3차 리뷰 D1)', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals()
+        useAuthStore.getState().logout()
+    })
+
+    it('이전 사람의 userId·이름·프로필을 비우고 새 토큰만 남긴다', async () => {
+        useAuthStore.setState({
+            accessToken: 'old-token',
+            userId: '101',
+            username: '김민준',
+            profile: {
+                profileImageUrl: 'a.png',
+                userName: '김민준',
+                bio: '안녕',
+                meetingCount: 3
+            }
+        })
+        const replace = vi.fn()
+        vi.stubGlobal('location', { ...window.location, replace })
+        demoMocks.login.mockResolvedValue({
+            data: { accessToken: 'new-token', signupRequired: false }
+        })
+        render(<DemoLoginSheet onClose={() => {}} />)
+        fireEvent.change(screen.getByLabelText('시연 코드'), {
+            target: { value: 'secret' }
+        })
+        fireEvent.click(screen.getByText('최서연'))
+        fireEvent.click(screen.getByRole('button', { name: '시작하기' }))
+        await vi.waitFor(() => expect(replace).toHaveBeenCalledWith('/'))
+        expect(demoMocks.login).toHaveBeenCalledWith('secret', 2)
+        expect(demoMocks.unregister).toHaveBeenCalledTimes(1)
+        // 이전 사람의 세션이 살아 있을 때 해제해야 하므로 demoLogin 보다 먼저(r4-m2)
+        expect(demoMocks.unregister.mock.invocationCallOrder[0]).toBeLessThan(
+            demoMocks.login.mock.invocationCallOrder[0]
+        )
+        const state = useAuthStore.getState()
+        expect(state.accessToken).toBe('new-token')
+        expect(state.userId).toBeNull()
+        expect(state.username).toBeNull()
+        expect(state.profile.userName).toBeNull()
+    })
+})

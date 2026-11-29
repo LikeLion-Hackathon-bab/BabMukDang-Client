@@ -1,0 +1,41 @@
+import { describe, expect, it } from 'vitest'
+import { AxiosError, type AxiosResponse } from 'axios'
+import { apiErrorOf, springReasonCopy } from './serverCopy'
+
+const httpError = (status: number, data: object = {}) =>
+    new AxiosError('fail', String(status), undefined, undefined, {
+        status,
+        data
+    } as AxiosResponse)
+
+describe('서버 사유 문구를 화면 문구로(CE-02, CE-18, CE-19, CE-63)', () => {
+    it('알려진 합니다체 사유는 해요체 문구로 바꾼다', () => {
+        expect(
+            springReasonCopy(
+                httpError(409, { message: '이미 확정된 밥약입니다.' })
+            )
+        ).toBe('이미 확정된 밥약이에요. 내 밥약에서 확인해 주세요.')
+        expect(
+            springReasonCopy(
+                httpError(409, {
+                    message: '참여자가 있는 공고는 삭제할 수 없습니다.'
+                })
+            )
+        ).toBe('참여한 친구가 있어서 삭제할 수 없어요. 공고를 마감해 주세요.')
+    })
+
+    it('모르는 사유와 axios 오류가 아닌 값은 undefined', () => {
+        expect(
+            springReasonCopy(httpError(409, { message: 'Conflict' }))
+        ).toBeUndefined()
+        expect(springReasonCopy(httpError(500))).toBeUndefined()
+        expect(springReasonCopy(new Error('x'))).toBeUndefined()
+    })
+
+    it('apiErrorOf는 상태·code·message를 꺼낸다', () => {
+        expect(
+            apiErrorOf(httpError(400, { code: 'REQUEST_001', message: 'm' }))
+        ).toEqual({ status: 400, code: 'REQUEST_001', message: 'm' })
+        expect(apiErrorOf('x')).toEqual({})
+    })
+})

@@ -1,0 +1,190 @@
+import {
+    ActionToast,
+    CardChoice,
+    CustomFoodInput,
+    NextButton
+} from '@/components'
+import { useNavigate } from 'react-router-dom'
+import { useRef, useState } from 'react'
+import { ALLERGY_OPTIONS, ALL_FOOD_OPTIONS } from '@/apis/foodCodes'
+import { useRegisterStore } from '@/store/registerStore'
+import { useSubmitOnboarding } from '@/query/registerQuery'
+import {
+    clearPendingReferralCode,
+    readPendingReferralCode,
+    redeemReferral
+} from '@/apis/referral'
+import { redeemErrorMessage } from '@/query/referralQuery'
+import { isUploadFileError } from '@/apis/upload'
+import { cn } from '@/lib/utils'
+import { REGISTER_SCREEN } from './registerScreen'
+import {
+    CUSTOM_ALLERGY_LIMIT_MESSAGE,
+    CUSTOM_ALLERGY_MAX,
+    preferenceSaveErrorMessage
+} from '@/lib/customAllergy'
+
+export function AllergicMenuPage() {
+    const navigate = useNavigate()
+    const draft = useRegisterStore()
+    const [selectedKeys, setSelectedKeys] = useState<Set<string>>(
+        () => new Set(draft.cantEatCodes)
+    )
+    const [custom, setCustom] = useState<string[]>(draft.customCantEatLabels)
+    const [toast, setToast] = useState<string | null>(null)
+    // 저장을 한 번만 보내기 위한 표시. isPending 은 다음 렌더에야 바뀌어서
+    // 같은 순간 두 번 누르면 둘 다 통과한다. ref 는 누르는 즉시 바뀐다.
+    const submittingRef = useRef(false)
+    // 저장이 끝났으면 완료 화면이 뜰 때까지 버튼을 계속 막는다.
+    // 완료 화면 조각을 받는 동안(느린 망) 이 화면이 남아 있고, 그때 draft 는 이미 비어 있다.
+    const [saved, setSaved] = useState(false)
+    const { mutate: submit, isPending } = useSubmitOnboarding(
+        async ({ prefsSkipped }) => {
+            setSaved(true)
+            draft.complete()
+            // 초대 링크(/invite?code=)로 들어왔으면 가입을 마친 지금 코드를 등록한다.
+            const pending = readPendingReferralCode()
+            let referral: string | undefined
+            if (pending) {
+                try {
+                    await redeemReferral(pending)
+                    referral = '초대 코드를 등록했어요.'
+                } catch (e) {
+                    referral = redeemErrorMessage(e)
+                }
+                clearPendingReferralCode()
+            }
+            // replace: 뒤로 가기로 이미 저장한 마지막 입력 화면에 다시 오지 않게 한다.
+            navigate('/finish-register', {
+                replace: true,
+                state: { prefsSkipped, referral }
+            })
+        },
+        e => {
+            submittingRef.current = false
+            setToast(
+                isUploadFileError(e)
+                    ? e.message
+                    : preferenceSaveErrorMessage(
+                          e,
+                          '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
+                      )
+            )
+        }
+    )
+
+    const toggle = (key: string) => {
+        setSelectedKeys(prev => {
+            const next = new Set(prev)
+            if (next.has(key)) next.delete(key)
+            else next.add(key)
+            return next
+        })
+    }
+
+    // 직접 입력이 선택지 라벨과 같으면 그 카드를 선택한다.
+    const addCustom = (label: string) => {
+        const option = ALLERGY_OPTIONS.find(o => o.label === label)
+        if (option) {
+            setSelectedKeys(prev => new Set(prev).add(option.code))
+            return
+        }
+        setCustom(prev => {
+            if (prev.includes(label)) return prev
+            // Spring MemberCustomAllergy.MAX_COUNT(10개)를 넘으면 저장이 400으로 막힌다.
+            if (prev.length >= CUSTOM_ALLERGY_MAX) {
+                setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
+                return prev
+            }
+            return [...prev, label]
+        })
+    }
+
+    const onNext = () => {
+        if (submittingRef.current || isPending || saved) return
+        if (!draft.userName) {
+            // 이번 접속에서 가입 저장을 마쳤으면(완료 화면에서 뒤로 온 경우 등) 처음으로 보내지 않고 완료 화면으로 간다.
+            // 계정 이름(username)으로는 보지 않는다. 가입 전 계정에도 서버가 이름을 줄 수 있다.
+            if (draft.completed) {
+                navigate('/finish-register', { replace: true })
+                return
+            }
+            // 새로고침 등으로 앞 단계 입력이 사라졌다.
+            navigate('/onboarding')
+            return
+        }
+        submittingRef.current = true
+        const picked = ALLERGY_OPTIONS.filter(o => selectedKeys.has(o.code))
+        draft.setCantEat(
+            picked.map(o => o.code),
+            custom
+        )
+        const likedCodes = draft.likedCodes.filter(code =>
+            ALL_FOOD_OPTIONS.some(o => o.code === code)
+        )
+        submit({
+            userName: draft.userName,
+            file: draft.file,
+            likedCodes,
+            dislikedCodes: picked
+                .filter(o => o.kind === 'dislike')
+                .map(o => o.code),
+            allergyCodes: picked
+                .filter(o => o.kind === 'allergy')
+                .map(o => o.code),
+            customLikedLabels: draft.customLikedLabels,
+            customDislikedLabels: [],
+            customAllergyLabels: custom
+        })
+    }
+
+    return (
+        // 시안 2329:14004: 흰 바탕, 카드는 안내 아래 위쪽, 직접 입력 칸은 카드 아래.
+        // 아래 여백은 고정된 다음 버튼(bottom-40)에 입력 칸이 가리지 않게 둔다.
+        <div
+            className={cn(
+                REGISTER_SCREEN,
+                'flex flex-col gap-40 bg-white pb-[calc(var(--bottom-nav-height,5.625rem)+3rem)]'
+            )}>
+            <div className="flex flex-col gap-12 pt-24">
+                <h1 className="text-title2-semibold text-gray-8">
+                    알레르기나 못먹는 음식이 있다면 <br />
+                    골라주세요.
+                </h1>
+                <p className="text-caption-medium text-gray-5">
+                    개수 상관없이 눌러 주세요. <br />더 추가하고 싶은 음식이
+                    있다면 텍스트로 입력해 주세요.
+                </p>
+            </div>
+
+            <div className="grid grid-cols-3 justify-items-center gap-12">
+                {ALLERGY_OPTIONS.map(option => (
+                    <CardChoice
+                        key={option.code}
+                        label={option.label}
+                        selected={selectedKeys.has(option.code)}
+                        onToggle={() => toggle(option.code)}
+                    />
+                ))}
+            </div>
+            <CustomFoodInput
+                placeholder="직접 입력하기"
+                label="알레르기 반응 음식 더 입력하기"
+                values={custom}
+                onAdd={addCustom}
+                onRemove={label =>
+                    setCustom(prev => prev.filter(v => v !== label))
+                }
+            />
+            <NextButton
+                onClick={onNext}
+                disabled={isPending || saved}
+                busy={isPending}
+            />
+            <ActionToast
+                message={toast}
+                onClose={() => setToast(null)}
+            />
+        </div>
+    )
+}

@@ -1,0 +1,195 @@
+export interface BaseResponse<T> {
+    code: number
+    message: string
+    data: T
+}
+export interface Menu {
+    code: string
+    label: string
+}
+export interface Post {
+    targetCount: number
+    meetingAt: string //2025-08-08T22:30
+    location: string
+    message: string
+}
+
+export type PostRequest = Post
+export interface PostResponse extends Post {
+    postId: number
+    author: {
+        authorId: number
+        name: string
+        profileImageUrl: string
+    }
+    createdAt: string
+    // 모집 마감 시각(KST, 오프셋 없음). 새 공고는 createdAt+2h, 다시 모집한 공고는 min(다시 연 시각+2h, meetingAt).
+    // 옛 서버에는 없다(contracts/post-status.md).
+    expiredAt?: string
+    // 지금 목록 응답에는 없다. 오면 수동 마감을 구분하는 데 쓴다(N8).
+    status?: 'OPEN' | 'CLOSED' | 'COMPLETED'
+    participants: {
+        // 새 Spring 이 주면 '이미 참여' 판단에 쓴다(14번 A3). 옛 응답에는 없다.
+        memberId?: number
+        name: string
+        profileImageUrl: string
+    }[]
+    // 새 Spring 이 주면 우선한다(14번 A3)
+    joinedByMe?: boolean
+}
+
+export interface TokenResponse {
+    accessToken: string
+    // 보안 S2: 새 Spring은 보내지 않는다(HttpOnly 쿠키에만). 옛 서버가 보내도 Client는 읽지 않는다.
+    refreshToken?: never
+    accessTokenMaxAge: number
+}
+
+export interface CommentResponse {
+    commentId: number
+    authorId: number
+    authorUsername: string
+    parentCommentId: number
+    content: string
+    createdAt: string
+    profileImageUrl?: string
+    distance?: string
+    replies?: CommentResponse[]
+}
+export interface ArticleSummaryResponse {
+    articleId: number
+    authorId: number
+    authorUsername: string
+    imageUrl: string
+    mealDate: string
+    mealTime: LocalTime
+    restaurantName: string
+    likeCount: number
+    commentCount: number
+    likedByMe: boolean
+    createdAt: string
+    expiresAt: string
+    taggedMemberIds: number[]
+}
+
+interface LocalTime {
+    hour: number
+    minute: number
+    second: number
+    nano: number
+}
+
+interface SortObject {
+    empty: boolean
+    sorted: boolean
+    unsorted: boolean
+}
+
+interface PageableObject {
+    offset: number
+    sort: SortObject
+    paged: boolean
+    pageNumber: number
+    pageSize: number
+    unpaged: boolean
+}
+export interface PageArticleSummaryResponse {
+    totalElements: number
+    totalPages: number
+    first: boolean
+    size: number
+    content: ArticleSummaryResponse[]
+    number: number
+    sort: SortObject
+    numberOfElements: number
+    pageable: PageableObject
+    last: boolean
+    empty: boolean
+}
+
+export interface RestaurantInfo {
+    placeId: string
+    placeName: string
+    addressName: string
+    roadAddressName: string
+    phoneNumber: string
+    placeUrl: string
+    distance?: string
+    categoryGroupCode: string
+    categoryGroupName: string
+    categoryName: string
+    x: number
+    y: number
+}
+
+export interface ArticleDetailResponse {
+    articleId: number
+    authorId: number
+    authorUsername: string
+    imageUrl: string
+    mealDate: string
+    mealTime: LocalTime
+    restaurant: RestaurantInfo
+    likeCount: number
+    commentCount: number
+    likedByMe: boolean
+    createdAt: string
+    expiresAt: string
+    // Spring 상세 응답에 추가 제안. 지금은 없다.
+    taggedMemberIds?: number[]
+}
+
+export interface ArticlePostRequest {
+    imageUrl: string
+    method: 'ALBUM' | 'CAMERA'
+    mealDate: string
+    mealTime: string
+    restaurant: RestaurantInfo
+    taggedMemberIds: number[]
+    camera: boolean
+    album: boolean
+}
+export interface LikePostResponse {
+    liked: boolean
+    likeCount: number
+}
+
+export interface CommentPostRequest {
+    content: string
+    parentCommentId?: number
+}
+
+export interface Onboarding {
+    likedCodes: string[]
+    dislikedCodes: string[]
+    allergyCodes: string[]
+}
+export type OnboardingPreferenceRequest = Onboarding
+export type OnboardingPreferenceResponse = Onboarding
+
+export interface PreferenceSummaryResponse {
+    likes: Menu[]
+    dislikes: Menu[]
+    allergies: Menu[]
+}
+
+export interface PreferenceMetaResponse {
+    onboardedAt: string
+    lastUpdatedAt: string
+    revision: number
+}
+
+// Friend Meal related DTOs
+export interface FriendMealResponse {
+    memberId: number
+    userName: string
+    profileImageUrl: string
+    hungry: boolean
+    label: string
+}
+
+export interface FriendMealFilter {
+    filter: 'ALL'
+}
+
+export type FriendMealListResponse = BaseResponse<FriendMealResponse[]>
