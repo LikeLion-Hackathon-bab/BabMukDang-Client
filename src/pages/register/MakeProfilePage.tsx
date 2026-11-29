@@ -11,7 +11,8 @@ import { useGetMyProfile } from '@/query/profileQuery'
 export function MakeProfilePage() {
     const navigate = useNavigate()
     const draft = useRegisterStore()
-    const [name, setName] = useState(draft.userName)
+    // 새로고침해도 쓰던 이름을 다시 채운다(초안)
+    const [name, setName] = useState(draft.nameInput || draft.userName)
     const [file, setFile] = useState<File | null>(draft.file)
     const [previewUrl, setPreviewUrl] = useState<string | null>(() =>
         draft.file ? URL.createObjectURL(draft.file) : null
@@ -43,6 +44,7 @@ export function MakeProfilePage() {
             const url = URL.createObjectURL(file)
             setPreviewUrl(url)
             setFile(file)
+            draft.setPhoto(file)
         }
     }
 
@@ -74,27 +76,37 @@ export function MakeProfilePage() {
 
             {/* Avatar + album overlay */}
             <div className="flex w-full flex-col items-center justify-center gap-54">
-                <div className="relative">
-                    <ProfileAvatar
-                        src={shownImageUrl}
-                        label="내 프로필 사진"
-                        className="shadow-drop-1 size-176"
-                    />
-                    {/* 프로필 이미지 업로드 버튼 */}
-                    <button
-                        type="button"
-                        onClick={() => fileInputRef.current?.click()}
-                        aria-label="앨범에서 사진 선택"
-                        className="bg-gray-2 absolute right-0 bottom-0 flex size-41 items-center justify-center rounded-full">
-                        <AlbumIcon />
-                    </button>
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        onChange={onSelectImage}
-                        className="hidden"
-                    />
+                <div className="flex flex-col items-center gap-12">
+                    <div className="relative">
+                        <ProfileAvatar
+                            src={shownImageUrl}
+                            label="내 프로필 사진"
+                            className="shadow-drop-1 size-176"
+                        />
+                        {/* 프로필 이미지 업로드 버튼 */}
+                        <button
+                            type="button"
+                            onClick={() => fileInputRef.current?.click()}
+                            aria-label="앨범에서 사진 선택"
+                            className="bg-gray-2 absolute right-0 bottom-0 flex size-41 items-center justify-center rounded-full">
+                            <AlbumIcon />
+                        </button>
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/*"
+                            onChange={onSelectImage}
+                            className="hidden"
+                        />
+                    </div>
+                    {/* 사진은 초안에 남기지 않는다. 새로고침 전에 골랐으면 다시 고르라고 알린다 */}
+                    {draft.photoLost && !file && (
+                        <p
+                            role="status"
+                            className="text-caption-medium text-gray-6 text-center">
+                            새로고침해서 사진이 빠졌어요. 다시 골라 주세요.
+                        </p>
+                    )}
                 </div>
                 {/* 이름 입력 */}
                 {/* 초점 테두리가 글자 수를 덮지 않게 간격을 두고, 글자를 키워도 글자 수가 화면 밖으로 나가지 않게(11번 항목 4, 20번 BV4) */}
@@ -104,7 +116,11 @@ export function MakeProfilePage() {
                             type="text"
                             aria-label="이름 (6자 이내)"
                             value={name}
-                            onChange={e => setName(e.target.value.slice(0, 6))}
+                            onChange={e => {
+                                const next = e.target.value.slice(0, 6)
+                                setName(next)
+                                draft.setNameInput(next)
+                            }}
                             placeholder="이름을 입력해 주세요."
                             className="text-body1-medium text-gray-6 w-full min-w-0 flex-1 bg-transparent focus:outline-none"
                         />
