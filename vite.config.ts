@@ -117,18 +117,35 @@ export default defineConfig({
                 name: '밥먹댕',
                 short_name: '밥먹댕',
                 id: '/',
-                description: '밥먹댕은 밥먹댕 댕',
-                theme_color: '#2563eb',
+                description: '친구와 즉흥적으로 밥 약속을 잡는 밥먹댕',
+                theme_color: '#ffffff',
                 background_color: '#ffffff',
                 display: 'standalone',
                 orientation: 'portrait',
                 start_url: '/',
                 scope: '/',
+                // SVG만 있으면 일부 안드로이드·iOS가 아이콘을 못 쓴다. PNG 192·512와 maskable을 함께 둔다(MB-06)
                 icons: [
                     {
                         src: '/app_logo.svg',
                         sizes: 'any',
                         type: 'image/svg+xml'
+                    },
+                    {
+                        src: '/icons/icon-192.png',
+                        sizes: '192x192',
+                        type: 'image/png'
+                    },
+                    {
+                        src: '/icons/icon-512.png',
+                        sizes: '512x512',
+                        type: 'image/png'
+                    },
+                    {
+                        src: '/icons/icon-maskable-512.png',
+                        sizes: '512x512',
+                        type: 'image/png',
+                        purpose: 'maskable'
                     }
                 ],
                 categories: ['food', 'group'],
