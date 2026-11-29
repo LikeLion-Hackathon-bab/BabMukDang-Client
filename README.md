@@ -37,7 +37,7 @@ Vite 빌드 때 번들에 박히는 공개 값이다. 비밀을 넣지 않는다
 | `VITE_SERVER_URL` | axios `client` baseURL, 카카오 로그인 시작 `/oauth2/authorization/kakao` | `http://localhost:8080` | **설정하지 않는다** |
 | `VITE_WEBSOCKET_URL` | Socket.IO(`/announcement`, `/invitation`), 업로드 presign(`withCredentials: false`) | `http://localhost:3000` | `https://ws.<IP>.sslip.io` |
 | `VITE_CDN_URL` | 메뉴 카테고리 `categories.json`, 메뉴 이미지 | 시험용 CDN 또는 로컬 정적 서버 | CloudFront 주소(`https://dxxxx.cloudfront.net`) |
-| `VITE_KAKAO_MAP_JS_KEY` | 카카오 지도 SDK(공고 장소 고르기, 게시물 식당 검색) | 카카오 앱의 JavaScript 키 | 같은 키 |
+| `VITE_KAKAO_MAP_JS_KEY` | 카카오 지도 SDK(공고 장소 고르기, 게시물 식당 검색) | 카카오 앱의 JavaScript 키 | 같은 키. Production·Preview 둘 다 넣는다. 없으면 지도 자리에 안내만 뜬다 |
 
 - 운영에서 `VITE_SERVER_URL`을 비우는 이유: 비우면 API와 로그인이 같은 출처(`babmuckdang.vercel.app`)로 가고, `vercel.json` rewrite가 Spring으로 넘긴다. 절대 URL을 넣으면 rewrite를 건너뛰어 쿠키가 서드파티가 된다. 그러면 Safari 등에서 토큰 갱신이 실패해 `/login`으로 계속 돌아간다.
 - `VITE_CDN_URL`의 `categories.json`은 `fetch`로 읽으므로 CDN에 Client 출처 CORS가 있어야 한다. `.avif`는 `Content-Type: image/avif`로 올린다.
