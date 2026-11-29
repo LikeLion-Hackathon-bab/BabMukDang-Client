@@ -5,6 +5,7 @@ import { restoreSession } from '@/apis/client'
 import { Header, BottomNavigation } from '@/components'
 import { useAuthStore } from '@/store'
 import { useGetMyProfile } from '@/query'
+import { sessionRestoreNotice } from '@/lib/sessionNotice'
 
 export function Layout() {
     const { userId, username, setUserId, setUsername, setProfile } =
@@ -31,13 +32,17 @@ export function Layout() {
     useEffect(() => {
         if (useAuthStore.getState().accessToken) return
         let active = true
-        restoreSession().catch(() => {
+        restoreSession().catch(e => {
             // 쿼리를 유지한다: Spring이 로그인 실패를 /?error=social_login_failed 처럼 알려 주므로(N4)
             // 쿼리를 버리면 로그인 화면이 실패 안내를 띄우지 못한다.
+            // 연결·서버 문제면 로그인이 풀린 게 아니므로 그 이유를 함께 넘긴다(CE-34).
             if (active)
                 navigate(
                     { pathname: '/login', search: location.search },
-                    { replace: true }
+                    {
+                        replace: true,
+                        state: { notice: sessionRestoreNotice(e) }
+                    }
                 )
         })
         return () => {
