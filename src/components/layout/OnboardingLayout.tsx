@@ -12,6 +12,7 @@ import {
     Header
 } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
+import { LoadingText } from '@/components/shared/LoadState'
 
 export const OnboardingLayout = () => {
     const [isChatOpen, setIsChatOpen] = useState(false)
@@ -112,12 +113,11 @@ const ContentBlocker = () => {
             ) : (
                 // 소켓이 없는 때는 로그인 갱신을 기다리는 중이다. 갱신이 실패하면 SocketContext가
                 // 홈으로 보낸다. 그래서 오류 문구 대신 들어가는 중이라고 알린다(CE-30).
-                <div className="flex h-full w-full flex-col items-center justify-center gap-12 py-40">
-                    <p
-                        role="status"
-                        className="text-body2-medium text-gray-5">
-                        대기실에 들어가는 중…
-                    </p>
+                <div className="flex w-full flex-col items-center gap-12 py-40">
+                    <LoadingText
+                        text="대기실에 들어가는 중…"
+                        className="py-0"
+                    />
                     <button
                         type="button"
                         className="text-body2-semibold text-gray-7 min-h-44 underline"
