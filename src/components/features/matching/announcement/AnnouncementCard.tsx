@@ -34,32 +34,30 @@ export function AnnouncementCard({
             className={`shadow-drop-1 rounded-16 flex min-h-353 w-full flex-col items-center justify-between gap-12 bg-white px-12 py-8 transition-all duration-200 ${
                 isActive ? 'cursor-pointer hover:shadow-lg' : 'cursor-pointer'
             }`}>
-            {/* Header with creator info and time left */}
-            <div className="flex w-full items-center justify-between gap-8">
-                <div className="flex min-w-0 items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
-                    {announcement.author.profileImageUrl ? (
-                        <img
-                            loading="lazy"
-                            decoding="async"
-                            src={announcement.author.profileImageUrl}
-                            alt="profile"
-                            className="size-20 rounded-full"
-                        />
-                    ) : (
-                        <ProfileDefaultIcon className="size-20" />
-                    )}
-                    <span className="text-body1-semibold min-w-0 break-words break-keep">
-                        {announcement.author.name}
-                    </span>
-                </div>
-                <span className="text-caption-medium text-gray-5 shrink-0">
-                    {formatTimeLeft(announcement, now)}
+            {/* 작성자. 시안의 ⋮(공고 삭제, F35)는 보류 기능이라 남의 공고 카드에는 두지 않는다 */}
+            <div className="flex w-full items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
+                {announcement.author.profileImageUrl ? (
+                    <img
+                        loading="lazy"
+                        decoding="async"
+                        src={announcement.author.profileImageUrl}
+                        alt="profile"
+                        className="size-20 rounded-full"
+                    />
+                ) : (
+                    <ProfileDefaultIcon className="size-20" />
+                )}
+                <span className="text-body1-semibold min-w-0 break-words break-keep">
+                    {announcement.author.name}
                 </span>
             </div>
 
-            {/* Title */}
+            {/* 남은 시간과 제목(시안 1356:6026: '30분 후 종료'를 제목 위 가운데) */}
             <div className="flex w-full max-w-218 flex-col gap-20">
-                <div className="text-center">
+                <div className="flex flex-col items-center gap-8 text-center">
+                    <span className="text-caption-medium text-gray-5">
+                        {formatTimeLeft(announcement, now)}
+                    </span>
                     <span className="text-title1-bold break-words break-keep whitespace-pre-line">
                         {announcement.message}
                     </span>
@@ -146,6 +144,6 @@ export function EmptyAnnouncementCard() {
 }
 
 function formatTime(meetingAt: string) {
-    // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10시 30분, 브라우저 시간대와 무관
+    // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10:30, 브라우저 시간대와 무관
     return formatServerMeetingTime(meetingAt)
 }

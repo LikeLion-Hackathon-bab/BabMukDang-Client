@@ -4,6 +4,8 @@ import { ActionToast, NextButton } from '@/components'
 import { useNavigate } from 'react-router-dom'
 import { useRegisterStore } from '@/store/registerStore'
 import { checkPickedFile } from '@/apis/upload'
+import { cn } from '@/lib/utils'
+import { REGISTER_SCREEN } from './registerScreen'
 
 export function MakeProfilePage() {
     const navigate = useNavigate()
@@ -49,12 +51,19 @@ export function MakeProfilePage() {
     }
 
     return (
-        <div className="flex h-full w-full flex-col justify-between">
+        <div
+            className={cn(
+                REGISTER_SCREEN,
+                'flex flex-col justify-between bg-white'
+            )}>
             {/* Title */}
-            <div className="pt-24">
+            <div className="flex flex-col gap-12 pt-24">
                 <h1 className="text-title2-semibold text-black">
                     프로필을 만들어주세요!
                 </h1>
+                <p className="text-caption-medium text-gray-5">
+                    앱에서 사용될 프로필 이름을 정해주세요.
+                </p>
             </div>
 
             {/* Avatar + album overlay */}

@@ -168,6 +168,6 @@ const isClockOnly = (value: string) =>
 
 function formatTime(meetingAt: string) {
     if (isClockOnly(meetingAt)) return formatRoomTime(meetingAt) ?? meetingAt
-    // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10시 30분, 브라우저 시간대와 무관
+    // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10:30, 브라우저 시간대와 무관
     return formatServerMeetingTime(meetingAt)
 }

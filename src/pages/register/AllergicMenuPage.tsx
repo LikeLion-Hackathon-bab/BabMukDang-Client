@@ -16,6 +16,8 @@ import {
 } from '@/apis/referral'
 import { redeemErrorMessage } from '@/query/referralQuery'
 import { isUploadFileError } from '@/apis/upload'
+import { cn } from '@/lib/utils'
+import { REGISTER_SCREEN } from './registerScreen'
 
 const CUSTOM_ALLERGY_MAX = 50
 
@@ -113,7 +115,13 @@ export function AllergicMenuPage() {
     }
 
     return (
-        <div className="flex h-full w-full flex-col justify-between gap-20 pb-100">
+        // 시안 2329:14004: 흰 바탕, 카드는 안내 아래 위쪽, 직접 입력 칸은 카드 아래.
+        // 아래 여백은 고정된 다음 버튼(bottom-40)에 입력 칸이 가리지 않게 둔다.
+        <div
+            className={cn(
+                REGISTER_SCREEN,
+                'flex flex-col gap-40 bg-white pb-[calc(var(--bottom-nav-height,5.625rem)+3rem)]'
+            )}>
             <div className="flex flex-col gap-12 pt-24">
                 <h1 className="text-title2-semibold text-gray-8">
                     알레르기나 못먹는 음식이 있다면 <br />
@@ -136,7 +144,8 @@ export function AllergicMenuPage() {
                 ))}
             </div>
             <CustomFoodInput
-                placeholder="알레르기 반응 음식 더 입력하기"
+                placeholder="직접 입력하기"
+                label="알레르기 반응 음식 더 입력하기"
                 values={custom}
                 onAdd={addCustom}
                 onRemove={label =>

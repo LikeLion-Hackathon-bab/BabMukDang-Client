@@ -14,6 +14,7 @@ export default defineConfig({
             'src/apis/push.test.ts',
             'src/apis/article.like.test.ts',
             'src/contexts/SocketContext.test.tsx',
+            'src/contexts/SocketContext.connectOnce.test.tsx',
             'src/contexts/SocketContext.connect.test.tsx',
             'src/components/features/notification/useOpenNotification.test.tsx',
             'src/components/shared/RestaurantCard.test.tsx',
@@ -21,7 +22,8 @@ export default defineConfig({
             'src/components/features/profile/ProfileSection.test.tsx',
             'src/components/features/meeting/MeetingCard.test.tsx',
             'src/pages/match-onboarding/voteRetryGuard.test.tsx',
-            'src/components/shared/RestaurantCard.blank.test.tsx'
+            'src/components/shared/RestaurantCard.blank.test.tsx',
+            'src/query/mealStatusQuery.test.tsx'
         ]
     }
 })
