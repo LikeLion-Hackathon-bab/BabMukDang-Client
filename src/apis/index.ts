@@ -7,7 +7,11 @@ export {
     deleteAnnouncement,
     updateAnnouncement,
     cancelAnnouncement,
-    getAnnouncement
+    getAnnouncement,
+    unsubscribeAnnouncement,
+    getJoinRequests,
+    decideJoinRequest,
+    cancelParticipation
 } from './announcement'
 export { client } from './client'
 export { logout, refresh } from './auth'
