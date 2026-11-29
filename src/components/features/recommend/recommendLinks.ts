@@ -1,0 +1,14 @@
+// 추천 화면들이 같이 쓰는 버튼 모양. 누르는 영역은 44px 이상.
+export const primaryAction =
+    'rounded-12 bg-primary-main text-body1-semibold flex min-h-48 w-full items-center justify-center px-16 py-12 text-center text-white disabled:opacity-50'
+export const secondaryAction =
+    'rounded-12 border-gray-2 text-body2-semibold text-gray-7 flex min-h-44 items-center justify-center border bg-white px-12 py-10 text-center disabled:opacity-50'
+
+export const placesPath = (menu?: string) =>
+    menu?.trim()
+        ? `/recommend/places?menu=${encodeURIComponent(menu.trim())}`
+        : '/recommend/places'
+
+// 추천 결과 쿼리 키. 프로필(취향) 저장 뒤에는 ['menu-recommendation'] 전체를 무효화한다.
+export const recommendationKey = (mode: 'EXCLUDE' | 'PENALIZE') =>
+    ['menu-recommendation', 'me', mode] as const
