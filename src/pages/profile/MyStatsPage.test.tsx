@@ -8,6 +8,18 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AxiosError, AxiosHeaders } from 'axios'
+
+function invalidPeriod() {
+    const headers = new AxiosHeaders()
+    return new AxiosError('x', '400', { headers }, null, {
+        status: 400,
+        statusText: '',
+        headers: {},
+        config: { headers },
+        data: { code: 'INVALID_PERIOD' }
+    })
+}
 
 const api = vi.hoisted(() => ({ getMyStatistics: vi.fn() }))
 vi.mock('@/apis/client', () => ({ client: {} }))
@@ -204,5 +216,16 @@ describe('내 식사 통계(C-STAT1)', () => {
         renderPage('/my-stats?period=custom&from=2026-11-01&to=2026-11-15')
         await screen.findByText('6회')
         expect(lastCall()).toEqual({ from: '2026-11-01', to: '2026-11-15' })
+    })
+
+    it('서버가 기간을 거절하면(400 INVALID_PERIOD) 일반 오류와 다른 안내를 보인다', async () => {
+        api.getMyStatistics.mockRejectedValue(invalidPeriod())
+        renderPage()
+        expect((await screen.findByRole('alert')).textContent).toContain(
+            '기간을 다시 골라 주세요'
+        )
+        expect(
+            screen.queryByRole('button', { name: /통계를 불러오지 못했어요/ })
+        ).toBeNull()
     })
 })

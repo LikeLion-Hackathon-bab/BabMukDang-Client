@@ -8,6 +8,18 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AxiosError, AxiosHeaders } from 'axios'
+
+function invalidPeriod() {
+    const headers = new AxiosHeaders()
+    return new AxiosError('x', '400', { headers }, null, {
+        status: 400,
+        statusText: '',
+        headers: {},
+        config: { headers },
+        data: { code: 'INVALID_PERIOD' }
+    })
+}
 
 const getMyArticles = vi.hoisted(() => vi.fn())
 vi.mock('@/apis/client', () => ({ client: {} }))
@@ -151,5 +163,46 @@ describe('지난 밥 인증 내역 탭·기간(C-STAT1)', () => {
         expect(
             await screen.findByText('아직 밥 인증 내역이 없어요')
         ).toBeTruthy()
+    })
+
+    it('날짜 배지와 묶음은 식사한 날(mealDate) 기준이다', async () => {
+        getMyArticles.mockResolvedValue(
+            page([
+                // 18일에 먹고 20일에 올림
+                { ...article, articleId: 1, mealDate: '2026-11-18' },
+                {
+                    ...article,
+                    articleId: 2,
+                    mealDate: '2026-11-18',
+                    createdAt: '2026-11-21T09:00:00'
+                },
+                { ...article, articleId: 3, mealDate: '2026-11-17' }
+            ])
+        )
+        renderPage()
+        expect(
+            await screen.findAllByAltText('11/18 밥 인증 사진')
+        ).toHaveLength(2)
+        expect(screen.getAllByText('11/18')).toHaveLength(1)
+        expect(screen.getByText('11/17')).toBeTruthy()
+        expect(screen.queryByText('11/20')).toBeNull()
+        expect(screen.queryByText('11/21')).toBeNull()
+    })
+
+    it('탭과 패널이 id 로 이어진다', async () => {
+        renderPage('/bob-check-history?type=tagged')
+        const panel = await screen.findByRole('tabpanel', { name: '태그된 글' })
+        const tab = screen.getByRole('tab', { name: '태그된 글' })
+        expect(tab.getAttribute('aria-controls')).toBe(panel.id)
+        expect(panel.getAttribute('aria-labelledby')).toBe(tab.id)
+    })
+
+    it('서버가 기간을 거절하면(400 INVALID_PERIOD) 기간을 다시 고르라고 한다', async () => {
+        getMyArticles.mockRejectedValue(invalidPeriod())
+        renderPage('/bob-check-history?period=7d')
+        expect((await screen.findByRole('alert')).textContent).toContain(
+            '기간을 다시 골라 주세요'
+        )
+        expect(screen.queryByText(/불러오지 못했어요/)).toBeNull()
     })
 })

@@ -16,6 +16,9 @@ export const PERIOD_LABELS: Record<PeriodKey, string> = {
     custom: '직접 선택'
 }
 export const MAX_PERIOD_DAYS = 366
+/** 서버가 400 INVALID_PERIOD 로 거절했을 때(기기 날짜가 어긋나 오늘이 다를 때 등) */
+export const PERIOD_REJECTED =
+    '기간을 다시 골라 주세요. 오늘 이후나 1년이 넘는 기간은 볼 수 없어요.'
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/
 const pad = (n: number) => String(n).padStart(2, '0')

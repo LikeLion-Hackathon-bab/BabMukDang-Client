@@ -5,7 +5,8 @@ import type { MyStatistics } from '@/apis/statistics'
 import { useMyStatistics } from '@/query/statisticsQuery'
 import { PeriodFilter } from '@/components/features/profile/PeriodFilter'
 import { usePeriodSearch } from '@/components/features/profile/usePeriodSearch'
-import type { PeriodKey } from '@/lib/statsPeriod'
+import { PERIOD_REJECTED, type PeriodKey } from '@/lib/statsPeriod'
+import { apiErrorOf } from '@/lib/serverCopy'
 
 const STATS_PERIODS: PeriodKey[] = ['7d', '30d', '3m', 'custom']
 const STATS_EMPTY = '이 기간에는 기록이 없어요'
@@ -201,6 +202,13 @@ export function MyStatsPage() {
                     role="status"
                     className="text-body2-medium text-gray-5 py-40 text-center">
                     통계를 불러오는 중…
+                </p>
+            ) : apiErrorOf(stats.error).code === 'INVALID_PERIOD' ? (
+                // 다시 불러도 같은 답이라 버튼 없이 기간을 고르게 한다
+                <p
+                    role="alert"
+                    className="text-body2-medium text-primary-700 py-20 text-center break-keep">
+                    {PERIOD_REJECTED}
                 </p>
             ) : stats.isError || !stats.data ? (
                 <div role="alert">

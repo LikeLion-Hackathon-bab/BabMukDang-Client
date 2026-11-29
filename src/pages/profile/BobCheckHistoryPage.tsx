@@ -6,7 +6,8 @@ import { EmptyViewIcon } from '@/assets/icons'
 import { TabHeader } from '@/components/shared/TabHeader'
 import { PeriodFilter } from '@/components/features/profile/PeriodFilter'
 import { usePeriodSearch } from '@/components/features/profile/usePeriodSearch'
-import type { PeriodKey } from '@/lib/statsPeriod'
+import { PERIOD_REJECTED, type PeriodKey } from '@/lib/statsPeriod'
+import { apiErrorOf } from '@/lib/serverCopy'
 
 type HistoryType = 'written' | 'tagged'
 const HISTORY_TABS: { key: HistoryType; label: string }[] = [
@@ -28,13 +29,13 @@ export function BobCheckHistoryPage() {
             resetHeader()
         }
     }, [])
-    const activeTab = HISTORY_TABS.find(tab => tab.key === type)!
     return (
         <div className="flex flex-col gap-16 pb-40">
             <TabHeader
                 tabs={HISTORY_TABS}
                 activeTab={type}
                 ariaLabel="밥 인증 내역 종류"
+                idPrefix="bob-history"
                 onTabChange={key =>
                     setParams(
                         prev => {
@@ -54,8 +55,9 @@ export function BobCheckHistoryPage() {
                 onCustomChange={setCustom}
             />
             <div
+                id="bob-history-panel"
                 role="tabpanel"
-                aria-label={activeTab.label}>
+                aria-labelledby={`bob-history-tab-${type}`}>
                 {/* 직접 고른 기간이 틀리면 요청하지 않는다 */}
                 {!period.error && (
                     <HistoryList
@@ -97,6 +99,14 @@ function HistoryList({
                 밥 인증 내역을 불러오는 중…
             </p>
         )
+    if (apiErrorOf(error).code === 'INVALID_PERIOD')
+        return (
+            <p
+                role="alert"
+                className="text-body2-medium text-primary-700 py-20 text-center break-keep">
+                {PERIOD_REJECTED}
+            </p>
+        )
     if (error)
         return (
             <div role="alert">
@@ -131,9 +141,8 @@ function HistoryList({
     return (
         <div className="grid grid-cols-3 justify-items-center gap-12">
             {list.map((article, index) => {
-                const date = formatDate(article.createdAt)
-                const prevDate =
-                    index > 0 ? formatDate(list[index - 1].createdAt) : ''
+                const date = articleDate(article)
+                const prevDate = index > 0 ? articleDate(list[index - 1]) : ''
                 return (
                     <BobCheckHistoryItem
                         key={article.articleId}
@@ -156,7 +165,7 @@ function BobCheckHistoryItem({
     showDate: boolean
     tagged: boolean
 }) {
-    const date = formatDate(article.createdAt)
+    const date = articleDate(article)
     return (
         <div className="rounded-12 bg-gray-3 relative aspect-square w-full max-w-110 overflow-hidden">
             {article.imageUrl && (
@@ -181,6 +190,10 @@ function BobCheckHistoryItem({
         </div>
     )
 }
+
+// 기간을 식사한 날(meal_date)로 거르므로 배지·묶음도 식사한 날로 맞춘다. 없으면 올린 날.
+const articleDate = (article: ArticleSummaryResponse) =>
+    formatDate(article.mealDate || article.createdAt)
 
 const formatDate = (date: string) => {
     const [, month, day] = date.split('T')[0].split('-')
