@@ -8,7 +8,7 @@ import {
     useGetArticle,
     useGetArticleComments
 } from '@/query'
-import { PageArticleSummaryResponse } from '@/apis/dto'
+import { findInHomeFeed, type HomeFeedData } from '@/lib/homeFeed'
 import { useQueryClient } from '@tanstack/react-query'
 import { buildCommentTree } from '@/lib'
 import { apiErrorOf } from '@/lib/serverCopy'
@@ -65,10 +65,10 @@ export function CommentPage() {
     // 단건 조회 응답에는 태그 목록이 없어 피드 캐시에 있으면 그 값을 쓴다.
     const cache = useQueryClient()
     const feedTags =
-        cache
-            .getQueryData<PageArticleSummaryResponse>(['homeArticles'])
-            ?.content.find(item => item.articleId === Number(postId))
-            ?.taggedMemberIds ?? []
+        findInHomeFeed(
+            cache.getQueryData<HomeFeedData>(['homeArticles']),
+            Number(postId)
+        )?.taggedMemberIds ?? []
     const [comments, setComments] = useState<TreeComment[]>([])
     const [totalCommentCount, setTotalCommentCount] = useState(0)
     useEffect(() => {
