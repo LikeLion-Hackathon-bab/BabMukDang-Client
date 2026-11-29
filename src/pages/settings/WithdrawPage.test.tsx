@@ -23,7 +23,8 @@ vi.mock('@/apis/withdrawal', async () => {
     return { ...actual, ...api }
 })
 vi.mock('@/hooks', () => ({
-    useHeader: () => ({ setTitle: vi.fn(), resetHeader: vi.fn() })
+    useHeader: () => ({ setTitle: vi.fn(), resetHeader: vi.fn() }),
+    useBottomNav: () => ({ hideBottomNav: vi.fn(), resetBottomNav: vi.fn() })
 }))
 const clearSession = vi.fn()
 vi.mock('@/store', () => ({

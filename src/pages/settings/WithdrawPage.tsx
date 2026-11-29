@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
-import { useHeader } from '@/hooks'
+import { useBottomNav, useHeader } from '@/hooks'
 import { useAuthStore } from '@/store'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { clearResumePath, rememberResumePath } from '@/lib/resumeAfterLogin'
@@ -52,6 +52,8 @@ function kakaoLoginUrl() {
 
 export function WithdrawPage() {
     const { setTitle, resetHeader } = useHeader()
+    // 뒤로 가기가 있는 하위 화면이라 하단 내비를 숨긴다(알림 화면과 같음)
+    const { hideBottomNav, resetBottomNav } = useBottomNav()
     const navigate = useNavigate()
     const cache = useQueryClient()
     const clearSession = useAuthStore(state => state.logout)
@@ -62,7 +64,11 @@ export function WithdrawPage() {
 
     useEffect(() => {
         setTitle('회원 탈퇴')
-        return () => resetHeader()
+        hideBottomNav()
+        return () => {
+            resetHeader()
+            resetBottomNav()
+        }
     }, [])
 
     const preview = useQuery({
@@ -214,7 +220,8 @@ export function WithdrawPage() {
                                 setError(null)
                                 mutate()
                             }}
-                            className="text-body1-semibold bg-primary-main disabled:bg-gray-3 flex min-h-52 items-center justify-center rounded-full text-white">
+                            // bg-gray-3 은 main.css 의 일반 클래스라 disabled: 변형이 만들어지지 않는다
+                            className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${!agreed || isPending ? 'bg-gray-3' : 'bg-primary-main'}`}>
                             {isPending ? '탈퇴하는 중…' : '탈퇴하기'}
                         </button>
                     )}
