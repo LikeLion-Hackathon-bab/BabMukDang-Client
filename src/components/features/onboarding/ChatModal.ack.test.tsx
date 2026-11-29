@@ -9,7 +9,7 @@ const fire = (event: string, ...args: unknown[]) => {
     for (const h of handlers.get(event) ?? []) h(...args)
 }
 const sent: { event: string; payload: unknown; cb?: AckCb }[] = []
-const socketObj = {
+const socketObj: Record<string, unknown> & { connected?: boolean } = {
     on: (e: string, h: Handler) => {
         handlers.set(e, [...(handlers.get(e) ?? []), h])
     },
@@ -50,6 +50,7 @@ const timeoutErr = () => new Error('operation has timed out')
 beforeEach(() => {
     handlers.clear()
     sent.length = 0
+    socketObj.connected = undefined
     Element.prototype.scrollIntoView = vi.fn()
     useAuthStore.setState({ userId: 'me' } as never)
     vi.useFakeTimers()
@@ -217,5 +218,50 @@ describe('ChatModal 전송 확인', () => {
         type('옛 서버')
         expect(sent[sent.length - 1]?.payload).toEqual({ text: '옛 서버' })
         expect(sent[sent.length - 1]?.cb).toBeUndefined()
+    })
+    it('끊긴 동안 쓴 메시지는 다시 붙은 뒤 서버 기능에 맞게 보낸다', () => {
+        render(
+            <ChatModal
+                isOpen
+                onClose={() => {}}
+            />
+        )
+        act(() => fire('chat-features', { ack: true }))
+        act(() => fire('disconnect'))
+        socketObj.connected = false
+        type('끊긴 뒤 쓴 말')
+        expect(sent).toHaveLength(0)
+        expect(screen.getByText('보내는 중')).toBeTruthy()
+        socketObj.connected = true
+        act(() => fire('connect'))
+        act(() => fire('chat-features', { ack: true }))
+        expect(sent).toHaveLength(1)
+        expect(
+            (sent[0].payload as { clientMessageId?: string }).clientMessageId
+        ).toBeTruthy()
+        act(() => sent[0].cb!(null, { ok: true, messageId: 'm1', seq: 1 }))
+        expect(screen.queryByText('보내는 중')).toBeNull()
+    })
+
+    it('다시 붙은 서버가 옛 버전이면 기다리던 메시지를 예전처럼 한 번 보낸다', () => {
+        render(
+            <ChatModal
+                isOpen
+                onClose={() => {}}
+            />
+        )
+        act(() => fire('chat-features', { ack: true }))
+        act(() => fire('disconnect'))
+        socketObj.connected = false
+        type('옛 서버로')
+        socketObj.connected = true
+        act(() => fire('connect'))
+        act(() => {
+            vi.advanceTimersByTime(1000)
+        })
+        expect(sent).toHaveLength(1)
+        expect(sent[0].payload).toEqual({ text: '옛 서버로' })
+        expect(screen.queryByText('보내는 중')).toBeNull()
+        expect(screen.getAllByText('옛 서버로')).toHaveLength(1)
     })
 })

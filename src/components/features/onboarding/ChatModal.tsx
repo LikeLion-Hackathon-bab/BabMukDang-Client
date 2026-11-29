@@ -50,8 +50,14 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
     // Socket 이 ack·같은 id 알아보기를 하는지(chat-features). 옛 Socket 이면 예전처럼 한 번만 보낸다
     const ackRef = useRef(false)
     const lastSeqRef = useRef(0)
+    // 끊긴 동안 쓴 메시지. 다시 붙어 서버 기능을 안 뒤에 보낸다(옛 서버면 예전처럼, 새 서버면 ack 로)
+    const waitingRef = useRef<{ text: string; clientMessageId: string }[]>([])
     const deliver = (text: string, clientMessageId: string) => {
         if (!socket) return
+        if (socket.connected === false) {
+            waitingRef.current.push({ text, clientMessageId })
+            return
+        }
         if (!ackRef.current) {
             socket.emit('chat-message', { text })
             return
@@ -68,6 +74,8 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
                 setMessages(prev => setStatus(prev, clientMessageId, 'failed'))
         )
     }
+    const deliverRef = useRef(deliver)
+    deliverRef.current = deliver
     // 메시지 전송
     const handleSendMessage = () => {
         const text = newMessage.trim()
@@ -83,7 +91,10 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
             text,
             createdAt: new Date().toISOString(),
             clientMessageId,
-            status: ackRef.current ? 'sending' : undefined
+            status:
+                ackRef.current || socket?.connected === false
+                    ? 'sending'
+                    : undefined
         }
         setMessages(prev => [...prev, message])
         setNewMessage('')
@@ -149,8 +160,23 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
             lastSeqRef.current = maxSeq(history)
             setMessages(prev => withPending(history, prev))
         }
+        const flushWaiting = () => {
+            const waiting = waitingRef.current
+            waitingRef.current = []
+            for (const w of waiting) {
+                if (ackRef.current)
+                    deliverRef.current(w.text, w.clientMessageId)
+                else {
+                    socket.emit('chat-message', { text: w.text })
+                    setMessages(prev =>
+                        setStatus(prev, w.clientMessageId, undefined)
+                    )
+                }
+            }
+        }
         const handleFeatures = (data?: { ack?: unknown }) => {
             ackRef.current = data?.ack === true
+            if (ackRef.current) flushWaiting()
         }
         // 다시 붙은 서버가 옛 버전일 수 있다. 기능 알림을 다시 받을 때까지 예전 방식으로 보낸다
         const handleDisconnect = () => {
@@ -163,6 +189,8 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
             clearTimeout(resync)
             resync = setTimeout(() => {
                 if (ackRef.current) syncAfter(lastSeqRef.current)
+                // 기능 알림이 없으면 옛 서버다. 기다리던 메시지를 예전처럼 보낸다
+                else flushWaiting()
             }, 1000)
         }
         socket.on('chat-message', handleChatMessage)
