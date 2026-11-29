@@ -1,5 +1,6 @@
 import { allergyLabels } from '@/apis/profile'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { useRef } from 'react'
 import { isAxiosError } from 'axios'
 
 import {
@@ -36,12 +37,23 @@ export function FriendProfilePage() {
                 ? goToFriendList('이미 친구가 아니에요.')
                 : window.alert('친구를 끊지 못했어요. 다시 시도해 주세요.')
     )
+    // 확인 창이 닫힌 직후 같은 프레임의 두 번째 누름은 isPending 전에 들어오므로 ref로 막는다
+    const submittingRef = useRef(false)
     const handleUnlink = () => {
-        if (unlink.isPending || !profile) return
+        if (submittingRef.current || unlink.isPending || !profile) return
+        submittingRef.current = true
         const ok = window.confirm(
             `${profile.userName}님과 친구를 끊을까요?\n서로의 밥 인증이 홈에 보이지 않고 밥약 초대도 할 수 없어요. 상대에게 알림은 가지 않아요.`
         )
-        if (ok) unlink.mutate(memberId)
+        if (!ok) {
+            submittingRef.current = false
+            return
+        }
+        unlink.mutate(memberId, {
+            onError: () => {
+                submittingRef.current = false
+            }
+        })
     }
     // 주소가 잘못됐거나 없는 회원이면 다시 불러와도 소용없어서 친구 목록으로 안내한다(CE-24).
     const notFound =

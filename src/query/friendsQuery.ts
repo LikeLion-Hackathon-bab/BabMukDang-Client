@@ -27,21 +27,35 @@ export const useAllFriendMeals = () => {
 }
 
 /**
- * 친구 끊기. 성공하면 친구 목록·홈 피드·그 친구 글 목록을 다시 받는다(끊은 친구 글이 남아 보이지 않게).
+ * 친구 끊기. 끝나면(이미 친구가 아니었어도) 친구 목록·홈 피드·초대장과 그 친구 프로필·글을 다시 받는다.
+ * 끊은 친구의 글·알레르기 정보가 캐시에 남아 보이지 않게 한다.
  */
 export const useRemoveFriend = (
     onSuccess: () => void,
     onError: (e: Error) => void
 ) => {
     const cache = useQueryClient()
+    const refresh = (memberId: number) => {
+        for (const queryKey of [
+            ['friends'],
+            ['homeArticles'],
+            ['invitations'],
+            ['memberProfile', memberId],
+            ['memberProfileDetail', memberId],
+            ['articlesByMember', memberId],
+            ['articlesByAuthor', memberId]
+        ])
+            cache.invalidateQueries({ queryKey })
+    }
     return useMutation({
         mutationFn: (memberId: number) => removeFriend(memberId),
         onSuccess: (_data, memberId) => {
-            cache.invalidateQueries({ queryKey: ['friends'] })
-            cache.invalidateQueries({ queryKey: ['homeArticles'] })
-            cache.removeQueries({ queryKey: ['articlesByMember', memberId] })
+            refresh(memberId)
             onSuccess()
         },
-        onError
+        onError: (e, memberId) => {
+            refresh(memberId)
+            onError(e)
+        }
     })
 }
