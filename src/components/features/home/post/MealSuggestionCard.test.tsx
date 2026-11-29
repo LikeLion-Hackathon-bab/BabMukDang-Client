@@ -1,4 +1,11 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    within
+} from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError, type AxiosResponse } from 'axios'
@@ -7,8 +14,11 @@ const getMealSuggestion = vi.fn()
 const putMealSuggestion = vi.fn()
 vi.mock('@/apis/mealSuggestion', () => ({
     getMealSuggestion: (id: number) => getMealSuggestion(id),
-    putMealSuggestion: (id: number, code: string | null) =>
-        putMealSuggestion(id, code)
+    putMealSuggestion: (
+        id: number,
+        code: string | null,
+        revision?: number | null
+    ) => putMealSuggestion(id, code, revision)
 }))
 vi.mock('@/lib/menuCategories', () => ({
     loadMenuCategories: () =>
@@ -22,13 +32,31 @@ vi.mock('@/lib/menuCategories', () => ({
                     thumbhashDataURL: 'data:image/png;base64,AA=='
                 },
                 images: { src: '/menu/p/01014004.webp', avifSrcset: '' }
-            }
+            },
+            ...[
+                ['02011027', '자장면'],
+                ['04017001', '된장찌개'],
+                ['04011001', '김치찌개'],
+                ['00000000', '식별불가']
+            ].map(([id, name]) => ({
+                id,
+                name,
+                aspectRatio: 1,
+                placeholder: {
+                    blurhash: '',
+                    thumbhashDataURL: 'data:image/png;base64,AA=='
+                },
+                images: { src: `/menu/p/${id}.webp`, avifSrcset: '' }
+            }))
         ])
 }))
 
 import {
+    MEAL_SUGGESTION_CONFLICT_COPY,
     MEAL_SUGGESTION_DONE_MS,
     MEAL_SUGGESTION_ERROR_COPY,
+    MEAL_SUGGESTION_POLL_MAX,
+    MEAL_SUGGESTION_POLL_MS,
     MEAL_SUGGESTION_RETRY_MS,
     MEAL_SUGGESTION_STALE_COPY,
     MealSuggestionCard
@@ -41,6 +69,8 @@ const candidates = [
 ]
 const pending = (current: { code: string; label: string } | null = null) => ({
     status: 'PENDING' as const,
+    analysis: 'SUCCEEDED' as const,
+    revision: 0,
     current,
     candidates
 })
@@ -57,7 +87,7 @@ function draw(onError = vi.fn()) {
             />
         </QueryClientProvider>
     )
-    return { ...view, onError }
+    return { ...view, onError, cache }
 }
 
 // 비동기 응답이 화면에 반영될 때까지 가짜 시계를 조금씩 돌린다
@@ -75,7 +105,7 @@ afterEach(() => {
 })
 
 describe('MealSuggestionCard', () => {
-    it('204(후보 없음)면 아무것도 그리지 않고, 3초 뒤 한 번만 다시 묻는다', async () => {
+    it('204(인식 기록 없음)면 처음엔 그리지 않고, 3초 뒤 한 번만 다시 묻고 "메뉴 고르기" 한 줄을 보인다', async () => {
         getMealSuggestion.mockResolvedValue(null)
         const { container } = draw()
         await flush()
@@ -89,7 +119,12 @@ describe('MealSuggestionCard', () => {
             vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_RETRY_MS * 3)
         )
         expect(getMealSuggestion).toHaveBeenCalledTimes(2)
-        expect(container.innerHTML).toBe('')
+        expect(
+            screen.getByRole('region', {
+                name: '이 글의 메뉴를 아직 기록하지 않았어요'
+            })
+        ).toBeTruthy()
+        expect(screen.getByRole('button', { name: '메뉴 고르기' })).toBeTruthy()
     })
 
     it('다시 물었을 때 PENDING이면 카드를 보인다', async () => {
@@ -105,15 +140,32 @@ describe('MealSuggestionCard', () => {
         ).toBeTruthy()
     })
 
-    it.each(['CONFIRMED', 'DISMISSED'] as const)(
-        '%s면 보이지 않는다',
-        async status => {
-            getMealSuggestion.mockResolvedValue({ ...pending(), status })
-            const { container } = draw()
-            await flush()
-            expect(container.innerHTML).toBe('')
-        }
-    )
+    it('CONFIRMED면 기록한 메뉴 한 줄과 "바꾸기", DISMISSED면 "메뉴 고르기"', async () => {
+        getMealSuggestion.mockResolvedValue({
+            ...pending({ code: '02011027', label: '자장면' }),
+            status: 'CONFIRMED'
+        })
+        draw()
+        await flush()
+        expect(
+            screen.getByRole('region', { name: '기록한 메뉴: 자장면' })
+        ).toBeTruthy()
+        expect(screen.getAllByRole('button').map(b => b.textContent)).toEqual([
+            '바꾸기'
+        ])
+
+        cleanup()
+        getMealSuggestion.mockResolvedValue({
+            ...pending(),
+            status: 'DISMISSED'
+        })
+        draw()
+        await flush()
+        expect(
+            screen.getByRole('region', { name: '메뉴를 기록하지 않았어요' })
+        ).toBeTruthy()
+        expect(screen.getByRole('button', { name: '메뉴 고르기' })).toBeTruthy()
+    })
 
     it('current가 없으면 "어떤 메뉴인가요?", 칩 3개와 "다 아니에요"', async () => {
         getMealSuggestion.mockResolvedValue(pending())
@@ -128,6 +180,7 @@ describe('MealSuggestionCard', () => {
             ['비빔밥', 'false'],
             ['김치찌개', 'false'],
             ['냉면', 'false'],
+            ['찾는 메뉴가 없어요', null],
             ['다 아니에요', 'false']
         ])
         // categories.json에 있는 메뉴는 사진을 보인다
@@ -162,22 +215,25 @@ describe('MealSuggestionCard', () => {
         )
     })
 
-    it('칩을 누르면 그 code로 PUT하고, 결과 문구를 잠깐 보인 뒤 사라진다', async () => {
+    it('칩을 누르면 그 code와 revision으로 PUT하고, 결과 문구 뒤 한 줄 요약으로 바뀐다', async () => {
         getMealSuggestion.mockResolvedValue(pending())
         putMealSuggestion.mockResolvedValue({
-            ...pending(),
-            status: 'CONFIRMED'
+            ...pending({ code: '01016001', label: '냉면' }),
+            status: 'CONFIRMED',
+            revision: 1
         })
-        const { container } = draw()
+        draw()
         await flush()
         fireEvent.click(screen.getByRole('button', { name: '냉면' }))
         await flush()
-        expect(putMealSuggestion).toHaveBeenCalledWith(7, '01016001')
+        expect(putMealSuggestion).toHaveBeenCalledWith(7, '01016001', 0)
         expect(screen.getByRole('status').textContent).toBe(
             '냉면으로 기록했어요'
         )
         await act(() => vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_DONE_MS))
-        expect(container.innerHTML).toBe('')
+        expect(
+            screen.getByRole('region', { name: '기록한 메뉴: 냉면' })
+        ).toBeTruthy()
     })
 
     it('"다 아니에요"는 code null로 PUT하고 "기록하지 않을게요"', async () => {
@@ -190,7 +246,7 @@ describe('MealSuggestionCard', () => {
         await flush()
         fireEvent.click(screen.getByRole('button', { name: '다 아니에요' }))
         await flush()
-        expect(putMealSuggestion).toHaveBeenCalledWith(7, null)
+        expect(putMealSuggestion).toHaveBeenCalledWith(7, null, 0)
         expect(screen.getByRole('status').textContent).toBe('기록하지 않을게요')
     })
 
@@ -234,7 +290,7 @@ describe('MealSuggestionCard', () => {
         expect(document.activeElement).toBe(status)
     })
 
-    it('400(후보가 바뀜)이면 후보를 다시 받고 전용 문구를 넘긴다', async () => {
+    it('400(받지 않는 메뉴)이면 다시 받고 전용 문구를 넘긴다', async () => {
         getMealSuggestion.mockResolvedValueOnce(pending()).mockResolvedValue({
             ...pending(),
             candidates: [
@@ -245,7 +301,10 @@ describe('MealSuggestionCard', () => {
         putMealSuggestion.mockRejectedValue(
             new AxiosError('Bad Request', 'ERR_BAD_REQUEST', undefined, null, {
                 status: 400,
-                data: { code: 'HTTP_400', message: '후보에 없는 메뉴입니다.' }
+                data: {
+                    code: 'INVALID_MEAL_CANDIDATE',
+                    message: '고를 수 없는 메뉴입니다.'
+                }
             } as AxiosResponse)
         )
         const { onError } = draw()
@@ -257,5 +316,333 @@ describe('MealSuggestionCard', () => {
         expect(getMealSuggestion).toHaveBeenCalledTimes(2)
         expect(screen.getByRole('button', { name: '짜장면' })).toBeTruthy()
         expect(screen.queryByRole('button', { name: '냉면' })).toBeNull()
+    })
+
+    it('후보에 없으면 "찾는 메뉴가 없어요"로 메뉴 이름을 찾아 고른다', async () => {
+        getMealSuggestion.mockResolvedValue(pending())
+        putMealSuggestion.mockResolvedValue({
+            ...pending({ code: '02011027', label: '자장면' }),
+            status: 'CONFIRMED',
+            revision: 1
+        })
+        draw()
+        await flush()
+        fireEvent.click(
+            screen.getByRole('button', { name: '찾는 메뉴가 없어요' })
+        )
+        await flush()
+        const input = screen.getByLabelText('메뉴 이름으로 찾기')
+        expect(document.activeElement).toBe(input)
+        fireEvent.change(input, { target: { value: 'ㅈㅈㅁ' } })
+        await flush()
+        const found = screen.getByRole('list', { name: '찾은 메뉴' })
+        expect(found.textContent).toBe('자장면')
+        fireEvent.click(screen.getByRole('button', { name: '자장면' }))
+        await flush()
+        expect(putMealSuggestion).toHaveBeenCalledWith(7, '02011027', 0)
+        expect(screen.getByRole('status').textContent).toBe(
+            '자장면으로 기록했어요'
+        )
+    })
+
+    it('찾는 결과가 없으면 안내하고 식별불가 같은 코드는 보이지 않는다', async () => {
+        getMealSuggestion.mockResolvedValue(pending())
+        draw()
+        await flush()
+        fireEvent.click(
+            screen.getByRole('button', { name: '찾는 메뉴가 없어요' })
+        )
+        await flush()
+        const input = screen.getByLabelText('메뉴 이름으로 찾기')
+        fireEvent.change(input, { target: { value: '식별' } })
+        await flush()
+        expect(
+            screen.getByText(/찾는 메뉴가 없어요\. 다른 이름으로/)
+        ).toBeTruthy()
+        expect(screen.queryByRole('list', { name: '찾은 메뉴' })).toBeNull()
+    })
+
+    it('인식 중이면 "찾고 있어요"를 보이고 2초마다 다시 묻다가 끝나면 후보를 보인다', async () => {
+        getMealSuggestion
+            .mockResolvedValueOnce({
+                ...pending(),
+                analysis: 'PENDING',
+                candidates: []
+            })
+            .mockResolvedValueOnce({
+                ...pending(),
+                analysis: 'PROCESSING',
+                candidates: []
+            })
+            .mockResolvedValue(pending())
+        draw()
+        await flush()
+        const card = screen.getByRole('region', {
+            name: '사진에서 메뉴를 찾고 있어요'
+        })
+        expect(card.getAttribute('aria-busy')).toBe('true')
+        expect(screen.queryByRole('button', { name: '다 아니에요' })).toBeNull()
+        expect(screen.getByRole('button', { name: '직접 고르기' })).toBeTruthy()
+
+        await act(() => vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_POLL_MS))
+        expect(getMealSuggestion).toHaveBeenCalledTimes(2)
+        await act(() => vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_POLL_MS))
+        expect(getMealSuggestion).toHaveBeenCalledTimes(3)
+        expect(
+            screen.getByRole('region', { name: '어떤 메뉴인가요?' })
+        ).toBeTruthy()
+        await act(() =>
+            vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_POLL_MS * 5)
+        )
+        expect(getMealSuggestion).toHaveBeenCalledTimes(3)
+    })
+
+    it('인식 중 받아 오던 응답이 저장 뒤에 와도 고른 결과를 덮지 않는다', async () => {
+        const analyzing = { ...pending(), analysis: 'PENDING', candidates: [] }
+        let lateReply: (v: unknown) => void = () => {}
+        getMealSuggestion
+            .mockResolvedValueOnce(analyzing)
+            .mockImplementationOnce(
+                () => new Promise(resolve => (lateReply = resolve))
+            )
+            .mockResolvedValue({
+                ...pending({ code: '02011027', label: '자장면' }),
+                status: 'CONFIRMED',
+                revision: 1
+            })
+        putMealSuggestion.mockResolvedValue({
+            ...pending({ code: '02011027', label: '자장면' }),
+            status: 'CONFIRMED',
+            revision: 1
+        })
+        const { cache } = draw()
+        await flush()
+        await act(() => vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_POLL_MS))
+        expect(getMealSuggestion).toHaveBeenCalledTimes(2) // 두 번째 응답은 아직 안 옴
+        fireEvent.click(screen.getByRole('button', { name: '직접 고르기' }))
+        await flush()
+        fireEvent.change(screen.getByLabelText('메뉴 이름으로 찾기'), {
+            target: { value: 'ㅈㅈㅁ' }
+        })
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '자장면' }))
+        await flush()
+        expect(putMealSuggestion).toHaveBeenCalledWith(7, '02011027', 0)
+        await act(async () => lateReply(analyzing))
+        await flush()
+        expect(
+            cache.getQueryData<{ status: string }>(['mealSuggestion', 7])
+                ?.status
+        ).toBe('CONFIRMED')
+        expect(
+            screen.queryByRole('region', {
+                name: '사진에서 메뉴를 찾고 있어요'
+            })
+        ).toBeNull()
+        expect(screen.getByRole('status').textContent).toBe(
+            '자장면으로 기록했어요'
+        )
+        await act(() => vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_DONE_MS))
+        expect(
+            screen.getByRole('region', { name: '기록한 메뉴: 자장면' })
+        ).toBeTruthy()
+    })
+
+    it('인식이 너무 오래 걸리면 그만 묻고 찾기 칸을 연다', async () => {
+        getMealSuggestion.mockResolvedValue({
+            ...pending(),
+            analysis: 'PROCESSING',
+            candidates: []
+        })
+        draw()
+        await flush()
+        for (let i = 0; i < MEAL_SUGGESTION_POLL_MAX + 3; i++)
+            await act(() =>
+                vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_POLL_MS)
+            )
+        expect(getMealSuggestion).toHaveBeenCalledTimes(
+            MEAL_SUGGESTION_POLL_MAX + 1
+        )
+        expect(
+            screen.getByRole('region', { name: '메뉴 찾기가 오래 걸려요' })
+        ).toBeTruthy()
+        expect(screen.getByLabelText('메뉴 이름으로 찾기')).toBeTruthy()
+    })
+
+    it.each([
+        ['SUCCEEDED', '어떤 메뉴인가요?'],
+        ['FAILED', '사진을 확인하지 못했어요']
+    ] as const)(
+        '인식이 %s인데 후보가 없으면 바로 찾기 칸과 "기록하지 않을게요"',
+        async (analysis, title) => {
+            getMealSuggestion.mockResolvedValue({
+                ...pending(),
+                analysis,
+                candidates: []
+            })
+            draw()
+            await flush()
+            expect(screen.getByRole('region', { name: title })).toBeTruthy()
+            expect(screen.getByLabelText('메뉴 이름으로 찾기')).toBeTruthy()
+            expect(
+                screen.getByRole('button', { name: '기록하지 않을게요' })
+            ).toBeTruthy()
+        }
+    )
+
+    it('고른 뒤 "바꾸기"로 다시 펼치고 "닫기"로 접는다', async () => {
+        getMealSuggestion.mockResolvedValue({
+            ...pending({ code: '02011027', label: '자장면' }),
+            status: 'CONFIRMED',
+            revision: 2
+        })
+        putMealSuggestion.mockResolvedValue({
+            ...pending({ code: '01014004', label: '비빔밥' }),
+            status: 'CONFIRMED',
+            revision: 3
+        })
+        draw()
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '바꾸기' }))
+        await flush()
+        expect(
+            screen.getByRole('region', {
+                name: '자장면으로 기록했어요. 맞나요?'
+            })
+        ).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: '닫기' }))
+        await flush()
+        expect(screen.getByRole('button', { name: '바꾸기' })).toBeTruthy()
+
+        fireEvent.click(screen.getByRole('button', { name: '바꾸기' }))
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '비빔밥' }))
+        await flush()
+        expect(putMealSuggestion).toHaveBeenCalledWith(7, '01014004', 2)
+    })
+
+    it('기록 없는 글도 "메뉴 고르기"로 직접 고른다(revision 없이)', async () => {
+        getMealSuggestion.mockResolvedValue(null)
+        putMealSuggestion.mockResolvedValue({
+            ...pending({ code: '04017001', label: '된장찌개' }),
+            status: 'CONFIRMED',
+            analysis: 'SKIPPED',
+            revision: 1,
+            candidates: []
+        })
+        draw()
+        await flush()
+        await act(() => vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_RETRY_MS))
+        fireEvent.click(screen.getByRole('button', { name: '메뉴 고르기' }))
+        await flush()
+        fireEvent.change(screen.getByLabelText('메뉴 이름으로 찾기'), {
+            target: { value: '된장' }
+        })
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '된장찌개' }))
+        await flush()
+        expect(putMealSuggestion).toHaveBeenCalledWith(7, '04017001', undefined)
+        await act(() => vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_DONE_MS))
+        expect(
+            screen.getByRole('region', { name: '기록한 메뉴: 된장찌개' })
+        ).toBeTruthy()
+    })
+
+    it('409(다른 기기에서 먼저 바꿈)이면 다시 받고 전용 문구를 넘긴다', async () => {
+        getMealSuggestion.mockResolvedValue(pending())
+        putMealSuggestion.mockRejectedValue(
+            new AxiosError('Conflict', 'ERR_BAD_REQUEST', undefined, null, {
+                status: 409,
+                data: {
+                    code: 'MEAL_SUGGESTION_CONFLICT',
+                    message: '다른 곳에서 먼저 메뉴를 바꿨습니다.'
+                }
+            } as AxiosResponse)
+        )
+        const { onError } = draw()
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '냉면' }))
+        await flush()
+        expect(onError).toHaveBeenCalledWith(MEAL_SUGGESTION_CONFLICT_COPY)
+        expect(getMealSuggestion).toHaveBeenCalledTimes(2)
+    })
+
+    it('다시 받다 실패해도 카드를 지우지 않는다', async () => {
+        getMealSuggestion
+            .mockResolvedValueOnce({
+                ...pending(),
+                analysis: 'PROCESSING',
+                candidates: []
+            })
+            .mockRejectedValue(new Error('network'))
+        draw()
+        await flush()
+        await act(() => vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_POLL_MS))
+        expect(getMealSuggestion).toHaveBeenCalledTimes(2)
+        expect(
+            screen.getByRole('region', { name: '사진에서 메뉴를 찾고 있어요' })
+        ).toBeTruthy()
+    })
+
+    it('오래 걸려 그만 물으면 "기록하지 않을게요"도 누를 수 있다', async () => {
+        getMealSuggestion.mockResolvedValue({
+            ...pending(),
+            analysis: 'PENDING',
+            candidates: []
+        })
+        draw()
+        await flush()
+        for (let i = 0; i < MEAL_SUGGESTION_POLL_MAX + 1; i++)
+            await act(() =>
+                vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_POLL_MS)
+            )
+        expect(
+            screen.getByRole('button', { name: '기록하지 않을게요' })
+        ).toBeTruthy()
+    })
+
+    it('결과 문구가 사라지면 한 줄 요약의 버튼으로 초점을 옮긴다', async () => {
+        getMealSuggestion.mockResolvedValue(pending())
+        putMealSuggestion.mockResolvedValue({
+            ...pending({ code: '01014004', label: '비빔밥' }),
+            status: 'CONFIRMED',
+            revision: 1
+        })
+        draw()
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '비빔밥' }))
+        await flush()
+        await act(() => vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_DONE_MS))
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: '바꾸기' })
+        )
+    })
+
+    it('찾기 결과 개수만 상태로 알리고 저장 중에도 입력 칸은 쓸 수 있다', async () => {
+        getMealSuggestion.mockResolvedValue(pending())
+        putMealSuggestion.mockReturnValue(new Promise(() => {}))
+        draw()
+        await flush()
+        fireEvent.click(
+            screen.getByRole('button', { name: '찾는 메뉴가 없어요' })
+        )
+        await flush()
+        const input = screen.getByLabelText('메뉴 이름으로 찾기')
+        fireEvent.change(input, { target: { value: '찌개' } })
+        await flush()
+        const status = screen.getByRole('status')
+        expect(status.textContent).toBe('메뉴 2개를 찾았어요.')
+        expect(input.getAttribute('aria-describedby')).toBe(status.id)
+        fireEvent.click(screen.getByRole('button', { name: '된장찌개' }))
+        await flush()
+        expect((input as HTMLInputElement).disabled).toBe(false)
+        const found = screen.getByRole('list', { name: '찾은 메뉴' })
+        expect(
+            (
+                within(found).getByRole('button', {
+                    name: '김치찌개'
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(true)
     })
 })
