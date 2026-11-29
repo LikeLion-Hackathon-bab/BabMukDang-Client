@@ -4,6 +4,7 @@ export const SETTINGS_SECTIONS = [
     '알림',
     '개인정보·보안',
     '서비스 정보',
+    '관리자',
     '계정'
 ] as const
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
@@ -15,6 +16,8 @@ export interface SettingsMenuItem {
     to: string
     /** 위험한 동작(탈퇴 등)은 빨간 글자로 */
     danger?: boolean
+    /** GET /admin/me 가 200일 때만 보인다(403이면 숨김) */
+    adminOnly?: boolean
 }
 
 export const SETTINGS_MENU: SettingsMenuItem[] = [
@@ -29,6 +32,13 @@ export const SETTINGS_MENU: SettingsMenuItem[] = [
         section: '개인정보·보안',
         label: '내 신고 내역',
         to: '/settings/reports'
+    },
+    {
+        key: 'admin',
+        section: '관리자',
+        label: '신고 관리',
+        to: '/admin/reports',
+        adminOnly: true
     },
     // /terms 화면은 약관 동의 PR(#162)에 있다
     {
