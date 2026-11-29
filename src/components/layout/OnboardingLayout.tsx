@@ -100,7 +100,9 @@ const ContentBlocker = () => {
     const isFinish = pathname.split('/')[2] === 'finish'
     const navigate = useNavigate()
     return (
-        <div className={`pb-120 ${isSelfReady ? 'pointer-events-none' : ''}`}>
+        // 대기실은 버튼 위 '현재 대기중인 친구 n/m' 줄만큼 아래 여백을 더 둔다
+        <div
+            className={`${isWaiting ? 'pb-[150px]' : 'pb-120'} ${isSelfReady ? 'pointer-events-none' : ''}`}>
             {!(isWaiting || isFinish) && (
                 <OnboardingHeader isSkipable={false} />
             )}
