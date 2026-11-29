@@ -4,6 +4,7 @@ import { useSocket } from '@/contexts/SocketContext'
 import { KakaoMap, LocationCadidateItem, SearchInput } from '@/components'
 import { useKakaoMap } from '@/hooks'
 import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
+import { MAP_ADDRESS_UNKNOWN } from '@/lib/roomNotice'
 
 interface LocationCandidateDto {
     placeName: string
@@ -143,10 +144,14 @@ export function LocationSelectionPage() {
         lng: number,
         address: string
     ) => {
-        // 새로운 위치 옵션 추가
+        // 지도에서 고른 위치는 이름이 없다. 좌표 대신 주소를 이름으로 쓰고,
+        // 주소도 못 찾았으면 '지도에서 고른 위치'라고 쓴다(CE-08)
         const newLocation: LocationOption = {
             id: Date.now().toString(),
-            placeName: `새로운 위치 (${lat.toFixed(4)}, ${lng.toFixed(4)})`,
+            placeName:
+                address && address !== MAP_ADDRESS_UNKNOWN
+                    ? address
+                    : '지도에서 고른 위치',
             address: address,
             isSelected: true,
             lat,

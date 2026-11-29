@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react'
 import { useKakaoMap } from '@/hooks'
 import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
+import { MAP_ADDRESS_UNKNOWN } from '@/lib/roomNotice'
 
 interface KakaoMapProps {
     ref?: React.RefObject<any>
@@ -75,7 +76,11 @@ export function KakaoMap({
                                 const address = result[0].address.address_name
                                 onLocationSelect?.(lat, lng, address)
                             } else {
-                                onLocationSelect?.(lat, lng, '알 수 없는 주소')
+                                onLocationSelect?.(
+                                    lat,
+                                    lng,
+                                    MAP_ADDRESS_UNKNOWN
+                                )
                             }
                         }
                     )

@@ -89,3 +89,6 @@ export const isChatPayload = (
     const o = v as { ok?: unknown; user?: { userId?: unknown } | null }
     return o.ok !== false && Boolean(o.user) && o.user?.userId !== undefined
 }
+
+// 지도에서 고른 곳의 주소를 못 찾았을 때 쓰는 주소 칸 문구(CE-08)
+export const MAP_ADDRESS_UNKNOWN = '주소를 찾지 못한 위치'
