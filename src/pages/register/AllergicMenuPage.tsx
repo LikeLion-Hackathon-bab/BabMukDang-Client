@@ -18,6 +18,7 @@ import {
 import { redeemErrorMessage } from '@/query/referralQuery'
 import { isUploadFileError } from '@/apis/upload'
 import { cn } from '@/lib/utils'
+import { allergyGroupNotice, allergyGroupOf } from '@/lib/allergyGroup'
 import { REGISTER_SCREEN } from './registerScreen'
 import { useAllergyConsent } from '@/components/features/terms'
 import {
@@ -123,9 +124,12 @@ export function AllergicMenuPage() {
         })
     }
 
-    // 직접 입력이 선택지 라벨과 같으면 그 카드를 선택한다.
+    // 직접 입력이 선택지 라벨이면 그 카드를 선택한다.
+    // 묶음 재료(새우 → 갑각류)면 카드도 고르고 입력한 글자도 남긴다(내 정보 수정과 같은 규칙).
+    // 추천은 카드 코드로 재료표를, 글자로 메뉴 이름을 거른다.
+    // 알레르기 성분이나 직접 입력은 건강 정보라 먼저 별도 동의를 받는다(못 먹는 음식 카드는 그대로).
     const addCustom = async (label: string) => {
-        const option = ALLERGY_OPTIONS.find(o => o.label === label)
+        const option = allergyGroupOf(label)
         if (option?.kind !== 'dislike' && !(await allergyConsent.ensure())) {
             setToast(
                 allergyConsent.declineMessage(
@@ -135,7 +139,16 @@ export function AllergicMenuPage() {
             return
         }
         if (option) {
+            const notice = allergyGroupNotice(label, option)
+            if (notice && !custom.includes(label)) {
+                if (custom.length >= CUSTOM_ALLERGY_MAX) {
+                    setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
+                    return
+                }
+                setCustom(prev => [...prev, label])
+            }
             setSelectedKeys(prev => new Set(prev).add(option.code))
+            if (notice) setToast(notice)
             return
         }
         setCustom(prev => {

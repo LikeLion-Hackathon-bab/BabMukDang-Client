@@ -1,6 +1,11 @@
 import { LoadingText } from '@/components/shared/LoadState'
 import { ModifyIcon } from '@/assets/icons'
-import { ActionToast, GoodBadChip, ProfileAvatar } from '@/components'
+import {
+    ActionToast,
+    CustomFoodInput,
+    FoodChoiceChips,
+    ProfileAvatar
+} from '@/components'
 import {
     checkPickedFile,
     checkPickedImageReadable,
@@ -8,97 +13,44 @@ import {
 } from '@/apis/upload'
 import { useHeader } from '@/hooks'
 import { useEffect, useRef, useState } from 'react'
+import type { Dispatch, SetStateAction } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGetMyProfileDetail, useSaveMyProfile } from '@/query/profileQuery'
-import { PreferenceItem, allergyLabels } from '@/apis/profile'
-import { knownLabelMap, labelsToCodes } from '@/apis/foodCodes'
+import {
+    allergyLabels,
+    dislikeLabels,
+    likeLabels,
+    supportsCustomFoods
+} from '@/apis/profile'
+import {
+    ALLERGY_OPTIONS,
+    PREFER_OPTIONS,
+    knownLabelMap,
+    labelsToCodes
+} from '@/apis/foodCodes'
+import { allergyGroupNotice, allergyGroupOf, josa } from '@/lib/allergyGroup'
 import { unsavableFoodMessage } from '@/lib/profileFoodCheck'
 import {
     CUSTOM_ALLERGY_LIMIT_MESSAGE,
     CUSTOM_ALLERGY_MAX,
+    CUSTOM_FOOD_LIMIT_MESSAGE,
+    CUSTOM_FOOD_MAX,
     preferenceSaveErrorMessage
 } from '@/lib/customAllergy'
 import { useAllergyConsent } from '@/components/features/terms'
 
-type ChipVariant = 'good' | 'bad'
+// 온보딩과 같은 선택지. 알레르기 화면의 12개를 저장되는 칸(알레르기·못 먹는 음식)에 맞게 나눈다.
+const DISLIKE_CHOICES = ALLERGY_OPTIONS.filter(o => o.kind === 'dislike')
+const ALLERGY_CHOICES = ALLERGY_OPTIONS.filter(o => o.kind === 'allergy')
 
-// 칩 입력: Enter 또는 쉼표로 항목을 추가하고, 칩을 누르거나 빈 입력에서 Backspace로 지운다.
-// 라벨에 띄어쓰기가 있는 항목("강한 향신료")이 있어 띄어쓰기로는 나누지 않는다.
-function TagInput({
-    id,
-    value,
-    onChange,
-    variant
-}: {
-    id: string
-    value: string[]
-    onChange: (val: string[]) => void
-    variant: ChipVariant
-}) {
-    const [text, setText] = useState('')
-    const commit = (raw: string) => {
-        const label = raw.trim()
-        if (label && !value.includes(label)) onChange([...value, label])
-        setText('')
-    }
+// 선택지에 없는 값(예전 직접 입력, 다른 칸 선택지)
+const notIn = (values: string[], options: { label: string }[]) =>
+    values.filter(v => !options.some(o => o.label === v))
 
-    return (
-        <div
-            className="rounded-12 border-gray-2 flex min-h-80 flex-col gap-10 border bg-white p-12"
-            onClick={() => {
-                const input = document.getElementById(id)
-                if (input) (input as HTMLInputElement).focus()
-            }}>
-            <div className="flex flex-wrap items-center gap-10">
-                {value.map(item => (
-                    <button
-                        type="button"
-                        key={item}
-                        aria-label={`${item} 지우기`}
-                        onClick={e => {
-                            e.stopPropagation()
-                            onChange(value.filter(v => v !== item))
-                        }}>
-                        <GoodBadChip
-                            text={item}
-                            isGood={variant === 'good'}
-                        />
-                    </button>
-                ))}
-            </div>
-            <input
-                id={id}
-                type="text"
-                value={text}
-                maxLength={20}
-                onChange={e => {
-                    const next = e.target.value
-                    if (next.endsWith(',')) commit(next.slice(0, -1))
-                    else setText(next)
-                }}
-                onBlur={() => commit(text)}
-                onKeyDown={e => {
-                    if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
-                        e.preventDefault()
-                        commit(text)
-                    } else if (
-                        e.key === 'Backspace' &&
-                        text === '' &&
-                        value.length > 0
-                    ) {
-                        onChange(value.slice(0, -1))
-                        e.preventDefault()
-                    }
-                }}
-                className="text-body1-medium min-w-60 flex-1 border-none bg-transparent p-0 outline-none"
-                placeholder="입력 후 Enter로 추가"
-            />
-        </div>
+const toggleIn = (set: Dispatch<SetStateAction<string[]>>) => (label: string) =>
+    set(prev =>
+        prev.includes(label) ? prev.filter(v => v !== label) : [...prev, label]
     )
-}
-
-const labels = (items?: PreferenceItem[]) =>
-    (items ?? []).map(item => item.label)
 
 export function ProfileEditPage() {
     const navigate = useNavigate()
@@ -114,6 +66,104 @@ export function ProfileEditPage() {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
     const [toast, setToast] = useState<string | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
+    const customAllergies = notIn(allergies, ALLERGY_CHOICES)
+    // 옛 서버는 직접 입력한 좋아하는/못 먹는 음식을 저장하지 않으므로 그때는 입력 칸을 숨긴다.
+    const canTypeFoods = detail ? supportsCustomFoods(detail.data) : false
+
+    // 직접 입력한 좋아하는/못 먹는 음식. 선택지 이름이면 그 칩을 선택하고, 아니면 글자로 넣는다.
+    const addCustomFood = (kind: 'like' | 'dislike', raw: string) => {
+        const label = raw.trim()
+        if (!label) return
+        // 추천은 메뉴 이름에서 두 글자 이상만 찾는다(한 글자 '파'는 파스타까지 걸림).
+        if (label.length < 2) {
+            setToast('음식 이름을 두 글자 이상 써 주세요.')
+            return
+        }
+        const [mine, other, setMine, options, otherName] =
+            kind === 'like'
+                ? ([
+                      favoriteFoods,
+                      dislikedFoods,
+                      setFavoriteFoods,
+                      PREFER_OPTIONS,
+                      '못 먹는 음식'
+                  ] as const)
+                : ([
+                      dislikedFoods,
+                      favoriteFoods,
+                      setDislikedFoods,
+                      DISLIKE_CHOICES,
+                      '좋아하는 음식'
+                  ] as const)
+        const option = allergyGroupOf(label, options)
+        const name = option && options.includes(option) ? option.label : label
+        if (mine.includes(name)) return
+        // 서버는 같은 음식이 두 칸에 함께 있으면 저장을 막는다.
+        if (other.includes(name)) {
+            setToast(
+                `${name}${josa(name, '은', '는')} ${otherName}에 있어요. 거기서 먼저 지워 주세요.`
+            )
+            return
+        }
+        if (name === label && notIn(mine, options).length >= CUSTOM_FOOD_MAX) {
+            setToast(CUSTOM_FOOD_LIMIT_MESSAGE)
+            return
+        }
+        setMine(prev => [...prev, name])
+    }
+
+    // 직접 입력 알레르기. 서버 한도(10개)는 코드가 없는 글자만 센다(handleSave의 labelsToCodes와 같은 기준).
+    // 알레르기는 건강 정보라 더할 때만 별도 동의를 확인한다(지우기는 언제나 된다).
+    const consentToAddAllergy = async () => {
+        if (await allergyConsent.ensure()) return true
+        setToast(
+            allergyConsent.declineMessage(
+                '동의하지 않으면 알레르기는 저장하지 않아요.'
+            )
+        )
+        return false
+    }
+    const toggleAllergy = async (label: string) => {
+        if (!allergies.includes(label) && !(await consentToAddAllergy())) return
+        toggleIn(setAllergies)(label)
+    }
+
+    const addCustomAllergy = async (raw: string) => {
+        const label = raw.trim()
+        if (!label) return
+        // 다른 칸 선택지 이름이면 그 칸에서 고르게 한다(띄어쓰기는 무시).
+        const dislike = allergyGroupOf(label, DISLIKE_CHOICES)
+        if (dislike && DISLIKE_CHOICES.includes(dislike)) {
+            const name = dislike.label
+            setDislikedFoods(prev =>
+                prev.includes(name) ? prev : [...prev, name]
+            )
+            setToast(
+                `${name}${josa(name, '은', '는')} 못 먹는 음식에서 선택했어요.`
+            )
+            return
+        }
+        if (allergyGroupOf(label, PREFER_OPTIONS)) {
+            setToast('알레르기에는 재료 이름을 써 주세요.')
+            return
+        }
+        // 묶음 재료(새우 → 갑각류)면 묶음 칩도 고른다. 추천이 재료표로 거르게 하려는 것.
+        const group = allergyGroupOf(label, ALLERGY_CHOICES)
+        if (!(await consentToAddAllergy())) return
+        const isCode = (v: string) =>
+            knownLabelMap(detail ? detail.data.allergies : []).has(v)
+        const typed = group && group.label === label ? [] : [label]
+        const next = Array.from(
+            new Set([...allergies, ...(group ? [group.label] : []), ...typed])
+        )
+        if (next.filter(v => !isCode(v)).length > CUSTOM_ALLERGY_MAX) {
+            setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
+            return
+        }
+        setAllergies(next)
+        const notice = group && allergyGroupNotice(label, group)
+        if (notice) setToast(notice)
+    }
     const { setTitle, resetHeader, setRightElement } = useHeader()
     const { mutate: save, isPending } = useSaveMyProfile(
         () => navigate('/profile'),
@@ -134,8 +184,8 @@ export function ProfileEditPage() {
         const me = detail.data
         setName(me.userName ?? '')
         setBio(me.bio ?? '')
-        setFavoriteFoods(labels(me.likes))
-        setDislikedFoods(labels(me.dislikes))
+        setFavoriteFoods(likeLabels(me))
+        setDislikedFoods(dislikeLabels(me))
         // 직접 입력 알레르기도 함께 채워야 저장할 때 지워지지 않는다(F07)
         setAllergies(allergyLabels(me))
         setLoaded(true)
@@ -161,10 +211,13 @@ export function ProfileEditPage() {
             ...me.allergies
         ])
         // 저장되지 않는 입력은 조용히 빼지 않고 알려서 고치게 한다(G1-04).
+        // 옛 서버는 직접 입력한 좋아하는/못 먹는 음식을 저장하지 않으므로 그 값도 알린다.
+        // 새 서버는 직접 입력을 저장하므로 두 칸에 같은 음식이 있는지만 저장 전에 본다.
         const unsavable = unsavableFoodMessage(
             favoriteFoods,
             dislikedFoods,
-            known
+            known,
+            canTypeFoods
         )
         if (unsavable) {
             setToast(unsavable)
@@ -176,6 +229,13 @@ export function ProfileEditPage() {
         // 서버가 직접 입력 알레르기를 10개까지만 받는다. 넘으면 이름만 바뀌고 취향은 실패한다.
         if (allergy.custom.length > CUSTOM_ALLERGY_MAX) {
             setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
+            return
+        }
+        if (
+            liked.custom.length > CUSTOM_FOOD_MAX ||
+            disliked.custom.length > CUSTOM_FOOD_MAX
+        ) {
+            setToast(CUSTOM_FOOD_LIMIT_MESSAGE)
             return
         }
         // 알레르기 동의 없이 알레르기가 남아 있으면(약관 기능 전에 저장한 회원) 서버가 400으로 막는다.
@@ -208,8 +268,14 @@ export function ProfileEditPage() {
                     code => !liked.codes.includes(code)
                 ),
                 allergyCodes: allergy.codes,
-                customLikedLabels: liked.custom,
-                customDislikedLabels: disliked.custom,
+                ...(canTypeFoods
+                    ? {
+                          customLikedFoods: liked.custom,
+                          customDislikedFoods: disliked.custom.filter(
+                              label => !liked.custom.includes(label)
+                          )
+                      }
+                    : {}),
                 customAllergyLabels: allergy.custom
             }
         })
@@ -336,62 +402,89 @@ export function ProfileEditPage() {
                         </div>
                     </div>
 
-                    {/* 좋아하는 음식 */}
-                    <div className="flex flex-col gap-12">
-                        <label
-                            htmlFor="favoriteFoodsInput"
+                    {/* 좋아하는 음식: 온보딩 "좋아하는 메뉴와 테마" 9개 */}
+                    <div className="flex flex-col gap-8">
+                        <h2
+                            id="favoriteFoodsLabel"
                             className="text-body1-semibold text-black">
                             좋아하는 음식
-                        </label>
-                        <TagInput
-                            id="favoriteFoodsInput"
-                            value={favoriteFoods}
-                            onChange={setFavoriteFoods}
+                        </h2>
+                        <p className="text-caption-medium text-gray-5">
+                            선택한 음식과 맞는 메뉴를 추천에서 앞쪽에 보여 줘요.
+                        </p>
+                        <FoodChoiceChips
+                            legendId="favoriteFoodsLabel"
+                            options={PREFER_OPTIONS}
+                            selected={favoriteFoods}
+                            extra={notIn(favoriteFoods, PREFER_OPTIONS)}
+                            onToggle={toggleIn(setFavoriteFoods)}
                             variant="good"
                         />
+                        {canTypeFoods && (
+                            <CustomFoodInput
+                                placeholder="목록에 없으면 직접 입력하기"
+                                label="목록에 없는 좋아하는 음식 직접 입력"
+                                values={[]}
+                                onAdd={label => addCustomFood('like', label)}
+                                onRemove={() => {}}
+                            />
+                        )}
                     </div>
 
-                    {/* 못 먹는 음식 */}
-                    <div className="flex flex-col gap-12">
-                        <label
-                            htmlFor="dislikedFoodsInput"
+                    {/* 못 먹는 음식: 온보딩 알레르기 화면의 취향 항목 5개 */}
+                    <div className="flex flex-col gap-8">
+                        <h2
+                            id="dislikedFoodsLabel"
                             className="text-body1-semibold text-black">
                             못 먹는 음식
-                        </label>
-                        <TagInput
-                            id="dislikedFoodsInput"
-                            value={dislikedFoods}
-                            onChange={setDislikedFoods}
+                        </h2>
+                        <p className="text-caption-medium text-gray-5">
+                            선택한 음식이 들어간 메뉴는 추천에서 뒤로 보내요.
+                        </p>
+                        <FoodChoiceChips
+                            legendId="dislikedFoodsLabel"
+                            options={DISLIKE_CHOICES}
+                            selected={dislikedFoods}
+                            extra={notIn(dislikedFoods, DISLIKE_CHOICES)}
+                            onToggle={toggleIn(setDislikedFoods)}
                             variant="bad"
                         />
+                        {canTypeFoods && (
+                            <CustomFoodInput
+                                placeholder="목록에 없으면 직접 입력하기"
+                                label="목록에 없는 못 먹는 음식 직접 입력"
+                                values={[]}
+                                onAdd={label => addCustomFood('dislike', label)}
+                                onRemove={() => {}}
+                            />
+                        )}
                     </div>
 
-                    {/* 알레르기 */}
-                    <div className="flex flex-col gap-12">
-                        <label
-                            htmlFor="allergiesInput"
+                    {/* 알레르기: 온보딩 알레르기 화면의 재료 7개 + 직접 입력 */}
+                    <div className="flex flex-col gap-8">
+                        <h2
+                            id="allergiesLabel"
                             className="text-body1-semibold text-black">
                             알레르기
-                        </label>
-                        <TagInput
-                            id="allergiesInput"
-                            value={allergies}
-                            onChange={async next => {
-                                // 알레르기를 더할 때만 별도 동의를 확인한다(지우기는 언제나 된다).
-                                if (
-                                    next.length > allergies.length &&
-                                    !(await allergyConsent.ensure())
-                                ) {
-                                    setToast(
-                                        allergyConsent.declineMessage(
-                                            '동의하지 않으면 알레르기는 저장하지 않아요.'
-                                        )
-                                    )
-                                    return
-                                }
-                                setAllergies(next)
-                            }}
+                        </h2>
+                        <p className="text-caption-medium text-gray-5">
+                            선택한 재료가 들어간 메뉴는 추천에서 빼요.
+                        </p>
+                        <FoodChoiceChips
+                            legendId="allergiesLabel"
+                            options={ALLERGY_CHOICES}
+                            selected={allergies}
+                            extra={customAllergies}
+                            onToggle={toggleAllergy}
                             variant="bad"
+                        />
+                        {/* 직접 입력한 항목은 위 칸에 x 칩으로 같이 보여 준다 */}
+                        <CustomFoodInput
+                            placeholder="목록에 없으면 직접 입력하기"
+                            label="목록에 없는 알레르기 직접 입력"
+                            values={[]}
+                            onAdd={addCustomAllergy}
+                            onRemove={() => {}}
                         />
                     </div>
                 </div>
