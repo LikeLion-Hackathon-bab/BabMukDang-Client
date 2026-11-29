@@ -1,4 +1,5 @@
 import { BottomSheet } from '../BottomSheet'
+import { springReasonCopy } from '@/lib/serverCopy'
 import {
     AddAnnouncementButton,
     CloseAnnouncementButton
@@ -30,7 +31,12 @@ export function AnnouncementBottomSheet({
     const { mutate: deleteAnnouncement, isPending: isDeleting } =
         useDeleteAnnouncement(
             () => cache.invalidateQueries({ queryKey: ['announcements'] }),
-            () => window.alert('공고를 삭제하지 못했어요. 다시 시도해 주세요.')
+            // 참여자가 있거나 마감된 공고는 다시 해도 지울 수 없어서 이유를 알려 준다(CE-19).
+            e =>
+                window.alert(
+                    springReasonCopy(e) ||
+                        '공고를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'
+                )
         )
     const handleDelete = () => {
         if (!myAnnouncement?.postId || isDeleting) return
