@@ -119,6 +119,15 @@ const InvitePage = lazyPage(
     () => import('@/pages/register/InvitePage'),
     'InvitePage'
 )
+const TermsAgreePage = lazyPage(
+    () => import('@/pages/register/TermsAgreePage'),
+    'TermsAgreePage'
+)
+const TermsPage = lazyPage(() => import('@/pages/terms/TermsPage'), 'TermsPage')
+const TermsDetailPage = lazyPage(
+    () => import('@/pages/terms/TermsDetailPage'),
+    'TermsDetailPage'
+)
 const ChallengePage = lazyPage(
     () => import('@/pages/profile/ChallengePage'),
     'ChallengePage'
@@ -260,6 +269,14 @@ function App() {
                                 element={<ChallengePage />}
                             />
                             <Route
+                                path="/terms"
+                                element={<TermsPage />}
+                            />
+                            <Route
+                                path="/terms/:type"
+                                element={<TermsDetailPage />}
+                            />
+                            <Route
                                 path="/friend-profile"
                                 element={<FriendProfilePage />}
                             />
@@ -273,6 +290,10 @@ function App() {
                                 <Route
                                     path="/prefer-menu"
                                     element={<PreferMenuPage />}
+                                />
+                                <Route
+                                    path="/onboarding/terms"
+                                    element={<TermsAgreePage />}
                                 />
                                 <Route
                                     path="/onboarding"
