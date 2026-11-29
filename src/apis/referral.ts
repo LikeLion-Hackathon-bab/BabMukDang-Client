@@ -73,10 +73,4 @@ export const inviteLinkOf = (code: string) =>
     new URL(`/invite?code=${encodeURIComponent(code)}`, window.location.origin)
         .href
 
-// Spring 오류 응답(ApiResponse.message)을 화면 문구로 바꾼다.
-export const referralErrorMessage = (status?: number, message?: string) => {
-    if (status === 404) return '유효하지 않은 초대 코드예요.'
-    if (status === 409) return '이미 사용된 초대 코드예요.'
-    if (status === 400 && message) return message
-    return '초대 코드를 등록하지 못했어요. 다시 시도해 주세요.'
-}
+export { referralErrorMessage } from '@/lib/referralError'

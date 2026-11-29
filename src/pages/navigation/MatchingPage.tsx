@@ -89,6 +89,12 @@ function AnnouncementTab() {
     return (
         <div className="bg-primary-100 flex h-full flex-col justify-center pb-90">
             <div className="flex flex-1 flex-col justify-center pb-90">
+                {/* 피그마 1356:6026: 카드 위 검정 말풍선(아래 꼬리) */}
+                <div className="mb-16 flex justify-center px-20">
+                    <p className="rounded-4 bg-gray-8 text-caption-medium relative px-10 py-6 text-center break-keep text-white after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-x-6 after:border-t-6 after:border-x-transparent after:border-t-[var(--color-gray-8)] after:content-['']">
+                        친구들과 즉흥적인 만남을 시작해 보아요!
+                    </p>
+                </div>
                 <AnnouncementCarousel announcements={announcements} />
                 <AnnouncementBottomSheet
                     isAdd={myAnnouncements === null}

@@ -47,12 +47,13 @@ export function kstParts(date: Date): KstParts {
     }
 }
 
-// 서버 시각 문자열 → 'M월 D일 오전/오후 h시 m분'(한국 시각)
+// 서버 시각 문자열 → 'M월 D일 오전/오후 h:mm'(한국 시각, 시안 표기 '오후 2:30').
+// 정각도 '오후 1:00', 자정은 '오전 12:05', 정오는 '오후 12:00'.
 export function formatServerMeetingTime(value: string): string {
     const date = parseServerTime(value)
     if (Number.isNaN(date.getTime())) return value
     const { month, day, hour, minute } = kstParts(date)
     const ampm = hour >= 12 ? '오후' : '오전'
-    const h12 = hour > 12 ? hour - 12 : hour
-    return `${month}월 ${day}일 ${ampm} ${h12}시 ${minute}분`
+    const h12 = hour % 12 === 0 ? 12 : hour % 12
+    return `${month}월 ${day}일 ${ampm} ${h12}:${String(minute).padStart(2, '0')}`
 }

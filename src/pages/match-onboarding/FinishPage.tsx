@@ -109,6 +109,6 @@ export function FinishPage() {
 function formatTime(meetingAt: string) {
     if (/^\d{1,2}:\d{2}(–\d{1,2}:\d{2})?$/.test(meetingAt))
         return formatRoomTime(meetingAt) ?? meetingAt
-    // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10시 30분, 브라우저 시간대와 무관
+    // 2025-08-08T22:30(서버 KST) -> 8월 8일 오후 10:30, 브라우저 시간대와 무관
     return formatServerMeetingTime(meetingAt)
 }

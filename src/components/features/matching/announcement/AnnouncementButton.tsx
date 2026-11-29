@@ -9,19 +9,8 @@ import { Post } from '@/apis/dto'
 import { useNavigate } from 'react-router-dom'
 import { isAxiosError } from 'axios'
 
-import { ANNOUNCEMENT_MESSAGE_MAX } from './announcementRules'
-
-// 등록 전에 알 수 있는 문제(14번 A1). 빈 문자열이면 통과.
-export function announcementFormProblem(data: Post): string {
-    const message = data.message?.trim() ?? ''
-    if (!message) return '친구들에게 전할 메시지를 적어 주세요.'
-    if (message.length > ANNOUNCEMENT_MESSAGE_MAX)
-        return `메시지는 ${ANNOUNCEMENT_MESSAGE_MAX}자까지 쓸 수 있어요.`
-    if (!data.meetingAt) return '만날 날짜와 시간을 골라 주세요.'
-    if (!data.location.trim()) return '만날 장소를 정해 주세요.'
-    if (!(data.targetCount > 0)) return '모집 인원을 정해 주세요.'
-    return ''
-}
+import { announcementFormProblem } from './announcementForm'
+import { useNow } from '@/hooks/useNow'
 
 export function AddAnnouncementButton({
     announcementAddData
@@ -48,23 +37,36 @@ export function AddAnnouncementButton({
             )
         }
     )
-    const problem = announcementFormProblem(announcementAddData)
+    const now = useNow(30_000)
+    const problem = announcementFormProblem(announcementAddData, now)
     return (
         <div className="flex flex-col items-center gap-6">
+            {/* 시안 1614:15163: 카드 폭의 넓은 둥근 버튼 */}
             <button
                 type="button"
-                className="min-h-44 rounded-full bg-black px-16 py-8 text-white disabled:opacity-50"
+                className="bg-gray-7 text-body1-semibold min-h-44 w-full rounded-full px-16 py-10 text-white disabled:opacity-50"
                 disabled={Boolean(problem) || isPending}
                 aria-describedby={
                     problem ? 'announcement-form-problem' : undefined
                 }
-                onClick={() =>
+                onClick={() => {
+                    // 화면의 now는 30초마다 바뀌므로 누르는 순간 시각으로 한 번 더 본다.
+                    // Spring은 meetingAt이 과거인지 검사하지 않는다(리뷰 R2)
+                    const latest = announcementFormProblem(
+                        announcementAddData,
+                        Date.now()
+                    )
+                    if (latest) {
+                        setError(latest)
+                        return
+                    }
+                    setError('')
                     mutate({
                         ...announcementAddData,
                         message: announcementAddData.message.trim()
                     })
-                }>
-                {isPending ? '등록하는 중…' : '공고 등록하기'}
+                }}>
+                {isPending ? '올리는 중…' : '공고 업로드하기'}
             </button>
             {problem && (
                 <p

@@ -49,7 +49,7 @@ export function CloseAnnouncementCard({
                     <div className="flex items-center gap-4">
                         <TimeWhiteIcon />
                         <span className="text-body2-semibold min-w-0 break-words break-keep text-white">
-                            {/* 서버 원문 대신 '1월 2일 오후 1시 0분'(14번 A2, 20번 BV2) */}
+                            {/* 서버 원문 대신 '1월 2일 오후 1:00'(14번 A2, 20번 BV2) */}
                             {formatServerMeetingTime(announcement.meetingAt)}
                         </span>
                     </div>
