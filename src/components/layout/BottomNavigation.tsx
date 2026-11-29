@@ -63,7 +63,7 @@ export function BottomNavigation({ items }: BottomNavigationProps) {
             ref={navRef}
             aria-label="주요 메뉴"
             style={{ minHeight: 90 }}
-            className="fixed right-0 bottom-0 left-0 z-500 border-t border-gray-200 bg-white px-8 pt-10 pb-10">
+            className="inset-x-app fixed bottom-0 z-500 border-t border-gray-200 bg-white px-8 pt-10 pb-10">
             <div className="flex">
                 {finalItems.map(item => {
                     const current = location.pathname === item.path

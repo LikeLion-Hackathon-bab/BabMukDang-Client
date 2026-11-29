@@ -81,7 +81,7 @@ export function OnboardingHeader({
         invitationRouteVoteLimitMap
     )
     return (
-        <div className="mt-20 mb-20 -ml-20 flex w-screen flex-col gap-30">
+        <div className="w-app mt-20 mb-20 -ml-20 flex flex-col gap-30">
             {/* 프로그레스 바 */}
             <ProgressBar />
             <div className="flex flex-col gap-10 px-20">

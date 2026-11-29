@@ -72,7 +72,7 @@ export function ProfilePage() {
                     isFriend={false}
                 />
             ) : (
-                <section className="-ml-20 flex h-200 w-screen flex-col items-center justify-center gap-12 bg-white py-20">
+                <section className="w-app -ml-20 flex h-200 flex-col items-center justify-center gap-12 bg-white py-20">
                     {isError ? (
                         <button
                             type="button"

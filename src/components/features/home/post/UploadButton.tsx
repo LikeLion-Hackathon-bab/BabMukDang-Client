@@ -90,7 +90,7 @@ export function UploadButton() {
     return (
         <div
             ref={rootRef}
-            className="fixed right-20 bottom-110 z-51 flex flex-col items-end gap-8">
+            className="right-app-20 fixed bottom-110 z-51 flex flex-col items-end gap-8">
             {open && (
                 <div
                     id={menuId}

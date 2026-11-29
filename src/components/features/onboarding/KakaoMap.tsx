@@ -19,7 +19,7 @@ declare global {
 export function KakaoMap({
     onLocationSelect,
     ref,
-    width = '100vw',
+    width = 'var(--app-width)',
     height = '260px',
     children
 }: KakaoMapProps) {

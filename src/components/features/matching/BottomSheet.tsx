@@ -132,7 +132,7 @@ function BottomSheetInner({
             {/* 바텀시트 컨테이너 */}
             <div
                 ref={containerRef}
-                className={`fixed right-0 left-0 z-50 origin-top transform rounded-t-3xl bg-white shadow-2xl transition-transform duration-300 ease-out ${className}`}
+                className={`inset-x-app fixed z-50 origin-top transform rounded-t-3xl bg-white shadow-2xl transition-transform duration-300 ease-out ${className}`}
                 style={{
                     transform: `translateY(${translateY}px)`,
                     bottom: `${-height + navHeight + initialExposure}px`,

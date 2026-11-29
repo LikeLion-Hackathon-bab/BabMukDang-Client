@@ -211,7 +211,7 @@ function CommentToast({
         <div
             role="status"
             aria-live="polite"
-            className={`fixed top-68 left-1/2 z-50 w-full -translate-x-1/2 px-20 transition-opacity duration-300 ${
+            className={`w-app fixed top-68 left-1/2 z-50 -translate-x-1/2 px-20 transition-opacity duration-300 ${
                 message ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}>
             {message && (

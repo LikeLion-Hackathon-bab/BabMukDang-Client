@@ -175,7 +175,7 @@ export function LocationSelectionPage() {
             {/* Map */}
             <div className="relative">
                 <div
-                    className="pointer-events-none absolute left-0 z-200 -ml-20 h-full w-screen select-none"
+                    className="w-app pointer-events-none absolute left-0 z-200 -ml-20 h-full select-none"
                     style={{
                         boxShadow:
                             '0 -4px 14px 0 rgba(0, 0, 0, 0.10) inset, 0 4px 14px 0 rgba(0, 0, 0, 0.10) inset'
