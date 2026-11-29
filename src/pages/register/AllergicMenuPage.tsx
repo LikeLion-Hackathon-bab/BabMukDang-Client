@@ -17,6 +17,7 @@ import {
 import { redeemErrorMessage } from '@/query/referralQuery'
 import { isUploadFileError } from '@/apis/upload'
 import { cn } from '@/lib/utils'
+import { allergyGroupNotice, allergyGroupOf } from '@/lib/allergyGroup'
 import { REGISTER_SCREEN } from './registerScreen'
 import {
     CUSTOM_ALLERGY_LIMIT_MESSAGE,
@@ -82,11 +83,14 @@ export function AllergicMenuPage() {
         })
     }
 
-    // 직접 입력이 선택지 라벨과 같으면 그 카드를 선택한다.
+    // 직접 입력이 선택지 라벨이거나 그 묶음 재료(새우 → 갑각류)면 그 카드를 선택한다.
+    // 추천은 묶음 코드로 메뉴를 빼므로 묶음으로 고르는 편이 더 확실하다(내 정보 수정과 같은 규칙).
     const addCustom = (label: string) => {
-        const option = ALLERGY_OPTIONS.find(o => o.label === label)
+        const option = allergyGroupOf(label)
         if (option) {
             setSelectedKeys(prev => new Set(prev).add(option.code))
+            const notice = allergyGroupNotice(label, option)
+            if (notice) setToast(notice)
             return
         }
         setCustom(prev => {
