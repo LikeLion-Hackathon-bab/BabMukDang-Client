@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { isAxiosError } from 'axios'
 import { ActionToast } from '@/components'
@@ -22,7 +22,7 @@ export function TermsAgreePage() {
     const from = (location.state as { from?: string } | null)?.from
     const loggedIn = useAuthStore(s => !!s.accessToken)
     const { data: terms, isError, refetch } = useTerms()
-    const { data: status } = useMyAgreements(loggedIn)
+    const { data: status, refetch: refetchStatus } = useMyAgreements(loggedIn)
     const showNotice = useNoticeStore(s => s.show)
     const consents = useMemo(
         () => (terms ?? []).filter(t => t.consent),
@@ -68,12 +68,15 @@ export function TermsAgreePage() {
     const toggleAll = () =>
         setChecked(allChecked ? new Set() : new Set(consents.map(t => t.type)))
 
+    // isPending 은 다음 렌더에야 바뀐다. 같은 순간 두 번 눌러도 한 번만 보내게 ref 로 막는다.
+    const submittingRef = useRef(false)
     const onNext = () => {
-        if (isPending) return
+        if (isPending || submittingRef.current) return
         if (!requiredOk) {
             setToast('필수 항목에 모두 동의해 주세요.')
             return
         }
+        submittingRef.current = true
         mutate(
             consents.map(t => ({
                 type: t.type,
@@ -81,10 +84,22 @@ export function TermsAgreePage() {
                 agreed: checked.has(t.type)
             })),
             {
-                onError: e => {
+                onSettled: () => {
+                    submittingRef.current = false
+                },
+                onError: async e => {
                     if (isAxiosError(e) && e.response?.status === 409) {
-                        refetch()
+                        // 바뀐 약관을 다시 받고, 지금 버전에 동의한 항목만 체크해 둔다(바뀐 항목은 다시 읽고 골라야 한다).
                         setToast('약관이 바뀌었어요. 다시 확인해 주세요.')
+                        await refetch()
+                        const fresh = await refetchStatus()
+                        setChecked(
+                            new Set(
+                                (fresh.data?.items ?? [])
+                                    .filter(i => i.agreed)
+                                    .map(i => i.type)
+                            )
+                        )
                         return
                     }
                     setToast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')

@@ -71,6 +71,7 @@ export function AllergicMenuPage() {
                     'REQUIRED_TERMS_NOT_AGREED'
             ) {
                 navigate('/onboarding/terms', {
+                    replace: true,
                     state: { from: '/allergic-menu' }
                 })
                 return
