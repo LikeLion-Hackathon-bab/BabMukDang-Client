@@ -42,6 +42,9 @@ type Category = {
 }
 const RESTORE_RETRY_MAX = 5
 // 1초에서 시작해 두 배씩, 5초를 넘지 않게
+// 리스너 effect 가 처음 connect() 를 부른 소켓(#78 리뷰 minor)
+const firstConnected = new WeakSet<Socket>()
+
 export const restoreRetryDelay = (attempt: number) =>
     Math.min(1000 * 2 ** attempt, 5000)
 
@@ -415,8 +418,14 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 })
             }
         )
-        // 자식 화면의 effect(같은 커밋에서 먼저 실행)와 위 리스너가 모두 붙은 뒤에 연결한다
-        if (socket.disconnected) socket.connect()
+        // 자식 화면의 effect(같은 커밋에서 먼저 실행)와 위 리스너가 모두 붙은 뒤에 연결한다.
+        // 소켓마다 처음 한 번만 연결한다. matchType 만 바뀌면 이 effect 가 아직 state 에 남은 옛 소켓
+        // (생성 effect 가 방금 close 한 것)으로 다시 돌아, 닫은 소켓을 다시 붙이게 된다(#78 리뷰 minor).
+        // 그 뒤 재연결은 socket.io 와 restore-pending 처리, reconnect() 가 맡는다.
+        if (!firstConnected.has(socket)) {
+            firstConnected.add(socket)
+            if (socket.disconnected) socket.connect()
+        }
         return () => {
             offs.forEach(off => off())
         }
