@@ -16,6 +16,7 @@ import { useAuthStore } from '@/store'
 import { useGetInvitations } from '@/query/invitationQuery'
 import { useFriendMeals } from '@/query/friendsQuery'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { FriendDiscoverySection } from '@/components/features/friend'
 
 export function MatchingPage() {
     const [params] = useSearchParams()
@@ -136,7 +137,9 @@ function InvitationTab() {
                     />
                 )}
             </div>
-            <div className="flex flex-col items-center justify-center pb-10">
+            <div className="flex flex-col items-center justify-center gap-24 pb-10">
+                {/* 친구 찾기·받은 요청·알 수도 있는 친구 */}
+                <FriendDiscoverySection />
                 {friendMeals.isLoading ? (
                     <LoadingText text="친구 목록을 불러오는 중…" />
                 ) : friendMeals.isError && !friendMeals.data ? (
