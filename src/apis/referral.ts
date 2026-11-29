@@ -73,10 +73,21 @@ export const inviteLinkOf = (code: string) =>
     new URL(`/invite?code=${encodeURIComponent(code)}`, window.location.origin)
         .href
 
-// Spring 오류 응답(ApiResponse.message)을 화면 문구로 바꾼다.
-export const referralErrorMessage = (status?: number, message?: string) => {
-    if (status === 404) return '유효하지 않은 초대 코드예요.'
-    if (status === 409) return '이미 사용된 초대 코드예요.'
-    if (status === 400 && message) return message
+// Spring 오류 응답을 화면 문구로 바꾼다(CE-03). 서버 문구(합니다체, "추천 코드")는 그대로 보여 주지 않고 code로 나눈다.
+// 409 는 두 가지다: 코드가 이미 쓰임(CODE_ALREADY_USED), 내가 이미 코드를 등록함(ALREADY_REDEEMED).
+const REFERRAL_ERROR_TEXT: Record<string, string> = {
+    REFERRAL_CODE_NOT_FOUND: '유효하지 않은 초대 코드예요.',
+    REFERRAL_CODE_EXPIRED:
+        '기간이 지난 초대 코드예요. 친구에게 새 코드를 받아 주세요.',
+    REFERRAL_CODE_ALREADY_USED: '이미 사용된 초대 코드예요.',
+    REFERRAL_ALREADY_REDEEMED: '초대 코드는 한 번만 등록할 수 있어요.',
+    SELF_REFERRAL_NOT_ALLOWED: '내 초대 코드는 등록할 수 없어요.'
+}
+
+export const referralErrorMessage = (status?: number, code?: string) => {
+    if (code && REFERRAL_ERROR_TEXT[code]) return REFERRAL_ERROR_TEXT[code]
+    if (status === 404) return REFERRAL_ERROR_TEXT.REFERRAL_CODE_NOT_FOUND
+    if (status === 409) return REFERRAL_ERROR_TEXT.REFERRAL_CODE_ALREADY_USED
+    if (status === 400) return '초대 코드를 다시 확인해 주세요.'
     return '초대 코드를 등록하지 못했어요. 다시 시도해 주세요.'
 }

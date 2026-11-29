@@ -38,8 +38,8 @@ export const useEnsureReferral = () => {
 
 export const redeemErrorMessage = (e: unknown) => {
     if (!isAxiosError(e)) return referralErrorMessage()
-    const data = e.response?.data as { message?: string } | undefined
-    return referralErrorMessage(e.response?.status, data?.message)
+    const data = e.response?.data as { code?: string } | undefined
+    return referralErrorMessage(e.response?.status, data?.code)
 }
 
 export const useRedeemReferral = (
