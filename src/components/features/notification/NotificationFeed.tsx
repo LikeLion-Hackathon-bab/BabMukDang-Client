@@ -52,6 +52,8 @@ export function NotificationFeed() {
             </div>
         )
     const unreadIds = items.filter(n => !n.read).map(n => n.id)
+    // 화면이 받은 목록의 마지막(가장 큰) id. 이 뒤에 온 알림은 모두 읽음에서 빠진다.
+    const upToId = Math.max(...items.map(n => n.id))
     const shownUnread = Math.max(unreadCount, unreadIds.length)
     return (
         <>
@@ -67,7 +69,7 @@ export function NotificationFeed() {
                     <button
                         type="button"
                         disabled={readAll.isPending}
-                        onClick={() => readAll.mutate(unreadIds)}
+                        onClick={() => readAll.mutate({ unreadIds, upToId })}
                         className="text-caption-medium text-primary-700 -mr-8 min-h-44 px-8 disabled:opacity-60">
                         모두 읽음
                     </button>
