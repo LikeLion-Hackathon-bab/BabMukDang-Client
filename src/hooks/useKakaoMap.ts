@@ -65,7 +65,11 @@ export function loadKakaoMapSdk(): Promise<void> {
         const script = document.createElement('script')
         script.src = sdkUrl
         script.async = true
-        script.onload = finish
+        script.onload = () => {
+            // 응답이 막혀 kakao.maps 가 없으면 태그를 지워 다시 들어올 때 쌓이지 않게 한다.
+            if (!window.kakao?.maps) script.remove()
+            finish()
+        }
         script.onerror = () => {
             // 실패한 태그를 남기면 다시 들어올 때 같은 태그가 쌓인다.
             script.remove()
