@@ -8,7 +8,7 @@ import {
 
 export function TimePage() {
     return (
-        <div className="min-h-screen">
+        <div className="min-h-full">
             <div className="px-4 py-6">
                 <TimePicker />
             </div>
