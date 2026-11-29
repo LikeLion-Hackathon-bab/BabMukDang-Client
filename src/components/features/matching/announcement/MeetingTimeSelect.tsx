@@ -23,11 +23,15 @@ const SELECT_CLASS =
 export function MeetingTimeSelect({
     value,
     onChange,
-    labelledBy
+    labelledBy,
+    keep
 }: {
     value: string
     onChange: (meetingAt: string) => void
     labelledBy: string
+    // 수정 화면: 이 값(지금 공고의 시간)은 날짜가 오늘이 아니어도 바꾸지 않는다.
+    // 고치지 않은 시간이 몰래 바뀌어 참여가 풀리면 안 된다(E2E-11)
+    keep?: string
 }) {
     const now = useNow(30_000)
     const parts: MeetingTimeParts = fromMeetingAt(value) ?? {
@@ -37,9 +41,10 @@ export function MeetingTimeSelect({
     }
     // 날짜가 오늘이 아니면 오늘 기본값으로 맞춘다(R1). now가 바뀔 때(1분 주기·탭 복귀)마다 본다
     useEffect(() => {
+        if (keep && value === keep) return
         const normalized = normalizeMeetingAt(value, now)
         if (normalized !== value) onChange(normalized)
-    }, [value, now, onChange])
+    }, [value, now, onChange, keep])
     // 분을 직접 고를 때는 그대로, 오전/오후·시를 바꿀 때는 지난 분이면 가장 이른 분으로(R4)
     const update = (next: Partial<MeetingTimeParts>) => {
         const merged = { ...parts, ...next }

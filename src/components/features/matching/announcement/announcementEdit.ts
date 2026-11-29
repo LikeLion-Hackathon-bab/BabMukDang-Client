@@ -43,7 +43,13 @@ export function editPatch(
 
 // 수정 버튼을 막는 이유. 빈 문자열이면 통과
 export function editProblem(post: PostResponse, draft: Post, now = Date.now()) {
-    const form = announcementFormProblem(draft, now)
+    // 시간을 고치지 않았으면 지난 시간 검사는 하지 않는다(서버도 보낸 시간만 본다).
+    // 만날 시간이 지났어도 모집 중이면 메시지·인원은 고칠 수 있다
+    const sameTime = minute(draft.meetingAt) === minute(post.meetingAt)
+    const form = announcementFormProblem(
+        sameTime ? { ...draft, meetingAt: '9999-12-31T23:59' } : draft,
+        now
+    )
     if (form) return form
     const staying = isScheduleChanged(post, draft)
         ? 0
