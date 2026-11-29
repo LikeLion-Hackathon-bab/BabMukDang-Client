@@ -7,6 +7,7 @@ import { useArticleStore } from '@/store'
 import { RestaurantCard, SearchInput } from '@/components'
 import { useBottomNav, useKakaoMap } from '@/hooks'
 import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
+import { createLatestGuard } from '@/lib/latestRequest'
 import { useUploadArticle } from '@/query'
 import { useAuthStore } from '@/store'
 import { isUploadFileError } from '@/apis/upload'
@@ -47,15 +48,19 @@ export function SearchRestaurantPage() {
         null
     )
     const { isLoaded, error: mapError, kakao, createPlaces } = useKakaoMap()
+    // 검색을 연달아 하면 먼저 보낸 요청이 늦게 올 수 있다. 마지막 요청의 응답만 화면에 넣는다.
+    const searchGuard = useRef(createLatestGuard())
     const getGps = async () => {
         try {
             const result = await exifr.parse(image as File, { gps: true })
             gps.current = result
             if (result.latitude && result.longitude && isLoaded) {
                 places.current = createPlaces()
+                const isLatest = searchGuard.current.next()
                 places.current?.categorySearch(
                     'FD6',
                     data => {
+                        if (!isLatest()) return
                         setRestaurants(data)
                     },
                     {
@@ -80,6 +85,8 @@ export function SearchRestaurantPage() {
 
     const handleSearch = (searchKeyword: string) => {
         if (!searchKeyword.trim()) {
+            // 아직 오지 않은 이전 검색 응답은 버린다.
+            searchGuard.current.cancel()
             setSearchNotice('')
             // 빈 검색어는 사진 위치 주변 식당 목록으로 되돌린다.
             if (gps.current?.longitude && gps.current?.latitude) {
@@ -89,9 +96,11 @@ export function SearchRestaurantPage() {
         }
         if (!isLoaded) return
         places.current = createPlaces()
+        const isLatest = searchGuard.current.next()
         places.current?.keywordSearch(
             searchKeyword,
             (data, status) => {
+                if (!isLatest()) return
                 if (status === kakao.maps.services.Status.OK) {
                     setRestaurants(data)
                     setSearchNotice('')
