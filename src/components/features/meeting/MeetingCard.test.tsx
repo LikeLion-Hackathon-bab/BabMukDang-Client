@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('@/assets/icons', async () => {
@@ -52,5 +52,29 @@ describe('내 밥약 카드(F65, 시안 1881:12892)', () => {
         expect(screen.getByText(/참여자 2명: 김민준, 최서연/)).toBeTruthy()
         expect(screen.getAllByRole('button')).toHaveLength(1)
         expect(screen.queryByText(/채팅/)).toBeNull()
+    })
+
+    it('참여자 사진이 있으면 사진, 없으면 기본 아바타', () => {
+        const { container } = render(
+            <MeetingCard
+                meeting={{
+                    ...meeting,
+                    participants: [
+                        {
+                            userId: 1,
+                            name: '김민준',
+                            profileImageUrl: 'https://cdn.test/a.png'
+                        },
+                        { userId: 2, name: '최서연' }
+                    ]
+                }}
+                onClick={() => {}}
+            />
+        )
+        const imgs = container.querySelectorAll('img')
+        expect(imgs.length).toBe(1)
+        expect(imgs[0].getAttribute('src')).toBe('https://cdn.test/a.png')
+        fireEvent.error(imgs[0])
+        expect(container.querySelectorAll('img').length).toBe(0)
     })
 })
