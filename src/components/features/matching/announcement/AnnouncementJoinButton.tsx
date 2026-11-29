@@ -1,11 +1,19 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { PostResponse } from '@/apis/dto'
-import { useJoinAnnouncement } from '@/query'
+import { useJoinAnnouncement, useWithdrawJoinRequest } from '@/query'
 import { useAuthStore } from '@/store'
 import { useNow } from '@/hooks/useNow'
 import { announcementClosedLabel } from './announcementTime'
 import { apiErrorOf, springReasonCopy } from '@/lib/serverCopy'
+import {
+    type JoinState,
+    canToggleSeatAlert,
+    isPendingResult,
+    joinButtonLabel,
+    joinStateOf
+} from './seatAlert'
+import { SeatAlertToggle } from './SeatAlertToggle'
 
 // 이미 참여했는지: 새 Spring 이 주는 joinedByMe 또는 participants[].memberId 로 판단한다.
 // 옛 응답(이름만)에서는 알 수 없으므로 참여하기를 보이고, 409 를 '이미 참여했어요'로 안내한다(14번 A3).
@@ -56,6 +64,8 @@ export function describeJoinFailure(error: unknown): {
     }
 }
 
+export type JoinOutcome = 'joined' | 'pending'
+
 export function JoinButton({
     disabled,
     announcement,
@@ -64,7 +74,11 @@ export function JoinButton({
 }: {
     disabled?: boolean
     announcement: PostResponse
-    setSelectedAnnouncement: (announcement: PostResponse) => void
+    // 참여(또는 승인제 신청)에 성공하면 부른다. 대화상자 문구를 나누려고 결과를 같이 준다
+    setSelectedAnnouncement: (
+        announcement: PostResponse,
+        outcome: JoinOutcome
+    ) => void
     // 실패 안내를 카드 밖에서 보여 줄 때 쓴다. 마감된 카드는 목록을 다시 불러오면 사라져서
     // 카드 안 문구도 함께 사라진다(C-F32). 없으면 카드 안에 보인다.
     onJoinFailed?: (message: string) => void
@@ -73,38 +87,66 @@ export function JoinButton({
     const myId = useAuthStore(s => s.userId)
     const now = useNow()
     const [message, setMessage] = useState('')
-    const [failedJoined, setFailedJoined] = useState(false)
+    // 서버 목록을 다시 받기 전까지 화면이 들고 있는 내 상태(참여 성공·신청·철회)
+    const [localState, setLocalState] = useState<JoinState | null>(null)
+    const approval = Boolean(announcement.approvalRequired)
     // 같은 프레임의 두 번째 클릭은 isPending 반영 전에 들어오므로 ref 로 막는다. 실패했을 때만 푼다(F32)
     const joiningRef = useRef(false)
-    const {
-        mutate: join,
-        isPending,
-        isSuccess
-    } = useJoinAnnouncement(
-        () => {
-            setSelectedAnnouncement(announcement)
-            setMessage(
-                '참여했어요. 모집이 끝나면 알림에서 대기실에 입장하세요.'
+    const refresh = () =>
+        cache.invalidateQueries({ queryKey: ['announcements'] })
+    const { mutate: join, isPending } = useJoinAnnouncement(
+        result => {
+            const pending = isPendingResult(result)
+            setLocalState(pending ? 'pending' : 'joined')
+            setSelectedAnnouncement(
+                announcement,
+                pending ? 'pending' : 'joined'
             )
-            cache.invalidateQueries({ queryKey: ['announcements'] })
+            setMessage(
+                pending
+                    ? '신청했어요. 작성자가 승인하면 알림을 보내드릴게요.'
+                    : '참여했어요. 모집이 끝나면 알림에서 대기실에 입장하세요.'
+            )
+            refresh()
         },
         error => {
             joiningRef.current = false
             const failure = describeJoinFailure(error)
-            if (onJoinFailed) onJoinFailed(failure.message)
-            else setMessage(failure.message)
-            setFailedJoined(failure.joined)
+            // 승인제 공고에서 '이미 신청'은 참여가 아니라 대기 중이다
+            const message =
+                approval && failure.joined
+                    ? '이미 신청한 공고예요. 승인을 기다려 주세요.'
+                    : failure.message
+            if (onJoinFailed) onJoinFailed(message)
+            else setMessage(message)
+            if (failure.joined) setLocalState(approval ? 'pending' : 'joined')
             // 마감·만료·경합 패배면 목록이 바뀌었으므로 다시 불러온다
-            cache.invalidateQueries({ queryKey: ['announcements'] })
+            refresh()
         }
     )
+    const { mutate: withdraw, isPending: isWithdrawing } =
+        useWithdrawJoinRequest(
+            () => {
+                joiningRef.current = false
+                setLocalState('none')
+                setMessage('신청을 취소했어요.')
+                refresh()
+            },
+            error =>
+                setMessage(
+                    springReasonCopy(error) ||
+                        '신청을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.'
+                )
+        )
     // 모집 마감이 지난 공고는 참여를 막는다(서버도 410, contracts/post-status.md). 1분마다 다시 본다(A6)
     const closedLabel = announcementClosedLabel(announcement, now)
     const closed = closedLabel !== null
-    const joined = isSuccess || failedJoined || joinedByMe(announcement, myId)
+    const state =
+        localState ?? joinStateOf(announcement, joinedByMe(announcement, myId))
     // disabled를 쓰면 누른 버튼이 초점을 잃어, 참여 완료 대화상자를 닫은 뒤 초점이 돌아올 곳이 없다(A3).
     // 그래서 aria-disabled로 막힌 상태만 알리고 초점은 그대로 둔다. 누르는 것은 onClick에서 막는다
-    const inactive = Boolean(disabled) || isPending || joined || closed
+    const inactive =
+        Boolean(disabled) || isPending || state !== 'none' || closed
     return (
         <div className="flex w-full flex-col items-stretch gap-8">
             <button
@@ -117,14 +159,25 @@ export function JoinButton({
                     join(announcement.postId)
                 }}
                 className="bg-gray-7 text-body1-semibold min-h-44 w-full rounded-full px-16 py-10 text-white aria-disabled:cursor-default aria-disabled:opacity-50">
-                {joined
-                    ? '참여 완료'
-                    : closed
-                      ? closedLabel
-                      : isPending
-                        ? '참여하는 중…'
-                        : '참여하기'}
+                {joinButtonLabel({
+                    state,
+                    approvalRequired: approval,
+                    closedLabel,
+                    pending: isPending
+                })}
             </button>
+            {state === 'pending' && !closed && (
+                <button
+                    type="button"
+                    disabled={isWithdrawing}
+                    onClick={() => withdraw(announcement.postId)}
+                    className="text-caption-medium text-gray-6 min-h-44 self-center px-12 underline underline-offset-2 disabled:opacity-50">
+                    {isWithdrawing ? '취소하는 중…' : '신청 취소하기'}
+                </button>
+            )}
+            {canToggleSeatAlert({ announcement, myId, state, closed }) && (
+                <SeatAlertToggle announcement={announcement} />
+            )}
             {message && (
                 <p
                     role="status"

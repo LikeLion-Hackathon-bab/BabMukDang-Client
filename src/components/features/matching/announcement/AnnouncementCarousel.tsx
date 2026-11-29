@@ -1,11 +1,10 @@
 import { useCarousel } from '@/hooks'
 import { PostResponse } from '@/apis/dto'
 import { AnnouncementCard, EmptyAnnouncementCard } from './AnnouncementCard'
-import { JoinButton } from './AnnouncementJoinButton'
+import { JoinButton, type JoinOutcome } from './AnnouncementJoinButton'
 import { useAuthStore } from '@/store'
-import React, { useState } from 'react'
+import React, { useEffect, useState } from 'react'
 import { JoinCompleteModal } from '@/components'
-import { useSubscribeAnnouncement } from '@/query'
 import { enableWebPushFromUserGesture } from '@/lib/webPushOptIn'
 import { ActionToast } from '@/components/features/profile/ActionToast'
 import { appWidth } from '@/lib/appFrame'
@@ -21,9 +20,12 @@ function carouselCardWidth() {
 }
 
 export function AnnouncementCarousel({
-    announcements
+    announcements,
+    focusPostId
 }: {
     announcements: PostResponse[]
+    // 알림에서 들어온 공고(E2E-12 ?post=). 목록에 있으면 그 카드를 가운데로 옮긴다
+    focusPostId?: number | null
 }) {
     const { userId } = useAuthStore()
     // 내 공고는 하단 시트에서 다루므로 캐러셀 항목 수도 같은 목록으로 센다.
@@ -36,7 +38,8 @@ export function AnnouncementCarousel({
         translateX,
         currentIndex,
         isDragging,
-        handleCardClick
+        handleCardClick,
+        goToIndex
     } = useCarousel({
         itemCount: visibleAnnouncements.length,
         threshold: appWidth() / 8,
@@ -46,17 +49,29 @@ export function AnnouncementCarousel({
     })
     const [selectedAnnouncement, setSelectedAnnouncement] =
         useState<PostResponse | null>(null)
-    const { mutate: subscribeAnnouncement } = useSubscribeAnnouncement({
-        onSuccess: () => {},
-        onError: () => {
-            window.alert('알림을 신청하지 못했어요. 다시 시도해 주세요.')
-        }
-    })
+    const [joinOutcome, setJoinOutcome] = useState<JoinOutcome>('joined')
     // 참여 완료 대화상자는 2xx 응답 뒤에만 DOM 에 넣고 연다. 미리 숨겨 둔 성공 문구가
     // 경합에서 진 사람 화면(409)에 읽히지 않게 한다(후보 E2E F32 회귀).
-    const handleJoined = (announcement: PostResponse) => {
+    const handleJoined = (
+        announcement: PostResponse,
+        outcome: JoinOutcome = 'joined'
+    ) => {
+        setJoinOutcome(outcome)
         setSelectedAnnouncement(announcement)
     }
+    // 카드 폭은 첫 그리기 뒤에야 잴 수 있다. 한 번 더 그린 뒤 알림의 공고 카드로 옮긴다(E2E-12)
+    const [measured, setMeasured] = useState(false)
+    useEffect(() => setMeasured(true), [])
+    const focusIndex =
+        focusPostId == null
+            ? -1
+            : visibleAnnouncements.findIndex(a => a.postId === focusPostId)
+    const [focusedFor, setFocusedFor] = useState<number | null>(null)
+    useEffect(() => {
+        if (!measured || focusIndex < 0 || focusedFor === focusPostId) return
+        goToIndex(focusIndex)
+        setFocusedFor(focusPostId ?? null)
+    }, [measured, focusIndex, focusPostId, focusedFor, goToIndex])
     // 참여 실패 안내. 경합에서 지면 목록을 다시 불러와 그 카드가 빠지므로,
     // 카드 안이 아니라 캐러셀이 들고 있다가 토스트로 보여 준다(C-F32).
     const [joinNotice, setJoinNotice] = useState<string | null>(null)
@@ -158,9 +173,8 @@ export function AnnouncementCarousel({
                     onClose={() => setSelectedAnnouncement(null)}
                     announcementId={selectedAnnouncement.postId.toString()}
                     onAccept={() => {
-                        if (selectedAnnouncement) {
-                            subscribeAnnouncement(selectedAnnouncement.postId)
-                        }
+                        // 참여자에게는 매칭 완료 알림이 원래 간다. 여기서는 웹 푸시만 켠다(E2E-12:
+                        // 예전에는 공고 구독도 만들었는데, 구독은 이제 남의 공고 빈자리 알림이다).
                         // 사용자 동작(알림 받기) 안에서만 웹 푸시 권한을 묻는다(F87)
                         void enableWebPushFromUserGesture()
                         // BaseModal 은 알림 받기로 닫을 때 onClose 를 부르지 않는다. 여기서 비워야
@@ -168,8 +182,16 @@ export function AnnouncementCarousel({
                         setSelectedAnnouncement(null)
                     }}
                     id={JOIN_COMPLETE_MODAL_ID}
-                    title="참여했어요!"
-                    description="최종 매칭이 완료되면 알림을 보내드릴게요."
+                    title={
+                        joinOutcome === 'pending'
+                            ? '신청했어요!'
+                            : '참여했어요!'
+                    }
+                    description={
+                        joinOutcome === 'pending'
+                            ? '작성자가 승인하면 알림을 보내드릴게요.'
+                            : '최종 매칭이 완료되면 알림을 보내드릴게요.'
+                    }
                     acceptText="알림 받기"
                 />
             )}
