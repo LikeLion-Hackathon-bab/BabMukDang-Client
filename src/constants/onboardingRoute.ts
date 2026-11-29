@@ -62,3 +62,16 @@ export const invitationRouteVoteLimitMap = {
     menu: '중복 투표',
     restaurant: '1인 1투표'
 }
+
+// 하단 준비 버튼 이름(시안 1881:13900, 1983:72xx, 1878:65xx). 모르는 단계는 예전 이름을 쓴다
+export const readyButtonLabelMap: Record<string, string> = {
+    waiting: '채팅방 입장하기',
+    date: '날짜 선택 완료',
+    time: '시간 선택 완료',
+    location: '장소 추가 완료',
+    'location-vote': '장소 선택 완료',
+    'exclude-menu': '선택 완료',
+    menu: '선택 완료',
+    restaurant: '선택 완료'
+}
+export const DEFAULT_READY_BUTTON_LABEL = '선택을 완료할게요'
