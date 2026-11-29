@@ -42,9 +42,11 @@ export const checkPickedFile = (file: File) => {
 }
 
 export class UploadUnreadableImageError extends Error {
-    constructor() {
+    constructor(heic = true) {
         super(
-            '이 브라우저에서는 HEIC 사진을 열 수 없어요. JPG 사진을 골라 주세요.'
+            heic
+                ? '이 브라우저에서는 HEIC 사진을 열 수 없어요. JPG 사진을 골라 주세요.'
+                : '사진 파일을 열 수 없어요. 다른 사진을 골라 주세요.'
         )
         this.name = 'UploadUnreadableImageError'
     }
@@ -53,9 +55,10 @@ export class UploadUnreadableImageError extends Error {
 // 고른 사진을 이 브라우저가 열 수 있는지 확인한다. 안드로이드·PC Chrome은 HEIC를 열지 못해서
 // 미리보기가 깨지고, 줄이지 못한 원본(image/heif)이 그대로 올라가 피드에서도 보이지 않는다(MB-04).
 // 그래서 고르는 순간 막고 안내한다. iOS Safari는 고를 때 JPEG로 바꿔 주거나 HEIC를 열 수 있어 통과한다.
+// 이름만 .jpg 인 다른 파일이나 깨진 사진도 같다. 열어 보지 않으면 깨진 미리보기 그대로 게시됐다.
 export const checkPickedImageReadable = async (file: File) => {
-    if (!isHeicLike(file)) return
-    if (!(await canDecodeImage(file))) throw new UploadUnreadableImageError()
+    if (await canDecodeImage(file)) return
+    throw new UploadUnreadableImageError(isHeicLike(file))
 }
 
 // 크기 때문에 막힌 경우인지. 화면은 이때 일반 실패 문구 대신 이 메시지를 보여 준다.

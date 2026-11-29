@@ -55,12 +55,18 @@ export const deleteNotification = async (id: number): Promise<void> => {
 }
 
 // 내 ALARM 알림을 모두 읽음으로(계약 notification-types.md: PATCH /read-all → 204).
+// upToId: 화면이 받은 목록의 가장 큰 id. 누르는 사이 새로 온 알림(화면에 없는 것)은 안 읽음으로 남긴다.
 // read-all 이 아직 없는 서버(404·405)면 넘겨받은 안 읽은 알림을 하나씩 읽음 처리한다.
 export const markAllNotificationsRead = async (
-    unreadIds: number[]
+    unreadIds: number[],
+    upToId?: number
 ): Promise<void> => {
     try {
-        await client.patch(`${base()}/read-all`)
+        await client.patch(
+            `${base()}/read-all`,
+            null,
+            upToId ? { params: { upToId } } : undefined
+        )
     } catch (e) {
         const status = (e as { response?: { status?: number } }).response
             ?.status
