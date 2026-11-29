@@ -103,9 +103,11 @@ export const FRIEND_KEYS = {
     suggestions: ['friends', 'suggestions'] as const
 }
 
-/** 서버 규칙과 같게 앞뒤 공백을 뺀 2~20자만 검색한다 */
-export const isSearchableQuery = (q: string) =>
-    q.length >= MEMBER_SEARCH_MIN && q.length <= MEMBER_SEARCH_MAX
+/** 서버 규칙과 같게 앞뒤 공백을 뺀 2~20자만 검색한다. 서버처럼 글자(코드 포인트) 수로 센다(이모지 1개 = 1자) */
+export const isSearchableQuery = (q: string) => {
+    const n = Array.from(q).length
+    return n >= MEMBER_SEARCH_MIN && n <= MEMBER_SEARCH_MAX
+}
 
 /**
  * 회원 검색. q 가 키에 들어가므로 화면에는 늘 지금 검색어의 결과만 보인다(늦게 온 앞 검색어 응답은 그 키에만 쌓인다).

@@ -23,12 +23,13 @@ const CODE_COPY: Record<string, string> = {
     FRIEND_REQUEST_COOLDOWN:
         '지금은 이 회원에게 친구 요청을 보낼 수 없어요. 나중에 다시 시도해 주세요.',
     FRIEND_LIMIT:
-        '친구는 30명까지 맺을 수 있어요. 나나 상대의 친구가 이미 30명이에요.',
+        '친구는 30명까지 맺을 수 있어요. 내 친구나 상대 친구가 이미 30명이에요.',
     FRIEND_REQUEST_TOO_MANY:
         '보낸 친구 요청이 30개를 넘을 수 없어요. 보낸 요청을 정리한 뒤 다시 시도해 주세요.',
     FRIEND_REQUEST_NOT_FOUND: '이미 없어진 친구 요청이에요.',
     FRIEND_REQUEST_CLOSED: '이미 처리된 친구 요청이에요.',
-    MEMBER_SEARCH_QUERY_INVALID: '닉네임을 2~20자로 입력해 주세요.'
+    MEMBER_SEARCH_QUERY_INVALID: '닉네임을 2~20자로 입력해 주세요.',
+    MEMBER_SEARCH_TOO_FAST: '검색을 너무 자주 했어요. 잠시 후 다시 시도해 주세요.'
 }
 
 export function friendErrorMessage(
@@ -53,6 +54,8 @@ export function isReversePending(error: unknown): boolean {
 
 export function searchErrorMessage(error: unknown): string {
     const { code, status } = apiErrorOf(error)
+    if (code === 'MEMBER_SEARCH_TOO_FAST' || status === 429)
+        return CODE_COPY.MEMBER_SEARCH_TOO_FAST
     if (code === 'MEMBER_SEARCH_QUERY_INVALID' || status === 400)
         return CODE_COPY.MEMBER_SEARCH_QUERY_INVALID
     return '검색하지 못했어요.'

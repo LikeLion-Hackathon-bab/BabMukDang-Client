@@ -97,3 +97,20 @@ describe('searchErrorMessage·mutualFriendText', () => {
         expect(mutualFriendText(3)).toBe('함께 아는 친구 3명')
     })
 })
+
+describe('검색 횟수 제한·글자 수', () => {
+    it('429 는 잠시 뒤 다시 하라는 안내', () => {
+        expect(searchErrorMessage(apiError(429, 'MEMBER_SEARCH_TOO_FAST'))).toBe(
+            '검색을 너무 자주 했어요. 잠시 후 다시 시도해 주세요.'
+        )
+        expect(searchErrorMessage(apiError(429))).toContain('너무 자주')
+    })
+    it('검색어 길이는 서버처럼 글자(코드 포인트)로 센다', async () => {
+        const { isSearchableQuery } = await import('@/query/friendsQuery')
+        expect(isSearchableQuery('😀')).toBe(false)
+        expect(isSearchableQuery('😀😀')).toBe(true)
+        expect(isSearchableQuery('가'.repeat(20))).toBe(true)
+        expect(isSearchableQuery('😀'.repeat(20))).toBe(true)
+        expect(isSearchableQuery('😀'.repeat(21))).toBe(false)
+    })
+})
