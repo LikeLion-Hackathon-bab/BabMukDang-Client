@@ -79,6 +79,10 @@ const ReadInvitationPage = lazyPage(
     () => import('@/pages/match/ReadInvitationPage'),
     'ReadInvitationPage'
 )
+const NotificationSettingsPage = lazyPage(
+    () => import('@/pages/settings/NotificationSettingsPage'),
+    'NotificationSettingsPage'
+)
 const CouponStoragePage = lazyPage(
     () => import('@/pages/profile/CouponStoragePage'),
     'CouponStoragePage'
@@ -246,6 +250,10 @@ function App() {
                             <Route
                                 path="/coupon"
                                 element={<CouponStoragePage />}
+                            />
+                            <Route
+                                path="/settings/notifications"
+                                element={<NotificationSettingsPage />}
                             />
                             <Route
                                 path="/profile-edit"
