@@ -4,7 +4,10 @@ export {
     closeAnnouncement,
     joinAnnouncement,
     subscribeAnnouncement,
-    deleteAnnouncement
+    deleteAnnouncement,
+    updateAnnouncement,
+    cancelAnnouncement,
+    getAnnouncement
 } from './announcement'
 export { client } from './client'
 export { logout, refresh } from './auth'
