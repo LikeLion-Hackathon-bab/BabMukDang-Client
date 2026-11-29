@@ -15,7 +15,7 @@ export function LocationProbe({ label }: { label: string }) {
 }
 
 export function renderAt(
-    path: string,
+    path: string | { pathname: string; state?: unknown },
     routes: { path: string; element: ReactNode }[]
 ) {
     const qc = new QueryClient({

@@ -144,6 +144,20 @@ describe('내 정보 내려받기(C-SUP1)', () => {
         expect(screen.getByRole('alert').textContent).toContain('다시 로그인')
     })
 
+    it('재인증이 아닌 403 이면 다시 로그인을 권하지 않는다', async () => {
+        api.requestDataExport.mockRejectedValue(apiError(403, 'FORBIDDEN'))
+        renderPage()
+        fireEvent.click(
+            await screen.findByRole('button', { name: '내려받기 요청' })
+        )
+        expect((await screen.findByRole('alert')).textContent).toContain(
+            '요청하지 못했어요'
+        )
+        expect(
+            screen.queryByRole('link', { name: '카카오로 다시 로그인' })
+        ).toBeNull()
+    })
+
     it('하루 한도(429)를 안내한다', async () => {
         api.requestDataExport.mockRejectedValue(
             apiError(429, 'EXPORT_DAILY_LIMIT')

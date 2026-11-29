@@ -1,4 +1,5 @@
-import { Link, useLocation } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useInfiniteQuery } from '@tanstack/react-query'
 
 import {
@@ -27,7 +28,18 @@ const newLinkClass =
 export function InquiryListPage() {
     useSubScreen('내 문의 내역')
     const location = useLocation()
-    const notice = (location.state as { notice?: string } | null)?.notice
+    const navigate = useNavigate()
+    // 보낸 뒤 안내는 한 번만 보인다. 기록의 state 를 비워 새로고침·뒤로 때 다시 뜨지 않게 한다.
+    const [notice] = useState(
+        () => (location.state as { notice?: string } | null)?.notice
+    )
+    useEffect(() => {
+        if (location.state)
+            navigate(location.pathname + location.search, {
+                replace: true,
+                state: null
+            })
+    }, [])
     const query = useInfiniteQuery({
         queryKey: ['inquiries', 'me'],
         queryFn: ({ pageParam }) => getMyInquiries(pageParam),

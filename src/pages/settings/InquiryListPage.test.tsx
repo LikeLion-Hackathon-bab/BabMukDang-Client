@@ -1,4 +1,5 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({
@@ -120,5 +121,35 @@ describe('내 문의 내역(C-SUP1)', () => {
             '문의를 찾을 수 없어요.'
         )
         expect(api.getInquiry).toHaveBeenCalledTimes(2)
+    })
+
+    it('보낸 뒤 안내는 한 번 보이고, 기록의 state 를 비워 새로고침·뒤로 때 다시 안 뜬다', async () => {
+        api.getMyInquiries.mockResolvedValue(pageOf([summary(1, 'RECEIVED')]))
+        function StateProbe() {
+            return <p>state:{JSON.stringify(useLocation().state)}</p>
+        }
+        renderAt(
+            {
+                pathname: '/settings/inquiries',
+                state: { notice: '문의를 보냈어요.' }
+            },
+            [
+                {
+                    path: '/settings/inquiries',
+                    element: (
+                        <>
+                            <InquiryListPage />
+                            <StateProbe />
+                        </>
+                    )
+                }
+            ]
+        )
+        expect(await screen.findByText('state:null')).toBeTruthy()
+        // state 를 비운 뒤에도 이번 화면에는 안내가 남는다
+        expect(screen.getByRole('status').textContent).toBe('문의를 보냈어요.')
+        await waitFor(() =>
+            expect(screen.getByRole('link', { name: /문의 1/ })).toBeTruthy()
+        )
     })
 })

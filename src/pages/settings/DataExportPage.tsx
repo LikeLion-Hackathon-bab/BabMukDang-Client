@@ -106,7 +106,8 @@ export function DataExportPage() {
         },
         onError: async e => {
             const { status, code } = await errorOf(e)
-            if (code === 'REAUTH_REQUIRED' || status === 403) {
+            // 403 이어도 다른 이유(정지 등)면 다시 로그인으로 풀리지 않는다
+            if (code === 'REAUTH_REQUIRED') {
                 setNeedReauth(true)
                 return setMessage({
                     kind: 'alert',

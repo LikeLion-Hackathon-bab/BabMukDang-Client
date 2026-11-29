@@ -11,6 +11,7 @@ import { apiErrorOf } from '@/lib/serverCopy'
 import { appVersionLabel } from '@/lib/appVersion'
 import { newIdempotencyKey } from '@/lib/idempotencyKey'
 import {
+    charCount,
     CONTENT_MAX,
     EMAIL_MAX,
     inquiryErrors,
@@ -83,8 +84,8 @@ export function InquiryFormPage({
     })
     const [touched, setTouched] = useState(false)
     const [sendError, setSendError] = useState<string | null>(null)
-    // 응답을 못 받고 다시 보내도 같은 키로 보내 서버가 한 건으로 본다. 성공하면 화면을 떠난다.
-    const keyRef = useRef<string | null>(null)
+    // 응답을 못 받고 다시 보내도 같은 키로 보내 서버가 한 건으로 본다. 입력이 바뀌면 다른 문의라 새 키를 쓴다.
+    const keyRef = useRef<{ key: string; body: string } | null>(null)
     const refs = {
         category: useRef<HTMLSelectElement>(null),
         title: useRef<HTMLInputElement>(null),
@@ -99,19 +100,19 @@ export function InquiryFormPage({
 
     const { mutate, isPending } = useMutation({
         mutationFn: () => {
-            keyRef.current ??= newIdempotencyKey()
-            return createInquiry(
-                {
-                    category: draft.category as InquiryCategory,
-                    title: draft.title.trim(),
-                    content: draft.content.trim(),
-                    replyEmail: draft.wantsEmail
-                        ? draft.replyEmail.trim()
-                        : undefined,
-                    appVersion: appVersion || undefined
-                },
-                keyRef.current
-            )
+            const body = {
+                category: draft.category as InquiryCategory,
+                title: draft.title.trim(),
+                content: draft.content.trim(),
+                replyEmail: draft.wantsEmail
+                    ? draft.replyEmail.trim()
+                    : undefined,
+                appVersion: appVersion || undefined
+            }
+            const sig = JSON.stringify(body)
+            if (keyRef.current?.body !== sig)
+                keyRef.current = { key: newIdempotencyKey(), body: sig }
+            return createInquiry(body, keyRef.current.key)
         },
         onSuccess: () => {
             cache.invalidateQueries({ queryKey: ['inquiries'] })
@@ -187,7 +188,7 @@ export function InquiryFormPage({
                     id="inquiry-title"
                     ref={refs.title}
                     value={draft.title}
-                    maxLength={TITLE_MAX}
+                    maxLength={TITLE_MAX * 2}
                     onChange={e => set('title', e.target.value)}
                     aria-invalid={!!shown.title}
                     aria-describedby={describe('title', 'inquiry-title-count')}
@@ -195,7 +196,7 @@ export function InquiryFormPage({
                 />
                 <Counter
                     id="inquiry-title-count"
-                    length={draft.title.trim().length}
+                    length={charCount(draft.title)}
                     max={TITLE_MAX}
                 />
                 <FieldError
@@ -214,7 +215,7 @@ export function InquiryFormPage({
                     id="inquiry-content"
                     ref={refs.content}
                     value={draft.content}
-                    maxLength={CONTENT_MAX}
+                    maxLength={CONTENT_MAX * 2}
                     rows={8}
                     placeholder="어떤 화면에서 무엇을 하다가 생긴 일인지 적어 주면 빨리 확인할 수 있어요."
                     onChange={e => set('content', e.target.value)}
@@ -227,7 +228,7 @@ export function InquiryFormPage({
                 />
                 <Counter
                     id="inquiry-content-count"
-                    length={draft.content.trim().length}
+                    length={charCount(draft.content)}
                     max={CONTENT_MAX}
                 />
                 <FieldError

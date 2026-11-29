@@ -14,7 +14,7 @@ vi.mock('@/hooks', () => ({
 }))
 
 import { INQUIRY_SENT_NOTICE, InquiryFormPage } from './InquiryFormPage'
-import { inquiryErrors } from './inquiryForm'
+import { charCount, inquiryErrors } from './inquiryForm'
 import { apiError, LocationProbe, renderAt } from './supportTestUtils'
 
 function renderForm() {
@@ -75,15 +75,16 @@ describe('문의하기(C-SUP1)', () => {
         expect(api.createInquiry).not.toHaveBeenCalled()
     })
 
-    it('글자 수를 보여 주고 최대 길이를 막는다', () => {
+    // maxLength 는 UTF-16 단위(이모지 2)라 넉넉히 두고, 실제 상한은 글자 수 검사가 막는다
+    it('글자 수를 보여 주고, 입력 상한은 이모지를 막지 않게 넉넉히 둔다', () => {
         renderForm()
         const title = screen.getByLabelText('제목') as HTMLInputElement
         fireEvent.change(title, { target: { value: '안녕' } })
         expect(screen.getByText('2/60')).toBeTruthy()
-        expect(title.maxLength).toBe(60)
+        expect(title.maxLength).toBe(120)
         expect(
             (screen.getByLabelText('내용') as HTMLTextAreaElement).maxLength
-        ).toBe(2000)
+        ).toBe(4000)
         expect(screen.getByText('0/2000')).toBeTruthy()
     })
 
@@ -145,6 +146,36 @@ describe('문의하기(C-SUP1)', () => {
         expect(keys[0]).toBe(keys[1])
     })
 
+    it('실패 뒤 입력을 바꿔 보내면 새 키, 되돌리면 그 입력의 키를 다시 만든다', async () => {
+        api.createInquiry
+            .mockRejectedValueOnce(new AxiosError('Network Error'))
+            .mockRejectedValueOnce(new AxiosError('Network Error'))
+        renderForm()
+        fillValid()
+        send()
+        await screen.findByRole('alert')
+        fireEvent.change(screen.getByLabelText('제목'), {
+            target: { value: '사진이 안 올라가요 (아이폰)' }
+        })
+        send()
+        await waitFor(() => expect(api.createInquiry).toHaveBeenCalledTimes(2))
+        await screen.findByRole('alert')
+        send()
+        await screen.findByText(/내 문의 내역:/)
+        const keys = api.createInquiry.mock.calls.map(c => c[1])
+        expect(keys[1]).not.toBe(keys[0])
+        // 입력이 그대로인 재시도는 같은 키
+        expect(keys[2]).toBe(keys[1])
+    })
+
+    it('이모지는 한 글자로 센다(서버 codePointCount 와 같음)', () => {
+        renderForm()
+        fireEvent.change(screen.getByLabelText('제목'), {
+            target: { value: ' 🍚🍜 ' }
+        })
+        expect(screen.getByText('2/60')).toBeTruthy()
+    })
+
     it('하루 한도(429)와 입력 오류(400)를 따로 안내한다', async () => {
         api.createInquiry.mockRejectedValueOnce(
             apiError(429, 'INQUIRY_DAILY_LIMIT')
@@ -185,5 +216,34 @@ describe('문의 입력 검사', () => {
         expect(inquiryErrors({ ...ok, wantsEmail: true }).replyEmail).toBe(
             '답 받을 메일을 적어 주세요.'
         )
+    })
+
+    it('이모지·한글 조합을 서버처럼 코드 포인트로 센다', () => {
+        expect(charCount(' 🍚🍜 ')).toBe(2)
+        expect(
+            inquiryErrors({ ...ok, title: '🍚'.repeat(60) }).title
+        ).toBeUndefined()
+        expect(
+            inquiryErrors({ ...ok, title: '🍚'.repeat(61) }).title
+        ).toBeTruthy()
+        expect(inquiryErrors({ ...ok, title: '🍚' }).title).toBeTruthy()
+        expect(
+            inquiryErrors({ ...ok, content: '😀'.repeat(10) }).content
+        ).toBeUndefined()
+        expect(
+            inquiryErrors({ ...ok, content: '😀'.repeat(9) }).content
+        ).toBeTruthy()
+    })
+
+    it('메일 형식은 서버 식과 같다', () => {
+        const mail = (replyEmail: string) =>
+            inquiryErrors({ ...ok, wantsEmail: true, replyEmail }).replyEmail
+        expect(mail('me@example.com')).toBeUndefined()
+        expect(mail('first.last+tag@mail.example.co.kr')).toBeUndefined()
+        expect(mail('me@example.c')).toBeTruthy()
+        expect(mail('me@exa_mple.com')).toBeTruthy()
+        expect(mail('나@example.com')).toBeTruthy()
+        expect(mail('me@@example.com')).toBeTruthy()
+        expect(mail('me@example')).toBeTruthy()
     })
 })
