@@ -10,7 +10,7 @@ export function MeetingHeader({
     onClick
 }: {
     meeting: MeetingResponse
-    onClick?: () => void
+    onClick: () => void
 }) {
     const step = meetingStep(meeting)
     return (
@@ -38,7 +38,8 @@ export function MeetingHeader({
                 <MeetingSummary meeting={meeting} />
             </button>
 
-            {/* 진행 상태(F67): 확정 → '약속 잡기', 약속 날 → '만남', 약속 시각이 지나면 → '식사 완료' */}
+            {/* 진행 상태(F67): 확정 → '약속 잡기', 약속 날 → '만남', 약속 시각이 지나면 → '식사 완료'.
+                이름표는 주황 바탕(#FF7546)에서 AA(4.5:1) 이상: 지난 단계 gray-8 6.4:1, 남은 단계 primary-900 4.9:1 */}
             <div className="flex w-full flex-col gap-6">
                 <div
                     role="progressbar"
@@ -61,7 +62,9 @@ export function MeetingHeader({
                         <span
                             key={label}
                             className={`text-caption-10 ${
-                                i < step ? 'text-gray-7' : 'text-white'
+                                i < step
+                                    ? 'text-gray-8 font-semibold'
+                                    : 'text-primary-900'
                             }`}>
                             {label}
                         </span>
