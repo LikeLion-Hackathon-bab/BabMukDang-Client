@@ -149,8 +149,18 @@ export function JoinButton({
     // 모집 마감이 지난 공고는 참여를 막는다(서버도 410, contracts/post-status.md). 1분마다 다시 본다(A6)
     const closedLabel = announcementClosedLabel(announcement, now)
     const closed = closedLabel !== null
-    const state =
-        localState ?? joinStateOf(announcement, joinedByMe(announcement, myId))
+    // 서버 상태가 바뀌면(작성자가 승인·거절, 다른 화면에서 참여·취소) 화면이 들고 있던 값은 버린다.
+    // 카드는 postId 로 계속 붙어 있어서 이렇게 하지 않으면 '승인 대기 중'이 남는다
+    const serverState = joinStateOf(
+        announcement,
+        joinedByMe(announcement, myId)
+    )
+    const [seenServerState, setSeenServerState] = useState(serverState)
+    if (seenServerState !== serverState) {
+        setSeenServerState(serverState)
+        setLocalState(null)
+    }
+    const state = localState ?? serverState
     // disabled를 쓰면 누른 버튼이 초점을 잃어, 참여 완료 대화상자를 닫은 뒤 초점이 돌아올 곳이 없다(A3).
     // 그래서 aria-disabled로 막힌 상태만 알리고 초점은 그대로 둔다. 누르는 것은 onClick에서 막는다
     const inactive =

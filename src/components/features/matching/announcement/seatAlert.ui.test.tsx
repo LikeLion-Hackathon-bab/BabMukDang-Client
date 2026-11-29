@@ -235,6 +235,49 @@ describe('승인제 참여(E2E-12)', () => {
         expect(screen.getByRole('button', { name: '참여하기' })).toBeTruthy()
     })
 
+    it('신청한 뒤 작성자가 승인·거절하면 새로 받은 상태로 바뀐다', () => {
+        const ap = (over: Partial<PostResponse>) =>
+            post({ approvalRequired: true, ...over })
+        const { rerender } = render(
+            wrap(<AnnouncementCarousel announcements={[ap({})]} />)
+        )
+        fireEvent.click(screen.getByRole('button', { name: '참여 신청' }))
+        act(() =>
+            (m.joinOk as (r: unknown) => void)({ data: { status: 'PENDING' } })
+        )
+        expect(
+            screen.getByRole('button', { name: '승인 대기 중' })
+        ).toBeTruthy()
+        rerender(
+            wrap(
+                <AnnouncementCarousel
+                    announcements={[ap({ myRequest: 'PENDING' })]}
+                />
+            )
+        )
+        rerender(
+            wrap(
+                <AnnouncementCarousel
+                    announcements={[ap({ myRequest: 'REJECTED' })]}
+                />
+            )
+        )
+        expect(
+            screen.getByRole('button', { name: '신청이 거절됐어요' })
+        ).toBeTruthy()
+        expect(
+            screen.queryByRole('button', { name: '신청 취소하기' })
+        ).toBeNull()
+        rerender(
+            wrap(
+                <AnnouncementCarousel
+                    announcements={[ap({ myRequest: null, joinedByMe: true })]}
+                />
+            )
+        )
+        expect(screen.getByRole('button', { name: '참여 완료' })).toBeTruthy()
+    })
+
     it('서버가 대기·거절 상태를 주면 그대로 보인다', () => {
         const { unmount } = render(
             wrap(
