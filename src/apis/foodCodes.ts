@@ -1,7 +1,7 @@
 // 온보딩·프로필 수정에서 쓰는 음식 선택지.
 // Spring은 8자리 숫자 코드(food_code.code)만 받는다(ProfileOnboardingRequest CODE_REGEX).
 // 아래 코드는 AI 음식 분류 코드(예: 03021005 불고기)와 겹치지 않도록 90xxxxxx 대역을 쓴다.
-// Spring food_code 테이블에 같은 코드·라벨이 있어야 저장된다(qa-cloud/client-profile/spring.patch).
+// Spring food_code 테이블에 같은 코드·라벨이 있어야 저장된다.
 export type FoodOption = {
     code: string
     label: string

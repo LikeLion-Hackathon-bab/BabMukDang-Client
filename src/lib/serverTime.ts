@@ -1,4 +1,4 @@
-// 계약 qa-cloud/contracts/time-format.md: Spring(그리고 Spring 값을 그대로 넘기는 Socket)의 오프셋 없는
+// 시간 형식: Spring(그리고 Spring 값을 그대로 넘기는 Socket)의 오프셋 없는
 // 날짜·시각 문자열은 항상 Asia/Seoul 벽시계다. new Date(s)에 바로 넣으면 브라우저 시간대로 읽혀
 // UTC 브라우저에서 9시간 어긋난다('-9시간 전'). 서버 시각은 모두 이 파일의 함수로 읽고 찍는다.
 export const SERVER_TIME_ZONE = 'Asia/Seoul'

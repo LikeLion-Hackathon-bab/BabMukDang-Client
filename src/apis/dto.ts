@@ -135,7 +135,7 @@ export interface ArticleDetailResponse {
     likedByMe: boolean
     createdAt: string
     expiresAt: string
-    // Spring 상세 응답에 추가 제안(qa-cloud/client-actions/spring.patch). 지금은 없다.
+    // Spring 상세 응답에 추가 제안. 지금은 없다.
     taggedMemberIds?: number[]
 }
 
