@@ -17,7 +17,8 @@ export interface MeetingResponse {
     isCompleted: boolean
     restaurantType: string
     // 공고·초대 밥약 구분과 상세 경로(contracts/invitation-result.md §3). 옛 서버에는 없다.
-    type?: 'ANNOUNCEMENT' | 'INVITATION'
+    // INVITATION_GROUP: 그룹 초대 밥약(TimeToEat #399, 상세 /meetings/invitation-groups/{id})
+    type?: 'ANNOUNCEMENT' | 'INVITATION' | 'INVITATION_GROUP'
     detailPath?: string
 }
 

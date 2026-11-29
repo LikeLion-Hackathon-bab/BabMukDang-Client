@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { AxiosError } from 'axios'
 
 import { client } from '@/apis/client'
+import { enterRoomPath } from '@/apis/invitation'
 import {
     markAllNotificationsRead,
     markNotificationRead,
@@ -13,7 +14,8 @@ import {
 import { isInternalPath } from './notificationKinds'
 
 // 대기실 경로는 입장 API(enter)를 먼저 불러야 열린다(NotiStoragePage 의 입장 버튼과 같은 순서).
-const WAITING = /^\/(announcement|invitation)\/waiting\/(\d+)$/
+// 그룹 초대 대기실은 /invitation/waiting/g12 (TimeToEat #399)
+const WAITING = /^\/(announcement|invitation)\/waiting\/(\d+|g\d+)$/
 
 // 대기실이 이미 끝났거나(확정 409, 사라짐 404·410) 다시 열 수 없을 때 받는 응답
 const FINISHED_ROOM_STATUS = [404, 409, 410]
@@ -67,10 +69,10 @@ export function useOpenNotification() {
             const match = url?.match(WAITING)
             if (match) {
                 const [, kind, id] = match
-                const enterPath =
-                    kind === 'announcement'
-                        ? `meetings/rooms/${id}/enter`
-                        : `invitations/${id}/enter`
+                const enterPath = enterRoomPath(
+                    kind as 'announcement' | 'invitation',
+                    id
+                )
                 try {
                     await client.post(
                         `${import.meta.env.VITE_BASE_API_URL}/${enterPath}`
