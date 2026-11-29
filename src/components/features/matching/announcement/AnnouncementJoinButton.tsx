@@ -92,6 +92,8 @@ export function JoinButton({
     const approval = Boolean(announcement.approvalRequired)
     // 같은 프레임의 두 번째 클릭은 isPending 반영 전에 들어오므로 ref 로 막는다. 실패했을 때만 푼다(F32)
     const joiningRef = useRef(false)
+    // 참여 취소(모집 중 공고)와 신청 취소(승인 대기)가 같은 요청(DELETE /participate)이라 안내 문구만 나눈다
+    const leavingRef = useRef<JoinState>('none')
     const refresh = () =>
         cache.invalidateQueries({ queryKey: ['announcements'] })
     const { mutate: join, isPending } = useJoinAnnouncement(
@@ -128,14 +130,20 @@ export function JoinButton({
         useWithdrawJoinRequest(
             () => {
                 joiningRef.current = false
+                setMessage(
+                    leavingRef.current === 'joined'
+                        ? '참여를 취소했어요.'
+                        : '신청을 취소했어요.'
+                )
                 setLocalState('none')
-                setMessage('신청을 취소했어요.')
                 refresh()
             },
             error =>
                 setMessage(
                     springReasonCopy(error) ||
-                        '신청을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.'
+                        (leavingRef.current === 'joined'
+                            ? '참여를 취소하지 못했어요. 잠시 후 다시 시도해 주세요.'
+                            : '신청을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.')
                 )
         )
     // 모집 마감이 지난 공고는 참여를 막는다(서버도 410, contracts/post-status.md). 1분마다 다시 본다(A6)
@@ -166,13 +174,21 @@ export function JoinButton({
                     pending: isPending
                 })}
             </button>
-            {state === 'pending' && !closed && (
+            {(state === 'pending' || state === 'joined') && !closed && (
+                // 모집 중에는 참여도 거둘 수 있다(E2E-12 1단계). 자리가 나면 빈자리 알림을 켠 사람에게 알림이 간다
                 <button
                     type="button"
                     disabled={isWithdrawing}
-                    onClick={() => withdraw(announcement.postId)}
+                    onClick={() => {
+                        leavingRef.current = state
+                        withdraw(announcement.postId)
+                    }}
                     className="text-caption-medium text-gray-6 min-h-44 self-center px-12 underline underline-offset-2 disabled:opacity-50">
-                    {isWithdrawing ? '취소하는 중…' : '신청 취소하기'}
+                    {isWithdrawing
+                        ? '취소하는 중…'
+                        : state === 'joined'
+                          ? '참여 취소하기'
+                          : '신청 취소하기'}
                 </button>
             )}
             {canToggleSeatAlert({ announcement, myId, state, closed }) && (
