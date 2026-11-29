@@ -6,6 +6,7 @@ import { useRegisterStore } from '@/store/registerStore'
 import { checkPickedFile, checkPickedImageReadable } from '@/apis/upload'
 import { cn } from '@/lib/utils'
 import { REGISTER_SCREEN } from './registerScreen'
+import { useGetMyProfile } from '@/query/profileQuery'
 
 export function MakeProfilePage() {
     const navigate = useNavigate()
@@ -17,6 +18,10 @@ export function MakeProfilePage() {
     )
     const [toast, setToast] = useState<string | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
+    // 가입 때 카카오에서 받은 사진. 새로 고르지 않으면 이 사진이 그대로 저장된다.
+    const { data: me } = useGetMyProfile()
+    const savedImageUrl = me?.data?.profileImageUrl || null
+    const shownImageUrl = previewUrl ?? savedImageUrl
 
     useEffect(() => {
         return () => {
@@ -71,10 +76,12 @@ export function MakeProfilePage() {
             <div className="flex w-full flex-col items-center justify-center gap-54">
                 <div className="relative">
                     <div
+                        role={shownImageUrl ? 'img' : undefined}
+                        aria-label={shownImageUrl ? '프로필 사진' : undefined}
                         className="shadow-drop-1 bg-gray-3 size-176 overflow-hidden rounded-full bg-cover bg-center"
                         style={{
-                            backgroundImage: previewUrl
-                                ? `url(${previewUrl})`
+                            backgroundImage: shownImageUrl
+                                ? `url("${encodeURI(shownImageUrl)}")`
                                 : undefined
                         }}
                     />
