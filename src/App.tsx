@@ -102,6 +102,10 @@ const ProfileEditPage = lazyPage(
     () => import('@/pages/profile/ProfileEditPage'),
     'ProfileEditPage'
 )
+const MenuPhotoCreditsPage = lazyPage(
+    () => import('@/pages/profile/MenuPhotoCreditsPage'),
+    'MenuPhotoCreditsPage'
+)
 const BobCheckHistoryPage = lazyPage(
     () => import('@/pages/profile/BobCheckHistoryPage'),
     'BobCheckHistoryPage'
@@ -278,6 +282,10 @@ function App() {
                             <Route
                                 path="/bob-check-history"
                                 element={<BobCheckHistoryPage />}
+                            />
+                            <Route
+                                path="/credits/menu-photos"
+                                element={<MenuPhotoCreditsPage />}
                             />
                             <Route
                                 path="/challenge"
