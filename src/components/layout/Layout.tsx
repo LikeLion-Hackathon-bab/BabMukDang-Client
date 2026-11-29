@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { Outlet, useLocation, useNavigate } from 'react-router-dom'
 
 import { restoreSession } from '@/apis/client'
@@ -6,6 +6,7 @@ import { Header, BottomNavigation } from '@/components'
 import { useAuthStore } from '@/store'
 import { useGetMyProfile } from '@/query'
 import { sessionRestoreNotice } from '@/lib/sessionNotice'
+import { useRouteEnter } from '@/hooks/useRouteEnter'
 
 export function Layout() {
     const { userId, username, setUserId, setUsername, setProfile } =
@@ -13,6 +14,8 @@ export function Layout() {
     const { data: myProfile, refetch } = useGetMyProfile()
     const navigate = useNavigate()
     const location = useLocation()
+    const mainRef = useRef<HTMLElement>(null)
+    useRouteEnter(mainRef, location.pathname)
     useEffect(() => {
         if (!userId && !username) {
             if (myProfile) {
@@ -62,7 +65,9 @@ export function Layout() {
             <Header />
             {/* Main Content */}
             {/* 아래 여백 = 실제 하단 내비 높이(BottomNavigation이 알림). 없으면 예전 값 5.625rem. */}
-            <main className="relative flex-1 overflow-x-hidden overflow-y-auto px-20 pb-[var(--bottom-nav-height,5.625rem)]">
+            <main
+                ref={mainRef}
+                className="relative flex-1 overflow-x-hidden overflow-y-auto px-20 pb-[var(--bottom-nav-height,5.625rem)]">
                 <Outlet />
             </main>
             {/* Bottom Navigation */}
