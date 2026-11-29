@@ -15,8 +15,13 @@ import { useGetAnnouncements } from '@/query'
 import { useAuthStore } from '@/store'
 import { useGetInvitations } from '@/query/invitationQuery'
 import { useFriendMeals } from '@/query/friendsQuery'
-import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { FriendDiscoverySection } from '@/components/features/friend'
+import { LoadError } from '@/components/shared/LoadState'
+import {
+    AnnouncementCardSkeleton,
+    ListRowSkeleton,
+    LoadingSkeleton
+} from '@/components/shared/Skeleton'
 
 export function MatchingPage() {
     const [params] = useSearchParams()
@@ -85,7 +90,15 @@ function AnnouncementTab() {
     const myAnnouncements =
         announcements.find(post => post.author.authorId === Number(userId)) ??
         null
-    if (isLoading) return <LoadingText text="공고를 불러오는 중…" />
+    if (isLoading)
+        return (
+            // 바탕색은 바깥에 둬서 처음부터 보이고, 카드 자리만 늦게 나타난다
+            <div className="bg-primary-100 flex flex-1 flex-col justify-center py-56">
+                <LoadingSkeleton text="공고를 불러오는 중…">
+                    <AnnouncementCardSkeleton />
+                </LoadingSkeleton>
+            </div>
+        )
     // 이미 받은 목록이 있으면 뒤에서 다시 불러오다 실패해도 목록을 그대로 둔다
     if (error && announcements.length === 0)
         return (
@@ -125,7 +138,9 @@ function InvitationTab() {
             <div className="flex flex-col gap-16">
                 <InvitationToggleButton />
                 {invitations.isLoading ? (
-                    <LoadingText text="초대장을 불러오는 중…" />
+                    <LoadingSkeleton text="초대장을 불러오는 중…">
+                        <ListRowSkeleton rows={2} />
+                    </LoadingSkeleton>
                 ) : invitations.isError && !invitations.data ? (
                     <LoadError
                         text="초대장을 불러오지 못했어요."
@@ -141,7 +156,9 @@ function InvitationTab() {
                 {/* 친구 찾기·받은 요청·알 수도 있는 친구 */}
                 <FriendDiscoverySection />
                 {friendMeals.isLoading ? (
-                    <LoadingText text="친구 목록을 불러오는 중…" />
+                    <LoadingSkeleton text="친구 목록을 불러오는 중…">
+                        <ListRowSkeleton />
+                    </LoadingSkeleton>
                 ) : friendMeals.isError && !friendMeals.data ? (
                     <LoadError
                         text="친구 목록을 불러오지 못했어요."

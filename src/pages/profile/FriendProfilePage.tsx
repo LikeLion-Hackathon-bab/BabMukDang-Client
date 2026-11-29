@@ -1,4 +1,4 @@
-import { allergyLabels } from '@/apis/profile'
+import { allergyLabels, dislikeLabels, likeLabels } from '@/apis/profile'
 import {
     Link,
     useLocation,
@@ -218,8 +218,8 @@ export function FriendProfilePage() {
             </div>
         )
 
-    const likes = profile.likes.map(like => like.label)
-    const dislikes = profile.dislikes.map(dislike => dislike.label)
+    const likes = likeLabels(profile)
+    const dislikes = dislikeLabels(profile)
     const allergies = allergyLabels(profile)
     return (
         <div className="relative h-full min-h-full">

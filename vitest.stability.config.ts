@@ -11,8 +11,10 @@ export default defineConfig({
         environment: 'jsdom',
         include: [
             'src/pages/stability.test.tsx',
+            'src/hooks/useRouteEnter.test.tsx',
             'src/apis/push.test.ts',
             'src/apis/article.like.test.ts',
+            'src/apis/notification.readAll.test.ts',
             'src/contexts/SocketContext.test.tsx',
             'src/contexts/SocketContext.connectOnce.test.tsx',
             'src/contexts/SocketContext.connect.test.tsx',
@@ -29,7 +31,9 @@ export default defineConfig({
             // 신고 시트
             'src/components/features/report/**/*.test.tsx',
             // 회원 검색·친구 요청함
-            'src/pages/friends/**/*.test.tsx'
+            'src/pages/friends/**/*.test.tsx',
+            'src/apis/mealSuggestion.test.ts',
+            'src/components/features/home/post/MealSuggestionCard.test.tsx'
         ]
     }
 })

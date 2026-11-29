@@ -112,6 +112,26 @@ export async function mockBackend(context: BrowserContext, handler?: Handler) {
                     allergies: []
                 })
             )
+        // 가입을 마친 회원으로 답한다. 가입 전 회원 시험은 handler 에서 바꾼다.
+        if (path === '/api/v1/preferences/me/meta')
+            return json(route, {
+                onboardedAt: kstAfter(-60 * 24),
+                lastUpdatedAt: kstAfter(-60 * 24),
+                revision: 1
+            })
+        if (path === '/api/v1/preferences/me')
+            return json(route, { likes: [], dislikes: [], allergies: [] })
+        // 내 밥그릇 화면이 읽는 챌린지 현황(빈 배열로 답하면 화면이 깨진다)
+        if (path === '/api/v1/challenges/me')
+            return json(
+                route,
+                ok({
+                    week: { days: Array(7).fill(false), completed: 0, goal: 7 },
+                    month: { count: 0, goal: 20 },
+                    weekRewardAvailable: false,
+                    monthRewardAvailable: false
+                })
+            )
         if (path === '/api/v1/posts') return json(route, ok([]))
         // 친구 요청(#352) 기본값: 프로필로 들어가는 기존 시험은 친구 사이를 전제한다
         const relation = path.match(/^\/api\/v1\/friends\/relation\/(\d+)$/)
@@ -133,6 +153,19 @@ export async function mockBackend(context: BrowserContext, handler?: Handler) {
                 path === '/api/v1/friends/suggestions')
         )
             return json(route, ok([]))
+        // 홈 피드는 감싸지 않은 쪽 단위 응답이다(#195). 빈 배열로 답하면 홈이 깨져 다른 시험까지 막는다.
+        if (path === '/api/v1/articles/home')
+            return json(route, {
+                content: [],
+                number: 0,
+                size: 10,
+                first: true,
+                last: true,
+                empty: true,
+                numberOfElements: 0,
+                totalElements: 0,
+                totalPages: 0
+            })
         if (method !== 'GET') return json(route, ok(null))
         return json(route, ok([]))
     })
