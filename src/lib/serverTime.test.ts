@@ -36,8 +36,26 @@ describe('serverTime', () => {
             minute: 30
         })
         expect(formatServerMeetingTime('2027-01-02T13:00')).toBe(
-            '1월 2일 오후 1시 0분'
+            '1월 2일 오후 1:00'
         )
+    })
+    it('밥 약속 시각은 시안처럼 오전/오후 h:mm', () => {
+        expect(formatServerMeetingTime('2025-08-08T22:30')).toBe(
+            '8월 8일 오후 10:30'
+        )
+        expect(formatServerMeetingTime('2027-01-02T00:05')).toBe(
+            '1월 2일 오전 12:05'
+        )
+        expect(formatServerMeetingTime('2027-01-02T12:00')).toBe(
+            '1월 2일 오후 12:00'
+        )
+        expect(formatServerMeetingTime('2027-01-02T09:07')).toBe(
+            '1월 2일 오전 9:07'
+        )
+        expect(formatServerMeetingTime('2027-01-02T04:00:00Z')).toBe(
+            '1월 2일 오후 1:00'
+        )
+        expect(formatServerMeetingTime('알 수 없음')).toBe('알 수 없음')
     })
     it('방금 쓴 알림은 -9시간이 아니라 방금 전', () => {
         const now = new Date('2026-11-28T08:10:30Z')
