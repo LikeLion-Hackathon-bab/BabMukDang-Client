@@ -10,7 +10,6 @@ import {
     selectRecommendedMenu,
     sendRecommendationFeedback,
     undoNotInterested,
-    type MenuRecommendationDetail,
     type MenuRecommendationItem,
     type RecentMode,
     type RecommendationRating
@@ -51,12 +50,15 @@ type LocalState = {
     hidden: string[]
     selected: Picked | null
     rating: RecommendationRating | null
+    // 사용자가 이 추천에서 무엇이든 바꿨는지(늦게 온 상세로 덮지 않기)
+    touched: boolean
 }
 const emptyLocal = (id: number | undefined): LocalState => ({
     id,
     hidden: [],
     selected: null,
-    rating: null
+    rating: null,
+    touched: false
 })
 
 const itemKey = (item: MenuRecommendationItem) => item.code ?? item.label
@@ -92,22 +94,37 @@ export function MenuRecommendPage() {
 
     const [localState, setLocalState] = useState<LocalState>(emptyLocal(recId))
     const local = localState.id === recId ? localState : emptyLocal(recId)
-    const updateLocal = (fn: (prev: LocalState) => Partial<LocalState>) =>
+    // 늦게 온 응답이 '다시 추천'으로 바뀐 화면을 덮지 않게 현재 id 를 같이 본다.
+    const currentId = useRef(recId)
+    currentId.current = recId
+    const isCurrent = (id: number | undefined) => id === currentId.current
+    const updateLocalFor = (
+        id: number | undefined,
+        fn: (prev: LocalState) => Partial<LocalState>,
+        byUser = false
+    ) =>
         setLocalState(prev => {
-            const base = prev.id === recId ? prev : emptyLocal(recId)
-            return { ...base, ...fn(base) }
+            const base =
+                prev.id === id ? prev : isCurrent(id) ? emptyLocal(id) : null
+            if (!base) return prev
+            return { ...base, ...fn(base), touched: base.touched || byUser }
         })
 
     useEffect(() => {
         const d = detail.data
         if (!d || d.recommendationId !== recId) return
-        setLocalState({
-            id: recId,
-            hidden: d.feedback?.notInterested ?? [],
-            selected: d.selected
-                ? { code: d.selected.code, label: d.selected.label }
-                : null,
-            rating: d.feedback?.rating ?? null
+        setLocalState(prev => {
+            // 상세가 늦게 오면 그사이 사용자가 바꾼 것을 지우지 않는다.
+            if (prev.id === recId && prev.touched) return prev
+            return {
+                id: recId,
+                hidden: d.feedback?.notInterested ?? [],
+                selected: d.selected
+                    ? { code: d.selected.code, label: d.selected.label }
+                    : null,
+                rating: d.feedback?.rating ?? null,
+                touched: false
+            }
         })
     }, [detail.data, recId])
 
@@ -119,24 +136,21 @@ export function MenuRecommendPage() {
         setActionError('')
         setThanks(false)
     }, [recId])
+    const errorFor = (id: number, message: string) => {
+        if (isCurrent(id)) setActionError(message)
+    }
 
     const touchHistory = () =>
         cache.invalidateQueries({
             queryKey: ['menu-recommendation', 'history']
         })
-    const applySelected = (d: MenuRecommendationDetail | undefined) => {
-        if (d?.selected)
-            updateLocal(() => ({
-                selected: { code: d.selected!.code, label: d.selected!.label }
-            }))
-    }
 
     // isPending 은 다음 렌더에야 바뀐다. 빠른 두 번 누름은 ref 로 막는다.
     const inFlight = useRef(new Set<string>())
-    const once = (key: string, run: (done: () => void) => void) => {
+    const once = (key: string, run: () => Promise<unknown>) => {
         if (inFlight.current.has(key)) return
         inFlight.current.add(key)
-        run(() => inFlight.current.delete(key))
+        run().finally(() => inFlight.current.delete(key))
     }
 
     const refresh = useMutation({
@@ -149,47 +163,52 @@ export function MenuRecommendPage() {
     const refreshing = refresh.isPending || reco.isFetching
     const doRefresh = () => {
         if (refreshing) return
-        once('refresh', done => {
+        once('refresh', () => {
             setActionError('')
-            refresh.mutate(recentMode, { onSettled: done })
+            return refresh.mutateAsync(recentMode).catch(() => {})
         })
     }
 
+    // mutate 의 호출별 콜백은 마지막 호출에만 불린다. 호출마다 결과를 받도록 mutateAsync 를 쓴다.
     const select = useMutation({
         mutationFn: ({ id, code }: { id: number; code: string }) =>
             selectRecommendedMenu(id, code),
-        onSuccess: d => {
-            applySelected(d)
-            touchHistory()
-        }
+        onSuccess: touchHistory
     })
     const choose = (item: MenuRecommendationItem) => {
+        const id = recId
         const code = item.code
-        const prev = local.selected
         const pick = () =>
-            updateLocal(() => ({
-                selected: { code: item.code, label: item.label }
-            }))
+            updateLocalFor(
+                id,
+                () => ({ selected: { code: item.code, label: item.label } }),
+                true
+            )
         // 옛 서버(기록 없음)면 화면에서만 고른다.
-        if (recId == null || !code) {
+        if (id == null || !code) {
             pick()
             return
         }
-        once('select', done => {
+        const prev = local.selected
+        once(`select:${id}`, () => {
             setActionError('')
             pick()
-            select.mutate(
-                { id: recId, code },
-                {
-                    onSettled: done,
-                    onError: () => {
-                        updateLocal(() => ({ selected: prev }))
-                        setActionError(
-                            '메뉴를 고르지 못했어요. 잠시 후 다시 시도해 주세요.'
-                        )
-                    }
-                }
-            )
+            return select
+                .mutateAsync({ id, code })
+                .then(d => {
+                    const s = d?.selected
+                    if (s)
+                        updateLocalFor(id, () => ({
+                            selected: { code: s.code, label: s.label }
+                        }))
+                })
+                .catch(() => {
+                    updateLocalFor(id, () => ({ selected: prev }))
+                    errorFor(
+                        id,
+                        '메뉴를 고르지 못했어요. 잠시 후 다시 시도해 주세요.'
+                    )
+                })
         })
     }
 
@@ -198,32 +217,47 @@ export function MenuRecommendPage() {
             sendRecommendationFeedback(id, 'NOT_INTERESTED', code),
         onSuccess: touchHistory
     })
+    // 숨기기 요청이 끝났는지(성공 true). 되돌리기는 이것을 기다린 뒤 DELETE 를 보낸다.
+    const hideRequests = useRef(new Map<string, Promise<boolean>>())
+    const undone = useRef(new Set<string>())
     const hide = (item: MenuRecommendationItem) => {
+        const id = recId
         const code = item.code
-        if (recId == null || !code) return
+        if (id == null || !code) return
+        const key = `${id}:${code}`
+        if (hideRequests.current.has(key)) return
         setActionError('')
+        undone.current.delete(key)
         // 누르자마자 목록에서 뺀다. 실패하면 되돌린다.
-        updateLocal(prev => ({
-            hidden: prev.hidden.includes(code)
-                ? prev.hidden
-                : [...prev.hidden, code],
-            selected: prev.selected?.code === code ? null : prev.selected
-        }))
+        updateLocalFor(
+            id,
+            prev => ({
+                hidden: prev.hidden.includes(code)
+                    ? prev.hidden
+                    : [...prev.hidden, code],
+                selected: prev.selected?.code === code ? null : prev.selected
+            }),
+            true
+        )
         setLastHidden({ code, label: item.label })
-        hideMutation.mutate(
-            { id: recId, code },
-            {
-                onError: () => {
-                    updateLocal(prev => ({
-                        hidden: prev.hidden.filter(c => c !== code)
-                    }))
-                    setLastHidden(null)
+        const request = hideMutation.mutateAsync({ id, code }).then(
+            () => true,
+            () => {
+                updateLocalFor(id, prev => ({
+                    hidden: prev.hidden.filter(c => c !== code)
+                }))
+                if (!isCurrent(id)) return false
+                setLastHidden(last => (last?.code === code ? null : last))
+                // 이미 되돌린 것이면 결과가 같아 알리지 않는다.
+                if (!undone.current.has(key))
                     setActionError(
                         `'${item.label}'을(를) 숨기지 못했어요. 잠시 후 다시 시도해 주세요.`
                     )
-                }
+                return false
             }
         )
+        hideRequests.current.set(key, request)
+        request.finally(() => hideRequests.current.delete(key))
     }
 
     const undoMutation = useMutation({
@@ -232,32 +266,36 @@ export function MenuRecommendPage() {
         onSuccess: touchHistory
     })
     const undo = () => {
+        const id = recId
         const target = lastHidden
-        if (recId == null || !target?.code) return
+        if (id == null || !target?.code) return
         const code = target.code
-        once('undo', done => {
+        const key = `${id}:${code}`
+        once(`undo:${key}`, async () => {
             setActionError('')
-            updateLocal(prev => ({
-                hidden: prev.hidden.filter(c => c !== code)
-            }))
-            setLastHidden(null)
-            undoMutation.mutate(
-                { id: recId, code },
-                {
-                    onSettled: done,
-                    onError: () => {
-                        updateLocal(prev => ({
-                            hidden: prev.hidden.includes(code)
-                                ? prev.hidden
-                                : [...prev.hidden, code]
-                        }))
-                        setLastHidden(target)
-                        setActionError(
-                            '되돌리지 못했어요. 잠시 후 다시 시도해 주세요.'
-                        )
-                    }
-                }
+            undone.current.add(key)
+            updateLocalFor(
+                id,
+                prev => ({ hidden: prev.hidden.filter(c => c !== code) }),
+                true
             )
+            setLastHidden(null)
+            // POST 가 끝난 뒤 DELETE 를 보낸다. POST 가 실패했으면 지울 것이 없다.
+            const hidden = await (hideRequests.current.get(key) ??
+                Promise.resolve(true))
+            if (!hidden) return
+            try {
+                await undoMutation.mutateAsync({ id, code })
+            } catch {
+                updateLocalFor(id, prev => ({
+                    hidden: prev.hidden.includes(code)
+                        ? prev.hidden
+                        : [...prev.hidden, code]
+                }))
+                if (!isCurrent(id)) return
+                setLastHidden(target)
+                setActionError('되돌리지 못했어요. 잠시 후 다시 시도해 주세요.')
+            }
         })
     }
 
@@ -272,24 +310,24 @@ export function MenuRecommendPage() {
         onSuccess: touchHistory
     })
     const sendRating = (type: RecommendationRating) => {
-        if (recId == null) return
+        const id = recId
+        if (id == null) return
         const prev = local.rating
-        once('rate', done => {
+        once(`rate:${id}`, () => {
             setActionError('')
-            updateLocal(() => ({ rating: type }))
-            rate.mutate(
-                { id: recId, type },
-                {
-                    onSettled: done,
-                    onSuccess: () => setThanks(true),
-                    onError: () => {
-                        updateLocal(() => ({ rating: prev }))
-                        setActionError(
-                            '의견을 보내지 못했어요. 잠시 후 다시 시도해 주세요.'
-                        )
-                    }
-                }
-            )
+            updateLocalFor(id, () => ({ rating: type }), true)
+            return rate
+                .mutateAsync({ id, type })
+                .then(() => {
+                    if (isCurrent(id)) setThanks(true)
+                })
+                .catch(() => {
+                    updateLocalFor(id, () => ({ rating: prev }))
+                    errorFor(
+                        id,
+                        '의견을 보내지 못했어요. 잠시 후 다시 시도해 주세요.'
+                    )
+                })
         })
     }
 
@@ -317,7 +355,9 @@ export function MenuRecommendPage() {
                     type="button"
                     aria-pressed={isSelected}
                     aria-label={`${item.label} 이걸로 할래요`}
-                    disabled={select.isPending}
+                    disabled={
+                        select.isPending && select.variables?.id === recId
+                    }
                     onClick={() => choose(item)}
                     className={`rounded-12 text-body2-semibold min-h-44 flex-1 px-12 py-10 disabled:opacity-50 ${
                         isSelected
@@ -375,7 +415,7 @@ export function MenuRecommendPage() {
                     ).map(([mode, text]) => (
                         <label
                             key={mode}
-                            className={`rounded-12 text-body2-semibold flex min-h-44 cursor-pointer items-center justify-center border px-8 text-center ${
+                            className={`rounded-12 text-body2-semibold has-[:focus-visible]:outline-primary-main flex min-h-44 cursor-pointer items-center justify-center border px-8 text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${
                                 recentMode === mode
                                     ? 'border-primary-main bg-primary-100 text-primary-main'
                                     : 'border-gray-2 text-gray-6 bg-white'
@@ -568,7 +608,10 @@ export function MenuRecommendPage() {
                                 key={type}
                                 type="button"
                                 aria-pressed={local.rating === type}
-                                disabled={rate.isPending}
+                                disabled={
+                                    rate.isPending &&
+                                    rate.variables?.id === recId
+                                }
                                 onClick={() => sendRating(type)}
                                 className={`rounded-12 text-body2-semibold flex min-h-44 items-center justify-center border px-12 py-10 disabled:opacity-50 ${
                                     local.rating === type

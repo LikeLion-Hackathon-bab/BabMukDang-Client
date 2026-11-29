@@ -362,3 +362,170 @@ describe('추천 실패', () => {
         expect(screen.getByText('김치찌개')).toBeTruthy()
     })
 })
+
+describe('경쟁 상태', () => {
+    const deferred = <T,>() => {
+        let resolve: (v: T) => void = () => {}
+        let reject: (e: unknown) => void = () => {}
+        const promise = new Promise<T>((res, rej) => {
+            resolve = res
+            reject = rej
+        })
+        return { promise, resolve, reject }
+    }
+
+    it('연달아 숨기다 앞의 것이 실패하면 그것만 다시 보이고 알린다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(reco())
+        const first = deferred<unknown>()
+        const second = deferred<unknown>()
+        api.sendRecommendationFeedback
+            .mockReturnValueOnce(first.promise)
+            .mockReturnValueOnce(second.promise)
+        setup()
+        fireEvent.click(
+            await screen.findByRole('button', { name: '김치찌개 관심 없음' })
+        )
+        fireEvent.click(
+            screen.getByRole('button', { name: '비빔밥 관심 없음' })
+        )
+        await waitFor(() =>
+            expect(api.sendRecommendationFeedback).toHaveBeenCalledTimes(2)
+        )
+        await act(async () => second.resolve(detail()))
+        await act(async () => first.reject(httpError(500)))
+        expect((await screen.findByRole('alert')).textContent).toContain(
+            "'김치찌개'을(를) 숨기지 못했어요"
+        )
+        expect(
+            screen.getByRole('button', { name: '김치찌개 이걸로 할래요' })
+        ).toBeTruthy()
+        expect(
+            screen.queryByRole('button', { name: '비빔밥 이걸로 할래요' })
+        ).toBeNull()
+    })
+
+    it('다시 추천 뒤 늦게 온 고르기 응답은 새 추천 화면을 바꾸지 않는다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValueOnce(reco())
+        const late = deferred<unknown>()
+        api.selectRecommendedMenu.mockReturnValueOnce(late.promise)
+        setup()
+        fireEvent.click(
+            await screen.findByRole('button', {
+                name: '김치찌개 이걸로 할래요'
+            })
+        )
+        await waitFor(() =>
+            expect(api.selectRecommendedMenu).toHaveBeenCalledWith(7, 'A')
+        )
+        api.getMyMenuRecommendation.mockResolvedValueOnce(
+            reco({
+                recommendationId: 8,
+                items: [
+                    { code: 'A', label: '김치찌개', score: 1, reasons: [] },
+                    { code: 'D', label: '냉면', score: 0.9, reasons: [] }
+                ]
+            })
+        )
+        fireEvent.click(screen.getByRole('button', { name: '다시 추천' }))
+        expect(await screen.findByText(/냉면/)).toBeTruthy()
+        await act(async () =>
+            late.resolve(
+                detail({
+                    selected: { code: 'A', label: '김치찌개', selectedAt: 'x' }
+                })
+            )
+        )
+        expect(
+            screen
+                .getByRole('button', { name: '김치찌개 이걸로 할래요' })
+                .getAttribute('aria-pressed')
+        ).toBe('false')
+        expect(
+            screen.queryByRole('link', { name: '이 메뉴 파는 주변 식당 찾기' })
+        ).toBeNull()
+    })
+
+    it('다시 추천 뒤 늦게 실패한 고르기는 오류를 띄우지 않는다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValueOnce(reco())
+        const late = deferred<unknown>()
+        api.selectRecommendedMenu.mockReturnValueOnce(late.promise)
+        setup()
+        fireEvent.click(
+            await screen.findByRole('button', { name: '우동 이걸로 할래요' })
+        )
+        api.getMyMenuRecommendation.mockResolvedValueOnce(
+            reco({
+                recommendationId: 8,
+                items: [{ code: 'D', label: '냉면', score: 1, reasons: [] }]
+            })
+        )
+        fireEvent.click(screen.getByRole('button', { name: '다시 추천' }))
+        expect(await screen.findByText('냉면')).toBeTruthy()
+        await act(async () => late.reject(httpError(500)))
+        expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('숨기기 응답 전에 되돌리면 POST 가 끝난 뒤 DELETE 를 보낸다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(reco())
+        const post = deferred<unknown>()
+        api.sendRecommendationFeedback.mockReturnValueOnce(post.promise)
+        api.undoNotInterested.mockResolvedValue(detail())
+        setup()
+        fireEvent.click(
+            await screen.findByRole('button', { name: '김치찌개 관심 없음' })
+        )
+        fireEvent.click(screen.getByRole('button', { name: '되돌리기' }))
+        expect(screen.getByText('김치찌개')).toBeTruthy()
+        await act(async () => {})
+        expect(api.undoNotInterested).not.toHaveBeenCalled()
+        await act(async () => post.resolve(detail()))
+        await waitFor(() =>
+            expect(api.undoNotInterested).toHaveBeenCalledWith(7, 'A')
+        )
+    })
+
+    it('숨기기가 실패한 뒤라면 되돌리기는 DELETE 를 보내지 않는다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(reco())
+        const post = deferred<unknown>()
+        api.sendRecommendationFeedback.mockReturnValueOnce(post.promise)
+        setup()
+        fireEvent.click(
+            await screen.findByRole('button', { name: '김치찌개 관심 없음' })
+        )
+        fireEvent.click(screen.getByRole('button', { name: '되돌리기' }))
+        await act(async () => post.reject(httpError(500)))
+        expect(api.undoNotInterested).not.toHaveBeenCalled()
+        expect(screen.getByText('김치찌개')).toBeTruthy()
+        expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('재사용 결과의 상세가 늦게 와도 그사이 고른 것을 덮지 않는다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(reco({ cached: true }))
+        const late = deferred<unknown>()
+        api.getMenuRecommendation.mockReturnValueOnce(late.promise)
+        api.selectRecommendedMenu.mockResolvedValue(
+            detail({
+                selected: { code: 'B', label: '비빔밥', selectedAt: 'x' }
+            })
+        )
+        setup()
+        fireEvent.click(
+            await screen.findByRole('button', { name: '비빔밥 이걸로 할래요' })
+        )
+        await act(async () =>
+            late.resolve(
+                detail({
+                    cached: false,
+                    selected: { code: 'C', label: '우동', selectedAt: 'x' },
+                    feedback: { notInterested: ['A'], rating: null }
+                })
+            )
+        )
+        expect(
+            screen
+                .getByRole('button', { name: '비빔밥 이걸로 할래요' })
+                .getAttribute('aria-pressed')
+        ).toBe('true')
+        expect(screen.getByText('김치찌개')).toBeTruthy()
+    })
+})
