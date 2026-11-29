@@ -72,6 +72,11 @@ export function ProfileEditPage() {
     const addCustomFood = (kind: 'like' | 'dislike', raw: string) => {
         const label = raw.trim()
         if (!label) return
+        // 추천은 메뉴 이름에서 두 글자 이상만 찾는다(한 글자 '파'는 파스타까지 걸림).
+        if (label.length < 2) {
+            setToast('음식 이름을 두 글자 이상 써 주세요.')
+            return
+        }
         const [mine, other, setMine, options, otherName] =
             kind === 'like'
                 ? ([
@@ -188,11 +193,14 @@ export function ProfileEditPage() {
             ...me.allergies
         ])
         // 저장되지 않는 입력은 조용히 빼지 않고 알려서 고치게 한다(G1-04).
-        // 옛 서버는 직접 입력한 좋아하는/못 먹는 음식을 저장하지 않으므로 저장 전에 알려서 고치게 한다(G1-04).
-        // 새 서버는 저장하고, 두 칸에 같은 음식이 있으면 400(DUPLICATED_BETWEEN_LIKE_AND_DISLIKE)으로 알려 준다.
-        const unsavable = canTypeFoods
-            ? null
-            : unsavableFoodMessage(favoriteFoods, dislikedFoods, known)
+        // 옛 서버는 직접 입력한 좋아하는/못 먹는 음식을 저장하지 않으므로 그 값도 알린다.
+        // 새 서버는 직접 입력을 저장하므로 두 칸에 같은 음식이 있는지만 저장 전에 본다.
+        const unsavable = unsavableFoodMessage(
+            favoriteFoods,
+            dislikedFoods,
+            known,
+            canTypeFoods
+        )
         if (unsavable) {
             setToast(unsavable)
             return
@@ -229,10 +237,14 @@ export function ProfileEditPage() {
                     code => !liked.codes.includes(code)
                 ),
                 allergyCodes: allergy.codes,
-                customLikedLabels: liked.custom,
-                customDislikedLabels: disliked.custom.filter(
-                    label => !liked.custom.includes(label)
-                ),
+                ...(canTypeFoods
+                    ? {
+                          customLikedFoods: liked.custom,
+                          customDislikedFoods: disliked.custom.filter(
+                              label => !liked.custom.includes(label)
+                          )
+                      }
+                    : {}),
                 customAllergyLabels: allergy.custom
             }
         })
