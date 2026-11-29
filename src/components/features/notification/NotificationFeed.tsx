@@ -55,7 +55,7 @@ export function NotificationFeed() {
     const shownUnread = Math.max(unreadCount, unreadIds.length)
     return (
         <>
-            <div className="flex min-h-44 flex-row items-center justify-between bg-white px-20">
+            <div className="flex min-h-44 flex-row items-center justify-between px-20">
                 <p
                     className="text-caption-medium text-gray-5"
                     aria-live="polite">
@@ -139,8 +139,9 @@ function NotificationCard({
                 onClick()
             }}
             aria-label={`${noti.read ? '' : '읽지 않음, '}${noti.title}, ${noti.body}${noti.url ? `, ${action}` : ''}`}
+            // 시안 1232:25612: 안 읽은 알림은 Primary/200 바탕, 읽은 알림은 화면 바탕(Gray/1)과 같은 색. 카드 사이 선 없음.
             className={`flex w-full flex-col gap-10 px-20 py-16 text-left disabled:opacity-60 ${
-                noti.read ? 'bg-white' : 'bg-primary-100'
+                noti.read ? 'bg-gray-1' : 'bg-primary-200'
             }`}>
             <span className="flex w-full flex-row items-center justify-between gap-8">
                 <span className="flex min-w-0 flex-row items-center gap-8">
