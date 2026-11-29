@@ -1,5 +1,10 @@
-import { useEffect } from 'react'
-import { Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { useEffect, useLayoutEffect, useRef } from 'react'
+import {
+    Outlet,
+    useLocation,
+    useNavigate,
+    useNavigationType
+} from 'react-router-dom'
 
 import { restoreSession } from '@/apis/client'
 import { Header, BottomNavigation } from '@/components'
@@ -50,6 +55,13 @@ export function Layout() {
             active = false
         }
     }, [])
+    // 스크롤은 창이 아니라 <main>이 하므로 화면을 옮겨도 위치가 남는다.
+    // 새 화면으로 갈 때(PUSH·REPLACE)는 맨 위에서 시작한다. 뒤로 가기(POP)는 각 화면이 정한다.
+    const mainRef = useRef<HTMLElement>(null)
+    const navType = useNavigationType()
+    useLayoutEffect(() => {
+        if (navType !== 'POP' && mainRef.current) mainRef.current.scrollTop = 0
+    }, [location.pathname])
     // 가입 입력을 마치지 않은 회원이 주소로 다른 화면에 들어오면 가입 화면으로 보낸다(G1-01).
     // 확인 요청이 실패하면 보내지 않는다(연결 문제로 가입한 회원을 막지 않게).
     const accessToken = useAuthStore(state => state.accessToken)
@@ -71,7 +83,9 @@ export function Layout() {
             <Header />
             {/* Main Content */}
             {/* 아래 여백 = 실제 하단 내비 높이(BottomNavigation이 알림). 없으면 예전 값 5.625rem. */}
-            <main className="relative flex-1 overflow-x-hidden overflow-y-auto px-20 pb-[var(--bottom-nav-height,5.625rem)]">
+            <main
+                ref={mainRef}
+                className="relative flex-1 overflow-x-hidden overflow-y-auto px-20 pb-[var(--bottom-nav-height,5.625rem)]">
                 <Outlet />
             </main>
             {/* Bottom Navigation */}
