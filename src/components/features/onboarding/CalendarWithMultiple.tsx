@@ -67,10 +67,15 @@ export function CalendarWithMultiple({
                 onMonthChange={setMonth}
                 disabled={{ before: todayKst }}
                 modifiers={{ server: serverDates }}
-                // 머리글을 브라우저 언어와 상관없이 '2026년 12월'로(17번 N5)
+                // 시안처럼 월요일부터 시작
+                weekStartsOn={1}
+                // 머리글은 시안처럼 '8월'만. 올해가 아닌 달만 '2027년 1월'로 연도를 붙인다.
+                // 브라우저 언어와 상관없이 같은 모양(17번 N5). 달력 표 이름(aria-label)에는 연도가 그대로 있다.
                 formatters={{
                     formatCaption: (date: Date) =>
-                        `${date.getFullYear()}년 ${date.getMonth() + 1}월`
+                        date.getFullYear() === todayKst.getFullYear()
+                            ? `${date.getMonth() + 1}월`
+                            : `${date.getFullYear()}년 ${date.getMonth() + 1}월`
                 }}
                 onSelect={dates => {
                     touchedRef.current = true
@@ -94,7 +99,7 @@ export function CalendarWithMultiple({
                 <li className="flex items-center gap-4">
                     <span
                         aria-hidden="true"
-                        className="bg-primary-main size-10 rounded-full"
+                        className="bg-primary-700 size-10 rounded-full"
                     />
                     내가 고른 날
                 </li>
