@@ -8,7 +8,6 @@ import { useNavigate } from 'react-router-dom'
 import { useRef, useState } from 'react'
 import { ALLERGY_OPTIONS, ALL_FOOD_OPTIONS } from '@/apis/foodCodes'
 import { useRegisterStore } from '@/store/registerStore'
-import { useAuthStore } from '@/store'
 import { useSubmitOnboarding } from '@/query/registerQuery'
 import {
     clearPendingReferralCode,
@@ -42,7 +41,7 @@ export function AllergicMenuPage() {
     const { mutate: submit, isPending } = useSubmitOnboarding(
         async ({ prefsSkipped }) => {
             setSaved(true)
-            draft.reset()
+            draft.complete()
             // 초대 링크(/invite?code=)로 들어왔으면 가입을 마친 지금 코드를 등록한다.
             const pending = readPendingReferralCode()
             let referral: string | undefined
@@ -104,8 +103,9 @@ export function AllergicMenuPage() {
     const onNext = () => {
         if (submittingRef.current || isPending || saved) return
         if (!draft.userName) {
-            // 이미 가입을 마친 계정이면(완료 화면에서 뒤로 온 경우 등) 처음으로 보내지 않고 다음 단계로 간다.
-            if (useAuthStore.getState().username) {
+            // 이번 접속에서 가입 저장을 마쳤으면(완료 화면에서 뒤로 온 경우 등) 처음으로 보내지 않고 완료 화면으로 간다.
+            // 계정 이름(username)으로는 보지 않는다. 가입 전 계정에도 서버가 이름을 줄 수 있다.
+            if (draft.completed) {
                 navigate('/finish-register', { replace: true })
                 return
             }
