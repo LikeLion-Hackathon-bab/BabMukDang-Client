@@ -7,6 +7,8 @@ import { useAuthStore } from '@/store'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { isChatPayload } from '@/lib/roomNotice'
 import {
+    ACK_TIMEOUT_MS,
+    MAX_ATTEMPTS,
     applyAck,
     maxSeq,
     mergeLines,
@@ -56,6 +58,15 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
         if (!socket) return
         if (socket.connected === false) {
             waitingRef.current.push({ text, clientMessageId })
+            // 오래 못 붙으면 '보내지 못했어요'로 바꿔 다시 보내기를 고를 수 있게 한다
+            setTimeout(() => {
+                const i = waitingRef.current.findIndex(
+                    w => w.clientMessageId === clientMessageId
+                )
+                if (i < 0) return
+                waitingRef.current.splice(i, 1)
+                setMessages(prev => setStatus(prev, clientMessageId, 'failed'))
+            }, ACK_TIMEOUT_MS * MAX_ATTEMPTS)
             return
         }
         if (!ackRef.current) {
@@ -179,12 +190,13 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
             if (ackRef.current) flushWaiting()
         }
         // 다시 붙은 서버가 옛 버전일 수 있다. 기능 알림을 다시 받을 때까지 예전 방식으로 보낸다
+        let resync: ReturnType<typeof setTimeout> | undefined
         const handleDisconnect = () => {
             ackRef.current = false
+            clearTimeout(resync)
         }
         // 끊긴 동안 쌓였던 전송은 다시 붙을 때 서버로 간다. 그 답은 이미 시간이 지나 버려지므로
         // 잠시 뒤 빠진 메시지를 다시 받아 '보내는 중'·'보내지 못했어요'를 서버 기록으로 바꾼다
-        let resync: ReturnType<typeof setTimeout> | undefined
         const handleConnect = () => {
             clearTimeout(resync)
             resync = setTimeout(() => {

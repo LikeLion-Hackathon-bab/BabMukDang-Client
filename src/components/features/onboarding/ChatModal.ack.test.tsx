@@ -264,4 +264,24 @@ describe('ChatModal 전송 확인', () => {
         expect(screen.queryByText('보내는 중')).toBeNull()
         expect(screen.getAllByText('옛 서버로')).toHaveLength(1)
     })
+    it('끊긴 채 오래 못 붙으면 기다리던 메시지를 실패로 바꾼다', () => {
+        render(
+            <ChatModal
+                isOpen
+                onClose={() => {}}
+            />
+        )
+        act(() => fire('chat-features', { ack: true }))
+        act(() => fire('disconnect'))
+        socketObj.connected = false
+        type('못 붙음')
+        act(() => {
+            vi.advanceTimersByTime(15000)
+        })
+        expect(screen.getByText('보내지 못했어요.')).toBeTruthy()
+        socketObj.connected = true
+        act(() => fire('connect'))
+        act(() => fire('chat-features', { ack: true }))
+        expect(sent).toHaveLength(0)
+    })
 })
