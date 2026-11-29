@@ -81,8 +81,13 @@
     --app-inset: max(0px, calc((100vw - var(--app-max-width)) / 2));
 }
 @utility h-app-screen {
-    height: 100vh;
     height: 100dvh;
+}
+/* 빌드가 같은 속성 두 줄을 하나로 합쳐서 dvh를 모르는 브라우저(iOS 15.3 이하 등) 값은 따로 둔다 */
+@supports not (height: 100dvh) {
+    .h-app-screen {
+        height: 100vh;
+    }
 }
 @utility w-app {
     width: var(--app-width);
@@ -441,7 +446,8 @@ body {
     animation: overlayFadeIn 300ms ease-out both;
 }
 .chat-sheet {
-    /* 가운데 정렬 + 처음 아래쪽에 배치된 상태에서 애니메이션 */
+    /* 가운데 정렬 + 처음 아래쪽에 배치된 상태에서 애니메이션.
+       시트는 오버레이 안 absolute라 left 50%가 오버레이(화면) 기준이다. 폭이 앱 틀(w-app)이어도 가운데에 온다(MB-05) */
     left: 50%;
     transform: translateX(-50%); /* 기준값: y는 keyframes에서 제어 */
     animation: sheetSlideIn 300ms ease-out both;
