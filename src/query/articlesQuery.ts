@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { isAxiosError } from 'axios'
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { compressImage } from '@/lib/compressImage'
+import { IDEMPOTENT_RETRY } from '@/lib/transientError'
 import { mergeHomePages, nextHomePage } from '@/lib/homeFeed'
 import {
     getArticle,
@@ -187,6 +188,8 @@ export const useLikeArticle = (
             articleId: number
             like: boolean
         }) => likeArticle(articleId, like),
+        // 좋아요는 PUT/DELETE 라 다시 보내도 결과가 같다. 배포 중 잠깐 502 가 나도 사용자가 다시 누르지 않게 한다(TM-2).
+        ...IDEMPOTENT_RETRY,
         onSuccess,
         onError
     })
