@@ -1,0 +1,35 @@
+// 설정 화면(/settings) 목록. 새 항목은 이 배열에만 더한다(기능마다 따로 만든 화면을 여기서 연결).
+// section 순서는 SETTINGS_SECTIONS 를 따른다.
+export const SETTINGS_SECTIONS = [
+    '알림',
+    '개인정보·보안',
+    '서비스 정보',
+    '계정'
+] as const
+export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
+
+export interface SettingsMenuItem {
+    key: string
+    section: SettingsSection
+    label: string
+    to: string
+    /** 위험한 동작(탈퇴 등)은 빨간 글자로 */
+    danger?: boolean
+}
+
+export const SETTINGS_MENU: SettingsMenuItem[] = [
+    // /terms 화면은 약관 동의 PR(#162)에 있다
+    {
+        key: 'terms',
+        section: '서비스 정보',
+        label: '약관 및 동의',
+        to: '/terms'
+    },
+    {
+        key: 'withdraw',
+        section: '계정',
+        label: '회원 탈퇴',
+        to: '/settings/withdraw',
+        danger: true
+    }
+]
