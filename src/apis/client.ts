@@ -165,6 +165,14 @@ function isDefinitiveRefreshFailure(error: unknown) {
 
 function expireSession() {
     sessionEnded = true
+    // 서버가 세션을 끝냈다(다른 기기에서 모든 기기 로그아웃 등). 그때 서버는 푸시 토큰도 지웠을 수 있어
+    // 이 브라우저의 기억값(push.ts PUSH_TOKEN_KEY)을 지운다. 남기면 다음 로그인에서 알림이 켜진 것처럼 보인다.
+    // push.ts 가 이 파일을 불러서 여기서는 키 이름을 직접 쓴다.
+    try {
+        localStorage.removeItem('bmd-push-token')
+    } catch {
+        // 저장소를 못 쓰면 지울 것도 없다
+    }
     useAuthStore.getState().logout()
     sessionExpiredHandler()
 }
