@@ -22,8 +22,8 @@ export const PostCardHeader = ({
     const { userId } = useAuthStore()
     // 작성자가 자기 자신을 태그한 값만 뺀다. 이름이 바로 옆에 있어서 칩이 겹친다.
     // 보는 사람이 태그된 경우("@나")는 남긴다.
-    const tagIds = [...new Set(tags ?? [])].filter(
-        id => Number(id) !== Number(authorId)
+    const tagIds = [...new Set((tags ?? []).map(Number))].filter(
+        id => id !== Number(authorId)
     )
     const { data: profiles, isLoading: tagsLoading } = useGetProfiles(tagIds)
     // 받는 중에는 '외 N인'이 잠깐 보였다 바뀌지 않게 칩을 숨긴다

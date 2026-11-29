@@ -85,6 +85,10 @@ describe('PostCard 시안(1060:14145)', () => {
         cleanup()
         draw({ authorId: 2, taggedMemberIds: [2, 5] })
         expect(tags()).toEqual(['@고수아'])
+        cleanup()
+        // 뺀 뒤 남은 사람으로 '외 N인'을 센다
+        draw({ authorId: 2, taggedMemberIds: [2, 4, 3, 5] })
+        expect(tags()).toEqual(['@김성휘', '@최강 외 1인'])
     })
 
     it('태그 2명은 "@이름" 칩 두 개', () => {
