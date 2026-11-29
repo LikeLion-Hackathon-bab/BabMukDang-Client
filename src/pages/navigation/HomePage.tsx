@@ -6,6 +6,7 @@ import { PostCard, PostEmptyView, UploadButton } from '@/components'
 import { useGetHomeArticles } from '@/query'
 import { HomeRecommendBanner } from '@/components/features/recommend/HomeRecommendBanner'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
 
 export function HomePage() {
     const { setLeftElement, hideCenterElement, resetHeader, showRightButton } =
@@ -40,7 +41,14 @@ export function HomePage() {
         return () => observer.disconnect()
     }, [hasNextPage, isFetching, isFetchNextPageError, fetchNextPage])
     useEffect(() => {
-        setLeftElement(<LogoTextIcon fillcolor="black" />)
+        // 홈 머리에는 시안대로 글자 로고만 둔다. 화면낭독기는 로고를 "밥먹댕" 이미지로 읽는다(HD-01)
+        setLeftElement(
+            <LogoTextIcon
+                fillcolor="black"
+                role="img"
+                aria-label="밥먹댕"
+            />
+        )
         hideCenterElement()
         showRightButton()
         return () => {
@@ -53,7 +61,12 @@ export function HomePage() {
             <h1 className="sr-only">홈</h1>
             <HomeRecommendBanner />
             {isLoading ? (
-                <LoadingText text="게시물을 불러오는 중…" />
+                <LoadingSkeleton
+                    text="게시물을 불러오는 중…"
+                    className="flex flex-col gap-48">
+                    <PostCardSkeleton />
+                    <PostCardSkeleton />
+                </LoadingSkeleton>
             ) : error && postList.length === 0 ? (
                 <LoadError
                     text="게시물을 불러오지 못했어요."
