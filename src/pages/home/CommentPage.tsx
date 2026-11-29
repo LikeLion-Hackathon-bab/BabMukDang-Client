@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { PostCard, CommentList, ChatInput } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import {
     useCommentArticle,
     useDeleteArticleComment,
@@ -11,6 +11,8 @@ import {
 import { PageArticleSummaryResponse } from '@/apis/dto'
 import { useQueryClient } from '@tanstack/react-query'
 import { buildCommentTree } from '@/lib'
+import { apiErrorOf } from '@/lib/serverCopy'
+import { LoadError, LoadingText } from '@/components/shared/LoadState'
 type TreeComment = ReturnType<typeof buildCommentTree>[number]
 export function CommentPage() {
     const { resetHeader, setTitle } = useHeader()
@@ -44,10 +46,19 @@ export function CommentPage() {
         }
     }
 
-    const { data: commentsData, refetch } = useGetArticleComments(
-        Number(postId)
-    )
-    const { data: article } = useGetArticle(Number(postId))
+    const {
+        data: commentsData,
+        error: commentsError,
+        refetch
+    } = useGetArticleComments(Number(postId))
+    const {
+        data: article,
+        isLoading: articleLoading,
+        error: articleError,
+        refetch: refetchArticle
+    } = useGetArticle(Number(postId))
+    // 지워진 글(404)에 빈 화면과 댓글 입력칸만 남던 것을 막는다(CE-15).
+    const articleGone = apiErrorOf(articleError).status === 404
     // 단건 조회 응답에는 태그 목록이 없어 피드 캐시에 있으면 그 값을 쓴다.
     const cache = useQueryClient()
     const feedTags =
@@ -109,6 +120,27 @@ export function CommentPage() {
 
     return (
         <div className="flex flex-col gap-48 pt-16">
+            {articleLoading && <LoadingText text="게시물을 불러오는 중…" />}
+            {articleGone && (
+                <div className="flex flex-col items-center gap-12 py-40 text-center">
+                    <p
+                        role="alert"
+                        className="text-body2-medium text-gray-6">
+                        게시물을 찾을 수 없어요. 삭제됐을 수 있어요.
+                    </p>
+                    <Link
+                        to="/"
+                        className="rounded-12 text-body2-semibold text-gray-7 flex min-h-44 items-center bg-white px-16">
+                        홈으로 가기
+                    </Link>
+                </div>
+            )}
+            {articleError && !articleGone && !article && (
+                <LoadError
+                    text="게시물을 불러오지 못했어요."
+                    onRetry={() => refetchArticle()}
+                />
+            )}
             {article && (
                 <PostCard
                     post={{
@@ -120,18 +152,36 @@ export function CommentPage() {
                 />
             )}
             {/* 댓글 영역 */}
-            <CommentList
-                comments={comments}
-                totalCommentCount={totalCommentCount}
-                onClickReply={handleReply}
-                onDelete={handleDeleteComment}
-            />
-            <ChatInput
-                newMessage={newMessage}
-                setNewMessage={setNewMessage}
-                handleKeyPress={handleKeyPress}
-                handleSendMessage={handleSendMessage}
-            />
+            {!articleGone && (
+                <>
+                    <CommentList
+                        comments={comments}
+                        totalCommentCount={totalCommentCount}
+                        onClickReply={handleReply}
+                        onDelete={handleDeleteComment}
+                    />
+                    {commentsError && !commentsData ? (
+                        <LoadError
+                            text="댓글을 불러오지 못했어요."
+                            onRetry={() => refetch()}
+                            className="py-0"
+                        />
+                    ) : (
+                        commentsData &&
+                        comments.length === 0 && (
+                            <p className="text-body2-medium text-gray-5 -mt-28 text-center">
+                                아직 댓글이 없어요. 첫 댓글을 남겨 보세요.
+                            </p>
+                        )
+                    )}
+                    <ChatInput
+                        newMessage={newMessage}
+                        setNewMessage={setNewMessage}
+                        handleKeyPress={handleKeyPress}
+                        handleSendMessage={handleSendMessage}
+                    />
+                </>
+            )}
             <CommentToast
                 message={toast}
                 onClose={() => setToast(null)}

@@ -22,11 +22,11 @@ import {
 } from '@/apis/dto'
 
 export const useGetArticle = (articleId: number) => {
-    const { data, isLoading, error } = useQuery({
+    const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['article', articleId],
         queryFn: () => getArticle(articleId)
     })
-    return { data: data, isLoading, error }
+    return { data: data, isLoading, error, refetch }
 }
 
 export const useGetArticleComments = (articleId: number) => {
