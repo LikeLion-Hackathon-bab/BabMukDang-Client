@@ -12,6 +12,11 @@ describe('menuRecommendationBasis', () => {
         expect(b.text).toContain('아직')
         expect(b.askTaste).toBe(true)
     })
+    it('최근 식사만 있고 취향이 없으면 취향을 봤다고 말하지 않고 등록을 권한다', () => {
+        const b = menuRecommendationBasis(true, false)
+        expect(b.text).not.toContain('내 음식 취향')
+        expect(b.askTaste).toBe(true)
+    })
     it('옛 서버처럼 값이 없으면 취향을 봤다고 단정하지 않는다', () => {
         const b = menuRecommendationBasis(undefined)
         expect(b.text).not.toContain('취향')

@@ -14,6 +14,8 @@ export interface MenuRecommendation {
     excludedCodes: string[]
     // 등록한 취향·알레르기나 최근 3일 식사 기록을 반영했는가. 옛 서버는 주지 않는다
     personalized?: boolean
+    // 그중 등록한 취향·알레르기를 반영했는가
+    tasteApplied?: boolean
     // 등록한 알레르기로 메뉴를 걸렀는가. 재료는 메뉴 이름으로 추정한 값이다
     allergyFiltered?: boolean
 }

@@ -23,7 +23,10 @@ export function MenuRecommendPage() {
         retry: false
     })
     const [first, ...rest] = reco.data?.items ?? []
-    const basis = menuRecommendationBasis(reco.data?.personalized)
+    const basis = menuRecommendationBasis(
+        reco.data?.personalized,
+        reco.data?.tasteApplied
+    )
 
     return (
         <div className="flex w-full flex-col gap-20 px-20 pt-16 pb-120">
@@ -43,7 +46,8 @@ export function MenuRecommendPage() {
                     )}
                     {basis.askTaste && (
                         <button
-                            className="text-caption-medium text-primary-main self-start underline"
+                            type="button"
+                            className="text-caption-medium text-primary-main self-start py-8 underline"
                             onClick={() => navigate('/profile-edit')}>
                             음식 취향 등록하기
                         </button>
