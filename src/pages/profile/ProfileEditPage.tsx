@@ -15,10 +15,17 @@ import { useHeader } from '@/hooks'
 import { useEffect, useRef, useState } from 'react'
 import type { Dispatch, SetStateAction } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useGetMyProfileDetail, useSaveMyProfile } from '@/query/profileQuery'
 import {
+    PartialSaveError,
+    useGetMyProfileDetail,
+    useSaveMyProfile
+} from '@/query/profileQuery'
+import {
+    PreferenceItem,
+    STALE_PROFILE_MESSAGE,
     allergyLabels,
     dislikeLabels,
+    isStaleProfileError,
     likeLabels,
     supportsCustomFoods
 } from '@/apis/profile'
@@ -54,7 +61,12 @@ const toggleIn = (set: Dispatch<SetStateAction<string[]>>) => (label: string) =>
 
 export function ProfileEditPage() {
     const navigate = useNavigate()
-    const { data: detail, isError, refetch } = useGetMyProfileDetail()
+    const {
+        data: detail,
+        isError,
+        isFetching,
+        refetch
+    } = useGetMyProfileDetail()
     const [loaded, setLoaded] = useState(false)
     const [name, setName] = useState('')
     const [bio, setBio] = useState('')
@@ -66,6 +78,17 @@ export function ProfileEditPage() {
     const [previewUrl, setPreviewUrl] = useState<string | null>(null)
     const [toast, setToast] = useState<string | null>(null)
     const fileInputRef = useRef<HTMLInputElement | null>(null)
+    // 칸을 채운 그 순간의 서버 값. 저장 때 버전·사진·라벨 대조는 이것만 쓴다.
+    // 수정 중에 프로필이 다시 받아져도(재연결 등) 버전만 새것이 되어 다른 기기 저장을 덮는 일이 없게 한다.
+    const base = useRef<{
+        version?: number
+        preferenceRevision?: number
+        profileImageUrl: string | null
+        items: PreferenceItem[]
+        userName: string
+        bio: string
+    } | null>(null)
+
     const customAllergies = notIn(allergies, ALLERGY_CHOICES)
     // 옛 서버는 직접 입력한 좋아하는/못 먹는 음식을 저장하지 않으므로 그때는 입력 칸을 숨긴다.
     const canTypeFoods = detail ? supportsCustomFoods(detail.data) : false
@@ -167,7 +190,39 @@ export function ProfileEditPage() {
     const { setTitle, resetHeader, setRightElement } = useHeader()
     const { mutate: save, isPending } = useSaveMyProfile(
         () => navigate('/profile'),
-        e =>
+        e => {
+            // 다른 기기가 먼저 저장했다(E2E-03-E02). 덮어쓰지 않고 최신 값을 받아 칸을 다시 채운다.
+            if (isStaleProfileError(e)) {
+                setToast(STALE_PROFILE_MESSAGE)
+                setFile(null)
+                setPreviewUrl(null)
+                refetch().then(r => {
+                    // 다시 받지 못했으면 예전 값으로 다시 채우지 않는다(채워도 또 409)
+                    if (r.isSuccess) setLoaded(false)
+                    else
+                        setToast(
+                            '최신 내용을 불러오지 못했어요. 잠시 후 다시 들어와 주세요.'
+                        )
+                })
+                return
+            }
+            // 이름·소개는 저장됐고 취향만 실패했다. 서버는 잠금 안에서 우리 버전을 확인한 뒤
+            // 값이 바뀌었을 때만 +1 했으니, 같은 계산으로 기준 값을 맞춘다. 그래야 다시 누를 때
+            // 내 저장끼리 409가 나 고친 취향이 지워지는 일이 없다.
+            const partial = e as PartialSaveError
+            const snap = base.current
+            if (partial.profileSaved && snap) {
+                const image = partial.savedImageUrl ?? null
+                const changed =
+                    snap.userName !== name.trim() ||
+                    snap.bio !== bio.trim() ||
+                    snap.profileImageUrl !== image
+                if (changed && snap.version !== undefined) snap.version += 1
+                snap.userName = name.trim()
+                snap.bio = bio.trim()
+                snap.profileImageUrl = image
+                setFile(null)
+            }
             setToast(
                 isUploadFileError(e)
                     ? e.message
@@ -176,12 +231,22 @@ export function ProfileEditPage() {
                           '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
                       )
             )
+        }
     )
 
     // 기존 값으로 한 번 채운다.
     useEffect(() => {
-        if (!detail || loaded) return
+        // 캐시에 있던 예전 값으로 채우지 않도록 새로 받기가 끝난 뒤에 채운다
+        if (!detail || loaded || isFetching) return
         const me = detail.data
+        base.current = {
+            version: me.version,
+            preferenceRevision: me.preferenceRevision,
+            profileImageUrl: me.profileImageUrl ?? null,
+            userName: (me.userName ?? '').trim(),
+            bio: (me.bio ?? '').trim(),
+            items: [...me.likes, ...me.dislikes, ...me.allergies]
+        }
         setName(me.userName ?? '')
         setBio(me.bio ?? '')
         setFavoriteFoods(likeLabels(me))
@@ -189,7 +254,7 @@ export function ProfileEditPage() {
         // 직접 입력 알레르기도 함께 채워야 저장할 때 지워지지 않는다(F07)
         setAllergies(allergyLabels(me))
         setLoaded(true)
-    }, [detail, loaded])
+    }, [detail, loaded, isFetching])
 
     useEffect(() => {
         return () => {
@@ -198,18 +263,14 @@ export function ProfileEditPage() {
     }, [previewUrl])
 
     const handleSave = async () => {
-        if (!detail || isPending) return
+        const snap = base.current
+        if (!snap || isPending) return
         const userName = name.trim()
         if (!userName) {
             setToast('이름을 입력해 주세요.')
             return
         }
-        const me = detail.data
-        const known = knownLabelMap([
-            ...me.likes,
-            ...me.dislikes,
-            ...me.allergies
-        ])
+        const known = knownLabelMap(snap.items)
         // 저장되지 않는 입력은 조용히 빼지 않고 알려서 고치게 한다(G1-04).
         // 옛 서버는 직접 입력한 좋아하는/못 먹는 음식을 저장하지 않으므로 그 값도 알린다.
         // 새 서버는 직접 입력을 저장하므로 두 칸에 같은 음식이 있는지만 저장 전에 본다.
@@ -255,13 +316,10 @@ export function ProfileEditPage() {
         save({
             userName,
             bio: bio.trim(),
-            profileImageUrl: me.profileImageUrl ?? null,
+            profileImageUrl: snap.profileImageUrl,
             file,
-            saved: {
-                likes: me.likes.map(item => item.code),
-                dislikes: me.dislikes.map(item => item.code),
-                allergies: me.allergies.map(item => item.code)
-            },
+            version: snap.version,
+            preferenceRevision: snap.preferenceRevision,
             preferences: {
                 likedCodes: liked.codes,
                 dislikedCodes: disliked.codes.filter(
