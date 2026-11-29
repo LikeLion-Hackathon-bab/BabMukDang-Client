@@ -95,7 +95,11 @@ export function AllergicMenuPage() {
 
     const toggle = async (key: string) => {
         if (needsConsent(key) && !(await allergyConsent.ensure())) {
-            setToast('동의하지 않으면 알레르기는 저장하지 않아요.')
+            setToast(
+                allergyConsent.declineMessage(
+                    '동의하지 않으면 알레르기는 저장하지 않아요.'
+                )
+            )
             return
         }
         setSelectedKeys(prev => {
@@ -110,7 +114,11 @@ export function AllergicMenuPage() {
     const addCustom = async (label: string) => {
         const option = ALLERGY_OPTIONS.find(o => o.label === label)
         if (option?.kind !== 'dislike' && !(await allergyConsent.ensure())) {
-            setToast('동의하지 않으면 알레르기는 저장하지 않아요.')
+            setToast(
+                allergyConsent.declineMessage(
+                    '동의하지 않으면 알레르기는 저장하지 않아요.'
+                )
+            )
             return
         }
         if (option) {

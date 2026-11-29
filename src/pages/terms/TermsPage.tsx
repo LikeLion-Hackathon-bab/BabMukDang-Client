@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useHeader } from '@/hooks'
 import { ActionToast } from '@/components'
@@ -23,6 +23,11 @@ export function TermsPage() {
     const [toast, setToast] = useState<string | null>(null)
     // 알레르기 동의를 끄면 저장된 알레르기를 지운다. 한 번 더 확인받는다.
     const [confirmAllergyOff, setConfirmAllergyOff] = useState(false)
+    // 철회 확인이 뜨면 키보드 사용자가 바로 고를 수 있게 "철회하기"로 초점을 옮긴다.
+    const withdrawRef = useRef<HTMLButtonElement>(null)
+    useEffect(() => {
+        if (confirmAllergyOff) withdrawRef.current?.focus()
+    }, [confirmAllergyOff])
     const { mutate, isPending } = useSaveAgreements()
 
     const optional = (status?.items ?? []).filter(i => !i.required)
@@ -33,7 +38,7 @@ export function TermsPage() {
             setConfirmAllergyOff(true)
             return
         }
-        setConfirmAllergyOff(false)
+        if (item.type === 'ALLERGY') setConfirmAllergyOff(false)
         mutate([{ type: item.type, version: item.currentVersion, agreed }], {
             onSuccess: saved => {
                 const after = saved.items.find(i => i.type === item.type)
@@ -127,6 +132,7 @@ export function TermsPage() {
                             </p>
                             <div className="flex gap-8">
                                 <button
+                                    ref={withdrawRef}
                                     type="button"
                                     onClick={() => {
                                         const item = optional.find(

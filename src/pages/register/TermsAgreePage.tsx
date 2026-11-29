@@ -31,6 +31,7 @@ export function TermsAgreePage() {
     const [checked, setChecked] = useState<Set<TermsType>>(new Set())
     const [viewing, setViewing] = useState<TermsDocument | null>(null)
     const [toast, setToast] = useState<string | null>(null)
+    const [reloading, setReloading] = useState(false)
 
     // 이미 동의한 항목은 체크해 둔다(약관이 바뀐 회원은 바뀐 항목만 비어 있다).
     useEffect(() => {
@@ -72,7 +73,7 @@ export function TermsAgreePage() {
     // isPending 은 다음 렌더에야 바뀐다. 같은 순간 두 번 눌러도 한 번만 보내게 ref 로 막는다.
     const submittingRef = useRef(false)
     const onNext = () => {
-        if (isPending || submittingRef.current) return
+        if (isPending || reloading || submittingRef.current) return
         if (consents.length === 0) {
             if (isError)
                 setToast('약관을 불러오지 못했어요. 다시 시도해 주세요.')
@@ -90,24 +91,30 @@ export function TermsAgreePage() {
                 agreed: checked.has(t.type)
             })),
             {
-                onSettled: () => {
-                    submittingRef.current = false
-                },
+                // 성공하면 다음 화면으로 가니 잠금을 풀지 않는다.
                 onError: async e => {
                     if (isAxiosError(e) && e.response?.status === 409) {
                         // 바뀐 약관을 다시 받고, 지금 버전에 동의한 항목만 체크해 둔다(바뀐 항목은 다시 읽고 골라야 한다).
+                        // 다시 받는 동안 버튼을 막는다(옛 버전으로 또 보내지 않게).
                         setToast('약관이 바뀌었어요. 다시 확인해 주세요.')
-                        await refetch()
-                        const fresh = await refetchStatus()
-                        setChecked(
-                            new Set(
-                                (fresh.data?.items ?? [])
-                                    .filter(i => i.agreed)
-                                    .map(i => i.type)
+                        setReloading(true)
+                        try {
+                            await refetch()
+                            const fresh = await refetchStatus()
+                            setChecked(
+                                new Set(
+                                    (fresh.data?.items ?? [])
+                                        .filter(i => i.agreed)
+                                        .map(i => i.type)
+                                )
                             )
-                        )
+                        } finally {
+                            setReloading(false)
+                            submittingRef.current = false
+                        }
                         return
                     }
+                    submittingRef.current = false
                     setToast('저장하지 못했어요. 잠시 후 다시 시도해 주세요.')
                 }
             }
@@ -210,7 +217,9 @@ export function TermsAgreePage() {
                 <button
                     type="button"
                     onClick={onNext}
-                    aria-disabled={!requiredOk || isPending || undefined}
+                    aria-disabled={
+                        !requiredOk || isPending || reloading || undefined
+                    }
                     aria-busy={isPending || undefined}
                     className="rounded-30 bg-gray-7 text-body1-semibold flex items-center gap-10 px-16 py-12 text-white aria-disabled:opacity-60">
                     동의하고 시작하기

@@ -33,10 +33,19 @@ export function useAllergyConsent() {
 
     const doc = terms?.find(t => t.type === 'ALLERGY') ?? null
 
+    // 마지막 ensure 가 동의 거부가 아니라 약관을 못 받아 실패했는지. 안내 문구를 고르는 데 쓴다.
+    const unavailable = useRef(false)
+    const declineMessage = (fallback: string) =>
+        unavailable.current
+            ? '약관을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+            : fallback
+
     const ensure = () => {
+        unavailable.current = false
         if (agreed) return Promise.resolve(true)
         // 약관 본문을 못 받았으면 동의 화면을 띄울 수 없다. 다시 받아 두고 이번에는 고르지 않는다.
         if (!doc) {
+            unavailable.current = true
             refetchTerms()
             return Promise.resolve(false)
         }
@@ -65,5 +74,5 @@ export function useAllergyConsent() {
             }
         />
     )
-    return { agreed, ensure, sheet }
+    return { agreed, ensure, declineMessage, sheet }
 }
