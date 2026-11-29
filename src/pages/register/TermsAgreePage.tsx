@@ -53,9 +53,10 @@ export function TermsAgreePage() {
 
     const allChecked =
         consents.length > 0 && consents.every(t => checked.has(t.type))
-    const requiredOk = consents
-        .filter(t => t.required)
-        .every(t => checked.has(t.type))
+    // 약관을 받기 전(빈 목록)에는 누를 수 없다. 빈 목록이면 every 가 true 라 빈 요청을 보낸다.
+    const requiredOk =
+        consents.length > 0 &&
+        consents.filter(t => t.required).every(t => checked.has(t.type))
 
     const toggle = (type: TermsType) =>
         setChecked(prev => {
@@ -72,6 +73,11 @@ export function TermsAgreePage() {
     const submittingRef = useRef(false)
     const onNext = () => {
         if (isPending || submittingRef.current) return
+        if (consents.length === 0) {
+            if (isError)
+                setToast('약관을 불러오지 못했어요. 다시 시도해 주세요.')
+            return
+        }
         if (!requiredOk) {
             setToast('필수 항목에 모두 동의해 주세요.')
             return

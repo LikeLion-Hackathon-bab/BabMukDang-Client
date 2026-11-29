@@ -250,3 +250,30 @@ test('알레르기 동의를 끌 때 한 번 더 묻는다', async ({ context, p
     ).toBeVisible()
     expect(posted).toBe(1)
 })
+
+test('약관을 받기 전이나 못 받았을 때는 동의 요청을 보내지 않는다', async ({
+    context,
+    page
+}) => {
+    let posted = 0
+    await mockBackend(context, async (route, { method, path }) => {
+        if (path === '/api/v1/members/me/agreements' && method === 'GET')
+            return json(route, ok(agreementStatus([])))
+        if (path === '/api/v1/members/me/agreements' && method === 'POST') {
+            posted++
+            return json(route, ok(agreementStatus([])))
+        }
+        if (path === '/api/v1/terms')
+            return json(route, { code: 'ERR', message: '오류' }, 500)
+    })
+    await signIn(context, 'token-1')
+    await page.goto('/onboarding/terms')
+    await expect(page.getByText('약관을 불러오지 못했어요.')).toBeVisible()
+    const next = page.getByRole('button', { name: '동의하고 시작하기' })
+    await expect(next).toHaveAttribute('aria-disabled', 'true')
+    await next.dispatchEvent('click')
+    await expect(
+        page.getByText('약관을 불러오지 못했어요. 다시 시도해 주세요.')
+    ).toBeVisible()
+    expect(posted).toBe(0)
+})
