@@ -1,6 +1,7 @@
 import { CommentIcon, HeartFilledIcon, HeartWhiteIcon } from '@/assets/icons'
 import { useLikeArticle } from '@/query'
 import { useEffect, useState } from 'react'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 import { useNavigate } from 'react-router-dom'
 import { COLORS } from '@/constants/colors'
 import { toMealTimeLabel } from '@/constants/post'
@@ -36,8 +37,10 @@ export const PostCardContent = ({
         setIsLiked(data.liked)
         setCurrentLikeCount(data.likeCount)
     }
+    const [likeError, setLikeError] = useState<string | null>(null)
     const onError = () => {
-        // 실패하면 서버 상태를 모르므로 화면 값을 바꾸지 않는다.
+        // 실패하면 서버 상태를 모르므로 화면 값은 바꾸지 않고, 눌린 게 무시된 것처럼 보이지 않게 알린다(CE-20).
+        setLikeError('좋아요를 반영하지 못했어요. 다시 눌러 주세요.')
     }
     const { mutate: likeArticle, isPending: isLikePending } = useLikeArticle(
         onSuccess,
@@ -45,6 +48,7 @@ export const PostCardContent = ({
     )
     const onClickLike = () => {
         if (isLikePending) return
+        setLikeError(null)
         likeArticle({ articleId: postId, like: !isLiked })
     }
 
@@ -122,6 +126,10 @@ export const PostCardContent = ({
                     </button>
                 )}
             </div>
+            <ActionToast
+                message={likeError}
+                onClose={() => setLikeError(null)}
+            />
         </div>
     )
 }
