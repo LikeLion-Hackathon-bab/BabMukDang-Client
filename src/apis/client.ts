@@ -163,15 +163,21 @@ function isDefinitiveRefreshFailure(error: unknown) {
     return status === 400 || status === 401 || status === 403
 }
 
+// 서버가 이 계정의 푸시 토큰을 지웠다고 알린 응답(모든 기기 로그아웃 REQUEST_015, 탈퇴)을 받았는지
+let serverDroppedPushTokens = false
+
 function expireSession() {
     sessionEnded = true
-    // 서버가 세션을 끝냈다(다른 기기에서 모든 기기 로그아웃 등). 그때 서버는 푸시 토큰도 지웠을 수 있어
-    // 이 브라우저의 기억값(push.ts PUSH_TOKEN_KEY)을 지운다. 남기면 다음 로그인에서 알림이 켜진 것처럼 보인다.
+    // 서버가 푸시 토큰까지 지운 경우(다른 기기에서 모든 기기 로그아웃, 탈퇴)에만 이 브라우저의
+    // 기억값(push.ts PUSH_TOKEN_KEY)을 지운다. 남기면 다음 로그인에서 알림이 켜진 것처럼 보인다.
+    // refresh 쿠키가 그냥 만료된 경우는 서버 행이 남아 있어 기억값도 둔다. 다음 로그아웃이 그 행을 지울 수 있게.
     // push.ts 가 이 파일을 불러서 여기서는 키 이름을 직접 쓴다.
-    try {
-        localStorage.removeItem('bmd-push-token')
-    } catch {
-        // 저장소를 못 쓰면 지울 것도 없다
+    if (serverDroppedPushTokens) {
+        try {
+            localStorage.removeItem('bmd-push-token')
+        } catch {
+            // 저장소를 못 쓰면 지울 것도 없다
+        }
     }
     useAuthStore.getState().logout()
     sessionExpiredHandler()
@@ -258,6 +264,13 @@ client.interceptors.response.use(
     response => response,
     async error => {
         const request = error.config as AuthRequestConfig | undefined
+        const code = (error.response?.data as { code?: string } | undefined)
+            ?.code
+        if (
+            error.response?.status === 401 &&
+            (code === 'REQUEST_015' || code === 'MEMBER_WITHDRAWN')
+        )
+            serverDroppedPushTokens = true
         // 탈퇴한 계정은 갱신해도 소용없다(서버가 기기 행을 지움). 갱신하지 않고 세션을 끝낸다.
         // 탈퇴 화면은 이 응답을 '탈퇴 완료'로 보므로 그대로 넘긴다.
         if (
