@@ -128,8 +128,8 @@ export function AllergicMenuPage() {
                     골라주세요.
                 </h1>
                 <p className="text-caption-medium text-gray-5">
-                    개수 상관 없이 눌러주세요. <br />더 추가하고 싶은 음식이
-                    있다면 텍스트로 입력해주세요.
+                    개수 상관없이 눌러 주세요. <br />더 추가하고 싶은 음식이
+                    있다면 텍스트로 입력해 주세요.
                 </p>
             </div>
 

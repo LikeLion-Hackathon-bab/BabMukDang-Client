@@ -22,7 +22,7 @@ export function MeetingHeader({
                 <span className="text-title2-semibold min-w-0 break-keep text-white">
                     곧 다가오는 약속이에요.
                     <br />
-                    잊지말고 참여해주세요!
+                    잊지 말고 참여해 주세요!
                 </span>
                 <CardBobGraphic
                     aria-hidden="true"

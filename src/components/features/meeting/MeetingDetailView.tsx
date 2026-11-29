@@ -93,7 +93,7 @@ export function MeetingDetailView({
                 </dl>
                 <div className="flex flex-col gap-8">
                     <span className="text-caption-medium text-gray-5">
-                        함께 하는 친구
+                        함께하는 친구
                     </span>
                     <ul className="flex flex-wrap gap-8">
                         {data.participants.map((person, i) => (
