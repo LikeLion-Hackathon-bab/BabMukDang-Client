@@ -12,7 +12,7 @@ export function NextButton({
         <button
             type="button"
             className={cn(
-                'rounded-30 bg-gray-7 fixed right-20 bottom-40 flex items-center gap-10 px-16 py-12',
+                'rounded-30 bg-gray-7 right-app-20 fixed bottom-40 flex items-center gap-10 px-16 py-12',
                 className
             )}
             onClick={onClick}>

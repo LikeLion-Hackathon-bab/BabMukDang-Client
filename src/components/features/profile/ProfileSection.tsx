@@ -30,7 +30,7 @@ export function ProfileSection({
     const [imgFailed, setImgFailed] = useState(false)
     const showImg = Boolean(profileImgUrl) && !imgFailed
     return (
-        <section className="-ml-20 flex w-screen flex-col items-center gap-12 bg-white px-20 py-20">
+        <section className="w-app -ml-20 flex flex-col items-center gap-12 bg-white px-20 py-20">
             <div className="flex flex-col items-center gap-7">
                 <div className="bg-gray-2 relative size-60 rounded-full">
                     {showImg ? (

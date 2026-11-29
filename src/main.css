@@ -70,7 +70,38 @@
     --radius-full: 9999px;
 }
 
+/* 앱 틀(MB-02·MB-05)
+   - 높이: 100vh는 주소창이 접힌 높이라 문서가 스크롤되지 않는 이 앱에서는 주소창만큼 아래가 잘린다.
+     지금 보이는 높이(100dvh)를 쓰고, dvh를 모르는 브라우저는 100vh로 둔다.
+   - 폭: 휴대폰 화면용 앱이라 태블릿·PC에서는 가운데 휴대폰 폭으로 보인다. 고정(fixed) 요소도 같은 폭 안에 둔다. */
+:root {
+    --app-max-width: 480px;
+    --app-width: min(100vw, var(--app-max-width));
+    /* 화면 왼쪽(오른쪽) 끝에서 앱 틀까지 거리. 휴대폰에서는 0 */
+    --app-inset: max(0px, calc((100vw - var(--app-max-width)) / 2));
+}
+@utility h-app-screen {
+    height: 100vh;
+    height: 100dvh;
+}
+@utility w-app {
+    width: var(--app-width);
+}
+@utility inset-x-app {
+    left: var(--app-inset);
+    right: var(--app-inset);
+}
+@utility right-app-20 {
+    right: calc(var(--app-inset) + 1.25rem);
+}
+
 /* Base Styles */
+/* 태블릿·PC에서 앱 틀 바깥 바탕(MB-05) */
+@media (min-width: 481px) {
+    body {
+        background-color: var(--color-gray-2);
+    }
+}
 body {
     font-family: var(--font-family-pretendard);
     overscroll-behavior-y: none;

@@ -61,7 +61,7 @@ export function UploadPage() {
         }
     }, [])
     return (
-        <div className="absolute top-0 left-0 flex h-full w-screen flex-col items-start justify-between pt-55 pb-40">
+        <div className="w-app absolute top-0 left-0 flex h-full flex-col items-start justify-between pt-55 pb-40">
             <div className="flex w-full flex-col gap-20">
                 {image && (
                     <>

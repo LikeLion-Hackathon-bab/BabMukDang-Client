@@ -45,7 +45,8 @@ export function Layout() {
         }
     }, [])
     return (
-        <div className="bg-gray-1 flex h-screen min-h-screen w-screen min-w-screen flex-col">
+        // 높이는 실제 보이는 화면(dvh), 폭은 휴대폰 폭까지만(태블릿·PC에서는 가운데). main.css 앱 틀 참고(MB-02·MB-05)
+        <div className="bg-gray-1 h-app-screen w-app mx-auto flex flex-col">
             {/* Header */}
             <Header />
             {/* Main Content */}

@@ -111,7 +111,7 @@ export function NotiStoragePage() {
     }>(LOCAL_NEWS_FILTER_LIST[0])
 
     return (
-        <div className="absolute top-0 left-0 flex h-full w-screen flex-col">
+        <div className="w-app absolute top-0 left-0 flex h-full flex-col">
             <TabHeader
                 tabs={tabs}
                 ariaLabel="알림 종류"
