@@ -36,7 +36,7 @@ export function FriendCard({ friend }: { friend: Friend }) {
                     <InviteIcon aria-hidden="true" />
                 </Link>
             ) : (
-                <span className="text-caption-medium text-gray-4 shrink-0">
+                <span className="text-caption-medium text-gray-5 shrink-0">
                     시연용 친구예요
                 </span>
             )}

@@ -52,7 +52,7 @@ function MeetingParticipants({
             </span>
             <span
                 aria-hidden="true"
-                className="text-caption-medium text-gray-4">
+                className="text-caption-medium text-gray-5">
                 · {participants.length}
             </span>
             <span className="sr-only">
