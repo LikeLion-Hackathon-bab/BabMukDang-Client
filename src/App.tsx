@@ -123,6 +123,10 @@ const ChallengePage = lazyPage(
     () => import('@/pages/profile/ChallengePage'),
     'ChallengePage'
 )
+const SettingsPage = lazyPage(
+    () => import('@/pages/settings/SettingsPage'),
+    'SettingsPage'
+)
 const FriendProfilePage = lazyPage(
     () => import('@/pages/profile/FriendProfilePage'),
     'FriendProfilePage'
@@ -258,6 +262,10 @@ function App() {
                             <Route
                                 path="/challenge"
                                 element={<ChallengePage />}
+                            />
+                            <Route
+                                path="/settings"
+                                element={<SettingsPage />}
                             />
                             <Route
                                 path="/friend-profile"
