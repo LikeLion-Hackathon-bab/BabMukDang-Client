@@ -17,12 +17,14 @@ export function CommentList({
     comments,
     totalCommentCount,
     onClickReply,
-    onDelete
+    onDelete,
+    onReport
 }: {
     comments: Comment[]
     totalCommentCount: number
     onClickReply: (commentId: number, authorUsername: string) => void
     onDelete: (commentId: number) => void
+    onReport?: (commentId: number) => void
 }) {
     return (
         <div className="flex flex-col gap-20">
@@ -48,6 +50,11 @@ export function CommentList({
                                 )
                             }
                             onDelete={() => onDelete(comment.commentId)}
+                            onReport={
+                                onReport
+                                    ? () => onReport(comment.commentId)
+                                    : undefined
+                            }
                         />
                         {comment?.replies &&
                             comment.replies.length > 0 &&
@@ -66,6 +73,11 @@ export function CommentList({
                                         )
                                     }
                                     onDelete={() => onDelete(reply.commentId)}
+                                    onReport={
+                                        onReport
+                                            ? () => onReport(reply.commentId)
+                                            : undefined
+                                    }
                                 />
                             ))}
                         <Separator />
