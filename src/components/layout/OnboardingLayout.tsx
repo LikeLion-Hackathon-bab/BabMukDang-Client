@@ -72,13 +72,14 @@ const RoomActions = ({
     onOpenChat: () => void
 }) => {
     const { pathname } = useLocation()
-    if (pathname.split('/')[2] === 'finish') return null
+    const page = pathname.split('/')[2]
+    if (page === 'finish') return null
     return (
         <>
             {/* 버튼 뒤로 목록이 비쳐 글자가 겹쳐 보이지 않게 화면 바탕색으로 덮는다(시안 대조 27번 ②) */}
             <div
                 aria-hidden="true"
-                className="from-gray-1 pointer-events-none fixed bottom-0 left-0 z-40 h-[130px] w-full bg-gradient-to-t from-75% to-transparent"
+                className={`${page === 'waiting' ? 'from-white' : 'from-gray-1'} pointer-events-none fixed bottom-0 left-0 z-40 h-[130px] w-full bg-gradient-to-t from-75% to-transparent`}
             />
             <div className="fixed bottom-38 left-0 z-50 flex h-60 w-full flex-row gap-20 rounded-full pr-94 pl-20">
                 {/* Next Button */}
