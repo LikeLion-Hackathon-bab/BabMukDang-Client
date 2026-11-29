@@ -18,6 +18,8 @@ export interface SettingsMenuItem {
 }
 
 export const SETTINGS_MENU: SettingsMenuItem[] = [
+    // /terms 화면은 약관 동의 PR(#162)에 있다
+    { key: 'terms', section: '서비스 정보', label: '약관 및 동의', to: '/terms' },
     {
         key: 'withdraw',
         section: '계정',
