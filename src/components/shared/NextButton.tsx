@@ -19,12 +19,15 @@ export function NextButton({
             type="button"
             className={cn(
                 'rounded-30 bg-gray-7 right-app-20 fixed bottom-40 flex items-center gap-10 px-16 py-12',
-                'disabled:cursor-not-allowed disabled:opacity-60',
+                'aria-disabled:cursor-not-allowed aria-disabled:opacity-60',
                 className
             )}
-            disabled={disabled}
+            // disabled 속성 대신 aria-disabled: 저장 중에도 키보드 초점이 버튼에 남는다.
+            aria-disabled={disabled || undefined}
             aria-busy={busy || undefined}
-            onClick={onClick}>
+            onClick={() => {
+                if (!disabled) onClick()
+            }}>
             <span className="text-body1-semibold text-white">다음</span>
             <ArrowForwardIcon />
         </button>
