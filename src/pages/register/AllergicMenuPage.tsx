@@ -6,7 +6,7 @@ import {
 } from '@/components'
 import { useNavigate } from 'react-router-dom'
 import { isAxiosError } from 'axios'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ALLERGY_OPTIONS, ALL_FOOD_OPTIONS } from '@/apis/foodCodes'
 import { useRegisterStore } from '@/store/registerStore'
 import { useSubmitOnboarding } from '@/query/registerQuery'
@@ -86,6 +86,19 @@ export function AllergicMenuPage() {
             )
         }
     )
+
+    // 고른 값을 바로 초안에 남긴다. 저장할 때만 남기면 앞 화면에 다녀왔을 때 선택이 사라진다(G1-05).
+    // 저장이 끝나면 초안을 비우므로 그 뒤에는 다시 채우지 않는다.
+    const { setCantEat } = draft
+    useEffect(() => {
+        if (saved) return
+        setCantEat(
+            ALLERGY_OPTIONS.filter(o => selectedKeys.has(o.code)).map(
+                o => o.code
+            ),
+            custom
+        )
+    }, [selectedKeys, custom, saved, setCantEat])
 
     // 알레르기 성분·직접 입력은 건강 정보라 따로 동의해야 고를 수 있다. 못 먹는 음식은 그대로.
     const allergyConsent = useAllergyConsent()

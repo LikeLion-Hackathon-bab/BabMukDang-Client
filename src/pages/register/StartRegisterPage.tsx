@@ -1,10 +1,12 @@
-import { CardBobGraphic } from '@/assets/graphics'
 import { KakaoIcon, LogoTextIcon } from '@/assets/icons'
 import SplashImg from '@/assets/images/SplashImg.webp'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { isDemoLoginEnabled, socialLoginErrorMessage } from '@/apis/auth'
+import { unregisterPushTokenBeforeLogout } from '@/apis/push'
+import { startKakaoLogin } from '@/lib/kakaoLogin'
+import { useAuthStore } from '@/store'
 import { DemoLoginSheet } from './DemoLoginSheet'
 
 export function StartRegisterPage() {
@@ -35,16 +37,25 @@ export function StartRegisterPage() {
             <img
                 src={SplashImg}
                 fetchPriority="high"
-                alt="start-register"
+                alt=""
                 className="h-full w-full object-cover"
             />
             <div className="absolute flex h-full w-full flex-col items-center justify-between px-20 pb-123">
                 <div></div>
                 <div className="flex flex-col items-center gap-12">
-                    <div className="rounded-8 bg-primary-500 flex h-100 w-100 items-center justify-center">
-                        <CardBobGraphic />
-                    </div>
-                    <LogoTextIcon fillcolor="#fff" />
+                    {/* 앱 아이콘·파비콘과 같은 로고 파일을 쓴다(BR-01). 바로 아래 글자 로고가 이름을 읽어 주므로 장식으로 둔다 */}
+                    <img
+                        src="/app_logo.svg"
+                        alt=""
+                        width={100}
+                        height={100}
+                        className="h-100 w-100"
+                    />
+                    <LogoTextIcon
+                        fillcolor="#fff"
+                        role="img"
+                        aria-label="밥먹댕"
+                    />
                 </div>
                 <div className="flex w-full flex-col items-center gap-20">
                     {loginError && (
@@ -89,15 +100,35 @@ export function StartRegisterPage() {
 }
 
 function KakaoLoginButton({ className }: { className?: string }) {
+    const href = new URL(
+        '/oauth2/authorization/kakao',
+        import.meta.env.VITE_SERVER_URL || window.location.origin
+    ).href
+    // 정리하는 동안 한 번 더 눌러도 한 번만 넘어간다.
+    const leavingRef = useRef(false)
+    // 카카오 화면에서 뒤로 돌아오면 브라우저가 이 화면을 그대로 되살린다. 다시 누를 수 있게 푼다.
+    useEffect(() => {
+        const reset = () => {
+            leavingRef.current = false
+        }
+        window.addEventListener('pageshow', reset)
+        return () => window.removeEventListener('pageshow', reset)
+    }, [])
     return (
         <a
             className={`flex w-full cursor-pointer items-center justify-center gap-12 rounded-full bg-[#FEDC2C] py-14 pr-16 pl-17 ${className} `}
-            href={
-                new URL(
-                    '/oauth2/authorization/kakao',
-                    import.meta.env.VITE_SERVER_URL || window.location.origin
-                ).href
-            }>
+            href={href}
+            onClick={e => {
+                e.preventDefault()
+                if (leavingRef.current) return
+                leavingRef.current = true
+                // 이 브라우저에 다른 계정 로그인이 남아 있으면 지우고 넘어간다(G1-03).
+                void startKakaoLogin(href, {
+                    unregisterPush: unregisterPushTokenBeforeLogout,
+                    clearSession: () => useAuthStore.getState().logout(),
+                    go: url => window.location.assign(url)
+                })
+            }}>
             <KakaoIcon />
             <span className="text-body1-semibold text-gray-8">
                 카카오톡으로 시작하기
