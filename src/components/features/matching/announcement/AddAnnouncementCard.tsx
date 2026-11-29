@@ -15,6 +15,9 @@ export function AddAnnouncementCard({
     // 수정 화면에서 지금 공고의 시간. 고치지 않으면 그대로 둔다
     keepMeetingAt?: string
 }) {
+    // 승인 후 참여(E2E-12)는 올릴 때만 고른다. 수정 화면(keepMeetingAt 있음)에서는 바꾸지 않는다
+    const editing = keepMeetingAt !== undefined
+    const approval = Boolean(announcementAddData.approvalRequired)
     const [message, setMessage] = useState(announcementAddData.message)
     const [place, setPlace] = useState(announcementAddData.location)
     const [participants, setParticipants] = useState<number>(
@@ -199,6 +202,42 @@ export function AddAnnouncementCard({
                     </button>
                 </div>
             </div>
+
+            {!editing && (
+                <div className="mt-16 flex w-full items-center justify-between gap-8">
+                    <span
+                        id="announcement-approval-label"
+                        className="text-body2-medium text-gray-6 break-keep">
+                        승인 후 참여
+                        <span
+                            id="announcement-approval-desc"
+                            className="text-caption-medium text-gray-5 block">
+                            내가 승인한 친구만 들어와요
+                        </span>
+                    </span>
+                    <button
+                        type="button"
+                        role="switch"
+                        aria-checked={approval}
+                        aria-labelledby="announcement-approval-label"
+                        onClick={() =>
+                            setAnnouncementAddData({
+                                ...announcementAddData,
+                                approvalRequired: !approval
+                            })
+                        }
+                        className={`relative h-28 w-48 shrink-0 rounded-full transition-colors before:absolute before:top-1/2 before:left-1/2 before:size-44 before:-translate-1/2 before:content-[''] ${
+                            approval ? 'bg-primary-main' : 'bg-gray-3'
+                        }`}>
+                        <span
+                            aria-hidden="true"
+                            className={`absolute top-2 left-2 size-24 rounded-full bg-white transition-transform ${
+                                approval ? 'translate-x-20' : ''
+                            }`}
+                        />
+                    </button>
+                </div>
+            )}
         </div>
     )
 }
