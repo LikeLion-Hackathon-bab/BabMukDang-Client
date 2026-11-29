@@ -9,6 +9,7 @@ export const ChatInput = forwardRef<
         setNewMessage: (value: string) => void
         handleKeyPress: (e: React.KeyboardEvent) => void
         handleSendMessage: () => void
+        maxLength?: number
     }
 >(
     (
@@ -17,7 +18,8 @@ export const ChatInput = forwardRef<
             newMessage,
             setNewMessage,
             handleKeyPress,
-            handleSendMessage
+            handleSendMessage,
+            maxLength
         },
         ref
     ) => {
@@ -30,6 +32,7 @@ export const ChatInput = forwardRef<
                     aria-label="메시지 입력"
                     className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 bg-transparent focus:outline-none"
                     value={newMessage}
+                    maxLength={maxLength}
                     onChange={e => setNewMessage(e.target.value)}
                     onKeyDown={handleKeyPress}
                 />
