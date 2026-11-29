@@ -27,13 +27,16 @@ export const getArticleComments = async (
     return res.data as CommentResponse[]
 }
 
-export const getHomeArticles =
-    async (): Promise<PageArticleSummaryResponse> => {
-        const res = await client.get(
-            `${import.meta.env.VITE_BASE_API_URL}/articles/home`
-        )
-        return res.data as PageArticleSummaryResponse
-    }
+// 한 번에 10건씩 온다. page 는 0부터.
+export const getHomeArticles = async (
+    page = 0
+): Promise<PageArticleSummaryResponse> => {
+    const res = await client.get(
+        `${import.meta.env.VITE_BASE_API_URL}/articles/home`,
+        { params: { page } }
+    )
+    return res.data as PageArticleSummaryResponse
+}
 
 export const getArticlesByAuthor = async (
     authorId: number
@@ -109,6 +112,9 @@ export interface MyArticlesQuery {
     type?: 'written' | 'tagged'
     from?: string
     to?: string
+    // 쪽 번호(0부터)·쪽 크기. 크기를 안 주면 서버 기본(10)
+    page?: number
+    size?: number
 }
 
 export const getMyArticles = async (
@@ -118,7 +124,8 @@ export const getMyArticles = async (
         `${import.meta.env.VITE_BASE_API_URL}/members/me/articles`,
         {
             params: {
-                page: 0,
+                page: query.page ?? 0,
+                size: query.size,
                 type: query.type,
                 from: query.from,
                 to: query.to

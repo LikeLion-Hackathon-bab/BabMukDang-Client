@@ -31,7 +31,10 @@ vi.mock('@/hooks', () => ({
 
 import { BobCheckHistoryPage } from './BobCheckHistoryPage'
 
-const page = (content: unknown[]) => ({ data: { content } })
+// 서버 Page 모양(쪽 번호·마지막 쪽). 기본은 한 쪽뿐인 목록
+const page = (content: unknown[], number = 0, last = true) => ({
+    data: { content, number, last }
+})
 const article = {
     articleId: 1,
     authorId: 9,
@@ -88,7 +91,9 @@ describe('지난 밥 인증 내역 탭·기간(C-STAT1)', () => {
         expect(lastCall()).toEqual({
             type: 'written',
             from: undefined,
-            to: undefined
+            to: undefined,
+            page: 0,
+            size: 30
         })
         expect(
             screen
@@ -100,7 +105,7 @@ describe('지난 밥 인증 내역 탭·기간(C-STAT1)', () => {
         ).toBeTruthy()
     })
 
-    it('화살표로 태그된 글 탭으로 옮기면 type=tagged 로 부르고 작성자를 사진 설명에 넣는다', async () => {
+    it('화살표로 태그된 글 탭으로 옮기면 type=tagged 로 부르고 작성자를 칸 이름에 넣는다', async () => {
         getMyArticles.mockImplementation(async (q: { type: string }) =>
             page(q.type === 'tagged' ? [article] : [])
         )
@@ -111,7 +116,9 @@ describe('지난 밥 인증 내역 탭·기간(C-STAT1)', () => {
             { key: 'ArrowRight' }
         )
         expect(
-            await screen.findByAltText('11/20 민지님의 밥 인증 사진')
+            await screen.findByRole('link', {
+                name: '민지님의 11월 20일 점심 밥 인증, 게시글 보기'
+            })
         ).toBeTruthy()
         expect(lastCall()).toMatchObject({ type: 'tagged' })
         expect(document.activeElement).toBe(
@@ -127,7 +134,9 @@ describe('지난 밥 인증 내역 탭·기간(C-STAT1)', () => {
             expect(lastCall()).toEqual({
                 type: 'tagged',
                 from: '2026-11-23',
-                to: '2026-11-29'
+                to: '2026-11-29',
+                page: 0,
+                size: 30
             })
         )
         expect(
@@ -181,12 +190,50 @@ describe('지난 밥 인증 내역 탭·기간(C-STAT1)', () => {
         )
         renderPage()
         expect(
-            await screen.findAllByAltText('11/18 밥 인증 사진')
+            await screen.findAllByRole('link', {
+                name: '11월 18일 점심 밥 인증, 게시글 보기'
+            })
         ).toHaveLength(2)
-        expect(screen.getAllByText('11/18')).toHaveLength(1)
-        expect(screen.getByText('11/17')).toBeTruthy()
-        expect(screen.queryByText('11/20')).toBeNull()
-        expect(screen.queryByText('11/21')).toBeNull()
+        // 날짜가 바뀌는 첫 칸만 날짜+끼니, 나머지는 끼니만(C-BH1)
+        expect(screen.getAllByText('11/18 점심')).toHaveLength(1)
+        expect(screen.getByText('11/17 점심')).toBeTruthy()
+        expect(screen.queryByText(/11\/20/)).toBeNull()
+        expect(screen.queryByText(/11\/21/)).toBeNull()
+    })
+
+    it('끝에 닿으면 같은 종류·기간으로 다음 쪽을 받고, 칸은 상세로 이어진다', async () => {
+        let onIntersect: ((e: { isIntersecting: boolean }[]) => void) | null =
+            null
+        vi.stubGlobal(
+            'IntersectionObserver',
+            class {
+                constructor(cb: typeof onIntersect) {
+                    onIntersect = cb
+                }
+                observe() {}
+                disconnect() {}
+            }
+        )
+        getMyArticles.mockImplementation(async (q: { page: number }) =>
+            q.page === 0
+                ? page([{ ...article, articleId: 1 }], 0, false)
+                : page([{ ...article, articleId: 2 }], 1, true)
+        )
+        renderPage('/bob-check-history?type=tagged&period=7d')
+        await screen.findAllByRole('link')
+        onIntersect!([{ isIntersecting: true }])
+        await waitFor(() => expect(screen.getAllByRole('link')).toHaveLength(2))
+        expect(lastCall()).toEqual({
+            type: 'tagged',
+            from: '2026-11-23',
+            to: '2026-11-29',
+            page: 1,
+            size: 30
+        })
+        expect(screen.getAllByRole('link')[1].getAttribute('href')).toBe(
+            '/post/2'
+        )
+        vi.unstubAllGlobals()
     })
 
     it('탭과 패널이 id 로 이어진다', async () => {

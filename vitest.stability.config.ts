@@ -13,6 +13,7 @@ export default defineConfig({
             'src/pages/stability.test.tsx',
             'src/apis/push.test.ts',
             'src/apis/article.like.test.ts',
+            'src/apis/notification.readAll.test.ts',
             'src/contexts/SocketContext.test.tsx',
             'src/contexts/SocketContext.connectOnce.test.tsx',
             'src/contexts/SocketContext.connect.test.tsx',
@@ -24,6 +25,8 @@ export default defineConfig({
             'src/pages/match-onboarding/voteRetryGuard.test.tsx',
             'src/components/shared/RestaurantCard.blank.test.tsx',
             'src/query/mealStatusQuery.test.tsx',
+            'src/apis/mealSuggestion.test.ts',
+            'src/components/features/home/post/MealSuggestionCard.test.tsx',
             // 마이페이지 아래 화면(내 식사 통계·지난 밥 인증 내역)
             'src/pages/profile/**/*.test.tsx'
         ]
