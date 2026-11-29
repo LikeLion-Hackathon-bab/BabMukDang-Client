@@ -128,3 +128,120 @@ test('버전을 주지 않는 옛 서버에서도 지금처럼 저장된다', as
     expect(prefs).toHaveLength(1)
     expect(prefs[0]).not.toHaveProperty('expectedRevision')
 })
+
+test('다시 받는 중에 들어가 캐시 값이 먼저 보여도, 새로 받은 값으로 채우고 그 버전으로 저장한다', async ({
+    page
+}) => {
+    const server = { bio: '예전 소개', version: 0, revision: 0 }
+    const patches: Record<string, unknown>[] = []
+    let detailCalls = 0
+    await signIn(page.context())
+    await mockBackend(page.context(), async (route, { method, path }) => {
+        if (path === '/api/v1/members/me/profile/detail' && method === 'GET') {
+            detailCalls += 1
+            // 수정 화면에 들어간 뒤의 다시 받기는 조금 늦게 온다
+            if (detailCalls > 1) await new Promise(r => setTimeout(r, 400))
+            return json(
+                route,
+                ok({
+                    memberId: 1,
+                    userName: '김민준',
+                    profileImageUrl: null,
+                    bio: server.bio,
+                    meetingCount: 0,
+                    likes: [],
+                    dislikes: [],
+                    allergies: [],
+                    customAllergyLabels: [],
+                    version: server.version,
+                    preferenceRevision: server.revision
+                })
+            )
+        }
+        if (path === '/api/v1/members/me/profile' && method === 'PATCH') {
+            patches.push(route.request().postDataJSON())
+            return json(route, ok(null))
+        }
+        if (path === '/api/v1/preferences/onboarding' && method === 'POST')
+            return json(route, ok(null))
+    })
+    // 한 번 들어갔다 나와 캐시에 예전 값(버전 0)을 남긴다. 새로고침 없이 화면만 옮긴다.
+    const go = (to: string) =>
+        page.evaluate(path => {
+            history.pushState({}, '', path)
+            dispatchEvent(new PopStateEvent('popstate'))
+        }, to)
+    await page.goto('/profile-edit')
+    await expect(page.getByLabel('소개글')).toHaveValue('예전 소개')
+    await go('/noti')
+    await expect(page.getByLabel('소개글')).toHaveCount(0)
+    // 그사이 다른 기기가 저장했다
+    server.bio = '다른 기기 소개'
+    server.version = 1
+    await go('/profile-edit')
+    await expect(page.getByLabel('소개글')).toHaveValue('다른 기기 소개')
+    await page.getByLabel('이름').fill('민준2')
+    await page.getByRole('button', { name: '저장' }).click()
+    await page.waitForURL(url => url.pathname === '/profile')
+    expect(patches[0]).toMatchObject({ bio: '다른 기기 소개', version: 1 })
+})
+
+test('이름은 저장되고 취향만 실패한 뒤 다시 누르면 내 저장끼리 충돌하지 않는다', async ({
+    page
+}) => {
+    const server = { userName: '김민준', version: 2, revision: 7 }
+    const patches: Record<string, unknown>[] = []
+    let prefCalls = 0
+    await signIn(page.context())
+    await mockBackend(page.context(), async (route, { method, path }) => {
+        if (path === '/api/v1/members/me/profile/detail' && method === 'GET')
+            return json(
+                route,
+                ok({
+                    memberId: 1,
+                    userName: server.userName,
+                    profileImageUrl: null,
+                    bio: null,
+                    meetingCount: 0,
+                    likes: [],
+                    dislikes: [],
+                    allergies: [],
+                    customAllergyLabels: [],
+                    version: server.version,
+                    preferenceRevision: server.revision
+                })
+            )
+        if (path === '/api/v1/members/me/profile' && method === 'PATCH') {
+            const body = route.request().postDataJSON()
+            patches.push(body)
+            if (body.version !== server.version)
+                return json(
+                    route,
+                    { code: 'PROFILE_VERSION_CONFLICT', message: '충돌' },
+                    409
+                )
+            if (body.userName !== server.userName) server.version += 1
+            server.userName = body.userName
+            return json(route, ok(null))
+        }
+        if (path === '/api/v1/preferences/onboarding' && method === 'POST') {
+            prefCalls += 1
+            if (prefCalls === 1)
+                return json(route, { code: 'ERROR', message: '잠깐 실패' }, 500)
+            return json(route, ok(null))
+        }
+    })
+    await page.goto('/profile-edit')
+    await expect(page.getByLabel('이름')).toHaveValue('김민준')
+    await page.getByLabel('이름').fill('민준2')
+    await page.getByLabel('알레르기').fill('땅콩')
+    await page.getByLabel('알레르기').press('Enter')
+    await page.getByRole('button', { name: '저장' }).click()
+    await expect(page.getByText(/저장하지 못했어요/)).toBeVisible()
+    // 다시 누르면 통과하고, 고친 취향이 그대로 간다
+    await page.getByRole('button', { name: '저장' }).click()
+    await page.waitForURL(url => url.pathname === '/profile')
+    expect(patches).toHaveLength(2)
+    expect(patches[1]).toMatchObject({ userName: '민준2', version: 3 })
+    expect(prefCalls).toBe(2)
+})
