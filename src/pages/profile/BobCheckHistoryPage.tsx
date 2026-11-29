@@ -20,7 +20,7 @@ export function BobCheckHistoryPage() {
     if (isLoading)
         return (
             <p className="text-body2-medium text-gray-5 py-40 text-center">
-                불러오는 중…
+                밥 인증 내역을 불러오는 중…
             </p>
         )
     if (error)
