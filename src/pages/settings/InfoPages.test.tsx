@@ -35,6 +35,10 @@ describe('설정 메뉴에 고객 지원 항목(C-SUP1)', () => {
         expect(at('version')?.to).toBe('/settings/version')
         expect(at('inquiry-new')?.to).toBe('/settings/inquiries/new')
         expect(at('inquiries')?.to).toBe('/settings/inquiries')
+        expect(at('data-export')).toMatchObject({
+            section: '개인정보·보안',
+            to: '/settings/data-export'
+        })
         expect(new Set(SETTINGS_MENU.map(i => i.key)).size).toBe(
             SETTINGS_MENU.length
         )
@@ -46,6 +50,10 @@ describe('설정 메뉴에 고객 지원 항목(C-SUP1)', () => {
                 <SettingsPage />
             </MemoryRouter>
         )
+        const privacy = screen.getByRole('region', { name: '개인정보·보안' })
+        expect(
+            privacy.querySelector('a[href="/settings/data-export"]')
+        ).toBeTruthy()
         const info = screen.getByRole('region', { name: '서비스 정보' })
         for (const name of [
             '공지사항',
