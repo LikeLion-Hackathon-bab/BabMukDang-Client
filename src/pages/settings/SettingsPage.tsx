@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useHeader } from '@/hooks'
 import { SETTINGS_MENU, SETTINGS_SECTIONS, type SettingsMenuItem } from './menu'
 import { useLogoutAccount } from './useLogoutAccount'
+import { useAdminMe } from '@/query/adminQuery'
 
 const rowClass =
     'flex min-h-52 w-full items-center justify-between px-20 text-left text-body1-medium'
@@ -35,6 +36,9 @@ export function SettingsPage({
 }) {
     const { setTitle, resetHeader } = useHeader()
     const { mutate: logout, isPending } = useLogoutAccount()
+    // 관리자 메뉴는 /admin/me 가 200일 때만. 403(관리자 아님)이나 오류는 조용히 숨긴다
+    const { isSuccess: isAdmin } = useAdminMe()
+    const visible = menu.filter(item => !item.adminOnly || isAdmin)
 
     useEffect(() => {
         setTitle('설정')
@@ -44,7 +48,7 @@ export function SettingsPage({
     return (
         <div className="w-app -ml-20 flex flex-col bg-white pb-40">
             {SETTINGS_SECTIONS.map(section => {
-                const items = menu.filter(item => item.section === section)
+                const items = visible.filter(item => item.section === section)
                 // 계정 칸에는 로그아웃이 늘 있다
                 if (items.length === 0 && section !== '계정') return null
                 return (
