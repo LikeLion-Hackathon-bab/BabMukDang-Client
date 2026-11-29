@@ -65,9 +65,11 @@ export function describeSendFailure(error: unknown): {
             message: `그룹 초대는 친구 ${GROUP_INVITEE_MIN}~${GROUP_INVITEE_MAX}명에게 보낼 수 있어요.`,
             retry: false
         }
+    // 친구를 끊었거나 친구가 아닌 회원(TimeToEat#324)
     if (code === 'INVITATION_NOT_FRIEND')
         return {
-            message: '친구에게만 초대장을 보낼 수 있어요.',
+            message:
+                '친구에게만 초대장을 보낼 수 있어요. 친구 목록에서 다시 골라 주세요.',
             retry: false
         }
     if (status === 409)
@@ -78,16 +80,6 @@ export function describeSendFailure(error: unknown): {
     if (status === 404)
         return {
             message: '친구를 찾을 수 없어요. 친구 목록에서 다시 골라 주세요.',
-            retry: false
-        }
-    // 친구를 끊었거나 친구가 아닌 회원(TimeToEat#324)
-    const code = isAxiosError(error)
-        ? (error.response?.data as { code?: string } | undefined)?.code
-        : undefined
-    if (code === 'INVITATION_NOT_FRIEND')
-        return {
-            message:
-                '친구에게만 초대장을 보낼 수 있어요. 친구 목록에서 다시 골라 주세요.',
             retry: false
         }
     if (status === 400)
