@@ -278,3 +278,30 @@ test('약관을 받기 전이나 못 받았을 때는 동의 요청을 보내지
     ).toBeVisible()
     expect(posted).toBe(0)
 })
+
+test('내 정보 수정에서 알레르기 칩을 고를 때 동의를 받는다', async ({
+    context,
+    page
+}) => {
+    await mockBackend(context, async (route, { method, path }) => {
+        if (path === '/api/v1/members/me/agreements' && method === 'GET')
+            return json(
+                route,
+                ok(agreementStatus(['AGE_14', 'SERVICE', 'PRIVACY']))
+            )
+    })
+    await signIn(context, 'token-1')
+    await page.goto('/profile-edit')
+    const allergyGroup = page.getByRole('group', { name: '알레르기' })
+    const egg = allergyGroup.getByRole('button', { name: /계란/ })
+    await egg.click()
+    const sheet = page.getByRole('dialog', {
+        name: '알레르기 정보 수집·이용 동의'
+    })
+    await expect(sheet).toBeVisible()
+    await sheet.getByRole('button', { name: '닫기' }).click()
+    await expect(
+        page.getByText('동의하지 않으면 알레르기는 저장하지 않아요.')
+    ).toBeVisible()
+    await expect(egg).toHaveAttribute('aria-pressed', 'false')
+})
