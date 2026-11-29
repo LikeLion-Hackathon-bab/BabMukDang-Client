@@ -140,7 +140,7 @@ function TimeField({
         if (v !== value && !onCommit(v)) setDraft(value)
     }
     return (
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <div className="flex min-w-136 flex-1 flex-col gap-4">
             <label
                 htmlFor={id}
                 className="text-caption-medium text-gray-6">
@@ -268,7 +268,7 @@ export function NotificationSettingsPage() {
                             onChange={v => save({ quietEnabled: v })}
                         />
                         {s.quietEnabled && (
-                            <div className="flex gap-12 pb-8">
+                            <div className="flex flex-wrap gap-12 pb-8">
                                 <TimeField
                                     label="시작"
                                     value={s.quietStart}
