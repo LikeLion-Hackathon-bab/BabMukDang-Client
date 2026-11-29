@@ -27,7 +27,7 @@ describe('시연 로그인·소셜 로그인 실패 문구', () => {
         expect(demoLoginErrorMessage(403)).toContain('시연 코드')
         expect(demoLoginErrorMessage(429)).toContain('1분')
         expect(demoLoginErrorMessage(404)).toContain('쓸 수 없어요')
-        expect(demoLoginErrorMessage(undefined)).toContain('잠시 뒤')
+        expect(demoLoginErrorMessage(undefined)).toContain('잠시 후')
     })
 
     it('Spring N4 리다이렉트 쿼리를 읽는다', () => {
