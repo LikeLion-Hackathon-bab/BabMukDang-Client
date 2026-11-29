@@ -134,7 +134,7 @@ function formatTime(meetingAt: string) {
 }
 
 // 대기실 나가기: 확인 대화상자 → 공고는 DELETE /participate/{postId}, 초대는 POST /invitations/{id}/cancel.
-// 204·404(이미 나감)는 소켓을 끊고 /matching으로, 409는 서버 문구를 그대로 보여 준다.
+// 204·404(이미 나감)는 소켓을 끊고 /matching으로, 409는 서버 사유를 화면 문구로 바꿔 보여 준다.
 function CancelMatching() {
     const navigate = useNavigate()
     const { roomId } = useParams<{ roomId: string }>()

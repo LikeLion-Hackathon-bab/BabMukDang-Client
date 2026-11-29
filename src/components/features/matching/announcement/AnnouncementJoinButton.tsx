@@ -49,7 +49,9 @@ export function describeJoinFailure(error: unknown): {
     if (status === 400)
         return { message: '참여할 수 없는 공고예요.', joined: false }
     return {
-        message: '참여하지 못했어요. 잠시 후 다시 시도해 주세요.',
+        message:
+            springReasonCopy(error) ||
+            '참여하지 못했어요. 잠시 후 다시 시도해 주세요.',
         joined: false
     }
 }
