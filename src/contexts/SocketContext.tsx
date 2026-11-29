@@ -196,6 +196,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     // 단계 번호와 마감. 리스너는 소켓마다 한 번 붙으므로 번호는 ref 로도 둔다
     const [stageSeq, setStageSeq] = useState(0)
     const stageSeqRef = useRef(0)
+    // 연결(재연결) 뒤 첫 stage-changed 는 서버의 지금 상태다. 번호가 줄었어도 받는다
+    const freshConnectRef = useRef(true)
     const [stageTimer, setStageTimer] = useState<StageTimer | null>(null)
     const [finalState, setFinalState] = useState<FinalState | null>(null)
     const [finalStateMessage, setFinalStateMessage] = useState<{
@@ -250,6 +252,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 active = false
             }
         }
+        // 새 방(또는 새 소켓)은 단계 번호를 처음부터 센다. 옛 방 번호가 남으면 새 방의 전환을 모두 버린다
+        stageSeqRef.current = 0
+        setStageSeq(0)
+        setStageTimer(null)
         const s = io(`${import.meta.env.VITE_WEBSOCKET_URL}/${matchType}`, {
             query: { roomId: roomId || '' },
             // Socket 은 연결되자마자 첫 상태(initial-state-response·chat-messages)를 보낸다.
@@ -313,6 +319,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             if (token && expiring) refresh().catch(() => {})
         })
         on('connect', () => {
+            freshConnectRef.current = true
             restoreRetries = 0
             setConnectionFailed(false)
             setConnectionDenied(false)
@@ -405,7 +412,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 typeof data?.stageSeq === 'number' ? data.stageSeq : undefined
             if (seq !== undefined) {
                 const known = stageSeqRef.current
-                if (seq < known) return
+                // 늦게 온 옛 전환만 버린다. 연결 뒤 첫 상태와 서버가 다시 보낸 상태(snapshot)는 지금 값이다
+                const authoritative =
+                    freshConnectRef.current || data.snapshot === true
+                freshConnectRef.current = false
+                if (seq < known && !authoritative) return
                 setStageTimer(toStageTimer(data, data.stage))
                 // 다시 보낸 같은 단계(sync-room·거절 뒤 상태)는 화면을 그대로 둔다. 준비 표시도 풀지 않는다
                 if (
