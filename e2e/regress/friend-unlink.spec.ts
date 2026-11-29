@@ -116,3 +116,43 @@ test('서버에 API가 없을 때의 404는 실패로 안내하고 화면에 남
     expect(messages[1]).toBe('친구를 끊지 못했어요. 다시 시도해 주세요.')
     await expect(page).toHaveURL(/\/friend-profile\?memberId=2/)
 })
+
+test('친구를 끊은 뒤 받은 초대를 수락하면 수락할 수 없다고 알리고 거절은 남긴다', async ({
+    context,
+    page
+}) => {
+    let accepts = 0
+    await mockBackend(context, async (route, { method, path }) => {
+        if (method === 'GET' && path === '/api/v1/invitations')
+            return json(
+                route,
+                ok([
+                    {
+                        invitationId: 7,
+                        inviterName: '최서연',
+                        message: '점심 같이 먹자',
+                        inviterId: 2
+                    }
+                ])
+            )
+        if (method === 'POST' && path === '/api/v1/invitations/7/accept') {
+            accepts++
+            return json(
+                route,
+                {
+                    code: 'INVITATION_NO_LONGER_FRIEND',
+                    message: '친구가 아니어서 이 초대를 수락할 수 없어요.'
+                },
+                403
+            )
+        }
+    })
+    await signIn(context)
+    await page.goto('/read-invitation/7')
+    await page.getByRole('button', { name: '수락하기' }).click()
+    await expect(page.getByRole('alert')).toContainText(
+        '친구가 아니어서 이 초대를 수락할 수 없어요. 거절만 할 수 있어요.'
+    )
+    await expect(page.getByRole('button', { name: '거절하기' })).toBeEnabled()
+    expect(accepts).toBe(1)
+})
