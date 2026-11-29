@@ -24,5 +24,12 @@ export const SETTINGS_MENU: SettingsMenuItem[] = [
         section: '서비스 정보',
         label: '약관 및 동의',
         to: '/terms'
+    },
+    {
+        key: 'withdraw',
+        section: '계정',
+        label: '회원 탈퇴',
+        to: '/settings/withdraw',
+        danger: true
     }
 ]

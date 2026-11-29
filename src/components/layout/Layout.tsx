@@ -12,6 +12,7 @@ import { useAuthStore } from '@/store'
 import { useGetMyProfile, useOnboardingStatus } from '@/query'
 import { shouldSendToOnboarding } from '@/lib/onboardingGuard'
 import { sessionRestoreNotice } from '@/lib/sessionNotice'
+import { takeResumePath } from '@/lib/resumeAfterLogin'
 import { useRouteEnter } from '@/hooks/useRouteEnter'
 
 export function Layout() {
@@ -37,21 +38,32 @@ export function Layout() {
         }
     }, [myProfile])
     useEffect(() => {
-        if (useAuthStore.getState().accessToken) return
+        if (useAuthStore.getState().accessToken) {
+            // 저장된 토큰으로 바로 시작한 경우에도(재인증 뒤 돌아온 탭) 맡겨 둔 화면으로 보낸다
+            const resume = takeResumePath()
+            if (resume) navigate(resume, { replace: true })
+            return
+        }
         let active = true
-        restoreSession().catch(e => {
-            // 쿼리를 유지한다: Spring이 로그인 실패를 /?error=social_login_failed 처럼 알려 주므로(N4)
-            // 쿼리를 버리면 로그인 화면이 실패 안내를 띄우지 못한다.
-            // 연결·서버 문제면 로그인이 풀린 게 아니므로 그 이유를 함께 넘긴다(CE-34).
-            if (active)
-                navigate(
-                    { pathname: '/login', search: location.search },
-                    {
-                        replace: true,
-                        state: { notice: sessionRestoreNotice(e) }
-                    }
-                )
-        })
+        restoreSession()
+            .then(() => {
+                // 재인증하러 카카오에 다녀온 경우(탈퇴 등) 원래 화면으로 돌려보낸다
+                const resume = takeResumePath()
+                if (active && resume) navigate(resume, { replace: true })
+            })
+            .catch(e => {
+                // 쿼리를 유지한다: Spring이 로그인 실패를 /?error=social_login_failed 처럼 알려 주므로(N4)
+                // 쿼리를 버리면 로그인 화면이 실패 안내를 띄우지 못한다.
+                // 연결·서버 문제면 로그인이 풀린 게 아니므로 그 이유를 함께 넘긴다(CE-34).
+                if (active)
+                    navigate(
+                        { pathname: '/login', search: location.search },
+                        {
+                            replace: true,
+                            state: { notice: sessionRestoreNotice(e) }
+                        }
+                    )
+            })
         return () => {
             active = false
         }
