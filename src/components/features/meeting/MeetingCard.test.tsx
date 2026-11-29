@@ -16,7 +16,8 @@ const meeting = {
         { userId: 2, name: '최서연' }
     ],
     location: '검증로',
-    time: '2027-01-02T13:00',
+    // 서버 실제 형식(contracts/invitation-result.md §3)
+    time: '1월 2일 13:00',
     restaurant: '확정 초밥집',
     isCompleted: false,
     restaurantType: '일식'
@@ -35,7 +36,7 @@ describe('내 밥약 카드(F65, 시안 1881:12892)', () => {
         expect(screen.getByText('1월 2일')).toBeTruthy()
         expect(screen.getByText('오후 1:00')).toBeTruthy()
         expect(screen.queryByText(/0분/)).toBeNull()
-        expect(screen.queryByText(/2027-01-02T13:00/)).toBeNull()
+        expect(screen.queryByText('1월 2일 13:00')).toBeNull()
     })
 
     it('식당·장소·참여자 수를 보이고, 채팅 버튼은 없다', () => {

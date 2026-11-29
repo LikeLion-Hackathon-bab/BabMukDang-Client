@@ -45,6 +45,11 @@ describe('meetingStep', () => {
             )
         ).toBe(3)
     })
+    it('ISO 는 연도까지 비교한다', () => {
+        expect(
+            meetingStep({ isCompleted: false, time: '2027-12-03T13:00' }, now)
+        ).toBe(2)
+    })
     it('시각 형식을 모르면 약속 잡기', () => {
         expect(meetingStep({ isCompleted: false, time: '' }, now)).toBe(2)
     })

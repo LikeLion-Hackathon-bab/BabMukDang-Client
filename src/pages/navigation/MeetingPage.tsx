@@ -5,7 +5,8 @@ import { useHeader } from '@/hooks'
 import { FilterList, MeetingCard, MeetingHeader } from '@/components'
 import {
     MeetingDetailView,
-    MeetingEmptyView
+    MeetingEmptyView,
+    upcomingMeeting
 } from '@/components/features/meeting'
 import { MEETING_FILTER_LIST } from '@/constants/filters'
 import { useGetMeetings } from '@/query/meetingQuery'
@@ -71,8 +72,8 @@ export function MeetingPage() {
                 밥약을 불러오지 못했어요. 다시 불러오기
             </button>
         )
-    // 헤더는 아직 끝나지 않은 가장 앞 밥약(지난 밥약이 앞에 와도 '곧 다가오는 약속'이 되지 않게, 19번 F67)
-    const upcoming = meetingList.find(meeting => !meeting.isCompleted)
+    // 헤더는 아직 끝나지 않은 가장 가까운 밥약(19번 F67). 목록이 시각 내림차순이라 마지막 미완료 항목
+    const upcoming = upcomingMeeting(meetingList)
     const filtered = meetingList.filter(
         meeting =>
             (activeFilter.key === 'recent' && !meeting.isCompleted) ||
