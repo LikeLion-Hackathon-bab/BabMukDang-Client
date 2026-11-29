@@ -33,7 +33,11 @@ const socketState: { socket: FakeSocket | null; initialState: unknown } = {
     initialState: null
 }
 vi.mock('@/contexts/SocketContext', () => ({
-    useSocket: () => ({ ...socketState, matchType: 'announcement' })
+    useSocket: () => ({
+        ...socketState,
+        matchType: 'announcement',
+        withSeq: <T,>(p: T) => p
+    })
 }))
 vi.mock('@/hooks', () => ({
     useKakaoMap: () => ({
@@ -198,6 +202,7 @@ vi.mock('@/query', () => ({
         return { mutate: commentMocks.send, isPending: false }
     },
     useDeleteArticleComment: () => ({ mutate: vi.fn(), isPending: false }),
+    useUpdateArticleComment: () => ({ mutateAsync: vi.fn() }),
     useGetArticleComments: () => ({
         data: NO_COMMENTS,
         refetch: refetchComments

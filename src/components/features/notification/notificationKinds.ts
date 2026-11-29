@@ -24,6 +24,8 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     MEETING_COORDINATING: { icon: 'matching', action: '대기실 입장하기' },
     MEETING_CONFIRMED: { icon: 'time', action: '약속 보기' },
     MEETING_REMINDER: { icon: 'time', action: '약속 보기' },
+    MEETING_CANCELLED: { icon: 'time', action: '내 밥약 보기' },
+    MEETING_LEFT: { icon: 'people', action: '약속 보기' },
     REFERRAL_ACTIVITY: { icon: 'people', action: '내 밥그릇 보기' },
     CHALLENGE_ACHIEVED: { icon: 'challenge', action: '챌린지 보기' },
     COUPON_ISSUED: { icon: 'coupon', action: '쿠폰함 보기' },

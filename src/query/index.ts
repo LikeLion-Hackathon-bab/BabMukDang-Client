@@ -1,5 +1,6 @@
 export * from './announcementQuery'
 export * from './articlesQuery'
+export * from './articleActionsQuery'
 export * from './registerQuery'
 export * from './profileQuery'
 export * from './invitationQuery'
