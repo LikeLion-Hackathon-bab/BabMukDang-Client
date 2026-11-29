@@ -26,8 +26,8 @@ export function OnboardingHeader({
     // 진행 막대 아래 함께하는 친구 칩(시안 '@유가은'). 나는 빼고 보인다
     const friendNames = participants
         .filter(p => String(p.userId) !== String(myId))
-        .map(p => p.username)
-        .filter(Boolean)
+        .filter(p => Boolean(p.username))
+        .map(p => ({ id: String(p.userId), name: p.username }))
     const [finalTags, setFinalTags] = useState<string[]>([])
     const pathname = useLocation()
     useEffect(() => {
@@ -91,8 +91,8 @@ export function OnboardingHeader({
                         <ul
                             aria-label="함께하는 친구"
                             className="flex flex-row flex-wrap gap-8">
-                            {friendNames.map((name, i) => (
-                                <li key={`${name}-${i}`}>
+                            {friendNames.map(({ id, name }) => (
+                                <li key={id}>
                                     <FinalTag text={`@${name}`} />
                                 </li>
                             ))}
