@@ -121,8 +121,11 @@ function NearbyPlaces({ onReloadMap }: { onReloadMap: () => void }) {
         (keyword: string) => {
             if (!kakao || !keyword) return
             const places = createPlaces()
-            if (!places) return
             const seq = ++requestSeq.current
+            if (!places) {
+                setSearch({ state: 'error' })
+                return
+            }
             setSearch({ state: 'loading' })
             places.keywordSearch(
                 keyword,
@@ -295,6 +298,7 @@ function NearbyPlaces({ onReloadMap }: { onReloadMap: () => void }) {
                     href={`https://map.kakao.com/link/search/${encodeURIComponent(menu)}`}
                     target="_blank"
                     rel="noopener noreferrer"
+                    aria-label={`카카오맵에서 '${menu}' 더 찾아보기 (새 창)`}
                     className={primaryAction}>
                     카카오맵에서 더 찾아보기
                 </a>

@@ -21,13 +21,15 @@ const fakeKakao = {
         }
     }
 }
-const createPlaces = () => ({
+const placesState = { broken: false }
+const makePlaces = () => ({
     keywordSearch: (
         keyword: string,
         cb: Callback,
         options: Record<string, unknown>
     ) => calls.push({ keyword, cb, options })
 })
+const createPlaces = () => (placesState.broken ? null : makePlaces())
 const map = vi.hoisted(() => ({
     isLoaded: true,
     error: null as null | 'missing-key' | 'load-failed'
@@ -93,6 +95,7 @@ function setup(menu = '김치찌개') {
 
 beforeEach(() => {
     calls.length = 0
+    placesState.broken = false
     map.isLoaded = true
     map.error = null
     setGeo('ok')
@@ -217,5 +220,13 @@ describe('주변 식당 찾기', () => {
         )
         expect(screen.getByText(/메뉴 이름을 넣고 찾기를/)).toBeTruthy()
         expect(calls).toHaveLength(0)
+    })
+
+    it('장소 검색 객체를 못 만들면 오류를 알린다', async () => {
+        placesState.broken = true
+        setup()
+        expect((await screen.findByRole('alert')).textContent).toContain(
+            '식당을 찾지 못했어요'
+        )
     })
 })
