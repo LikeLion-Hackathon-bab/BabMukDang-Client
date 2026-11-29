@@ -4,7 +4,7 @@ import type { BaseResponse } from '@/apis/dto'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 
-import { useHeader } from '@/hooks'
+import { useBottomNav, useHeader } from '@/hooks'
 import { TabHeader, FilterList } from '@/components'
 import { LOCAL_NEWS_FILTER_LIST } from '@/constants/filters'
 import {
@@ -23,6 +23,8 @@ export function NotiStoragePage() {
 
     // 헤더 관련
     const { resetHeader, setTitle, showCenterElement } = useHeader()
+    // 시안 1232:25612·25287·25503·25679 의 알림 화면은 뒤로 가기가 있는 하위 화면이라 하단 내비가 없다.
+    const { hideBottomNav, resetBottomNav } = useBottomNav()
     const [tab, setTab] = useState<'noti' | 'local'>('noti')
     const tabs = [
         { key: 'noti', label: '알림' },
@@ -31,8 +33,10 @@ export function NotiStoragePage() {
     useEffect(() => {
         showCenterElement()
         setTitle('알림')
+        hideBottomNav()
         return () => {
             resetHeader()
+            resetBottomNav()
         }
     }, [])
 
@@ -92,6 +96,15 @@ export function NotiStoragePage() {
             location: room.location
         }))
     ]
+    // 동네 소식이 하나도 없으면 시안 1232:25503 처럼 필터 칩 없이 빈 상태만 보인다.
+    // 분류별로 비었을 때는 칩을 남겨 다른 분류로 옮겨 갈 수 있게 한다.
+    const allLocalNews = useQuery({
+        queryKey: ['notifications', 'LOCAL_NEWS', 'all'],
+        queryFn: () => getNotifications('LOCAL_NEWS'),
+        enabled: tab === 'local'
+    })
+    const noLocalNews =
+        allLocalNews.isSuccess && (allLocalNews.data ?? []).length === 0
     const [activeFilter, setActiveFilter] = useState<{
         key: string
         label: string
@@ -138,7 +151,10 @@ export function NotiStoragePage() {
                     />
                 </div>
             )}
-            {tab === 'local' && (
+            {tab === 'local' && noLocalNews && (
+                <NotiEmptyState variant="local" />
+            )}
+            {tab === 'local' && !noLocalNews && (
                 <>
                     <FilterList
                         filterList={LOCAL_NEWS_FILTER_LIST}
@@ -151,10 +167,10 @@ export function NotiStoragePage() {
                     <LocalNewsFeed filterKey={activeFilter.key} />
                 </>
             )}
-            {/* 하단 내비에 마지막 카드가 가리지 않게 스크롤 끝 여백. 내비 실제 높이(글자 200%면 더 큼)를 Layout 이 --bottom-nav-height 로 알려 준다 */}
+            {/* 하단 내비가 없으니 홈 표시줄(아이폰 아래 막대)에 마지막 카드가 붙지 않을 만큼만 띄운다 */}
             <div
                 aria-hidden
-                className="h-[var(--bottom-nav-height,5.625rem)] shrink-0"
+                className="h-[max(1.5rem,env(safe-area-inset-bottom))] shrink-0"
             />
         </div>
     )
