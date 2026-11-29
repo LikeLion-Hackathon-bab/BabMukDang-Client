@@ -143,6 +143,10 @@ const MemberSearchPage = lazyPage(
     () => import('@/pages/friends/MemberSearchPage'),
     'MemberSearchPage'
 )
+const FriendRequestsPage = lazyPage(
+    () => import('@/pages/friends/FriendRequestsPage'),
+    'FriendRequestsPage'
+)
 const MenuRecommendPage = lazyPage(
     () => import('@/pages/recommend/MenuRecommendPage'),
     'MenuRecommendPage'
@@ -296,6 +300,10 @@ function App() {
                             <Route
                                 path="/members/search"
                                 element={<MemberSearchPage />}
+                            />
+                            <Route
+                                path="/friends/requests"
+                                element={<FriendRequestsPage />}
                             />
 
                             {/* 회원가입 온보딩 페이지 */}
