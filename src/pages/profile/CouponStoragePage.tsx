@@ -16,6 +16,7 @@ import { CouponResponse } from '@/apis/coupon'
 import { useMyCoupons } from '@/query/couponQuery'
 import { couponConditionLines } from '@/lib/couponCode'
 import { useQueryClient } from '@tanstack/react-query'
+import { isCouponExpired } from '@/lib/couponExpiry'
 
 const COUPON_TYPE_LABEL: Record<CouponResponse['type'], string> = {
     DISCOUNT: '할인',
@@ -142,6 +143,9 @@ const CouponCard = ({
     onFinalError: (message: string) => void
 }) => {
     const isUsed = coupon.used
+    // 기한이 지난 쿠폰은 서버가 사용을 거절(409)하므로 '사용하기'를 띄우지 않는다
+    const isExpired = !isUsed && isCouponExpired(coupon.expiresAt)
+    const isOff = isUsed || isExpired
     const restaurantName = coupon.shopName
     const couponType = COUPON_TYPE_LABEL[coupon.type] ?? coupon.type
     const expirationDate = formatExpiresAt(coupon.expiresAt)
@@ -153,7 +157,7 @@ const CouponCard = ({
                 {/* 왼쪽: 쿠폰 정보 */}
                 <div
                     className={`rounded-12 shadow-drop-1 flex h-full w-full items-center justify-between ${
-                        isUsed ? 'bg-gray-2' : 'bg-white'
+                        isOff ? 'bg-gray-2' : 'bg-white'
                     } py-12 pr-10 pl-16`}>
                     <div className="flex w-full flex-col justify-between gap-8">
                         <div className="flex flex-col gap-2">
@@ -189,26 +193,30 @@ const CouponCard = ({
 
                 {/* 오른쪽: 사용여부 */}
                 <ModalTrigger
-                    disabled={isUsed}
+                    disabled={isOff}
                     forId={modalId}
                     className={`rounded-12 shadow-drop-1 ${
-                        isUsed ? 'bg-gray-2' : 'bg-white'
+                        isOff ? 'bg-gray-2' : 'bg-white'
                     } flex-none flex-col items-center justify-center overflow-hidden pt-21 pr-22 pb-20 pl-23`}>
                     <div className="flex flex-col items-center justify-between gap-8">
                         {/* 시안 2329:10326: '사용하기' 아이콘도 글자와 같은 주황. SVG 에 색이 박혀 있어 CSS 로 덮는다. */}
-                        {isUsed ? (
+                        {isOff ? (
                             <ChallengeFillIcon />
                         ) : (
                             <BarcodeIcon className="[&_path]:stroke-primary-700" />
                         )}
                         <span
-                            className={`text-caption-medium ${isUsed ? 'text-gray-6' : 'text-primary-700'}`}>
-                            {isUsed ? '사용 완료' : '사용하기'}
+                            className={`text-caption-medium ${isOff ? 'text-gray-6' : 'text-primary-700'}`}>
+                            {isUsed
+                                ? '사용 완료'
+                                : isExpired
+                                  ? '기간 만료'
+                                  : '사용하기'}
                         </span>
                     </div>
                 </ModalTrigger>
             </div>
-            {!isUsed && (
+            {!isOff && (
                 <CouponModal
                     id={modalId}
                     restaurantName={restaurantName}

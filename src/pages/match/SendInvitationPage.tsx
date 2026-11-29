@@ -31,6 +31,16 @@ export function describeSendFailure(error: unknown): {
             message: '친구를 찾을 수 없어요. 친구 목록에서 다시 골라 주세요.',
             retry: false
         }
+    // 친구를 끊었거나 친구가 아닌 회원(TimeToEat#324)
+    const code = isAxiosError(error)
+        ? (error.response?.data as { code?: string } | undefined)?.code
+        : undefined
+    if (code === 'INVITATION_NOT_FRIEND')
+        return {
+            message:
+                '친구에게만 초대장을 보낼 수 있어요. 친구 목록에서 다시 골라 주세요.',
+            retry: false
+        }
     if (status === 400)
         return {
             message: `초대장을 보낼 수 없어요. 문구(1~${INVITATION_MESSAGE_MAX}자)와 받는 친구를 확인해 주세요.`,
