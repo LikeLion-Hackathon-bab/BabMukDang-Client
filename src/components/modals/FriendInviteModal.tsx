@@ -11,10 +11,13 @@ import {
     readPendingReferralCode
 } from '@/apis/referral'
 import {
+    REDEEM_SUCCESS_MESSAGE,
     useEnsureReferral,
     useMyReferrals,
-    useRedeemReferral
+    useRedeemReferral,
+    useReferralStatus
 } from '@/query/referralQuery'
+import { invitedStatusLabel, inviteeStatusLabel } from '@/lib/referralStatus'
 
 export function FriendInviteModal({
     id,
@@ -59,7 +62,7 @@ function FriendInviteModalContent({
     const { mutate: redeem, isPending: isRedeeming } = useRedeemReferral(() => {
         clearPendingReferralCode()
         setCodeInput('')
-        setRedeemMessage('초대 코드를 등록했어요.')
+        setRedeemMessage(REDEEM_SUCCESS_MESSAGE)
     }, setRedeemMessage)
     // 이미 만든 코드가 있으면 바로 보여준다(미사용·미만료, 최근 생성 순).
     const now = Date.now()
@@ -135,6 +138,10 @@ function FriendInviteModalContent({
                         <br />
                         같이 밥 먹어요!
                     </span>
+                    {/* 보상 조건: 가입만으로는 주지 않고 친구의 첫 밥 인증 뒤에 둘 다 받는다 */}
+                    <p className="text-body2-medium text-gray-6 -mt-12 text-center">
+                        친구가 가입하고 첫 밥 인증을 하면 둘 다 쿠폰을 받아요.
+                    </p>
                     <div className="flex w-full flex-col items-center gap-30">
                         <RandomCouponGraphic />
                         {/* 시안: 그림 아래 검정 "초대 링크 복사하기"와 노랑 "초대장 보내러 가기" 두 버튼 */}
@@ -211,10 +218,70 @@ function FriendInviteModalContent({
                             </div>
                             <p role="status">{redeemMessage}</p>
                         </form>
+                        <ReferralStatusSection />
                     </div>
                 </div>
             </div>
         </div>
+    )
+}
+
+// 초대 현황: 내 코드로 가입한 친구와 보상 상태, 내가 받은 초대
+function ReferralStatusSection() {
+    const { data, isError, refetch } = useReferralStatus()
+    if (isError)
+        return (
+            <button
+                type="button"
+                className="text-body2-medium text-gray-6 min-h-44 self-start"
+                onClick={() => refetch()}>
+                초대 현황을 불러오지 못했어요. 다시 불러오기
+            </button>
+        )
+    const status = data?.data
+    if (!status) return null
+    return (
+        <section
+            aria-labelledby="referral-status-title"
+            className="border-gray-2 flex w-full flex-col gap-8 border-t pt-16">
+            <div className="flex items-center justify-between">
+                <h3
+                    id="referral-status-title"
+                    className="text-body2-semibold text-gray-8">
+                    초대 현황
+                </h3>
+                <span className="text-caption-medium text-gray-5">
+                    초대 보상 {status.inviterRewardedCount}/
+                    {status.inviterRewardLimit}
+                </span>
+            </div>
+            {status.invited && (
+                <p className="text-caption-medium text-gray-6">
+                    {invitedStatusLabel(status.invited)}
+                </p>
+            )}
+            {status.invitees.length === 0 ? (
+                <p className="text-caption-medium text-gray-5">
+                    아직 내 코드로 가입한 친구가 없어요.
+                </p>
+            ) : (
+                <ul className="flex flex-col gap-6">
+                    {status.invitees.map(item => (
+                        <li
+                            key={item.memberId}
+                            className="flex items-center justify-between gap-8">
+                            <span className="text-body2-medium text-gray-8 min-w-0 truncate">
+                                {item.userName}
+                            </span>
+                            <span
+                                className={`text-caption-medium flex-none ${item.status === 'REWARDED' ? 'text-primary-700' : 'text-gray-5'}`}>
+                                {inviteeStatusLabel(item)}
+                            </span>
+                        </li>
+                    ))}
+                </ul>
+            )}
+        </section>
     )
 }
 

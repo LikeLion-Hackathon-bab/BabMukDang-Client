@@ -16,6 +16,50 @@ export interface ReferralItemResponse {
     used: boolean
     usedByMemberId: number | null
     usedByUserName: string | null
+    // 보상 상태. 안 쓴 코드는 null
+    rewardStatus?: ReferralRewardStatus | null
+}
+
+// PENDING: 가입함, 첫 밥 인증 기다림 / QUALIFIED: 첫 인증함, 보상 준비 중(재고)
+// REWARDED: 쿠폰 받음 / EXPIRED: 기한 안에 첫 인증이 없었음
+export type ReferralRewardStatus =
+    | 'PENDING'
+    | 'QUALIFIED'
+    | 'REWARDED'
+    | 'EXPIRED'
+
+// Spring ReferralStatusResponse (GET /api/v1/referrals/me/status)
+export interface ReferralStatusResponse {
+    // 내가 다른 사람 코드로 가입한 관계(없으면 null)
+    invited: {
+        inviterName: string
+        status: ReferralRewardStatus
+        registeredAt: string
+        qualifyDeadline: string | null
+        rewardedAt: string | null
+    } | null
+    // 내 코드로 가입한 사람들(최근 등록 순)
+    invitees: {
+        memberId: number
+        userName: string
+        status: ReferralRewardStatus
+        registeredAt: string
+        qualifyDeadline: string | null
+        rewardedAt: string | null
+        inviterRewarded: boolean
+    }[]
+    inviterRewardedCount: number
+    inviterRewardLimit: number
+    qualifyDays: number
+}
+
+export const getReferralStatus = async (): Promise<
+    BaseResponse<ReferralStatusResponse>
+> => {
+    const res = await client.get(
+        `${import.meta.env.VITE_BASE_API_URL}/referrals/me/status`
+    )
+    return res.data
 }
 
 export const createReferral = async (): Promise<

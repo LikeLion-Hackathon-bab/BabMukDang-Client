@@ -1,0 +1,56 @@
+import { kstParts, parseServerTime } from '@/lib/serverTime'
+
+type Status = 'PENDING' | 'QUALIFIED' | 'REWARDED' | 'EXPIRED'
+
+// '2026-12-29T10:00:00' → '12월 29일'(한국 날짜)
+export const kstMonthDay = (value: string | null | undefined) => {
+    if (!value) return ''
+    const date = parseServerTime(value)
+    if (Number.isNaN(date.getTime())) return ''
+    const { month, day } = kstParts(date)
+    return `${month}월 ${day}일`
+}
+
+// 내 코드로 가입한 친구 한 줄의 상태 문구
+export function inviteeStatusLabel(item: {
+    status: Status
+    qualifyDeadline: string | null
+    inviterRewarded: boolean
+}): string {
+    switch (item.status) {
+        case 'PENDING': {
+            const by = kstMonthDay(item.qualifyDeadline)
+            return by
+                ? `첫 밥 인증 기다리는 중 · ${by}까지`
+                : '첫 밥 인증 기다리는 중'
+        }
+        case 'QUALIFIED':
+            return '쿠폰 준비 중'
+        case 'REWARDED':
+            return item.inviterRewarded
+                ? '쿠폰 받음'
+                : '친구만 쿠폰 받음 · 초대 보상 한도를 다 썼어요'
+        case 'EXPIRED':
+            return '기간이 지나 보상 없음'
+    }
+}
+
+// 내가 받은 초대(가입한 사람 쪽)의 안내 문구
+export function invitedStatusLabel(item: {
+    inviterName: string
+    status: Status
+    qualifyDeadline: string | null
+}): string {
+    switch (item.status) {
+        case 'PENDING': {
+            const by = kstMonthDay(item.qualifyDeadline)
+            return `${item.inviterName}님의 초대로 가입했어요. ${by ? `${by}까지 ` : ''}첫 밥 인증을 하면 두 분 모두 쿠폰을 받아요.`
+        }
+        case 'QUALIFIED':
+            return '첫 밥 인증을 했어요. 쿠폰을 준비하고 있어요.'
+        case 'REWARDED':
+            return '초대 보상 쿠폰을 받았어요. 쿠폰 보관함에서 확인해 보세요.'
+        case 'EXPIRED':
+            return '첫 밥 인증 기간이 지나 초대 보상은 없어요.'
+    }
+}
