@@ -324,7 +324,7 @@ describe('(6) 단계 화면 소켓 리스너', () => {
         }
         render(wrap(<RestaurantPage />))
         expect(screen.getByRole('alert').textContent).toBe(
-            '식당을 찾지 못했어요. 잠시 뒤 다시 시도해 주세요'
+            '식당을 찾지 못했어요. 다시 검색해 주세요.'
         )
     })
 })
@@ -519,6 +519,7 @@ describe('(10) 공고 마지막 자리 경합(F32)', () => {
         act(() => joinMocks.onError?.(conflict409()))
         expect(screen.queryByText('참여했어요!')).toBeNull()
         expect(screen.queryByRole('dialog')).toBeNull()
+        // 서버 합니다체 사유 대신 화면 문구(CE-01, #113)
         expect(screen.getByRole('status').textContent).toContain(
             '모집이 끝났거나 자리가 다 찼어요.'
         )

@@ -10,6 +10,7 @@ import { useSocket } from '@/contexts/SocketContext'
 import { ChatInput } from '@/components/shared'
 import { useAuthStore } from '@/store'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
+import { isChatPayload } from '@/lib/roomNotice'
 interface ChatMessageDto {
     messageId: string
     roomId: string
@@ -85,11 +86,14 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
     }
     useEffect(() => {
         if (!socket) return
-        const handleChatMessage = (message: ChatMessageDto) => {
-            setMessages(prev => [...prev, message])
+        // 오류 본문({ok:false})이나 user 가 없는 값은 채팅 줄로 넣지 않는다. 넣으면 그릴 때 화면이 깨진다(CE-07)
+        const handleChatMessage = (message: unknown) => {
+            if (!isChatPayload(message)) return
+            setMessages(prev => [...prev, message as ChatMessageDto])
         }
-        const handleChatMessages = (messages: ChatMessageDto[]) => {
-            setMessages(messages)
+        const handleChatMessages = (messages: unknown) => {
+            if (!Array.isArray(messages)) return
+            setMessages(messages.filter(isChatPayload) as ChatMessageDto[])
         }
         socket.on('chat-message', handleChatMessage)
         socket.on('chat-messages', handleChatMessages)

@@ -1,0 +1,114 @@
+import { describe, expect, it } from 'vitest'
+import {
+    actionRejectedNotice,
+    isChatPayload,
+    isDeniedConnectError,
+    meetingSaveFailedNotice,
+    roomDissolvedNotice,
+    stageRetryNotice
+} from './roomNotice'
+
+describe('대기실 안내 문구(CE-05)', () => {
+    it('다시 고르기 reason은 Client 문구를 쓰고, 모르는 reason만 Socket 문장을 쓴다', () => {
+        expect(
+            stageRetryNotice({ reason: 'tie', message: '동점이네요…' })
+        ).toBe('표가 같아요. 채팅으로 의견을 나눈 뒤 다시 투표해 주세요.')
+        expect(
+            stageRetryNotice({ reason: 'new', message: '새 안내예요.' })
+        ).toBe('새 안내예요.')
+        expect(stageRetryNotice({})).toBeNull()
+        expect(stageRetryNotice(undefined)).toBeNull()
+    })
+
+    it('식당 단계의 검색 실패는 토스트를 띄우지 않는다(CE-06)', () => {
+        const data = { reason: 'search-failed', message: '식당을 불러오지…' }
+        expect(actionRejectedNotice(data, 'restaurant')).toBeNull()
+        // 화면 단계가 아직 안 바뀌었어도 이벤트의 stage 로 숨긴다
+        expect(
+            actionRejectedNotice({ ...data, stage: 'restaurant' }, 'menu')
+        ).toBeNull()
+        expect(actionRejectedNotice(data, 'menu')).toBe(
+            '식당을 찾지 못했어요. 다시 검색해 주세요.'
+        )
+    })
+
+    it('소켓 처리 오류는 채팅과 선택을 나눠 안내한다', () => {
+        expect(
+            actionRejectedNotice({
+                reason: 'server-error',
+                event: 'chat-message'
+            })
+        ).toBe('메시지를 보내지 못했어요. 다시 보내 주세요.')
+        expect(
+            actionRejectedNotice({ reason: 'server-error', event: 'pick-menu' })
+        ).toBe('선택을 반영하지 못했어요. 다시 골라 주세요.')
+        expect(
+            actionRejectedNotice({
+                reason: 'server-error',
+                event: 'ready-state'
+            })
+        ).toBe('요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.')
+    })
+
+    it('invalid는 Socket의 칸별 이유를 쓰고, 없으면 기본 문구', () => {
+        expect(
+            actionRejectedNotice({
+                reason: 'invalid',
+                message: '장소 이름은 1–255자로 입력해 주세요.'
+            })
+        ).toBe('장소 이름은 1–255자로 입력해 주세요.')
+        expect(actionRejectedNotice({ reason: 'invalid' })).toBe(
+            '입력한 내용이 올바르지 않아요. 다시 확인해 주세요.'
+        )
+        expect(actionRejectedNotice({ reason: 'locked' })).toBe(
+            '모두 준비해서 지금은 바꿀 수 없어요.'
+        )
+        expect(actionRejectedNotice(undefined)).toBeNull()
+    })
+
+    it('방 해산과 저장 실패 문구', () => {
+        expect(roomDissolvedNotice({ reason: 'participant-left' })).toBe(
+            '함께하던 친구가 나가서 대기실이 닫혔어요.'
+        )
+        expect(roomDissolvedNotice(undefined)).toBe('대기실이 닫혔어요.')
+        expect(meetingSaveFailedNotice({ reason: 'timeout' })).toBe(
+            '저장 응답이 늦어요. 잠시 후 다시 준비해 주세요.'
+        )
+        expect(meetingSaveFailedNotice({ retryable: false })).toBe(
+            '지금은 밥약을 저장할 수 없어요. 잠시 후 다시 시도해 주세요.'
+        )
+        expect(meetingSaveFailedNotice(undefined)).toBe(
+            '밥약을 저장하지 못했어요. 식당을 확인하고 다시 준비해 주세요.'
+        )
+    })
+})
+
+describe('연결 거절 구분(CE-29)', () => {
+    it('멤버 아님·방 없음·잘못된 토큰은 다시 연결해도 안 된다', () => {
+        expect(
+            isDeniedConnectError('Forbidden: not a room member', false)
+        ).toBe(true)
+        expect(isDeniedConnectError('No room found for this user', false)).toBe(
+            true
+        )
+        expect(isDeniedConnectError('Unauthorized: invalid token', false)).toBe(
+            true
+        )
+    })
+    it('토큰 만료와 일시적 오류는 다시 연결한다', () => {
+        expect(isDeniedConnectError('Unauthorized: invalid token', true)).toBe(
+            false
+        )
+        expect(isDeniedConnectError('xhr poll error', false)).toBe(false)
+        expect(isDeniedConnectError(undefined, false)).toBe(false)
+    })
+})
+
+describe('채팅 값 확인(CE-07)', () => {
+    it('오류 본문과 user 없는 값은 채팅으로 보지 않는다', () => {
+        expect(isChatPayload({ ok: false, message: 'x' })).toBe(false)
+        expect(isChatPayload({ messageId: 1 })).toBe(false)
+        expect(isChatPayload(null)).toBe(false)
+        expect(isChatPayload({ user: { userId: 'u1' }, text: 'hi' })).toBe(true)
+    })
+})
