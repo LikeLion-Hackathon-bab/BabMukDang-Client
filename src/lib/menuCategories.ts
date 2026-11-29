@@ -41,3 +41,20 @@ export function loadMenuCategories(
 export function resetMenuCategoriesCache() {
     cached = null
 }
+
+// 음식이 아닌 항목(빈 칸·시험용·식별 불가·숟가락)은 메뉴 고르기 화면에서 뺀다.
+const NON_FOOD_IDS = new Set([
+    '00000000',
+    '00000001',
+    '00000002',
+    '15011018',
+    '15011019',
+    'spoon'
+])
+const NON_FOOD_NAMES = new Set(['blank', 'test', '식별불가', '숟가락'])
+
+export function isFoodCategory(category: Pick<MenuCategory, 'id' | 'name'>) {
+    const name = (category.name ?? '').trim()
+    if (!name || NON_FOOD_IDS.has(String(category.id))) return false
+    return !NON_FOOD_NAMES.has(name.toLowerCase().replace(/\s/g, ''))
+}

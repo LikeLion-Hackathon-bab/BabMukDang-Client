@@ -36,7 +36,7 @@ export function RestaurantPage() {
         return () => clearTimeout(timer)
     }, [retrying])
 
-    const { initialState, socket, reconnect } = useSocket()
+    const { initialState, socket, reconnect, withSeq } = useSocket()
     useEffect(() => {
         if (initialState && initialState.stage === 'restaurant') {
             const state = initialState.initialState
@@ -66,7 +66,10 @@ export function RestaurantPage() {
         }
     }, [initialState])
     const onClickRestaurant = (restaurant: any) => {
-        socket?.emit('pick-restaurant', { restaurantId: restaurant.id })
+        socket?.emit(
+            'pick-restaurant',
+            withSeq({ restaurantId: restaurant.id })
+        )
     }
     // 선택 갱신 구독: 소켓이 바뀌면(새로고침·토큰 갱신으로 재생성) 새 소켓에 다시 붙이고 이전 핸들러는 뗀다.
     useEffect(() => {

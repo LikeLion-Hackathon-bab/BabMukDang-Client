@@ -5,13 +5,16 @@ interface TabHeaderProps {
     activeTab: string
     onTabChange: (tab: string) => void
     ariaLabel?: string
+    /** 주면 탭에 id·aria-controls 를 붙인다. 패널은 `${idPrefix}-panel`, 탭은 `${idPrefix}-tab-${key}` */
+    idPrefix?: string
 }
 
 export function TabHeader({
     tabs,
     activeTab,
     onTabChange,
-    ariaLabel
+    ariaLabel,
+    idPrefix
 }: TabHeaderProps) {
     const activeIndex = Math.max(
         0,
@@ -34,6 +37,12 @@ export function TabHeader({
                         key={tab.key}
                         type="button"
                         role="tab"
+                        id={idPrefix ? `${idPrefix}-tab-${tab.key}` : undefined}
+                        aria-controls={
+                            idPrefix && selected
+                                ? `${idPrefix}-panel`
+                                : undefined
+                        }
                         aria-selected={selected}
                         tabIndex={selected ? 0 : -1}
                         className="flex min-h-44 flex-1 cursor-pointer flex-col items-center justify-end"
