@@ -19,5 +19,17 @@ export interface SettingsMenuItem {
 
 export const SETTINGS_MENU: SettingsMenuItem[] = [
     // /terms 화면은 약관 동의 PR(#162)에 있다
-    { key: 'terms', section: '서비스 정보', label: '약관 및 동의', to: '/terms' }
+    {
+        key: 'terms',
+        section: '서비스 정보',
+        label: '약관 및 동의',
+        to: '/terms'
+    },
+    // 메뉴 사진 대부분이 CC BY·CC BY-SA 라 작가·라이선스를 밝히는 화면
+    {
+        key: 'menu-photo-credits',
+        section: '서비스 정보',
+        label: '메뉴 사진 출처',
+        to: '/credits/menu-photos'
+    }
 ]

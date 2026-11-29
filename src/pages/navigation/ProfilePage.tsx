@@ -123,12 +123,6 @@ export function ProfilePage() {
                 }}>
                 로그아웃
             </button>
-            {/* 메뉴 사진은 CC BY·CC BY-SA 사진이라 앱 안에서 출처 화면으로 가는 길을 둔다 */}
-            <Link
-                to="/credits/menu-photos"
-                className="text-caption-regular text-gray-5 mx-auto flex min-h-44 w-fit items-center px-12 underline">
-                메뉴 사진 출처
-            </Link>
             <FriendInviteModal id="friend-invite-notify-modal" />
             <ProfileModal
                 id="profile-notify-modal"
