@@ -1,11 +1,6 @@
 import { client, refreshTokens } from './client'
 import { BaseResponse, TokenResponse } from './dto'
 
-export const login = async (): Promise<BaseResponse<TokenResponse>> => {
-    const res = await client.get(`/auth2/authorization/kakao`)
-    return res.data
-}
-
 export const logout = async (): Promise<BaseResponse<void>> => {
     const res = await client.post(
         `${import.meta.env.VITE_BASE_API_URL}/auth/logout`
