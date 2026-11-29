@@ -34,6 +34,18 @@ export function StageTimerBar() {
         label: string
     } | null>(null)
     const menuId = useId()
+    const confirmTextId = useId()
+    const toggleRef = useRef<HTMLButtonElement>(null)
+    const goBackRef = useRef<HTMLButtonElement>(null)
+    // 고른 단계 확인으로 바뀌면 누른 버튼이 사라지므로 '돌아가기'로 초점을 옮긴다(확인 문구도 같이 읽힌다)
+    useEffect(() => {
+        if (confirming) goBackRef.current?.focus()
+    }, [confirming])
+    const closeMenu = () => {
+        setMenuOpen(false)
+        setConfirming(null)
+        toggleRef.current?.focus()
+    }
     const left = stageTimer ? remainingMs(stageTimer, now) : 0
     const leftSec = Math.ceil(left / 1000)
     // 번호를 보내는 Socket 만 재조율을 안다(옛 Socket 이면 버튼을 숨긴다)
@@ -111,6 +123,7 @@ export function StageTimerBar() {
                     )}
                     {targets.length > 0 && (
                         <button
+                            ref={toggleRef}
                             type="button"
                             aria-expanded={menuOpen}
                             aria-controls={menuId}
@@ -127,26 +140,35 @@ export function StageTimerBar() {
             {menuOpen && targets.length > 0 && (
                 <div
                     id={menuId}
+                    onKeyDown={e => {
+                        if (e.key === 'Escape') {
+                            e.stopPropagation()
+                            closeMenu()
+                        }
+                    }}
                     className="border-gray-2 flex flex-col gap-4 border-t pt-8 pb-4">
                     {confirming ? (
                         <>
-                            <p className="text-caption-medium text-gray-7 py-4">
+                            <p
+                                id={confirmTextId}
+                                className="text-caption-medium text-gray-7 py-4">
                                 {`${confirming.label.replace(' 다시 고르기', '')}부터 다시 골라요. 모두의 준비가 풀려요.`}
                             </p>
                             <div className="flex flex-row gap-8">
                                 <button
+                                    ref={goBackRef}
                                     type="button"
+                                    aria-describedby={confirmTextId}
                                     onClick={() => {
                                         recoordinate(confirming.stage)
-                                        setMenuOpen(false)
-                                        setConfirming(null)
+                                        closeMenu()
                                     }}
                                     className="bg-primary-700 text-body2-semibold rounded-12 min-h-44 flex-1 text-white">
                                     돌아가기
                                 </button>
                                 <button
                                     type="button"
-                                    onClick={() => setConfirming(null)}
+                                    onClick={closeMenu}
                                     className="bg-gray-1 text-body2-semibold text-gray-7 rounded-12 min-h-44 flex-1">
                                     취소
                                 </button>
