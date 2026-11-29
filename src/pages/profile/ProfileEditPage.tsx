@@ -10,7 +10,12 @@ import { useHeader } from '@/hooks'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useGetMyProfileDetail, useSaveMyProfile } from '@/query/profileQuery'
-import { PreferenceItem, allergyLabels } from '@/apis/profile'
+import {
+    PreferenceItem,
+    STALE_PROFILE_MESSAGE,
+    allergyLabels,
+    isStaleProfileError
+} from '@/apis/profile'
 import { knownLabelMap, labelsToCodes } from '@/apis/foodCodes'
 import {
     CUSTOM_ALLERGY_LIMIT_MESSAGE,
@@ -114,7 +119,15 @@ export function ProfileEditPage() {
     const { setTitle, resetHeader, setRightElement } = useHeader()
     const { mutate: save, isPending } = useSaveMyProfile(
         () => navigate('/profile'),
-        e =>
+        e => {
+            // 다른 기기가 먼저 저장했다(E2E-03-E02). 덮어쓰지 않고 최신 값을 받아 칸을 다시 채운다.
+            if (isStaleProfileError(e)) {
+                setToast(STALE_PROFILE_MESSAGE)
+                setFile(null)
+                setPreviewUrl(null)
+                refetch().then(() => setLoaded(false))
+                return
+            }
             setToast(
                 isUploadFileError(e)
                     ? e.message
@@ -123,6 +136,7 @@ export function ProfileEditPage() {
                           '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
                       )
             )
+        }
     )
 
     // 기존 값으로 한 번 채운다.
@@ -171,11 +185,8 @@ export function ProfileEditPage() {
             bio: bio.trim(),
             profileImageUrl: me.profileImageUrl ?? null,
             file,
-            saved: {
-                likes: me.likes.map(item => item.code),
-                dislikes: me.dislikes.map(item => item.code),
-                allergies: me.allergies.map(item => item.code)
-            },
+            version: me.version,
+            preferenceRevision: me.preferenceRevision,
             preferences: {
                 likedCodes: liked.codes,
                 dislikedCodes: disliked.codes.filter(

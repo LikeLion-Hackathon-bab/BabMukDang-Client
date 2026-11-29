@@ -20,8 +20,10 @@ export interface ProfileOnboardingRequest extends OnboardingPreferenceRequest {
 
 // Spring PreferenceCommandController: POST /api/v1/preferences/onboarding (204)
 // 선호·비선호·알레르기를 통째로 교체한다. 프로필 수정의 음식 저장에도 쓴다.
+// expectedRevision: 화면이 읽은 취향 버전(프로필 상세 preferenceRevision). 서버 값과 다르면 409
+// PREFERENCE_REVISION_CONFLICT(다른 기기가 먼저 저장함). 비우면 확인하지 않는다(가입 화면).
 export const postOnboardingPreference = async (
-    data: OnboardingPreferenceRequest
+    data: OnboardingPreferenceRequest & { expectedRevision?: number }
 ): Promise<void> => {
     await client.post(
         `${import.meta.env.VITE_BASE_API_URL}/preferences/onboarding`,
