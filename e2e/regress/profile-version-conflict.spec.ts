@@ -234,8 +234,10 @@ test('이름은 저장되고 취향만 실패한 뒤 다시 누르면 내 저장
     await page.goto('/profile-edit')
     await expect(page.getByLabel('이름')).toHaveValue('김민준')
     await page.getByLabel('이름').fill('민준2')
-    await page.getByLabel('알레르기').fill('땅콩')
-    await page.getByLabel('알레르기').press('Enter')
+    await page
+        .getByRole('group', { name: '알레르기' })
+        .getByRole('button', { name: '견과류', exact: true })
+        .click()
     await page.getByRole('button', { name: '저장' }).click()
     await expect(page.getByText(/저장하지 못했어요/)).toBeVisible()
     // 다시 누르면 통과하고, 고친 취향이 그대로 간다
