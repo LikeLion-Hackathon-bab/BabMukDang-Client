@@ -20,29 +20,42 @@ export function InvitationToggleButton() {
     return (
         <div className="flex w-full items-center justify-between">
             <span className="text-title2-bold text-gray-7">식사 상태</span>
-            <button
-                type="button"
-                role="switch"
-                aria-checked={isOn}
-                aria-label={isOn ? '배고파요' : '배불러요'}
-                disabled={!data}
-                className={`rounded-20 relative flex h-32 w-60 cursor-pointer items-center p-3 transition-all duration-200 before:absolute before:inset-x-0 before:-inset-y-6 before:content-[''] ${
-                    isOn ? 'bg-primary-500' : 'bg-gray-3'
-                }`}
-                onClick={handleToggle}>
-                <div
-                    className={`shadow-drop-1 h-25 w-25 rounded-full bg-white transition-transform duration-200 ${
-                        isOn ? 'translate-x-28' : 'translate-x-0'
-                    }`}>
-                    <div className="size-25">
-                        {isOn ? (
-                            <HungryIcon className="size-25" />
-                        ) : (
-                            <NotHungryIcon className="size-25" />
-                        )}
+            <div className="flex items-center gap-8">
+                {/* 토글만으로는 켜짐이 무슨 뜻인지 몰라서 지금 상태를 글자로 함께 보여 준다. 친구 목록 칩과 같은 말 */}
+                <span
+                    aria-hidden="true"
+                    className={`text-body2-medium ${isOn ? 'text-primary-700' : 'text-gray-6'}`}>
+                    {data ? (isOn ? '배고파' : '안배고파') : ''}
+                </span>
+                <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isOn}
+                    aria-label="배고파"
+                    title={
+                        isOn
+                            ? '눌러서 안배고파로 바꾸기'
+                            : '눌러서 배고파로 바꾸기'
+                    }
+                    disabled={!data}
+                    className={`rounded-20 relative flex h-32 w-60 cursor-pointer items-center p-3 transition-all duration-200 before:absolute before:inset-x-0 before:-inset-y-6 before:content-[''] ${
+                        isOn ? 'bg-primary-500' : 'bg-gray-3'
+                    }`}
+                    onClick={handleToggle}>
+                    <div
+                        className={`shadow-drop-1 h-25 w-25 rounded-full bg-white transition-transform duration-200 ${
+                            isOn ? 'translate-x-28' : 'translate-x-0'
+                        }`}>
+                        <div className="size-25">
+                            {isOn ? (
+                                <HungryIcon className="size-25" />
+                            ) : (
+                                <NotHungryIcon className="size-25" />
+                            )}
+                        </div>
                     </div>
-                </div>
-            </button>
+                </button>
+            </div>
             <ActionToast
                 message={toast}
                 onClose={() => setToast(null)}
