@@ -87,8 +87,10 @@ function AnnouncementTab() {
     if (error)
         return <button onClick={() => refetch()}>공고 다시 불러오기</button>
     return (
-        <div className="bg-primary-100 flex h-full flex-col justify-center pb-90">
-            <div className="flex flex-1 flex-col justify-center pb-90">
+        // 아래 여백 = 하단 내비 + 접힌 공고 시트가 보이는 높이(75px) + 16px. 카드가 길거나 화면이 작아도
+        // 끝까지 내리면 참여하기가 시트 위에 온다. 가운데 정렬은 my-auto로 해서 넘칠 때 위쪽이 잘리지 않는다(MB-03).
+        <div className="bg-primary-100 flex flex-1 flex-col pt-16 pb-[calc(var(--bottom-nav-height,5.625rem)+75px+16px)]">
+            <div className="my-auto flex flex-col">
                 {/* 피그마 1356:6026: 카드 위 검정 말풍선(아래 꼬리) */}
                 <div className="mb-16 flex justify-center px-20">
                     <p className="rounded-4 bg-gray-8 text-caption-medium relative px-10 py-6 text-center break-keep text-white after:absolute after:top-full after:left-1/2 after:-translate-x-1/2 after:border-x-6 after:border-t-6 after:border-x-transparent after:border-t-[var(--color-gray-8)] after:content-['']">
