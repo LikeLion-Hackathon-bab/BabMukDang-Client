@@ -26,7 +26,10 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     MEETING_REMINDER: { icon: 'time', action: '약속 보기' },
     REFERRAL_ACTIVITY: { icon: 'people', action: '내 밥그릇 보기' },
     CHALLENGE_ACHIEVED: { icon: 'challenge', action: '챌린지 보기' },
-    COUPON_ISSUED: { icon: 'coupon', action: '쿠폰함 보기' }
+    COUPON_ISSUED: { icon: 'coupon', action: '쿠폰함 보기' },
+    // 친구 요청(Spring #352): 받으면 /friends/requests, 수락되면 /friend-profile?memberId=
+    FRIEND_REQUEST_RECEIVED: { icon: 'people', action: '친구 요청 보기' },
+    FRIEND_REQUEST_ACCEPTED: { icon: 'people', action: '친구 프로필 보기' }
 }
 
 const DEFAULT_KIND = {
