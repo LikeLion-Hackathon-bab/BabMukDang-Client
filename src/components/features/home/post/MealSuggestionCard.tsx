@@ -124,6 +124,8 @@ export function MealSuggestionCard({
     const choose = useMutation({
         mutationFn: (pick: Pick) =>
             putMealSuggestion(articleId, pick.code, data?.revision),
+        // 인식 중 받아 오던 응답이 저장 뒤에 도착해 고른 결과를 덮지 않게 먼저 멈춘다
+        onMutate: () => cache.cancelQueries({ queryKey }),
         onSuccess: (next, pick) => {
             const label = next?.current?.label ?? pick.label
             setDoneText(

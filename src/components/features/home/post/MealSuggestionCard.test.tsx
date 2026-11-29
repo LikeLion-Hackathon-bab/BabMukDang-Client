@@ -87,7 +87,7 @@ function draw(onError = vi.fn()) {
             />
         </QueryClientProvider>
     )
-    return { ...view, onError }
+    return { ...view, onError, cache }
 }
 
 // 비동기 응답이 화면에 반영될 때까지 가짜 시계를 조금씩 돌린다
@@ -395,6 +395,57 @@ describe('MealSuggestionCard', () => {
             vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_POLL_MS * 5)
         )
         expect(getMealSuggestion).toHaveBeenCalledTimes(3)
+    })
+
+    it('인식 중 받아 오던 응답이 저장 뒤에 와도 고른 결과를 덮지 않는다', async () => {
+        const analyzing = { ...pending(), analysis: 'PENDING', candidates: [] }
+        let lateReply: (v: unknown) => void = () => {}
+        getMealSuggestion
+            .mockResolvedValueOnce(analyzing)
+            .mockImplementationOnce(
+                () => new Promise(resolve => (lateReply = resolve))
+            )
+            .mockResolvedValue({
+                ...pending({ code: '02011027', label: '자장면' }),
+                status: 'CONFIRMED',
+                revision: 1
+            })
+        putMealSuggestion.mockResolvedValue({
+            ...pending({ code: '02011027', label: '자장면' }),
+            status: 'CONFIRMED',
+            revision: 1
+        })
+        const { cache } = draw()
+        await flush()
+        await act(() => vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_POLL_MS))
+        expect(getMealSuggestion).toHaveBeenCalledTimes(2) // 두 번째 응답은 아직 안 옴
+        fireEvent.click(screen.getByRole('button', { name: '직접 고르기' }))
+        await flush()
+        fireEvent.change(screen.getByLabelText('메뉴 이름으로 찾기'), {
+            target: { value: 'ㅈㅈㅁ' }
+        })
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '자장면' }))
+        await flush()
+        expect(putMealSuggestion).toHaveBeenCalledWith(7, '02011027', 0)
+        await act(async () => lateReply(analyzing))
+        await flush()
+        expect(
+            cache.getQueryData<{ status: string }>(['mealSuggestion', 7])
+                ?.status
+        ).toBe('CONFIRMED')
+        expect(
+            screen.queryByRole('region', {
+                name: '사진에서 메뉴를 찾고 있어요'
+            })
+        ).toBeNull()
+        expect(screen.getByRole('status').textContent).toBe(
+            '자장면으로 기록했어요'
+        )
+        await act(() => vi.advanceTimersByTimeAsync(MEAL_SUGGESTION_DONE_MS))
+        expect(
+            screen.getByRole('region', { name: '기록한 메뉴: 자장면' })
+        ).toBeTruthy()
     })
 
     it('인식이 너무 오래 걸리면 그만 묻고 찾기 칸을 연다', async () => {
