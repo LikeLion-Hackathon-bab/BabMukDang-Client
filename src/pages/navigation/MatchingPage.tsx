@@ -19,7 +19,7 @@ import {
 } from '@/query/invitationQuery'
 import { SentInvitationList } from '@/components/features/matching/invitation/SentInvitationList'
 import { useFriendMeals } from '@/query/friendsQuery'
-import { LoadError } from '@/components/shared/LoadState'
+import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import {
     AnnouncementCardSkeleton,
     ListRowSkeleton,
