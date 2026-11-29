@@ -5,9 +5,10 @@ import {
     NextButton
 } from '@/components'
 import { useNavigate } from 'react-router-dom'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { ALLERGY_OPTIONS, ALL_FOOD_OPTIONS } from '@/apis/foodCodes'
 import { useRegisterStore } from '@/store/registerStore'
+import { useAuthStore } from '@/store'
 import { useSubmitOnboarding } from '@/query/registerQuery'
 import {
     clearPendingReferralCode,
@@ -32,8 +33,15 @@ export function AllergicMenuPage() {
     )
     const [custom, setCustom] = useState<string[]>(draft.customCantEatLabels)
     const [toast, setToast] = useState<string | null>(null)
+    // 저장을 한 번만 보내기 위한 표시. isPending 은 다음 렌더에야 바뀌어서
+    // 같은 순간 두 번 누르면 둘 다 통과한다. ref 는 누르는 즉시 바뀐다.
+    const submittingRef = useRef(false)
+    // 저장이 끝났으면 완료 화면이 뜰 때까지 버튼을 계속 막는다.
+    // 완료 화면 조각을 받는 동안(느린 망) 이 화면이 남아 있고, 그때 draft 는 이미 비어 있다.
+    const [saved, setSaved] = useState(false)
     const { mutate: submit, isPending } = useSubmitOnboarding(
         async ({ prefsSkipped }) => {
+            setSaved(true)
             draft.reset()
             // 초대 링크(/invite?code=)로 들어왔으면 가입을 마친 지금 코드를 등록한다.
             const pending = readPendingReferralCode()
@@ -47,9 +55,14 @@ export function AllergicMenuPage() {
                 }
                 clearPendingReferralCode()
             }
-            navigate('/finish-register', { state: { prefsSkipped, referral } })
+            // replace: 뒤로 가기로 이미 저장한 마지막 입력 화면에 다시 오지 않게 한다.
+            navigate('/finish-register', {
+                replace: true,
+                state: { prefsSkipped, referral }
+            })
         },
-        e =>
+        e => {
+            submittingRef.current = false
             setToast(
                 isUploadFileError(e)
                     ? e.message
@@ -58,6 +71,7 @@ export function AllergicMenuPage() {
                           '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
                       )
             )
+        }
     )
 
     const toggle = (key: string) => {
@@ -88,12 +102,18 @@ export function AllergicMenuPage() {
     }
 
     const onNext = () => {
-        if (isPending) return
+        if (submittingRef.current || isPending || saved) return
         if (!draft.userName) {
+            // 이미 가입을 마친 계정이면(완료 화면에서 뒤로 온 경우 등) 처음으로 보내지 않고 다음 단계로 간다.
+            if (useAuthStore.getState().username) {
+                navigate('/finish-register', { replace: true })
+                return
+            }
             // 새로고침 등으로 앞 단계 입력이 사라졌다.
             navigate('/onboarding')
             return
         }
+        submittingRef.current = true
         const picked = ALLERGY_OPTIONS.filter(o => selectedKeys.has(o.code))
         draft.setCantEat(
             picked.map(o => o.code),
@@ -158,7 +178,8 @@ export function AllergicMenuPage() {
             />
             <NextButton
                 onClick={onNext}
-                className={isPending ? 'opacity-60' : undefined}
+                disabled={isPending || saved}
+                busy={isPending}
             />
             <ActionToast
                 message={toast}
