@@ -34,7 +34,10 @@ test('F32 마지막 자리 동시 참여: 진 사람은 실패 안내만 본다'
                 }
                 return json(
                     route,
-                    { code: 409, message: '모집이 마감된 공고입니다.' },
+                    {
+                        code: 409,
+                        message: '마감되었거나 인원이 가득 찬 공고입니다.'
+                    },
                     409
                 )
             }
@@ -68,7 +71,9 @@ test('F32 마지막 자리 동시 참여: 진 사람은 실패 안내만 본다'
     const loser = results[0] === 'lost' ? a : b
     const winner = loser === a ? b : a
 
-    await expect(notice(loser)).toContainText('모집이 마감된 공고입니다.')
+    await expect(notice(loser)).toContainText(
+        '모집이 끝났거나 자리가 다 찼어요.'
+    )
     await expect(loser.getByText(DONE)).toHaveCount(0)
     await expect(loser.getByRole('dialog')).toHaveCount(0)
     await expect(winner.getByRole('dialog')).toContainText(DONE)
