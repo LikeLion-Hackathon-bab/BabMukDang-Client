@@ -178,7 +178,7 @@ function FriendInviteModalContent({
                                 <button
                                     type="submit"
                                     disabled={isRedeeming}
-                                    className="text-body2-semibold text-primary-main flex-none">
+                                    className="text-body2-semibold text-primary-700 flex-none">
                                     등록
                                 </button>
                             </div>
