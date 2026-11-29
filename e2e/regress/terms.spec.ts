@@ -1,0 +1,149 @@
+// E2E-01 필수 약관 동의(TimeToEat#326): 미동의 회원은 약관 화면이 먼저, 필수만 골라도 가입, 알레르기는 별도 동의.
+import { expect, test } from '@playwright/test'
+import { agreementStatus, json, mockBackend, ok, signIn } from './support'
+
+test('필수 약관 미동의 회원은 약관 화면으로 가고, 필수만 동의해도 다음 단계로 간다', async ({
+    context,
+    page
+}) => {
+    let agreed: string[] = []
+    let posted: { type: string; agreed: boolean }[] = []
+    await mockBackend(context, async (route, { method, path }) => {
+        if (path === '/api/v1/members/me/agreements' && method === 'GET')
+            return json(route, ok(agreementStatus(agreed)))
+        if (path === '/api/v1/members/me/agreements' && method === 'POST') {
+            posted = route.request().postDataJSON().agreements
+            agreed = posted.filter(a => a.agreed).map(a => a.type)
+            return json(route, ok(agreementStatus(agreed)))
+        }
+        if (method === 'GET' && path === '/api/v1/preferences/me/meta')
+            return json(route, {
+                onboardedAt: null,
+                lastUpdatedAt: null,
+                revision: 0
+            })
+    })
+    await signIn(context, 'token-1')
+    await page.goto('/profile')
+    await page.waitForURL(url => url.pathname === '/onboarding/terms')
+    await expect(page.getByText('약관에 동의해 주세요.')).toBeVisible()
+
+    // 필수를 다 고르기 전에는 넘어가지 않는다
+    const next = page.getByRole('button', { name: '동의하고 시작하기' })
+    await expect(next).toHaveAttribute('aria-disabled', 'true')
+    // aria-disabled 버튼은 초점·누름을 받는다(안내를 띄운다). Playwright 는 비활성으로 보니 이벤트로 누른다.
+    await next.dispatchEvent('click')
+    await expect(
+        page.getByText('필수 항목에 모두 동의해 주세요.')
+    ).toBeVisible()
+    expect(posted).toEqual([])
+
+    // 약관 보기
+    await page.getByRole('button', { name: '서비스 이용약관 보기' }).click()
+    await expect(
+        page.getByRole('dialog', { name: '서비스 이용약관' })
+    ).toBeVisible()
+    await page.getByRole('button', { name: '동의하기' }).click()
+    await expect(
+        page.getByRole('checkbox', { name: /서비스 이용약관/ })
+    ).toBeChecked()
+
+    await page.getByRole('checkbox', { name: /만 14세 이상/ }).check()
+    await page.getByRole('checkbox', { name: /개인정보 수집·이용/ }).check()
+    await next.click()
+    await page.waitForURL(url => url.pathname === '/onboarding')
+    await expect(page.getByText('프로필을 만들어주세요!')).toBeVisible()
+    expect(Object.fromEntries(posted.map(p => [p.type, p.agreed]))).toEqual({
+        AGE_14: true,
+        SERVICE: true,
+        PRIVACY: true,
+        ALLERGY: false,
+        MARKETING: false
+    })
+})
+
+test('모두 동의하면 광고성 정보 수신 결과를 날짜와 함께 알린다', async ({
+    context,
+    page
+}) => {
+    let agreed: string[] = []
+    await mockBackend(context, async (route, { method, path }) => {
+        if (path === '/api/v1/members/me/agreements' && method === 'GET')
+            return json(route, ok(agreementStatus(agreed)))
+        if (path === '/api/v1/members/me/agreements' && method === 'POST') {
+            agreed = route
+                .request()
+                .postDataJSON()
+                .agreements.filter((a: { agreed: boolean }) => a.agreed)
+                .map((a: { type: string }) => a.type)
+            return json(route, ok(agreementStatus(agreed)))
+        }
+    })
+    await signIn(context, 'token-1')
+    await page.goto('/')
+    await page.waitForURL(url => url.pathname === '/onboarding/terms')
+    await page.getByRole('checkbox', { name: '모두 동의해요' }).check()
+    await page.getByRole('button', { name: '동의하고 시작하기' }).click()
+    await expect(
+        page.getByText('2026년 11월 29일 광고성 정보 수신에 동의했어요.')
+    ).toBeVisible()
+    // 이미 가입한 회원은 원래 가려던 화면(/)으로 돌아간다
+    await page.waitForURL(url => url.pathname === '/')
+})
+
+test('로그인 전에도 약관 본문을 볼 수 있다', async ({ context, page }) => {
+    await mockBackend(context)
+    await page.goto('/login')
+    await page.getByRole('link', { name: '개인정보 처리방침' }).click()
+    await page.waitForURL(url => url.pathname === '/terms/PRIVACY_POLICY')
+    await expect(page.getByText('개인정보 처리방침 본문')).toBeVisible()
+    await page.waitForTimeout(1000)
+    expect(new URL(page.url()).pathname).toBe('/terms/PRIVACY_POLICY')
+})
+
+test('알레르기 동의가 없으면 알레르기를 고를 때 동의를 받는다', async ({
+    context,
+    page
+}) => {
+    let agreed = ['AGE_14', 'SERVICE', 'PRIVACY']
+    await mockBackend(context, async (route, { method, path }) => {
+        if (path === '/api/v1/members/me/agreements' && method === 'GET')
+            return json(route, ok(agreementStatus(agreed)))
+        if (path === '/api/v1/members/me/agreements' && method === 'POST') {
+            agreed = [...agreed, 'ALLERGY']
+            return json(route, ok(agreementStatus(agreed)))
+        }
+        if (method === 'GET' && path === '/api/v1/preferences/me/meta')
+            return json(route, {
+                onboardedAt: null,
+                lastUpdatedAt: null,
+                revision: 0
+            })
+    })
+    await signIn(context, 'token-1')
+    await page.goto('/onboarding')
+    await page.getByRole('textbox', { name: /이름/ }).fill('민준')
+    await page.getByRole('button', { name: '다음' }).click()
+    await page.waitForURL(url => url.pathname === '/prefer-menu')
+    await page.getByRole('button', { name: '다음' }).click()
+    await page.waitForURL(url => url.pathname === '/allergic-menu')
+
+    const egg = page.getByRole('button', { name: /계란/ })
+    await egg.click()
+    const dialog = page.getByRole('dialog', {
+        name: '알레르기 정보 수집·이용 동의'
+    })
+    await expect(dialog).toBeVisible()
+    // 닫으면 고르지 않는다
+    await dialog.getByRole('button', { name: '닫기' }).click()
+    await expect(
+        page.getByText('동의하지 않으면 알레르기는 저장하지 않아요.')
+    ).toBeVisible()
+    await expect(egg).toHaveAttribute('aria-pressed', 'false')
+
+    await egg.click()
+    await page
+        .getByRole('button', { name: '동의하고 알레르기 입력하기' })
+        .click()
+    await expect(egg).toHaveAttribute('aria-pressed', 'true')
+})

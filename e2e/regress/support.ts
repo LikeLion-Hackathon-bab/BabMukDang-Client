@@ -72,6 +72,46 @@ function profileOf(token: string | null) {
     }
 }
 
+export const TERMS_VERSION = '2026-11-29'
+const TERMS_DEF: [string, string, boolean, boolean][] = [
+    ['AGE_14', '만 14세 이상이에요', true, true],
+    ['SERVICE', '서비스 이용약관', true, true],
+    ['PRIVACY', '개인정보 수집·이용 동의', true, true],
+    ['ALLERGY', '알레르기 정보 수집·이용 동의', false, true],
+    ['MARKETING', '광고성 정보 수신 동의', false, true],
+    ['PRIVACY_POLICY', '개인정보 처리방침', false, false]
+]
+export const TERMS = TERMS_DEF.map(([type, title, required, consent]) => ({
+    type,
+    title,
+    required,
+    consent,
+    version: TERMS_VERSION,
+    content: `${title} 본문`
+}))
+
+/** 동의 상태 응답. agreed 가 true 면 모든 항목 동의, 배열이면 그 항목만 동의 */
+export function agreementStatus(agreed: boolean | string[]) {
+    const items = TERMS.filter(t => t.consent).map(t => {
+        const yes =
+            agreed === true ||
+            (Array.isArray(agreed) && agreed.includes(t.type))
+        return {
+            type: t.type,
+            title: t.title,
+            required: t.required,
+            currentVersion: TERMS_VERSION,
+            agreed: yes,
+            agreedVersion: yes ? TERMS_VERSION : null,
+            changedAt: yes ? '2026-11-29T21:00:00' : null
+        }
+    })
+    return {
+        allRequiredAgreed: items.every(i => !i.required || i.agreed),
+        items
+    }
+}
+
 /**
  * 모든 외부 요청을 막고 API 는 handler → 기본 응답 순서로 답한다.
  * handler 가 json() 결과(true)를 돌려주지 않으면 기본 응답을 쓴다.
@@ -119,6 +159,10 @@ export async function mockBackend(context: BrowserContext, handler?: Handler) {
                 lastUpdatedAt: kstAfter(-60 * 24),
                 revision: 1
             })
+        // 약관에 모두 동의한 회원으로 답한다. 미동의 시험은 handler 에서 바꾼다.
+        if (path === '/api/v1/members/me/agreements')
+            return json(route, ok(agreementStatus(true)))
+        if (path === '/api/v1/terms') return json(route, ok(TERMS))
         if (path === '/api/v1/preferences/me')
             return json(route, { likes: [], dislikes: [], allergies: [] })
         // 내 밥그릇 화면이 읽는 챌린지 현황(빈 배열로 답하면 화면이 깨진다)
