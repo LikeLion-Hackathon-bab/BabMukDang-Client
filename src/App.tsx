@@ -135,6 +135,10 @@ const MenuPickPage = lazyPage(
     () => import('@/pages/recommend/MenuPickPage'),
     'MenuPickPage'
 )
+const NearbyPlacesPage = lazyPage(
+    () => import('@/pages/recommend/NearbyPlacesPage'),
+    'NearbyPlacesPage'
+)
 
 // 테스트 페이지는 개발 서버에서만 라우팅하고 운영 번들에는 넣지 않는다.
 const GPSPage = import.meta.env.DEV
@@ -230,6 +234,10 @@ function App() {
                             <Route
                                 path="/recommend/menus"
                                 element={<MenuPickPage />}
+                            />
+                            <Route
+                                path="/recommend/places"
+                                element={<NearbyPlacesPage />}
                             />
                             <Route
                                 path="/upload"
