@@ -102,17 +102,24 @@ export function MealSuggestionCard({
     const [searching, setSearching] = useState(false)
 
     const [doneText, setDoneText] = useState<string | null>(null)
-    // 누른 버튼이 사라져 초점을 잃지 않도록 결과 문구로 옮긴다
+    // 누른 버튼이 사라져 초점을 잃지 않도록 결과 문구로, 문구가 사라지면 한 줄 요약의 버튼으로 옮긴다
     const doneRef = useRef<HTMLParagraphElement>(null)
+    const summaryButtonRef = useRef<HTMLButtonElement>(null)
+    const [focusSummary, setFocusSummary] = useState(false)
     useEffect(() => {
         if (!doneText) return
         doneRef.current?.focus()
-        const timer = setTimeout(
-            () => setDoneText(null),
-            MEAL_SUGGESTION_DONE_MS
-        )
+        const timer = setTimeout(() => {
+            setDoneText(null)
+            setFocusSummary(true)
+        }, MEAL_SUGGESTION_DONE_MS)
         return () => clearTimeout(timer)
     }, [doneText])
+    useEffect(() => {
+        if (!focusSummary || !summaryButtonRef.current) return
+        summaryButtonRef.current.focus()
+        setFocusSummary(false)
+    }, [focusSummary])
 
     const choose = useMutation({
         mutationFn: (pick: Pick) =>
@@ -161,9 +168,9 @@ export function MealSuggestionCard({
             </section>
         )
 
-    // 첫 응답 전, 204를 한 번 더 묻기 전에는 아무것도 그리지 않는다
-    if (!isSuccess || (data === null && !retried) || data === undefined)
-        return null
+    // 첫 응답 전, 204를 한 번 더 묻기 전에는 아무것도 그리지 않는다.
+    // 다시 받다 실패해도(isSuccess=false) 이미 받은 data로 계속 그린다
+    if (data === undefined || (data === null && !retried)) return null
 
     const settled = data === null || data.status !== 'PENDING'
     if (settled && !editing) {
@@ -183,6 +190,7 @@ export function MealSuggestionCard({
                     {summary}
                 </h2>
                 <button
+                    ref={summaryButtonRef}
                     type="button"
                     onClick={() => {
                         setEditing(true)
@@ -309,7 +317,7 @@ export function MealSuggestionCard({
                     {analyzing ? '직접 고르기' : '찾는 메뉴가 없어요'}
                 </button>
             )}
-            {!analyzing && (
+            {(!analyzing || waitedTooLong) && (
                 <button
                     type="button"
                     aria-pressed={
