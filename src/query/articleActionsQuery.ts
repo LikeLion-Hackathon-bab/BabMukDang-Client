@@ -54,8 +54,11 @@ export const useHideArticleInMyFeed = () => {
             articleId: number
             hidden: boolean
         }) => setArticleHiddenInMyFeed(articleId, hidden),
-        onMutate: ({ articleId, hidden }) => {
-            if (hidden) removeFromHomeFeed(cache, articleId)
+        onMutate: async ({ articleId, hidden }) => {
+            if (!hidden) return
+            // 받아 오던 홈 피드가 끝나며 숨긴 카드를 다시 넣지 않게 먼저 멈춘다.
+            await cache.cancelQueries({ queryKey: ['homeArticles'] })
+            removeFromHomeFeed(cache, articleId)
         },
         onSettled: (_d, _e, { articleId }) =>
             refreshArticleLists(cache, articleId)
