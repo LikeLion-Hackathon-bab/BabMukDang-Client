@@ -6,13 +6,15 @@ import { labelsToCodes } from '@/apis/foodCodes'
 export const unsavableFoodMessage = (
     likedLabels: string[],
     dislikedLabels: string[],
-    known: Map<string, string>
+    known: Map<string, string>,
+    // 서버가 직접 입력 음식을 저장하면(TimeToEat#398) 목록에 없는 글자는 막지 않고 두 칸 겹침만 본다.
+    allowCustom = false
 ): string | null => {
     const liked = labelsToCodes(likedLabels, known)
     const disliked = labelsToCodes(dislikedLabels, known)
-    if (liked.custom.length > 0)
+    if (!allowCustom && liked.custom.length > 0)
         return `좋아하는 음식에 넣을 수 없는 항목이 있어요: ${liked.custom.join(', ')}. 한식, 분식처럼 가입할 때 고른 종류만 넣을 수 있어요.`
-    if (disliked.custom.length > 0)
+    if (!allowCustom && disliked.custom.length > 0)
         return `못 먹는 음식에 넣을 수 없는 항목이 있어요: ${disliked.custom.join(', ')}. 목록에 없는 음식은 알레르기 칸에 넣어 주세요.`
     const both = dislikedLabels
         .map(label => label.trim())
