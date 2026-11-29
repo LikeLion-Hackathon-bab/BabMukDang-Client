@@ -13,7 +13,7 @@ const webSocketClient = axios.create({
     withCredentials: false
 })
 
-// Socket presign 계약(qa-cloud/contracts/upload-presign.md): size 는 1..10MB.
+// Socket presign 계약: size 는 1..10MB.
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 
 export class UploadTooLargeError extends Error {

@@ -18,7 +18,7 @@ interface ArticleStore {
 }
 
 // 한국 날짜(YYYY-MM-DD). toISOString 은 UTC 라 00:00~09:00 KST 게시물이 전날로 찍힌다
-// (qa-cloud/contracts/time-format.md: mealDate 는 한국 날짜).
+// (mealDate 는 한국 날짜).
 export const kstDate = (d: Date = new Date()): string =>
     new Intl.DateTimeFormat('en-CA', {
         timeZone: 'Asia/Seoul',

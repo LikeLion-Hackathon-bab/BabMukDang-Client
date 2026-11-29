@@ -6,7 +6,7 @@ import {
     safeExternalUrl
 } from './notificationKinds'
 
-// 계약 qa-cloud/contracts/notification-types.md 의 ALARM type 15개
+// ALARM type 15개
 const CONTRACT_TYPES = [
     'POST_TAGGED',
     'POST_LIKED',
