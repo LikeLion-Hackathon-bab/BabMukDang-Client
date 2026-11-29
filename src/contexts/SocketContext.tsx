@@ -336,6 +336,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 if (data?.message) setNotice(data.message)
             }
         )
+        // §11: 장소 후보를 1인 한도(2개)보다 많이 넣으면 마지막 후보가 바뀌었다고 넣은 사람에게만 알려 준다(F48)
+        on('location-candidate-replaced', (data?: { message?: string }) => {
+            if (typeof data?.message === 'string' && data.message)
+                setNotice(data.message)
+        })
         on('stage-changed', data => {
             // 동점(tie)·공통 날짜/시간 없음(no-common-date/time)이면 message가 붙어 같은/이전 단계로 돌아온다.
             // 보통 전환이면 이전 단계의 안내를 지운다(16번 R-2: 동점 안내가 완료 화면까지 남음).
