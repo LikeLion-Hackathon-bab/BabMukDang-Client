@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { apiErrorOf } from '@/lib/serverCopy'
+import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import {
     useAcceptInvitation,
     useGetInvitations,
@@ -77,33 +78,27 @@ export function ReadInvitationPage() {
     }, [])
     return (
         <div className="flex h-full w-full flex-col justify-center gap-18">
-            {error && <p role="alert">{error}</p>}
-            {isLoading && <p role="status">초대장을 불러오는 중…</p>}
+            {error && error !== HANDLED_MESSAGE && <p role="alert">{error}</p>}
+            {isLoading && <LoadingText text="초대장을 불러오는 중…" />}
             {loadFailed && !invitation && (
-                <div
-                    role="alert"
-                    className="flex flex-col items-center gap-8">
-                    <p>초대장을 불러오지 못했어요.</p>
-                    <button
-                        type="button"
-                        className="text-body2-semibold min-h-44 underline"
-                        onClick={() => refetch()}>
-                        다시 불러오기
-                    </button>
-                </div>
+                <LoadError
+                    text="초대장을 불러오지 못했어요."
+                    onRetry={() => refetch()}
+                />
             )}
-            {!isLoading && !loadFailed && !invitation && !error && (
-                <div
-                    role="alert"
-                    className="flex flex-col items-center gap-8">
-                    <p>{HANDLED_MESSAGE}</p>
-                    <Link
-                        to="/matching?tab=invitation"
-                        className="text-body2-semibold min-h-44 underline">
-                        초대장 목록으로
-                    </Link>
-                </div>
-            )}
+            {/* 취소·처리된 초대장: 수락·거절이 404·409로 실패했을 때도 목록으로 갈 길을 준다 */}
+            {!isLoading &&
+                !loadFailed &&
+                (!invitation || error === HANDLED_MESSAGE) && (
+                    <div className="flex flex-col items-center gap-8">
+                        <p role="alert">{HANDLED_MESSAGE}</p>
+                        <Link
+                            to="/matching?tab=invitation"
+                            className="text-body2-semibold min-h-44 underline">
+                            초대장 목록으로
+                        </Link>
+                    </div>
+                )}
             <InvitationCard
                 Graphic={<CardBobGraphic />}
                 editText={invitation?.message ?? ''}

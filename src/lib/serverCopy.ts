@@ -49,7 +49,8 @@ const SPRING_REASON_COPY: Record<string, string> = {
         '참여한 친구가 있어서 삭제할 수 없어요. 공고를 마감해 주세요.',
     // 쿠폰 사용(CouponCommandService)
     '이미 사용한 쿠폰입니다.': '이미 사용한 쿠폰이에요.',
-    '만료된 쿠폰입니다.': '사용 기간이 지난 쿠폰이에요.'
+    '만료된 쿠폰입니다.': '사용 기간이 지난 쿠폰이에요.',
+    '쿠폰을 찾을 수 없습니다.': '이미 없어진 쿠폰이에요.'
 }
 
 export function springReasonCopy(error: unknown): string | undefined {
