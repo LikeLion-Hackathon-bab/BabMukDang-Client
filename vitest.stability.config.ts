@@ -11,6 +11,7 @@ export default defineConfig({
         environment: 'jsdom',
         include: [
             'src/pages/stability.test.tsx',
+            'src/hooks/useRouteEnter.test.tsx',
             'src/apis/push.test.ts',
             'src/apis/article.like.test.ts',
             'src/apis/notification.readAll.test.ts',
@@ -25,6 +26,8 @@ export default defineConfig({
             'src/pages/match-onboarding/voteRetryGuard.test.tsx',
             'src/components/shared/RestaurantCard.blank.test.tsx',
             'src/query/mealStatusQuery.test.tsx',
+            // 설정 화면과 그 아래 화면(탈퇴·알림 설정·약관·차단 목록),
+            'src/pages/settings/**/*.test.tsx',
             'src/apis/mealSuggestion.test.ts',
             'src/components/features/home/post/MealSuggestionCard.test.tsx',
             // 마이페이지 아래 화면(내 식사 통계·지난 밥 인증 내역)

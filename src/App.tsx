@@ -102,6 +102,10 @@ const ProfileEditPage = lazyPage(
     () => import('@/pages/profile/ProfileEditPage'),
     'ProfileEditPage'
 )
+const MenuPhotoCreditsPage = lazyPage(
+    () => import('@/pages/profile/MenuPhotoCreditsPage'),
+    'MenuPhotoCreditsPage'
+)
 const BobCheckHistoryPage = lazyPage(
     () => import('@/pages/profile/BobCheckHistoryPage'),
     'BobCheckHistoryPage'
@@ -133,6 +137,14 @@ const InvitePage = lazyPage(
 const ChallengePage = lazyPage(
     () => import('@/pages/profile/ChallengePage'),
     'ChallengePage'
+)
+const SettingsPage = lazyPage(
+    () => import('@/pages/settings/SettingsPage'),
+    'SettingsPage'
+)
+const WithdrawPage = lazyPage(
+    () => import('@/pages/settings/WithdrawPage'),
+    'WithdrawPage'
 )
 const FriendProfilePage = lazyPage(
     () => import('@/pages/profile/FriendProfilePage'),
@@ -271,8 +283,20 @@ function App() {
                                 element={<MyStatsPage />}
                             />
                             <Route
+                                path="/credits/menu-photos"
+                                element={<MenuPhotoCreditsPage />}
+                            />
+                            <Route
                                 path="/challenge"
                                 element={<ChallengePage />}
+                            />
+                            <Route
+                                path="/settings"
+                                element={<SettingsPage />}
+                            />
+                            <Route
+                                path="/settings/withdraw"
+                                element={<WithdrawPage />}
                             />
                             <Route
                                 path="/friend-profile"

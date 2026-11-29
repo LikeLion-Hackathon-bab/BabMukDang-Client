@@ -17,6 +17,8 @@ import {
 
 const body = {
     status: 'PENDING',
+    analysis: 'SUCCEEDED',
+    revision: 0,
     current: null,
     candidates: [{ code: '01014004', label: '비빔밥', confidence: 0.6 }]
 }
@@ -68,5 +70,36 @@ describe('meal-suggestion API', () => {
             expect.stringMatching(/\/articles\/7\/meal-suggestion$/),
             { code: null }
         )
+    })
+
+    it('analysis·revision이 없는 예전 응답은 SUCCEEDED·null로 읽는다', () => {
+        const old = {
+            status: 'PENDING',
+            current: null,
+            candidates: body.candidates
+        }
+        expect(parseMealSuggestion(old)).toEqual({
+            ...old,
+            analysis: 'SUCCEEDED',
+            revision: null
+        })
+        expect(
+            parseMealSuggestion({ ...body, analysis: 'WHAT', revision: 1.5 })
+        ).toMatchObject({ analysis: 'SUCCEEDED', revision: null })
+        expect(
+            parseMealSuggestion({ ...body, analysis: 'PROCESSING' })
+        ).toMatchObject({ analysis: 'PROCESSING', revision: 0 })
+    })
+
+    it('revision을 주면 본문에 넣는다', async () => {
+        put.mockResolvedValue({ status: 200, data: body })
+        await putMealSuggestion(7, '02011027', 3)
+        await putMealSuggestion(7, null, 0)
+        await putMealSuggestion(7, '02011027', null)
+        expect(put.mock.calls.map(c => c[1])).toEqual([
+            { code: '02011027', revision: 3 },
+            { code: null, revision: 0 },
+            { code: '02011027' }
+        ])
     })
 })
