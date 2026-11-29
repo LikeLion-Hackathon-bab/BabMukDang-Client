@@ -27,7 +27,9 @@ test('두 번 눌러도 초대장 요청은 1건이고 성공 안내가 남는�
     ).toBeVisible()
     await page.waitForTimeout(500)
     expect(sent).toEqual([{ inviteeId: { id: 2 }, message: '같이 밥 먹을래?' }])
-    await expect(page.getByRole('status')).toContainText('초대장을 보냈어요.')
+    await expect(
+        page.getByRole('status').filter({ hasText: /\S/ })
+    ).toContainText('초대장을 보냈어요.')
     await expect(
         page.getByText('이미 이 친구에게 보낸 초대장이 있어요.')
     ).toHaveCount(0)
