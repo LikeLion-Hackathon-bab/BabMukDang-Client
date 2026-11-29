@@ -33,7 +33,10 @@ export const PostCardContent = ({
     useEffect(() => {
         setCurrentLikeCount(likeCount)
     }, [likeCount])
+    // 좋아요가 된 순간마다 하트를 한 번 튀게 한다(key 를 바꿔 애니메이션을 다시 시작)
+    const [likePop, setLikePop] = useState(0)
     const onSuccess = (data: LikePostResponse) => {
+        if (data.liked && !isLiked) setLikePop(n => n + 1)
         setIsLiked(data.liked)
         setCurrentLikeCount(data.likeCount)
     }
@@ -99,8 +102,9 @@ export const PostCardContent = ({
                     className="relative flex min-h-40 items-center justify-center gap-8 rounded-full bg-white/30 px-12 py-12 before:absolute before:-inset-2 before:content-['']">
                     {isLiked ? (
                         <HeartFilledIcon
+                            key={likePop}
                             aria-hidden="true"
-                            className="size-16"
+                            className={`size-16 ${likePop ? 'motion-like-pop' : ''}`}
                         />
                     ) : (
                         <HeartWhiteIcon
