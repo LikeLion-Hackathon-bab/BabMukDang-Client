@@ -92,6 +92,8 @@ const SocketContext = createContext<{
     withSeq: <T extends object>(payload: T) => T & { stageSeq?: number }
     // 지금 단계 마감을 1분 늘린다(단계마다 한 번)
     extendStage: () => void
+    // 확정 전에 앞 단계(장소 투표·메뉴 등)로 돌아가 다시 고른다
+    recoordinate: (stage: string) => void
 } | null>(null)
 export const useSocket = () => {
     const ctx = useContext(SocketContext)
@@ -547,6 +549,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const extendStage = () => {
         socket?.emit('extend-stage', withSeq({}))
     }
+    const recoordinate = (target: string) => {
+        socket?.emit('recoordinate', withSeq({ stage: target }))
+    }
 
     return (
         <SocketContext.Provider
@@ -580,7 +585,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 stageSeq,
                 stageTimer,
                 withSeq,
-                extendStage
+                extendStage,
+                recoordinate
             }}>
             {connectionFailed &&
                 (connectionDenied ? (

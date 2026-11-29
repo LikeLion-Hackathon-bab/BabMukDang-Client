@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+    recoordinateTargets,
     formatRemaining,
     remainingMs,
     spokenRemaining,
@@ -31,5 +32,20 @@ describe('단계 마감 표시', () => {
         expect(spokenRemaining(125_000)).toBe('2분 5초')
         expect(spokenRemaining(60_000)).toBe('1분')
         expect(spokenRemaining(9_000)).toBe('9초')
+    })
+})
+
+describe('재조율로 돌아갈 단계', () => {
+    it('공고방 식당 단계에서는 장소·못 먹는 메뉴·메뉴', () => {
+        expect(
+            recoordinateTargets('announcement', 'restaurant').map(t => t.stage)
+        ).toEqual(['location-vote', 'exclude-menu', 'menu'])
+    })
+    it('초대방 시간 단계에서는 날짜만, 공고방 장소 투표 단계에서는 없음', () => {
+        expect(recoordinateTargets('invitation', 'time')).toEqual([
+            { stage: 'date', label: '날짜·시간 다시 고르기' }
+        ])
+        expect(recoordinateTargets('announcement', 'location-vote')).toEqual([])
+        expect(recoordinateTargets('announcement', 'finish')).toEqual([])
     })
 })
