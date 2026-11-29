@@ -116,7 +116,7 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
                 aria-modal="true"
                 aria-labelledby="chat-modal-title"
                 tabIndex={-1}
-                className="chat-sheet shadow-drop-1 rounded-t-16 w-app relative flex h-[80dvh] flex-col">
+                className="chat-sheet shadow-drop-1 rounded-t-16 w-app absolute bottom-0 flex h-[80dvh] flex-col">
                 <ChatHeader onClose={onClose} />
                 {/* 메시지 영역 */}
                 <div
