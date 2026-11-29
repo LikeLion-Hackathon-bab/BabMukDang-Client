@@ -21,14 +21,16 @@ export const PostCardHeader = ({
 }) => {
     const { userId } = useAuthStore()
     // 내 게시물에 나를 태그한 값이 서버에 있어도 "@나" 칩은 그리지 않는다
-    const tagIds = (tags ?? []).filter(id => String(id) !== userId)
-    const { data: profiles } = useGetProfiles(tagIds)
-    const tagLabels = tagIds.length
-        ? summarizeTags(
-              (profiles ?? []).map(p => p.username).filter(Boolean),
-              tagIds.length
-          )
-        : []
+    const tagIds = [...new Set(tags ?? [])].filter(id => String(id) !== userId)
+    const { data: profiles, isLoading: tagsLoading } = useGetProfiles(tagIds)
+    // 받는 중에는 '외 N인'이 잠깐 보였다 바뀌지 않게 칩을 숨긴다
+    const tagLabels =
+        tagIds.length && !tagsLoading
+            ? summarizeTags(
+                  (profiles ?? []).map(p => p.username).filter(Boolean),
+                  tagIds.length
+              )
+            : []
     const cache = useQueryClient()
     const { mutate: deletePost, isPending: isDeleting } = useDeleteArticle(
         () => {
