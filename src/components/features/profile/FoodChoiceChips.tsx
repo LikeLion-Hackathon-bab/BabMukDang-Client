@@ -167,7 +167,9 @@ export function FoodChoiceChips({
                         onBlur={e => {
                             // 빈 채로 칸을 벗어나면 닫는다(포커스는 옮겨 간 곳에 그대로 둔다).
                             // '추가'·'닫기' 버튼으로 옮겨 가는 것은 닫지 않는다.
+                            // 알레르기 동의 창이 포커스를 가져가는 동안에도 열어 둔다.
                             if (
+                                !busy.current &&
                                 !text.trim() &&
                                 !e.currentTarget.parentElement?.contains(
                                     e.relatedTarget as Node | null
