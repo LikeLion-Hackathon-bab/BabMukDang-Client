@@ -38,11 +38,11 @@ export const useGetArticleComments = (articleId: number) => {
 }
 
 export const useGetHomeArticles = () => {
-    const { data, isLoading, error } = useQuery({
+    const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['homeArticles'],
         queryFn: getHomeArticles
     })
-    return { data: data, isLoading, error }
+    return { data: data, isLoading, error, refetch }
 }
 
 export const useGetArticlesByAuthor = (authorId: number) => {
