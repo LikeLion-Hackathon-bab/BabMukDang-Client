@@ -1,4 +1,5 @@
 import { useMemo } from 'react'
+import { isAxiosError } from 'axios'
 import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { compressImage } from '@/lib/compressImage'
 import { mergeHomePages, nextHomePage } from '@/lib/homeFeed'
@@ -92,14 +93,21 @@ type UploadAndPostVars = {
 // 화면을 오가도 File 은 같은 객체라 남고, 다른 사진을 고르면 새로 시작한다.
 const attempts = new WeakMap<File, { cdnUrl: string; idempotencyKey: string }>()
 
-// 영문·숫자·- 로 된 36자. randomUUID 는 https 나 localhost 에서만 있다.
-export const newIdempotencyKey = () =>
-    typeof crypto !== 'undefined' && 'randomUUID' in crypto
-        ? crypto.randomUUID()
-        : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`.padEnd(
-              16,
-              '0'
-          )
+// 영문·숫자·- 로 된 키(서버 형식: 8~64자). randomUUID 는 https 나 localhost 에서만 있다.
+export const newIdempotencyKey = () => {
+    if (typeof crypto !== 'undefined' && 'randomUUID' in crypto)
+        return crypto.randomUUID()
+    const part = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0')
+    return `${Date.now().toString(36)}-${part()}-${part()}`
+}
+
+// 서버가 받았는지 모를 때만 같은 사진·키로 다시 보낸다(응답 없음, 시간 초과, 5xx 등).
+// 4xx 는 서버가 받고 거절했다는 뜻이라, 같은 값으로 다시 보내도 또 거절된다. 그때는 처음부터 다시 올린다.
+const keepForRetry = (e: unknown) => {
+    const status = isAxiosError(e) ? e.response?.status : undefined
+    if (status === undefined) return true
+    return status >= 500 || status === 401 || status === 408 || status === 429
+}
 
 export const useUploadArticle = (
     onSuccess: () => void,
@@ -129,10 +137,15 @@ export const useUploadArticle = (
 
             // 3) Spring에 게시물 생성
             const req = buildRequest(attempt.cdnUrl) // ← imageUrl을 여기서 주입
-            await postArticle({
-                ...req,
-                idempotencyKey: attempt.idempotencyKey
-            })
+            try {
+                await postArticle({
+                    ...req,
+                    idempotencyKey: attempt.idempotencyKey
+                })
+            } catch (e) {
+                if (!keepForRetry(e)) attempts.delete(file)
+                throw e
+            }
             attempts.delete(file)
         },
         onSuccess,
