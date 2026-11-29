@@ -134,6 +134,10 @@ const SettingsPage = lazyPage(
     () => import('@/pages/settings/SettingsPage'),
     'SettingsPage'
 )
+const WithdrawPage = lazyPage(
+    () => import('@/pages/settings/WithdrawPage'),
+    'WithdrawPage'
+)
 const FriendProfilePage = lazyPage(
     () => import('@/pages/profile/FriendProfilePage'),
     'FriendProfilePage'
@@ -273,6 +277,10 @@ function App() {
                             <Route
                                 path="/settings"
                                 element={<SettingsPage />}
+                            />
+                            <Route
+                                path="/settings/withdraw"
+                                element={<WithdrawPage />}
                             />
                             <Route
                                 path="/friend-profile"

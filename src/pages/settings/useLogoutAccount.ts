@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { logout as logoutAccount } from '@/apis/auth'
 import { unregisterPushTokenBeforeLogout } from '@/apis/push'
 import { useAuthStore } from '@/store'
+import { clearResumePath } from '@/lib/resumeAfterLogin'
 
 /** 이 기기에서 로그아웃한다. 프로필 화면과 설정 화면이 같이 쓴다. */
 export function useLogoutAccount() {
@@ -17,6 +18,7 @@ export function useLogoutAccount() {
             return logoutAccount()
         },
         onSuccess: () => {
+            clearResumePath()
             clearSession()
             cache.clear()
             navigate('/login', { replace: true })
