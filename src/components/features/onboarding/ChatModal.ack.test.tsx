@@ -159,4 +159,63 @@ describe('ChatModal 전송 확인', () => {
         expect(log.indexOf('둘째')).toBeLessThan(log.indexOf('셋째'))
         expect(screen.getAllByText('셋째')).toHaveLength(1)
     })
+    it('끊긴 동안 실패로 보인 메시지가 다시 붙은 뒤 서버에 있으면 보냄으로 바꾼다', () => {
+        render(
+            <ChatModal
+                isOpen
+                onClose={() => {}}
+            />
+        )
+        act(() => fire('chat-features', { ack: true }))
+        type('끊긴 사이')
+        for (let i = 0; i < 3; i++) {
+            act(() => {
+                sent[i].cb!(timeoutErr())
+                vi.runOnlyPendingTimers()
+            })
+        }
+        expect(screen.getByText('보내지 못했어요.')).toBeTruthy()
+        const cid = (sent[0].payload as { clientMessageId: string })
+            .clientMessageId
+        act(() => fire('disconnect'))
+        act(() => fire('connect'))
+        act(() => fire('chat-features', { ack: true }))
+        act(() => {
+            vi.advanceTimersByTime(1000)
+        })
+        const sync = sent.find(s => s.event === 'chat-sync')
+        expect(sync?.payload).toEqual({ afterSeq: 0 })
+        act(() =>
+            sync!.cb!(null, {
+                messages: [
+                    {
+                        messageId: 'm1',
+                        roomId: 'r1',
+                        user: { userId: 'me', username: '나' },
+                        text: '끊긴 사이',
+                        createdAt: new Date().toISOString(),
+                        seq: 1,
+                        clientMessageId: cid
+                    }
+                ]
+            })
+        )
+        expect(screen.queryByText('보내지 못했어요.')).toBeNull()
+        expect(screen.getAllByText('끊긴 사이')).toHaveLength(1)
+    })
+
+    it('끊기면 기능 알림을 다시 받을 때까지 예전처럼 한 번만 보낸다', () => {
+        render(
+            <ChatModal
+                isOpen
+                onClose={() => {}}
+            />
+        )
+        act(() => fire('chat-features', { ack: true }))
+        act(() => fire('disconnect'))
+        act(() => fire('connect'))
+        type('옛 서버')
+        expect(sent.at(-1)?.payload).toEqual({ text: '옛 서버' })
+        expect(sent.at(-1)?.cb).toBeUndefined()
+    })
 })

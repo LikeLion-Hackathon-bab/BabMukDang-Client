@@ -152,10 +152,28 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
         const handleFeatures = (data?: { ack?: unknown }) => {
             ackRef.current = data?.ack === true
         }
+        // 다시 붙은 서버가 옛 버전일 수 있다. 기능 알림을 다시 받을 때까지 예전 방식으로 보낸다
+        const handleDisconnect = () => {
+            ackRef.current = false
+        }
+        // 끊긴 동안 쌓였던 전송은 다시 붙을 때 서버로 간다. 그 답은 이미 시간이 지나 버려지므로
+        // 잠시 뒤 빠진 메시지를 다시 받아 '보내는 중'·'보내지 못했어요'를 서버 기록으로 바꾼다
+        let resync: ReturnType<typeof setTimeout> | undefined
+        const handleConnect = () => {
+            clearTimeout(resync)
+            resync = setTimeout(() => {
+                if (ackRef.current) syncAfter(lastSeqRef.current)
+            }, 1000)
+        }
         socket.on('chat-message', handleChatMessage)
         socket.on('chat-messages', handleChatMessages)
         socket.on('chat-features', handleFeatures)
+        socket.on('disconnect', handleDisconnect)
+        socket.on('connect', handleConnect)
         return () => {
+            clearTimeout(resync)
+            socket.off('disconnect', handleDisconnect)
+            socket.off('connect', handleConnect)
             socket.off('chat-message', handleChatMessage)
             socket.off('chat-messages', handleChatMessages)
             socket.off('chat-features', handleFeatures)
