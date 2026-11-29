@@ -27,6 +27,7 @@ export type ReferralRewardStatus =
     | 'QUALIFIED'
     | 'REWARDED'
     | 'EXPIRED'
+    | 'INELIGIBLE'
 
 // Spring ReferralStatusResponse (GET /api/v1/referrals/me/status)
 export interface ReferralStatusResponse {

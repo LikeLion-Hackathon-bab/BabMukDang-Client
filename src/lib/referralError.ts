@@ -7,11 +7,6 @@ const REFERRAL_ERROR_COPY: Record<string, string> = {
     REFERRAL_CODE_ALREADY_USED: '이미 사용된 초대 코드예요.',
     REFERRAL_ALREADY_REDEEMED: '초대 코드는 한 번만 등록할 수 있어요.',
     SELF_REFERRAL_NOT_ALLOWED: '내 초대 코드는 등록할 수 없어요.',
-    REFERRAL_NOT_NEW_MEMBER:
-        '초대 코드는 가입하고 7일 안에만 등록할 수 있어요.',
-    REFERRAL_MUTUAL: '서로의 초대 코드는 등록할 수 없어요.',
-    REFERRAL_REJOINED_ACCOUNT:
-        '이 카카오 계정은 이미 초대 코드를 등록한 적이 있어요.',
     REQUEST_001: '초대 코드를 다시 확인해 주세요.'
 }
 

@@ -1,6 +1,6 @@
 import { kstParts, parseServerTime } from '@/lib/serverTime'
 
-type Status = 'PENDING' | 'QUALIFIED' | 'REWARDED' | 'EXPIRED'
+type Status = 'PENDING' | 'QUALIFIED' | 'REWARDED' | 'EXPIRED' | 'INELIGIBLE'
 
 // '2026-12-29T10:00:00' → '12월 29일'(한국 날짜)
 export const kstMonthDay = (value: string | null | undefined) => {
@@ -32,6 +32,8 @@ export function inviteeStatusLabel(item: {
                 : '친구만 쿠폰 받음 · 초대 보상 한도를 다 썼어요'
         case 'EXPIRED':
             return '기간이 지나 보상 없음'
+        case 'INELIGIBLE':
+            return '친구가 됐어요 · 보상 대상 아님'
     }
 }
 
@@ -52,5 +54,8 @@ export function invitedStatusLabel(item: {
             return '초대 보상 쿠폰을 받았어요. 쿠폰 보관함에서 확인해 보세요.'
         case 'EXPIRED':
             return '첫 밥 인증 기간이 지나 초대 보상은 없어요.'
+        // 가입 7일이 지났거나, 서로 등록했거나, 같은 카카오 계정으로 이미 등록한 적이 있을 때
+        case 'INELIGIBLE':
+            return `${item.inviterName}님과 친구가 됐어요. 초대 보상은 새로 가입한 분이 처음 등록할 때만 드려요.`
     }
 }

@@ -22,6 +22,9 @@ describe('추천 현황 문구', () => {
         expect(inviteeStatusLabel({ ...base, status: 'QUALIFIED' })).toBe(
             '쿠폰 준비 중'
         )
+        expect(inviteeStatusLabel({ ...base, status: 'INELIGIBLE' })).toBe(
+            '친구가 됐어요 · 보상 대상 아님'
+        )
         expect(inviteeStatusLabel({ ...base, status: 'REWARDED' })).toBe(
             '쿠폰 받음'
         )
@@ -46,6 +49,18 @@ describe('추천 현황 문구', () => {
             })
         ).toBe(
             '민수님의 초대로 가입했어요. 12월 29일까지 첫 밥 인증을 하면 두 분 모두 쿠폰을 받아요.'
+        )
+    })
+
+    it('보상 대상이 아닌 등록은 친구가 된 것만 알린다', () => {
+        expect(
+            invitedStatusLabel({
+                inviterName: '민준',
+                status: 'INELIGIBLE',
+                qualifyDeadline: null
+            })
+        ).toBe(
+            '민준님과 친구가 됐어요. 초대 보상은 새로 가입한 분이 처음 등록할 때만 드려요.'
         )
     })
 })

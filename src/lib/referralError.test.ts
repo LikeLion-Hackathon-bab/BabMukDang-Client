@@ -23,18 +23,6 @@ describe('초대 코드 등록 실패 문구(CE-03)', () => {
         )
     })
 
-    it('보상만 노린 등록(오래된 회원·서로 등록·재가입)을 막은 이유를 알려 준다', () => {
-        expect(referralErrorMessage(400, 'REFERRAL_NOT_NEW_MEMBER')).toBe(
-            '초대 코드는 가입하고 7일 안에만 등록할 수 있어요.'
-        )
-        expect(referralErrorMessage(400, 'REFERRAL_MUTUAL')).toBe(
-            '서로의 초대 코드는 등록할 수 없어요.'
-        )
-        expect(referralErrorMessage(409, 'REFERRAL_REJOINED_ACCOUNT')).toBe(
-            '이 카카오 계정은 이미 초대 코드를 등록한 적이 있어요.'
-        )
-    })
-
     it('모르는 code는 상태 코드로 고르고, 그 밖은 기본 문구', () => {
         expect(referralErrorMessage(404)).toBe('유효하지 않은 초대 코드예요.')
         expect(referralErrorMessage(400, 'SOMETHING_NEW')).toBe(
