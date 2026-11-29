@@ -54,3 +54,18 @@ describe('헤더 읽지 않은 알림 배지(13번 결함 3, F25)', () => {
         expect(screen.getByRole('link', { name: '알림' }).textContent).toBe('')
     })
 })
+
+describe('머리 영역 글 커서(HD-01)', () => {
+    afterEach(cleanup)
+
+    it('머리 영역은 글 선택을 꺼서 빈 곳을 눌러도 커서가 생기지 않는다', () => {
+        const { container } = render(
+            <MemoryRouter>
+                <Header />
+            </MemoryRouter>
+        )
+        expect(container.querySelector('header')?.classList).toContain(
+            'select-none'
+        )
+    })
+})
