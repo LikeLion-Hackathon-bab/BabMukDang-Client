@@ -110,9 +110,20 @@ const ContentBlocker = () => {
                     <Outlet />
                 </Suspense>
             ) : (
-                <div className="flex h-full w-full items-center justify-center">
-                    오류가 발생했습니다. 다시 시도해주세요.
-                    <button onClick={() => navigate('/')}>홈으로 이동</button>
+                // 소켓이 없는 때는 로그인 갱신을 기다리는 중이다. 갱신이 실패하면 SocketContext가
+                // 홈으로 보낸다. 그래서 오류 문구 대신 들어가는 중이라고 알린다(CE-30).
+                <div className="flex h-full w-full flex-col items-center justify-center gap-12 py-40">
+                    <p
+                        role="status"
+                        className="text-body2-medium text-gray-5">
+                        대기실에 들어가는 중…
+                    </p>
+                    <button
+                        type="button"
+                        className="text-body2-semibold text-gray-7 min-h-44 underline"
+                        onClick={() => navigate('/')}>
+                        홈으로 가기
+                    </button>
                 </div>
             )}
         </div>
