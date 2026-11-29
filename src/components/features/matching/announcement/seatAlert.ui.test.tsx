@@ -221,6 +221,20 @@ describe('승인제 참여(E2E-12)', () => {
         expect(screen.getByRole('button', { name: '참여 신청' })).toBeTruthy()
     })
 
+    it('모집 중 공고에 참여했으면 참여를 취소할 수 있다', () => {
+        render(wrap(<AnnouncementCarousel announcements={[post({})]} />))
+        fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
+        act(() =>
+            (m.joinOk as (r: unknown) => void)({ data: { status: 'JOINED' } })
+        )
+        expect(screen.getByRole('button', { name: '참여 완료' })).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: '참여 취소하기' }))
+        expect(m.withdraw).toHaveBeenCalledWith(7)
+        act(() => (m.withdrawOk as () => void)())
+        expect(screen.getByText('참여를 취소했어요.')).toBeTruthy()
+        expect(screen.getByRole('button', { name: '참여하기' })).toBeTruthy()
+    })
+
     it('서버가 대기·거절 상태를 주면 그대로 보인다', () => {
         const { unmount } = render(
             wrap(
