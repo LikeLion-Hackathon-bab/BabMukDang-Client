@@ -7,7 +7,13 @@ import {
 } from '@/assets/icons'
 import { TagPerson } from '@/components'
 import { COLORS } from '@/constants/colors'
-import type { MeetingResponse } from '@/apis/meeting'
+import {
+    isCancelledMeeting,
+    type MeetingCancelOutcome,
+    type MeetingResponse
+} from '@/apis/meeting'
+import { MeetingCancelActions } from './MeetingCancelActions'
+import { MeetingAttendanceActions } from './MeetingAttendanceActions'
 
 // 밥약 상세(19번 V3). 시안(지도·식당 사진)은 피그마 한도로 대조하지 못해,
 // 목록 카드와 같은 토큰으로 식당·장소·시각·참여자를 나눠 보이고 뒤로 가기를 아이콘 버튼으로 둔다.
@@ -18,7 +24,9 @@ export function MeetingDetailView({
     isError,
     notFound = false,
     onRetry,
-    onBack
+    onBack,
+    onCancelDone,
+    notice
 }: {
     meeting: MeetingResponse
     detail?: MeetingResponse
@@ -28,9 +36,14 @@ export function MeetingDetailView({
     notFound?: boolean
     onRetry: () => void
     onBack: () => void
+    // 약속 취소·빠지기가 끝났을 때(#331)
+    onCancelDone?: (outcome: MeetingCancelOutcome) => void
+    // 화면 위에 잠깐 보일 안내(예: 약속을 취소했어요.)
+    notice?: string
 }) {
     // 상세가 오기 전에는 목록에서 받은 값을 먼저 보인다
     const data = detail ?? meeting
+    const cancelled = isCancelledMeeting(data)
     return (
         <div className="flex flex-col gap-20 py-16">
             <div className="flex items-center gap-8">
@@ -43,6 +56,20 @@ export function MeetingDetailView({
                 </button>
                 <h1 className="text-title2-semibold text-black">밥약 상세</h1>
             </div>
+            {notice && (
+                <p
+                    role="status"
+                    className="rounded-12 text-body2-medium text-gray-7 bg-white px-16 py-12 break-keep">
+                    {notice}
+                </p>
+            )}
+            {cancelled && !notice && (
+                <p
+                    role="status"
+                    className="rounded-12 text-body2-semibold text-gray-7 bg-white px-16 py-12 break-keep">
+                    취소된 약속이에요.
+                </p>
+            )}
             {isError && notFound && (
                 <p
                     role="alert"
@@ -69,6 +96,11 @@ export function MeetingDetailView({
                     )}
                     <h2 className="text-title1-bold text-black">
                         {data.restaurant}
+                        {cancelled && (
+                            <span className="text-caption-medium text-gray-7 bg-gray-2 ml-8 rounded-full px-8 py-2 align-middle">
+                                취소됨
+                            </span>
+                        )}
                     </h2>
                 </div>
                 <dl className="rounded-12 border-primary-400 flex flex-col gap-8 border p-16">
@@ -107,16 +139,33 @@ export function MeetingDetailView({
                     </span>
                     <ul className="flex flex-wrap gap-8">
                         {data.participants.map((person, i) => (
-                            <li key={`${person.name}-${i}`}>
+                            <li
+                                key={`${person.name}-${i}`}
+                                className="flex items-center gap-4">
                                 <TagPerson
                                     name={person.name}
                                     orange
                                 />
+                                {/* 참석을 확인한 사람만 표시한다. 확인 안 한 사람에게는 아무 표시도 하지 않는다(#345) */}
+                                {person.attended && (
+                                    <span className="text-caption-medium text-primary-700">
+                                        참석
+                                    </span>
+                                )}
                             </li>
                         ))}
                     </ul>
                 </div>
             </section>
+            {/* 참석 확인(#345)도 상세가 온 뒤에만. 약속 시각 전·취소된 약속은 스스로 숨는다 */}
+            {detail && <MeetingAttendanceActions meeting={detail} />}
+            {/* 상세가 도착한 뒤에만 버튼을 보인다(목록 값만으로는 지금 할 수 있는지 모른다) */}
+            {detail && onCancelDone && (
+                <MeetingCancelActions
+                    meeting={detail}
+                    onDone={onCancelDone}
+                />
+            )}
         </div>
     )
 }
