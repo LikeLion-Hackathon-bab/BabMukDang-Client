@@ -106,10 +106,10 @@ export function UploadPage() {
                             </p>
                         ) : isFriendError && !friendMeals ? (
                             // 다시 불러올 방법이 없었다(CE-27).
-                            <div
-                                role="alert"
-                                className="flex items-center justify-between gap-12">
-                                <p className="text-body2-medium text-gray-6">
+                            <div className="flex items-center justify-between gap-12">
+                                <p
+                                    role="alert"
+                                    className="text-body2-medium text-gray-6">
                                     친구 목록을 불러오지 못했어요.
                                 </p>
                                 <button

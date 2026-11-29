@@ -84,6 +84,7 @@ function FriendInviteModalContent({
         try {
             url = await getLink()
         } catch {
+            setFallbackUrl('')
             setMessage('초대 링크를 만들지 못했어요. 다시 시도해 주세요.')
             return
         }
@@ -104,6 +105,7 @@ function FriendInviteModalContent({
         try {
             url = await getLink()
         } catch {
+            setFallbackUrl('')
             setMessage('초대 링크를 만들지 못했어요. 다시 시도해 주세요.')
             return
         }
