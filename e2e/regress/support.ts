@@ -177,14 +177,18 @@ export async function mockBackend(context: BrowserContext, handler?: Handler) {
                 })
             )
         if (path === '/api/v1/posts') return json(route, ok([]))
-        // 홈 피드는 쪽 단위 응답이다(배열로 답하면 홈이 오류 화면이 된다).
+        // 홈 피드는 감싸지 않은 쪽 단위 응답이다(#195). 빈 배열로 답하면 홈이 깨져 다른 시험까지 막는다.
         if (path === '/api/v1/articles/home')
             return json(route, {
                 content: [],
                 number: 0,
-                last: true,
+                size: 10,
                 first: true,
-                empty: true
+                last: true,
+                empty: true,
+                numberOfElements: 0,
+                totalElements: 0,
+                totalPages: 0
             })
         if (method !== 'GET') return json(route, ok(null))
         return json(route, ok([]))
