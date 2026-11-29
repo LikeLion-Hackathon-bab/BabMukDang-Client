@@ -1,27 +1,23 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react'
-import {
-    CommentIcon,
-    DeleteIcon,
-    DeleteCircleIcon,
-    SendIcon
-} from '@/assets/icons'
+import { CommentIcon, DeleteIcon } from '@/assets/icons'
 import { COLORS } from '@/constants/colors'
 import { useSocket } from '@/contexts/SocketContext'
 import { ChatInput } from '@/components/shared'
 import { useAuthStore } from '@/store'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { isChatPayload } from '@/lib/roomNotice'
-interface ChatMessageDto {
-    messageId: string
-    roomId: string
-    user: {
-        userId: string | null
-        username: string
-    }
-    text?: string
-    imageUrl?: string
-    createdAt: string
-}
+import {
+    applyAck,
+    maxSeq,
+    mergeLines,
+    newClientMessageId,
+    sendWithAck,
+    setStatus,
+    withPending,
+    type ChatAck,
+    type ChatLine
+} from '@/lib/chatDelivery'
+type ChatMessageDto = ChatLine
 
 interface ChatModalProps {
     isOpen: boolean
@@ -51,23 +47,55 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
         [isOpen]
     )
 
+    // Socket 이 ack·같은 id 알아보기를 하는지(chat-features). 옛 Socket 이면 예전처럼 한 번만 보낸다
+    const ackRef = useRef(false)
+    const lastSeqRef = useRef(0)
+    const deliver = (text: string, clientMessageId: string) => {
+        if (!socket) return
+        if (!ackRef.current) {
+            socket.emit('chat-message', { text })
+            return
+        }
+        sendWithAck(
+            socket,
+            { text, clientMessageId },
+            (ack: ChatAck) => {
+                if (typeof ack.seq === 'number')
+                    lastSeqRef.current = Math.max(lastSeqRef.current, ack.seq)
+                setMessages(prev => applyAck(prev, clientMessageId, ack))
+            },
+            () =>
+                setMessages(prev => setStatus(prev, clientMessageId, 'failed'))
+        )
+    }
     // 메시지 전송
     const handleSendMessage = () => {
-        if (newMessage.trim()) {
-            const message: ChatMessageDto = {
-                messageId: Date.now().toString(),
-                roomId: roomId ?? socketRoomId ?? '',
-                user: {
-                    userId: userId,
-                    username: '나'
-                },
-                text: newMessage.trim(),
-                createdAt: new Date().toISOString()
-            }
-            setMessages(prev => [...prev, message])
-            setNewMessage('')
-            socket?.emit('chat-message', message)
+        const text = newMessage.trim()
+        if (!text) return
+        const clientMessageId = newClientMessageId()
+        const message: ChatMessageDto = {
+            messageId: `local-${clientMessageId}`,
+            roomId: roomId ?? socketRoomId ?? '',
+            user: {
+                userId: userId,
+                username: '나'
+            },
+            text,
+            createdAt: new Date().toISOString(),
+            clientMessageId,
+            status: ackRef.current ? 'sending' : undefined
         }
+        setMessages(prev => [...prev, message])
+        setNewMessage('')
+        deliver(text, clientMessageId)
+    }
+    // 보내지 못한 줄을 같은 id 로 다시 보낸다(서버가 이미 받았으면 하나로 처리한다)
+    const retry = (message: ChatMessageDto) => {
+        if (!message.clientMessageId || !message.text) return
+        setMessages(prev =>
+            setStatus(prev, message.clientMessageId!, 'sending')
+        )
+        deliver(message.text, message.clientMessageId)
     }
 
     // Enter 키로 메시지 전송
@@ -87,19 +115,50 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
     useEffect(() => {
         if (!socket) return
         // 오류 본문({ok:false})이나 user 가 없는 값은 채팅 줄로 넣지 않는다. 넣으면 그릴 때 화면이 깨진다(CE-07)
+        // 번호가 건너뛰면(받지 못한 메시지) 그 뒤 것을 다시 받는다
+        const syncAfter = (afterSeq: number) => {
+            socket
+                .timeout?.(5000)
+                .emit(
+                    'chat-sync',
+                    { afterSeq },
+                    (err: Error | null, res?: { messages?: unknown }) => {
+                        if (err || !Array.isArray(res?.messages)) return
+                        const got = res.messages.filter(
+                            isChatPayload
+                        ) as ChatMessageDto[]
+                        lastSeqRef.current = maxSeq(got, lastSeqRef.current)
+                        setMessages(prev => mergeLines(prev, got))
+                    }
+                )
+        }
         const handleChatMessage = (message: unknown) => {
             if (!isChatPayload(message)) return
-            setMessages(prev => [...prev, message as ChatMessageDto])
+            const line = message as ChatMessageDto
+            if (ackRef.current && typeof line.seq === 'number') {
+                if (line.seq > lastSeqRef.current + 1)
+                    syncAfter(lastSeqRef.current)
+                lastSeqRef.current = Math.max(lastSeqRef.current, line.seq)
+            }
+            // 같은 메시지가 두 번 와도 한 줄만 보인다
+            setMessages(prev => mergeLines(prev, [line]))
         }
         const handleChatMessages = (messages: unknown) => {
             if (!Array.isArray(messages)) return
-            setMessages(messages.filter(isChatPayload) as ChatMessageDto[])
+            const history = messages.filter(isChatPayload) as ChatMessageDto[]
+            lastSeqRef.current = maxSeq(history)
+            setMessages(prev => withPending(history, prev))
+        }
+        const handleFeatures = (data?: { ack?: unknown }) => {
+            ackRef.current = data?.ack === true
         }
         socket.on('chat-message', handleChatMessage)
         socket.on('chat-messages', handleChatMessages)
+        socket.on('chat-features', handleFeatures)
         return () => {
             socket.off('chat-message', handleChatMessage)
             socket.off('chat-messages', handleChatMessages)
+            socket.off('chat-features', handleFeatures)
         }
     }, [socket])
     useEffect(() => {
@@ -132,6 +191,7 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
                             <ChatMessageMy
                                 key={`${message.messageId}-${index}`}
                                 message={message}
+                                onRetry={() => retry(message)}
                             />
                         ) : (
                             <ChatMessageOther
@@ -185,15 +245,41 @@ const ChatHeader = ({ onClose }: { onClose: () => void }) => {
         </div>
     )
 }
-const ChatMessageMy = ({ message }: { message: ChatMessageDto }) => {
+const ChatMessageMy = ({
+    message,
+    onRetry
+}: {
+    message: ChatMessageDto
+    onRetry: () => void
+}) => {
     return (
-        <div className={`flex justify-end`}>
+        <div className={`flex flex-col items-end gap-4`}>
             <div
-                className={`shadow-drop-1 bg-primary-400 rounded-12 w-fit px-16 py-12`}>
+                className={`shadow-drop-1 bg-primary-400 rounded-12 w-fit px-16 py-12 ${message.status === 'sending' ? 'opacity-70' : ''}`}>
                 <span className="text-body2-medium break-words whitespace-pre-line text-black">
                     {message.text}
                 </span>
             </div>
+            {message.status === 'sending' && (
+                <span className="text-caption-medium text-gray-6">
+                    보내는 중
+                </span>
+            )}
+            {message.status === 'failed' && (
+                <div
+                    role="alert"
+                    className="flex flex-row items-center gap-4">
+                    <span className="text-caption-medium text-primary-700">
+                        보내지 못했어요.
+                    </span>
+                    <button
+                        type="button"
+                        onClick={onRetry}
+                        className="text-caption-medium text-gray-7 min-h-44 px-4 underline">
+                        다시 보내기
+                    </button>
+                </div>
+            )}
         </div>
     )
 }

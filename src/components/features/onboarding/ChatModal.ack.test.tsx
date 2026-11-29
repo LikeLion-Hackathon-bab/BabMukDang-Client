@@ -1,0 +1,162 @@
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+// 대기실 채팅 전송 확인·다시 보내기(E2E-16, TC-D079)
+type Handler = (...args: unknown[]) => void
+type AckCb = (err: Error | null, res?: unknown) => void
+const handlers = new Map<string, Handler[]>()
+const fire = (event: string, ...args: unknown[]) => {
+    for (const h of handlers.get(event) ?? []) h(...args)
+}
+const sent: { event: string; payload: unknown; cb?: AckCb }[] = []
+const socketObj = {
+    on: (e: string, h: Handler) => {
+        handlers.set(e, [...(handlers.get(e) ?? []), h])
+    },
+    off: (e: string, h: Handler) => {
+        handlers.set(
+            e,
+            (handlers.get(e) ?? []).filter(x => x !== h)
+        )
+    },
+    emit: (event: string, payload: unknown) => {
+        sent.push({ event, payload })
+    },
+    timeout: () => ({
+        emit: (event: string, payload: unknown, cb: AckCb) => {
+            sent.push({ event, payload, cb })
+        }
+    })
+}
+vi.mock('@/assets/icons', async () => {
+    const actual =
+        await vi.importActual<Record<string, unknown>>('@/assets/icons')
+    return Object.fromEntries(Object.keys(actual).map(key => [key, () => null]))
+})
+vi.mock('@/contexts/SocketContext', () => ({
+    useSocket: () => ({ socket: socketObj, chatMessages: [], roomId: 'r1' })
+}))
+
+import { ChatModal } from './ChatModal'
+import { useAuthStore } from '@/store'
+
+const type = (text: string) => {
+    const input = screen.getByRole('textbox')
+    fireEvent.change(input, { target: { value: text } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+}
+const timeoutErr = () => new Error('operation has timed out')
+
+beforeEach(() => {
+    handlers.clear()
+    sent.length = 0
+    Element.prototype.scrollIntoView = vi.fn()
+    useAuthStore.setState({ userId: 'me' } as never)
+    vi.useFakeTimers()
+})
+afterEach(() => {
+    cleanup()
+    vi.useRealTimers()
+})
+
+describe('ChatModal 전송 확인', () => {
+    it('옛 Socket(기능 알림 없음)에는 예전처럼 한 번만 보낸다', () => {
+        render(
+            <ChatModal
+                isOpen
+                onClose={() => {}}
+            />
+        )
+        type('안녕')
+        expect(sent).toHaveLength(1)
+        expect(sent[0].payload).toEqual({ text: '안녕' })
+        expect(sent[0].cb).toBeUndefined()
+        expect(screen.queryByText('보내는 중')).toBeNull()
+    })
+
+    it('ack 가 오면 보내는 중 표시가 사라진다', () => {
+        render(
+            <ChatModal
+                isOpen
+                onClose={() => {}}
+            />
+        )
+        act(() => fire('chat-features', { ack: true, lastSeq: 0 }))
+        type('안녕')
+        expect(screen.getByText('보내는 중')).toBeTruthy()
+        const { payload, cb } = sent[0]
+        const cid = (payload as { clientMessageId: string }).clientMessageId
+        expect(cid).toMatch(/^[A-Za-z0-9_-]{1,64}$/)
+        act(() =>
+            cb!(null, {
+                ok: true,
+                messageId: 'm1',
+                seq: 1,
+                clientMessageId: cid
+            })
+        )
+        expect(screen.queryByText('보내는 중')).toBeNull()
+        expect(screen.getAllByText('안녕')).toHaveLength(1)
+    })
+
+    it('세 번 모두 응답이 없으면 실패를 보이고, 다시 보내면 같은 id 로 보낸다', () => {
+        render(
+            <ChatModal
+                isOpen
+                onClose={() => {}}
+            />
+        )
+        act(() => fire('chat-features', { ack: true }))
+        type('늦게')
+        for (let i = 0; i < 3; i++) {
+            act(() => {
+                sent[i].cb!(timeoutErr())
+                vi.runOnlyPendingTimers()
+            })
+        }
+        expect(sent).toHaveLength(3)
+        const ids = sent.map(
+            s => (s.payload as { clientMessageId: string }).clientMessageId
+        )
+        expect(new Set(ids).size).toBe(1)
+        expect(screen.getByText('보내지 못했어요.')).toBeTruthy()
+
+        fireEvent.click(screen.getByRole('button', { name: '다시 보내기' }))
+        expect(sent).toHaveLength(4)
+        expect(
+            (sent[3].payload as { clientMessageId: string }).clientMessageId
+        ).toBe(ids[0])
+        act(() => sent[3].cb!(null, { ok: true, messageId: 'm9', seq: 1 }))
+        expect(screen.queryByText('보내지 못했어요.')).toBeNull()
+        expect(screen.getAllByText('늦게')).toHaveLength(1)
+    })
+
+    it('번호가 건너뛰면 빠진 메시지를 chat-sync 로 받아 순서대로 보인다', () => {
+        render(
+            <ChatModal
+                isOpen
+                onClose={() => {}}
+            />
+        )
+        act(() => fire('chat-features', { ack: true }))
+        const line = (seq: number, text: string) => ({
+            messageId: `m${seq}`,
+            roomId: 'r1',
+            user: { userId: 'other', username: '친구' },
+            text,
+            createdAt: new Date().toISOString(),
+            seq
+        })
+        act(() => fire('chat-message', line(1, '첫째')))
+        act(() => fire('chat-message', line(3, '셋째')))
+        const sync = sent.find(s => s.event === 'chat-sync')
+        expect(sync?.payload).toEqual({ afterSeq: 1 })
+        act(() =>
+            sync!.cb!(null, { messages: [line(2, '둘째'), line(3, '셋째')] })
+        )
+        const log = screen.getByRole('log').textContent ?? ''
+        expect(log.indexOf('첫째')).toBeLessThan(log.indexOf('둘째'))
+        expect(log.indexOf('둘째')).toBeLessThan(log.indexOf('셋째'))
+        expect(screen.getAllByText('셋째')).toHaveLength(1)
+    })
+})
