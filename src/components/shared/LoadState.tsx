@@ -32,12 +32,15 @@ export function LoadError({
 }) {
     return (
         <div
-            role="alert"
             className={cn(
                 'flex flex-col items-center gap-12 py-40 text-center',
                 className
             )}>
-            <p className="text-body2-medium text-gray-6">{text}</p>
+            <p
+                role="alert"
+                className="text-body2-medium text-gray-6">
+                {text}
+            </p>
             <button
                 type="button"
                 className="rounded-12 text-body2-semibold text-gray-7 min-h-44 bg-white px-16"
