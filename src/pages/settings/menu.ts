@@ -17,4 +17,11 @@ export interface SettingsMenuItem {
     danger?: boolean
 }
 
-export const SETTINGS_MENU: SettingsMenuItem[] = []
+export const SETTINGS_MENU: SettingsMenuItem[] = [
+    {
+        key: 'notifications',
+        section: '알림',
+        label: '알림 설정',
+        to: '/settings/notifications'
+    }
+]
