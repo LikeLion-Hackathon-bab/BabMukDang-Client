@@ -23,7 +23,9 @@ export default defineConfig({
             'src/components/features/meeting/MeetingCard.test.tsx',
             'src/pages/match-onboarding/voteRetryGuard.test.tsx',
             'src/components/shared/RestaurantCard.blank.test.tsx',
-            'src/query/mealStatusQuery.test.tsx'
+            'src/query/mealStatusQuery.test.tsx',
+            // 마이페이지 아래 화면(내 식사 통계·지난 밥 인증 내역)
+            'src/pages/profile/**/*.test.tsx'
         ]
     }
 })
