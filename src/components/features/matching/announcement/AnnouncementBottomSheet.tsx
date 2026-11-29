@@ -42,7 +42,7 @@ export function AnnouncementBottomSheet({
             () => {
                 setConfirmCancel(false)
                 setEditing(null)
-                setNotice('')
+                setNotice('공고를 취소했어요.')
                 refresh()
             },
             e => {
@@ -108,6 +108,9 @@ export function AnnouncementBottomSheet({
                             <AddAnnouncementCard
                                 key={`edit-${myAnnouncement.postId}-${myAnnouncement.version ?? 0}`}
                                 announcementAddData={editing}
+                                keepMeetingAt={
+                                    editDraftOf(myAnnouncement).meetingAt
+                                }
                                 setAnnouncementAddData={setEditing}
                             />
                             <EditAnnouncementButton

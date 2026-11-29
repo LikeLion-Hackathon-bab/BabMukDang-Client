@@ -109,6 +109,16 @@ describe('공고 수정 값', () => {
         ).toBe('이미 지난 시간이에요. 다시 골라 주세요.')
     })
 
+    it('시간을 고치지 않으면 만날 시간이 지났어도 메시지는 고칠 수 있다', () => {
+        const p = post({ meetingAt: '2026-01-02T11:30:00' })
+        expect(
+            editProblem(p, { ...editDraftOf(p), message: '조금 늦어요' }, NOW)
+        ).toBe('')
+        expect(
+            editPatch(p, { ...editDraftOf(p), message: '조금 늦어요' })
+        ).toEqual({ version: 3, message: '조금 늦어요' })
+    })
+
     it('옛 서버(version 없음)는 0으로 보낸다', () => {
         const p = post({ version: undefined })
         expect(editPatch(p, { ...editDraftOf(p), message: '바꿈' })).toEqual({

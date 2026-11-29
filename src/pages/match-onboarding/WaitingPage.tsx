@@ -152,7 +152,7 @@ function CancelMatching() {
     const disabled = !Number.isFinite(id) || id <= 0 || Boolean(done)
     // E2E-11: 공고 작성자는 참여를 취소할 수 없으니(409) 대신 공고를 취소한다. 대기실이 닫히고 친구들에게 알림이 간다
     const myId = useAuthStore(s => s.userId)
-    const { data: post } = useGetAnnouncement(
+    const { data: post, isPending: postLoading } = useGetAnnouncement(
         matchType === 'announcement' ? id : undefined
     )
     const isOwner =
@@ -201,7 +201,12 @@ function CancelMatching() {
             <button
                 type="button"
                 aria-haspopup="dialog"
-                disabled={disabled || pending}
+                // 공고는 작성자인지 알기 전에는 누를 수 없다(작성자가 참여 취소를 보내 409가 나지 않게)
+                disabled={
+                    disabled ||
+                    pending ||
+                    (matchType === 'announcement' && postLoading)
+                }
                 onClick={() => setOpen(true)}
                 className="text-body1-medium text-gray-5 min-h-44 px-12 underline-offset-4 hover:underline disabled:opacity-60">
                 {isOwner ? '공고 취소하기' : '매칭 취소하기'}
