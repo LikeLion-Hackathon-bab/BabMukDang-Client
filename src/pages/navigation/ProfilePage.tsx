@@ -56,7 +56,8 @@ export function ProfilePage() {
     const meetingList = meetings ?? []
     return (
         // Layout이 이미 main을 두므로 여기서는 div로 둔다(A6)
-        <div className="relative h-full min-h-full">
+        // 높이를 main에 묶지(h-full) 않는다. 묶으면 넘친 버튼이 main 아래 여백 밖으로 나가 하단 내비 밑에 숨는다(MB-01)
+        <div className="relative min-h-full">
             {/* 머리 영역을 숨기는 화면이라 화면낭독기용 제목을 둔다(A5) */}
             <h1 className="sr-only">내 밥그릇</h1>
             {/* 프로필 섹션: 서버 값이 오기 전에는 목업 대신 빈 자리를 둔다 */}
