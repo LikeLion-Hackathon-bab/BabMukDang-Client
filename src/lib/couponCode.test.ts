@@ -25,6 +25,15 @@ describe('쿠폰 사용 코드', () => {
             '기본'
         )
         expect(couponCodeErrorMessage(new Error('net'), '기본')).toBe('기본')
+        expect(couponCodeErrorMessage(err(403, 'COUPON_OWN_COUPON'), 'x')).toBe(
+            '내 쿠폰은 직접 승인할 수 없어요. 다른 직원에게 부탁해 주세요.'
+        )
+        expect(
+            couponCodeErrorMessage(
+                err(429, 'COUPON_TOO_MANY_CODE_ATTEMPTS'),
+                'x'
+            )
+        ).toBe('없는 코드를 여러 번 넣었어요. 1분 뒤에 다시 해 주세요.')
     })
 
     it('다시 해도 안 되는 오류만 목록을 새로 받는다', () => {
