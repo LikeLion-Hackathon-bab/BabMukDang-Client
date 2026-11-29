@@ -58,7 +58,7 @@ export function UploadButton() {
         async (e: React.ChangeEvent<HTMLInputElement>) => {
             const file = e.target.files?.[0]
             if (!file) return
-            // 너무 큰 파일·빈 파일·열 수 없는 HEIC는 고르는 순간 알려 준다. 10MB 상한은 줄인 뒤에 다시 본다.
+            // 너무 큰 파일·빈 파일·열 수 없는 사진(HEIC, 이름만 .jpg 인 파일 등)은 고르는 순간 알려 준다. 10MB 상한은 줄인 뒤에 다시 본다.
             try {
                 checkPickedFile(file)
                 await checkPickedImageReadable(file)
