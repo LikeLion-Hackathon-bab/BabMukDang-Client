@@ -62,6 +62,7 @@ export function OnboardingButton() {
             {routeStage === 'waiting' && participantCount > 0 && (
                 <p
                     aria-live="polite"
+                    aria-atomic="true"
                     className="text-body2-semibold text-primary-700 absolute -top-30 left-0 w-full text-center">
                     현재 대기중인 친구 {readyCount}/{participantCount}
                 </p>
