@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import type { MeetingResponse } from '@/apis/meeting'
 import { LocationGrayIcon, ProfileDefaultIcon } from '@/assets/icons'
 import { formatMeetingClock, formatMeetingDate } from './meetingTime'
@@ -5,7 +6,28 @@ import { formatMeetingClock, formatMeetingDate } from './meetingTime'
 const MAX_AVATARS = 3
 
 // 참여자 사진 겹침 + 인원 수(시안 1881:12892).
-// 밥약 응답의 참여자에는 사진 URL 이 없어(MeetingParticipant: userId·name) 기본 아바타를 쓴다.
+// 사진(profileImageUrl)이 없거나 불러오지 못하면 기본 아바타를 쓴다.
+function ParticipantAvatar({
+    url,
+    className
+}: {
+    url?: string | null
+    className: string
+}) {
+    const [broken, setBroken] = useState(false)
+    if (!url || broken) return <ProfileDefaultIcon className={className} />
+    return (
+        <img
+            src={url}
+            alt=""
+            loading="lazy"
+            decoding="async"
+            onError={() => setBroken(true)}
+            className={`object-cover ${className}`}
+        />
+    )
+}
+
 function MeetingParticipants({
     participants
 }: {
@@ -18,8 +40,9 @@ function MeetingParticipants({
                 aria-hidden="true"
                 className="flex items-center">
                 {participants.slice(0, MAX_AVATARS).map((person, i) => (
-                    <ProfileDefaultIcon
+                    <ParticipantAvatar
                         key={`${person.userId}-${i}`}
+                        url={person.profileImageUrl}
                         className={`h-20 w-20 rounded-full ring-2 ring-white ${
                             i > 0 ? '-ml-6' : ''
                         }`}
