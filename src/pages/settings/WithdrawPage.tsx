@@ -13,6 +13,7 @@ import {
     type WithdrawalPreview,
     type WithdrawalReason
 } from '@/apis/withdrawal'
+import { kakaoLoginUrl } from './kakaoLoginUrl'
 
 export const WITHDRAW_PATH = '/settings/withdraw'
 export const WITHDRAWN_NOTICE =
@@ -41,13 +42,6 @@ export function withdrawalEffects(p: WithdrawalPreview): string[] {
     lines.push("다른 사람 글에 단 댓글은 '탈퇴한 회원' 이름으로 남아요.")
     lines.push('같은 카카오 계정으로 다시 가입하면 새 계정으로 시작해요.')
     return lines
-}
-
-function kakaoLoginUrl() {
-    return new URL(
-        '/oauth2/authorization/kakao',
-        import.meta.env.VITE_SERVER_URL || window.location.origin
-    ).href
 }
 
 export function WithdrawPage() {

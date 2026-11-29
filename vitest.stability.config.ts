@@ -24,13 +24,17 @@ export default defineConfig({
             'src/components/layout/Header.test.tsx',
             'src/components/features/profile/ProfileSection.test.tsx',
             'src/components/features/meeting/MeetingCard.test.tsx',
+            'src/components/features/meeting/MeetingCancelActions.test.tsx',
+            'src/components/features/meeting/MeetingAttendanceActions.test.tsx',
             'src/pages/match-onboarding/voteRetryGuard.test.tsx',
             'src/components/shared/RestaurantCard.blank.test.tsx',
             'src/query/mealStatusQuery.test.tsx',
             // 설정 화면과 그 아래 화면(탈퇴·알림 설정·약관·차단 목록),
             'src/pages/settings/**/*.test.tsx',
             'src/apis/mealSuggestion.test.ts',
-            'src/components/features/home/post/MealSuggestionCard.test.tsx'
+            'src/components/features/home/post/MealSuggestionCard.test.tsx',
+            // 마이페이지 아래 화면(내 식사 통계·지난 밥 인증 내역)
+            'src/pages/profile/**/*.test.tsx'
         ]
     }
 })

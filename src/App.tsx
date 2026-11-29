@@ -110,6 +110,10 @@ const BobCheckHistoryPage = lazyPage(
     () => import('@/pages/profile/BobCheckHistoryPage'),
     'BobCheckHistoryPage'
 )
+const MyStatsPage = lazyPage(
+    () => import('@/pages/profile/MyStatsPage'),
+    'MyStatsPage'
+)
 const AllergicMenuPage = lazyPage(
     () => import('@/pages/register/AllergicMenuPage'),
     'AllergicMenuPage'
@@ -151,6 +155,30 @@ const WithdrawPage = lazyPage(
     () => import('@/pages/settings/WithdrawPage'),
     'WithdrawPage'
 )
+const NoticesPage = lazyPage(
+    () => import('@/pages/settings/NoticesPage'),
+    'NoticesPage'
+)
+const VersionPage = lazyPage(
+    () => import('@/pages/settings/VersionPage'),
+    'VersionPage'
+)
+const InquiryFormPage = lazyPage(
+    () => import('@/pages/settings/InquiryFormPage'),
+    'InquiryFormPage'
+)
+const InquiryListPage = lazyPage(
+    () => import('@/pages/settings/InquiryListPage'),
+    'InquiryListPage'
+)
+const InquiryDetailPage = lazyPage(
+    () => import('@/pages/settings/InquiryDetailPage'),
+    'InquiryDetailPage'
+)
+const DataExportPage = lazyPage(
+    () => import('@/pages/settings/DataExportPage'),
+    'DataExportPage'
+)
 const FriendProfilePage = lazyPage(
     () => import('@/pages/profile/FriendProfilePage'),
     'FriendProfilePage'
@@ -158,6 +186,18 @@ const FriendProfilePage = lazyPage(
 const MenuRecommendPage = lazyPage(
     () => import('@/pages/recommend/MenuRecommendPage'),
     'MenuRecommendPage'
+)
+const MenuPickPage = lazyPage(
+    () => import('@/pages/recommend/MenuPickPage'),
+    'MenuPickPage'
+)
+const NearbyPlacesPage = lazyPage(
+    () => import('@/pages/recommend/NearbyPlacesPage'),
+    'NearbyPlacesPage'
+)
+const RecommendHistoryPage = lazyPage(
+    () => import('@/pages/recommend/RecommendHistoryPage'),
+    'RecommendHistoryPage'
 )
 
 // 테스트 페이지는 개발 서버에서만 라우팅하고 운영 번들에는 넣지 않는다.
@@ -252,6 +292,18 @@ function App() {
                                 element={<MenuRecommendPage />}
                             />
                             <Route
+                                path="/recommend/menus"
+                                element={<MenuPickPage />}
+                            />
+                            <Route
+                                path="/recommend/places"
+                                element={<NearbyPlacesPage />}
+                            />
+                            <Route
+                                path="/recommend/history"
+                                element={<RecommendHistoryPage />}
+                            />
+                            <Route
                                 path="/upload"
                                 element={<UploadPage />}
                             />
@@ -284,6 +336,10 @@ function App() {
                                 element={<BobCheckHistoryPage />}
                             />
                             <Route
+                                path="/my-stats"
+                                element={<MyStatsPage />}
+                            />
+                            <Route
                                 path="/credits/menu-photos"
                                 element={<MenuPhotoCreditsPage />}
                             />
@@ -306,6 +362,30 @@ function App() {
                             <Route
                                 path="/settings/withdraw"
                                 element={<WithdrawPage />}
+                            />
+                            <Route
+                                path="/settings/notices"
+                                element={<NoticesPage />}
+                            />
+                            <Route
+                                path="/settings/version"
+                                element={<VersionPage />}
+                            />
+                            <Route
+                                path="/settings/inquiries/new"
+                                element={<InquiryFormPage />}
+                            />
+                            <Route
+                                path="/settings/inquiries"
+                                element={<InquiryListPage />}
+                            />
+                            <Route
+                                path="/settings/inquiries/:id"
+                                element={<InquiryDetailPage />}
+                            />
+                            <Route
+                                path="/settings/data-export"
+                                element={<DataExportPage />}
                             />
                             <Route
                                 path="/friend-profile"
