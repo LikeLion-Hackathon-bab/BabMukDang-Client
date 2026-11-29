@@ -1,6 +1,8 @@
+import { useMemo } from 'react'
 import { isAxiosError } from 'axios'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
 import { compressImage } from '@/lib/compressImage'
+import { mergeHomePages, nextHomePage } from '@/lib/homeFeed'
 import {
     getArticle,
     getArticleComments,
@@ -38,12 +40,36 @@ export const useGetArticleComments = (articleId: number) => {
     return { data: data, isLoading, error, refetch }
 }
 
+// 홈은 10건씩 이어서 불러온다. 예전에는 첫 10건만 불러와서 24시간 안의 글이 더 있어도 볼 수 없었다.
 export const useGetHomeArticles = () => {
-    const { data, isLoading, error, refetch } = useQuery({
+    const {
+        data,
+        isLoading,
+        error,
+        refetch,
+        hasNextPage,
+        fetchNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError,
+        isFetching
+    } = useInfiniteQuery({
         queryKey: ['homeArticles'],
-        queryFn: getHomeArticles
+        queryFn: ({ pageParam }) => getHomeArticles(pageParam),
+        initialPageParam: 0,
+        getNextPageParam: nextHomePage
     })
-    return { data: data, isLoading, error, refetch }
+    const posts = useMemo(() => mergeHomePages(data?.pages), [data])
+    return {
+        posts,
+        isLoading,
+        error,
+        refetch,
+        hasNextPage,
+        fetchNextPage,
+        isFetchingNextPage,
+        isFetchNextPageError,
+        isFetching
+    }
 }
 
 export const useGetArticlesByAuthor = (authorId: number) => {
