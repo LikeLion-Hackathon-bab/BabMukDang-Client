@@ -47,8 +47,14 @@ export function Layout() {
             active = false
         }
     }, [])
+    // 대기실·완료 화면 바탕은 흰색(시안 1881:13900, 1983:7358). 투표 단계는 회색 그대로
+    const whitePage =
+        /^\/(announcement|invitation)\/(waiting|finish)(\/|$)/.test(
+            location.pathname
+        )
     return (
-        <div className="bg-gray-1 flex h-screen min-h-screen w-screen min-w-screen flex-col">
+        <div
+            className={`${whitePage ? 'bg-white' : 'bg-gray-1'} flex h-screen min-h-screen w-screen min-w-screen flex-col`}>
             {/* Header */}
             <Header />
             {/* Main Content */}
