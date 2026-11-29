@@ -151,6 +151,10 @@ const InquiryDetailPage = lazyPage(
     () => import('@/pages/settings/InquiryDetailPage'),
     'InquiryDetailPage'
 )
+const DataExportPage = lazyPage(
+    () => import('@/pages/settings/DataExportPage'),
+    'DataExportPage'
+)
 const FriendProfilePage = lazyPage(
     () => import('@/pages/profile/FriendProfilePage'),
     'FriendProfilePage'
@@ -314,6 +318,10 @@ function App() {
                             <Route
                                 path="/settings/inquiries/:id"
                                 element={<InquiryDetailPage />}
+                            />
+                            <Route
+                                path="/settings/data-export"
+                                element={<DataExportPage />}
                             />
                             <Route
                                 path="/friend-profile"

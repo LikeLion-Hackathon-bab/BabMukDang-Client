@@ -56,5 +56,11 @@ export const SETTINGS_MENU: SettingsMenuItem[] = [
         section: '서비스 정보',
         label: '버전 정보',
         to: '/settings/version'
+    },
+    {
+        key: 'data-export',
+        section: '개인정보·보안',
+        label: '내 정보 내려받기',
+        to: '/settings/data-export'
     }
 ]
