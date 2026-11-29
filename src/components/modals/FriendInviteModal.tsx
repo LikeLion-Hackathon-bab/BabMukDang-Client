@@ -255,7 +255,8 @@ function ReferralStatusSection() {
             </button>
         )
     const status = data?.data
-    if (!status) return null
+    // 옛 서버나 다른 응답 모양이 와도 모달 전체가 깨지지 않게 현황만 숨긴다
+    if (!status || !Array.isArray(status.invitees)) return null
     return (
         <section
             aria-labelledby="referral-status-title"
