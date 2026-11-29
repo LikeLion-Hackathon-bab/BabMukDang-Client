@@ -116,7 +116,7 @@ const ChallengeHeader = () => {
             <span className="text-black">
                 를 완료하고
                 <br />
-                쿠폰 받아가세요!
+                쿠폰 받아 가세요!
             </span>
         </span>
     )
@@ -138,7 +138,7 @@ const ChallengeCompleteBox = ({
             <RandomCouponGraphic className="h-96 w-122" />
             <div className="flex flex-grow flex-col items-center justify-center gap-8">
                 <span className="text-body2-medium text-gray-8 text-center">
-                    이번주 챌린지 목표를
+                    이번 주 챌린지 목표를
                     <br />
                     달성했어요!
                 </span>

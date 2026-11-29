@@ -143,7 +143,7 @@ export function ProfileEditPage() {
         if (!detail || isPending) return
         const userName = name.trim()
         if (!userName) {
-            setToast('이름을 입력해주세요.')
+            setToast('이름을 입력해 주세요.')
             return
         }
         const me = detail.data
@@ -279,7 +279,7 @@ export function ProfileEditPage() {
                                 onChange={e =>
                                     setName(e.target.value.slice(0, 6))
                                 }
-                                placeholder="이름을 입력해주세요."
+                                placeholder="이름을 입력해 주세요."
                                 className="text-body1-medium min-w-0 flex-1 border-none bg-transparent outline-none"
                             />
                         </div>
@@ -320,12 +320,12 @@ export function ProfileEditPage() {
                         />
                     </div>
 
-                    {/* 못먹는 음식 */}
+                    {/* 못 먹는 음식 */}
                     <div className="flex flex-col gap-12">
                         <label
                             htmlFor="dislikedFoodsInput"
                             className="text-body1-semibold text-black">
-                            못먹는 음식
+                            못 먹는 음식
                         </label>
                         <TagInput
                             id="dislikedFoodsInput"
@@ -335,12 +335,12 @@ export function ProfileEditPage() {
                         />
                     </div>
 
-                    {/* 알러지 */}
+                    {/* 알레르기 */}
                     <div className="flex flex-col gap-12">
                         <label
                             htmlFor="allergiesInput"
                             className="text-body1-semibold text-black">
-                            알러지
+                            알레르기
                         </label>
                         <TagInput
                             id="allergiesInput"
