@@ -1,0 +1,174 @@
+import { useId, useState, type FormEvent } from 'react'
+
+import { SheetDialog } from '@/components/shared/SheetDialog'
+import type { ReportReason, ReportTargetType } from '@/apis/report'
+import { useCreateReport } from '@/query/reportQuery'
+import {
+    REPORT_DETAIL_MAX,
+    REPORT_REASONS,
+    REPORT_TARGET_LABEL,
+    reportErrorMessage
+} from '@/lib/reportCopy'
+import { cn } from '@/lib/utils'
+
+export interface ReportTarget {
+    type: ReportTargetType
+    id: number
+}
+
+// 신고 시트: 사유 하나를 고르고(기타면 내용 필수) 보낸다. 성공하면 onReported 뒤 닫는다.
+export function ReportSheet({
+    target,
+    onClose,
+    onReported
+}: {
+    target: ReportTarget
+    onClose: () => void
+    onReported: () => void
+}) {
+    const [reason, setReason] = useState<ReportReason | null>(null)
+    const [detail, setDetail] = useState('')
+    const [error, setError] = useState<string | null>(null)
+    const { mutate, isPending } = useCreateReport()
+    const detailId = useId()
+    const countId = useId()
+    const errorId = useId()
+    const detailRequired = reason === 'ETC'
+    const trimmed = detail.trim()
+    const canSubmit =
+        reason !== null && (!detailRequired || trimmed.length > 0) && !isPending
+
+    const submit = (e: FormEvent) => {
+        e.preventDefault()
+        if (!reason) {
+            setError('신고 사유를 골라 주세요.')
+            return
+        }
+        if (detailRequired && !trimmed) {
+            setError('기타를 고르면 신고 내용을 적어 주세요.')
+            return
+        }
+        if (isPending) return
+        setError(null)
+        mutate(
+            {
+                targetType: target.type,
+                targetId: target.id,
+                reason,
+                detail: trimmed || undefined
+            },
+            {
+                onSuccess: () => {
+                    onReported()
+                    onClose()
+                },
+                onError: err => setError(reportErrorMessage(err))
+            }
+        )
+    }
+
+    return (
+        <SheetDialog
+            title={`${REPORT_TARGET_LABEL[target.type]} 신고하기`}
+            description="신고한 내용은 상대에게 알리지 않아요."
+            onClose={onClose}
+            closeLabel="신고 닫기">
+            <form
+                onSubmit={submit}
+                noValidate
+                className="flex flex-col gap-16">
+                <fieldset className="flex flex-col">
+                    <legend className="text-caption-medium text-gray-6 mb-4">
+                        신고 사유
+                    </legend>
+                    {REPORT_REASONS.map(item => {
+                        const checked = reason === item.value
+                        return (
+                            <label
+                                key={item.value}
+                                className="border-gray-2 flex min-h-48 cursor-pointer items-center gap-12 border-b last:border-b-0">
+                                <input
+                                    type="radio"
+                                    name="report-reason"
+                                    value={item.value}
+                                    checked={checked}
+                                    onChange={() => {
+                                        setReason(item.value)
+                                        setError(null)
+                                    }}
+                                    className="accent-primary-main size-20 shrink-0"
+                                />
+                                <span
+                                    className={cn(
+                                        'text-body1-medium',
+                                        checked ? 'text-black' : 'text-gray-7'
+                                    )}>
+                                    {item.label}
+                                </span>
+                            </label>
+                        )
+                    })}
+                </fieldset>
+                <div className="flex flex-col gap-8">
+                    <label
+                        htmlFor={detailId}
+                        className="text-caption-medium text-gray-6">
+                        {detailRequired
+                            ? '신고 내용(꼭 적어 주세요)'
+                            : '신고 내용(선택)'}
+                    </label>
+                    <textarea
+                        id={detailId}
+                        value={detail}
+                        maxLength={REPORT_DETAIL_MAX}
+                        rows={3}
+                        required={detailRequired}
+                        aria-required={detailRequired}
+                        aria-invalid={
+                            Boolean(error) && detailRequired && !trimmed
+                        }
+                        aria-describedby={`${countId}${error ? ` ${errorId}` : ''}`}
+                        placeholder="어떤 점이 문제인지 알려 주세요."
+                        onChange={e => {
+                            setDetail(
+                                e.target.value.slice(0, REPORT_DETAIL_MAX)
+                            )
+                            setError(null)
+                        }}
+                        className="rounded-8 border-gray-2 text-body1-medium placeholder:text-gray-4 resize-none border px-12 py-12"
+                    />
+                    <span
+                        id={countId}
+                        className="text-caption-regular text-gray-5 self-end">
+                        {detail.length}/{REPORT_DETAIL_MAX}
+                    </span>
+                </div>
+                {error && (
+                    <p
+                        id={errorId}
+                        role="alert"
+                        className="text-caption-medium text-primary-700">
+                        {error}
+                    </p>
+                )}
+                <div className="flex gap-8">
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className="bg-gray-1 text-body1-semibold text-gray-7 min-h-48 flex-1 rounded-full">
+                        취소
+                    </button>
+                    <button
+                        type="submit"
+                        aria-disabled={!canSubmit}
+                        className={cn(
+                            'bg-primary-main text-body1-semibold min-h-48 flex-1 rounded-full text-white',
+                            !canSubmit && 'opacity-50'
+                        )}>
+                        {isPending ? '보내는 중…' : '신고하기'}
+                    </button>
+                </div>
+            </form>
+        </SheetDialog>
+    )
+}
