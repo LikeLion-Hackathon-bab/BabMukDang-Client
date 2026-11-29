@@ -48,11 +48,11 @@ export function demoLoginErrorMessage(status?: number): string {
         case 400:
             return '시연 계정을 다시 골라 주세요.'
         case 429:
-            return '시도가 너무 많아요. 1분 뒤 다시 해 주세요.'
+            return '시도가 너무 많아요. 1분 후 다시 시도해 주세요.'
         case 404:
             return '지금은 시연 로그인을 쓸 수 없어요.'
         default:
-            return '로그인하지 못했어요. 잠시 뒤 다시 해 주세요.'
+            return '로그인하지 못했어요. 잠시 후 다시 시도해 주세요.'
     }
 }
 
