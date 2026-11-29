@@ -14,19 +14,25 @@ const entryKey = () => {
     const idx = (window.history.state as { idx?: unknown } | null)?.idx
     return typeof idx === 'number' ? String(idx) : null
 }
-const readScroll = (key: string | null) => {
+type SavedScroll = { top: number; pages: number }
+const storageKey = (key: string) => `${SCROLL_KEY}:${key}`
+const readScroll = (key: string | null): SavedScroll | null => {
     if (key == null) return null
     try {
-        const v = sessionStorage.getItem(`${SCROLL_KEY}:${key}`)
-        return v == null ? null : Number(v)
+        const v = JSON.parse(sessionStorage.getItem(storageKey(key)) ?? 'null')
+        return v && typeof v.top === 'number' && typeof v.pages === 'number'
+            ? v
+            : null
     } catch {
         return null
     }
 }
-const writeScroll = (key: string | null, top: number) => {
+const writeScroll = (key: string | null, value: SavedScroll | null) => {
     if (key == null) return
     try {
-        sessionStorage.setItem(`${SCROLL_KEY}:${key}`, String(Math.round(top)))
+        if (value)
+            sessionStorage.setItem(storageKey(key), JSON.stringify(value))
+        else sessionStorage.removeItem(storageKey(key))
     } catch {
         // 사생활 보호 모드 등에서 저장이 막혀도 화면은 그대로 쓴다
     }
@@ -41,6 +47,7 @@ export function BobCheckHistoryPage() {
         refetch,
         fetchNextPage,
         hasNextPage,
+        isFetching,
         isFetchingNextPage,
         isFetchNextPageError
     } = useMyArticlesInfinite()
@@ -50,10 +57,14 @@ export function BobCheckHistoryPage() {
     const sentinelRef = useRef<HTMLDivElement>(null)
     const restored = useRef(false)
 
-    const list = useMemo(
-        () => data?.pages.flatMap(p => p?.data?.content ?? []) ?? [],
-        [data]
-    )
+    // 쪽 번호로 끊어 받으므로 그 사이 새 글이 생기면 쪽이 밀려 같은 글이 두 번 올 수 있다
+    const list = useMemo(() => {
+        const seen = new Set<number>()
+        return (data?.pages.flatMap(p => p?.data?.content ?? []) ?? []).filter(
+            a => !seen.has(a.articleId) && !!seen.add(a.articleId)
+        )
+    }, [data])
+    const pageCount = data?.pages.length ?? 0
     const cells = useMemo(() => toBobHistoryCells(list), [list])
 
     useEffect(() => {
@@ -67,34 +78,53 @@ export function BobCheckHistoryPage() {
     // 줄어든 높이에 맞춰 잘린 값이 덮어쓸 수 있다.
     const rememberScroll = () => {
         const main = rootRef.current?.closest('main')
-        if (main) writeScroll(entryKey(), main.scrollTop)
+        if (main)
+            writeScroll(entryKey(), { top: main.scrollTop, pages: pageCount })
     }
 
+    // 새로 들어오면(PUSH·REPLACE) 같은 칸 번호에 남은 지난 방문 기록을 지운다
+    useEffect(() => {
+        if (navType !== 'POP') writeScroll(entryKey(), null)
+    }, [])
+
     // 뒤로 오기(POP)일 때만 되돌린다. 새로 들어오면 맨 위에서 시작한다.
+    // 캐시가 비어 첫 쪽만 있으면, 누를 때 받아 둔 쪽 수만큼 더 받은 뒤 되돌린다.
     useLayoutEffect(() => {
         if (restored.current || cells.length === 0) return
         const main = rootRef.current?.closest('main')
         if (!main) return
+        const saved = navType === 'POP' ? readScroll(entryKey()) : null
+        if (saved && pageCount < saved.pages && hasNextPage) {
+            if (!isFetching && !isFetchNextPageError) fetchNextPage()
+            if (!isFetchNextPageError) return
+        }
         restored.current = true
-        const top = navType === 'POP' ? readScroll(entryKey()) : null
-        main.scrollTop = top ?? 0
-    }, [cells.length, navType, location.key])
+        main.scrollTop = saved?.top ?? 0
+    }, [
+        cells.length,
+        pageCount,
+        hasNextPage,
+        isFetching,
+        isFetchNextPageError,
+        navType,
+        location.key
+    ])
 
     // 끝에 닿으면 다음 쪽
     useEffect(() => {
         const el = sentinelRef.current
         const main = rootRef.current?.closest('main')
-        if (!el || !hasNextPage || isFetchNextPageError) return
+        if (!el || !hasNextPage || isFetching || isFetchNextPageError) return
         const io = new IntersectionObserver(
             entries => {
-                if (entries.some(e => e.isIntersecting) && !isFetchingNextPage)
-                    fetchNextPage()
+                // 다시 받기(무효화 뒤) 중에 부르면 그 요청을 취소하므로 받는 중에는 부르지 않는다
+                if (entries.some(e => e.isIntersecting)) fetchNextPage()
             },
             { root: main ?? null, rootMargin: '300px 0px' }
         )
         io.observe(el)
         return () => io.disconnect()
-    }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage])
+    }, [hasNextPage, isFetching, isFetchNextPageError, fetchNextPage])
 
     // 빈 상태·오류(19번 V4, 20번 BV7)
     if (isLoading)
