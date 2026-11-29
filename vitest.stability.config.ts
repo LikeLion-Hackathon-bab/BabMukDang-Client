@@ -23,7 +23,9 @@ export default defineConfig({
             'src/components/features/meeting/MeetingCard.test.tsx',
             'src/pages/match-onboarding/voteRetryGuard.test.tsx',
             'src/components/shared/RestaurantCard.blank.test.tsx',
-            'src/query/mealStatusQuery.test.tsx'
+            'src/query/mealStatusQuery.test.tsx',
+            // 설정 화면과 그 아래 화면(탈퇴·알림 설정·약관·차단 목록)
+            'src/pages/settings/**/*.test.tsx'
         ]
     }
 })
