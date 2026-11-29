@@ -33,7 +33,10 @@ export const PostCardContent = ({
     useEffect(() => {
         setCurrentLikeCount(likeCount)
     }, [likeCount])
+    // 좋아요가 된 순간에만 하트를 한 번 튀게 한다. 끝나면 끄므로 나중에 목록을 다시 받아도 튀지 않는다
+    const [likePop, setLikePop] = useState(false)
     const onSuccess = (data: LikePostResponse) => {
+        if (data.liked && !isLiked) setLikePop(true)
         setIsLiked(data.liked)
         setCurrentLikeCount(data.likeCount)
     }
@@ -96,11 +99,13 @@ export const PostCardContent = ({
                     aria-pressed={isLiked}
                     aria-label={`좋아요 ${currentLikeCount}개`}
                     onClick={onClickLike}
+                    // 하트 튀기(animationend 는 버튼까지 올라온다)가 끝나면 끈다
+                    onAnimationEnd={() => setLikePop(false)}
                     className="relative flex min-h-40 items-center justify-center gap-8 rounded-full bg-white/30 px-12 py-12 before:absolute before:-inset-2 before:content-['']">
                     {isLiked ? (
                         <HeartFilledIcon
                             aria-hidden="true"
-                            className="size-16"
+                            className={`size-16 ${likePop ? 'motion-like-pop' : ''}`}
                         />
                     ) : (
                         <HeartWhiteIcon
