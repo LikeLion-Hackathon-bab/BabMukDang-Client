@@ -169,7 +169,7 @@ export function AnnouncementCarousel({
                         setSelectedAnnouncement(null)
                     }}
                     id={JOIN_COMPLETE_MODAL_ID}
-                    title="참여하기가 완료되었습니다."
+                    title="참여했어요!"
                     description="최종 매칭이 완료되면 알림을 보내드릴게요."
                     acceptText="알림 받기"
                 />

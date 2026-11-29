@@ -4,7 +4,7 @@
 import { expect, test, type Page } from '@playwright/test'
 import { announcement, json, mockBackend, ok, signIn } from './support'
 
-const DONE = '참여하기가 완료되었습니다.'
+const DONE = '참여했어요!'
 
 test('F32 마지막 자리 동시 참여: 진 사람은 실패 안내만 본다', async ({
     browser
