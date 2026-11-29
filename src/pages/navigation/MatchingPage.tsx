@@ -85,7 +85,8 @@ function AnnouncementTab() {
         announcements.find(post => post.author.authorId === Number(userId)) ??
         null
     if (isLoading) return <LoadingText text="공고를 불러오는 중…" />
-    if (error)
+    // 이미 받은 목록이 있으면 뒤에서 다시 불러오다 실패해도 목록을 그대로 둔다
+    if (error && announcements.length === 0)
         return (
             <LoadError
                 text="공고를 불러오지 못했어요."
@@ -122,7 +123,7 @@ function InvitationTab() {
                 <InvitationToggleButton />
                 {invitations.isLoading ? (
                     <LoadingText text="초대장을 불러오는 중…" />
-                ) : invitations.isError ? (
+                ) : invitations.isError && !invitations.data ? (
                     <LoadError
                         text="초대장을 불러오지 못했어요."
                         onRetry={() => invitations.refetch()}
@@ -136,7 +137,7 @@ function InvitationTab() {
             <div className="flex flex-col items-center justify-center pb-10">
                 {friendMeals.isLoading ? (
                     <LoadingText text="친구 목록을 불러오는 중…" />
-                ) : friendMeals.isError ? (
+                ) : friendMeals.isError && !friendMeals.data ? (
                     <LoadError
                         text="친구 목록을 불러오지 못했어요."
                         onRetry={() => friendMeals.refetch()}
