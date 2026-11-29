@@ -16,7 +16,17 @@ vi.mock('@/lib/compressImage', () => ({
     compressImage: async (file: File) => file
 }))
 
-import { useUploadArticle } from './articlesQuery'
+import { AxiosError, AxiosHeaders } from 'axios'
+import { newIdempotencyKey, useUploadArticle } from './articlesQuery'
+
+const httpError = (status: number) =>
+    new AxiosError('x', String(status), undefined, undefined, {
+        status,
+        statusText: '',
+        data: {},
+        headers: {},
+        config: { headers: new AxiosHeaders() }
+    })
 
 const wrapper = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={new QueryClient()}>
@@ -105,5 +115,54 @@ describe('useUploadArticle 다시 시도', () => {
         const sent = api.postArticle.mock.calls.map(c => c[0])
         expect(new Set(sent.map(r => r.imageUrl)).size).toBe(3)
         expect(new Set(sent.map(r => r.idempotencyKey)).size).toBe(3)
+    })
+
+    it('서버가 4xx 로 거절하면 다음에는 사진을 새로 올리고 새 키로 보낸다', async () => {
+        const { submit, onSuccess, onError } = setup()
+        api.postArticle
+            .mockRejectedValueOnce(httpError(400))
+            .mockResolvedValueOnce(undefined)
+        const file = photo('a.jpg')
+
+        submit(file)
+        await waitFor(() => expect(onError).toHaveBeenCalledTimes(1))
+        submit(file)
+        await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+
+        expect(api.uploadArticleS3).toHaveBeenCalledTimes(2)
+        const [first, second] = api.postArticle.mock.calls.map(c => c[0])
+        expect(second.imageUrl).not.toBe(first.imageUrl)
+        expect(second.idempotencyKey).not.toBe(first.idempotencyKey)
+    })
+
+    it('서버 5xx 뒤에는 같은 사진·키로 다시 보낸다', async () => {
+        const { submit, onSuccess, onError } = setup()
+        api.postArticle
+            .mockRejectedValueOnce(httpError(503))
+            .mockResolvedValueOnce(undefined)
+        const file = photo('a.jpg')
+
+        submit(file)
+        await waitFor(() => expect(onError).toHaveBeenCalledTimes(1))
+        submit(file)
+        await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+
+        expect(api.uploadArticleS3).toHaveBeenCalledTimes(1)
+        const [first, second] = api.postArticle.mock.calls.map(c => c[0])
+        expect(second.idempotencyKey).toBe(first.idempotencyKey)
+    })
+})
+
+describe('newIdempotencyKey', () => {
+    it('randomUUID 가 없어도 서버 형식(영문·숫자·-, 8~64자)', () => {
+        const orig = globalThis.crypto
+        vi.stubGlobal('crypto', {})
+        try {
+            for (let i = 0; i < 20; i++)
+                expect(newIdempotencyKey()).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
+        } finally {
+            vi.stubGlobal('crypto', orig)
+        }
+        expect(newIdempotencyKey()).toMatch(/^[A-Za-z0-9_-]{8,64}$/)
     })
 })
