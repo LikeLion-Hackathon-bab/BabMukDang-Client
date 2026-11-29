@@ -202,139 +202,146 @@ export function ProfileEditPage() {
         )
 
     return (
-        <div className="flex w-full max-w-346 flex-col gap-30 pt-20">
-            {/* 프로필 이미지 + 수정 아이콘 */}
-            <div className="flex items-end justify-center">
-                <div className="relative size-86">
-                    <div
-                        className="bg-gray-2 size-86 overflow-hidden rounded-full bg-cover bg-center shadow-[-2px_-2px_10px_rgba(153,153,153,0.1),_2px_2px_10px_rgba(153,153,153,0.1)]"
-                        style={{
-                            backgroundImage: imageUrl
-                                ? `url(${imageUrl})`
-                                : undefined
-                        }}
-                    />
-                    <button
-                        type="button"
-                        className="rounded-15 bg-gray-2 absolute top-66 left-66 flex size-20 items-center justify-center before:absolute before:-inset-12 before:content-['']"
-                        aria-label="프로필 사진 수정"
-                        onClick={() => fileInputRef.current?.click()}>
-                        <div className="relative size-10">
-                            <ModifyIcon className="size-10" />
+        // 시안 2249:10863: 흰 바탕. Layout main 의 좌우 여백(20px)까지 칠하도록 그만큼 넓혀 다시 안쪽 여백을 준다
+        // 아래 여백(하단 내비 높이)도 같이 칠해 키보드로 내비가 숨거나 끝까지 스크롤해도 회색 띠가 안 보인다.
+        // 전역 배경은 다른 화면이 쓰므로 그대로 둔다.
+        <div className="-mx-20 -mb-[var(--bottom-nav-height,5.625rem)] min-h-[calc(100%+var(--bottom-nav-height,5.625rem))] bg-white px-20 pb-[var(--bottom-nav-height,5.625rem)]">
+            <div className="flex w-full max-w-346 flex-col gap-30 pt-20">
+                {/* 프로필 이미지 + 수정 아이콘 */}
+                <div className="flex items-end justify-center">
+                    <div className="relative size-86">
+                        <div
+                            className="bg-gray-2 size-86 overflow-hidden rounded-full bg-cover bg-center shadow-[-2px_-2px_10px_rgba(153,153,153,0.1),_2px_2px_10px_rgba(153,153,153,0.1)]"
+                            style={{
+                                backgroundImage: imageUrl
+                                    ? `url(${imageUrl})`
+                                    : undefined
+                            }}
+                        />
+                        <button
+                            type="button"
+                            className="rounded-15 bg-gray-2 absolute top-66 left-66 flex size-20 items-center justify-center before:absolute before:-inset-12 before:content-['']"
+                            aria-label="프로필 사진 수정"
+                            onClick={() => fileInputRef.current?.click()}>
+                            <div className="relative size-10">
+                                <ModifyIcon className="size-10" />
+                            </div>
+                        </button>
+                        <input
+                            ref={fileInputRef}
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            onChange={e => {
+                                const next = e.target.files?.[0]
+                                if (!next) return
+                                try {
+                                    checkPickedFile(next)
+                                } catch (err) {
+                                    setToast((err as Error).message)
+                                    return
+                                }
+                                setFile(next)
+                                setPreviewUrl(URL.createObjectURL(next))
+                            }}
+                        />
+                    </div>
+                </div>
+
+                {/* 입력 영역 */}
+                <div className="flex flex-col gap-20">
+                    {/* 이름 */}
+                    <div className="flex items-center gap-30">
+                        <label
+                            htmlFor="profileNameInput"
+                            className="text-body1-semibold text-nowrap text-black">
+                            이름
+                        </label>
+                        <div className="rounded-12 border-gray-2 flex w-full min-w-0 items-center gap-10 border bg-white p-12">
+                            <input
+                                id="profileNameInput"
+                                type="text"
+                                value={name}
+                                maxLength={6}
+                                onChange={e =>
+                                    setName(e.target.value.slice(0, 6))
+                                }
+                                placeholder="이름을 입력해주세요."
+                                className="text-body1-medium min-w-0 flex-1 border-none bg-transparent outline-none"
+                            />
                         </div>
-                    </button>
-                    <input
-                        ref={fileInputRef}
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={e => {
-                            const next = e.target.files?.[0]
-                            if (!next) return
-                            try {
-                                checkPickedFile(next)
-                            } catch (err) {
-                                setToast((err as Error).message)
-                                return
-                            }
-                            setFile(next)
-                            setPreviewUrl(URL.createObjectURL(next))
-                        }}
-                    />
-                </div>
-            </div>
+                    </div>
 
-            {/* 입력 영역 */}
-            <div className="flex flex-col gap-20">
-                {/* 이름 */}
-                <div className="flex items-center gap-30">
-                    <label
-                        htmlFor="profileNameInput"
-                        className="text-body1-semibold text-nowrap text-black">
-                        이름
-                    </label>
-                    <div className="rounded-12 border-gray-2 flex w-full min-w-0 items-center gap-10 border bg-white p-12">
-                        <input
-                            id="profileNameInput"
-                            type="text"
-                            value={name}
-                            maxLength={6}
-                            onChange={e => setName(e.target.value.slice(0, 6))}
-                            placeholder="이름을 입력해주세요."
-                            className="text-body1-medium min-w-0 flex-1 border-none bg-transparent outline-none"
+                    {/* 소개글 */}
+                    <div className="flex items-center gap-16">
+                        <label
+                            htmlFor="profileBioInput"
+                            className="text-body1-semibold text-nowrap text-black">
+                            소개글
+                        </label>
+                        <div className="rounded-12 border-gray-2 flex w-full min-w-0 items-center gap-10 border bg-white p-12">
+                            <input
+                                id="profileBioInput"
+                                type="text"
+                                value={bio}
+                                maxLength={150}
+                                onChange={e => setBio(e.target.value)}
+                                placeholder="나를 한 줄로 소개해 주세요."
+                                className="text-body1-medium min-w-0 flex-1 border-none bg-transparent outline-none"
+                            />
+                        </div>
+                    </div>
+
+                    {/* 좋아하는 음식 */}
+                    <div className="flex flex-col gap-12">
+                        <label
+                            htmlFor="favoriteFoodsInput"
+                            className="text-body1-semibold text-black">
+                            좋아하는 음식
+                        </label>
+                        <TagInput
+                            id="favoriteFoodsInput"
+                            value={favoriteFoods}
+                            onChange={setFavoriteFoods}
+                            variant="good"
+                        />
+                    </div>
+
+                    {/* 못먹는 음식 */}
+                    <div className="flex flex-col gap-12">
+                        <label
+                            htmlFor="dislikedFoodsInput"
+                            className="text-body1-semibold text-black">
+                            못먹는 음식
+                        </label>
+                        <TagInput
+                            id="dislikedFoodsInput"
+                            value={dislikedFoods}
+                            onChange={setDislikedFoods}
+                            variant="bad"
+                        />
+                    </div>
+
+                    {/* 알러지 */}
+                    <div className="flex flex-col gap-12">
+                        <label
+                            htmlFor="allergiesInput"
+                            className="text-body1-semibold text-black">
+                            알러지
+                        </label>
+                        <TagInput
+                            id="allergiesInput"
+                            value={allergies}
+                            onChange={setAllergies}
+                            variant="bad"
                         />
                     </div>
                 </div>
-
-                {/* 소개글 */}
-                <div className="flex items-center gap-16">
-                    <label
-                        htmlFor="profileBioInput"
-                        className="text-body1-semibold text-nowrap text-black">
-                        소개글
-                    </label>
-                    <div className="rounded-12 border-gray-2 flex w-full min-w-0 items-center gap-10 border bg-white p-12">
-                        <input
-                            id="profileBioInput"
-                            type="text"
-                            value={bio}
-                            maxLength={150}
-                            onChange={e => setBio(e.target.value)}
-                            placeholder="나를 한 줄로 소개해 주세요."
-                            className="text-body1-medium min-w-0 flex-1 border-none bg-transparent outline-none"
-                        />
-                    </div>
-                </div>
-
-                {/* 좋아하는 음식 */}
-                <div className="flex flex-col gap-12">
-                    <label
-                        htmlFor="favoriteFoodsInput"
-                        className="text-body1-semibold text-black">
-                        좋아하는 음식
-                    </label>
-                    <TagInput
-                        id="favoriteFoodsInput"
-                        value={favoriteFoods}
-                        onChange={setFavoriteFoods}
-                        variant="good"
-                    />
-                </div>
-
-                {/* 못먹는 음식 */}
-                <div className="flex flex-col gap-12">
-                    <label
-                        htmlFor="dislikedFoodsInput"
-                        className="text-body1-semibold text-black">
-                        못먹는 음식
-                    </label>
-                    <TagInput
-                        id="dislikedFoodsInput"
-                        value={dislikedFoods}
-                        onChange={setDislikedFoods}
-                        variant="bad"
-                    />
-                </div>
-
-                {/* 알러지 */}
-                <div className="flex flex-col gap-12">
-                    <label
-                        htmlFor="allergiesInput"
-                        className="text-body1-semibold text-black">
-                        알러지
-                    </label>
-                    <TagInput
-                        id="allergiesInput"
-                        value={allergies}
-                        onChange={setAllergies}
-                        variant="bad"
-                    />
-                </div>
+                <ActionToast
+                    message={toast}
+                    onClose={() => setToast(null)}
+                />
             </div>
-            <ActionToast
-                message={toast}
-                onClose={() => setToast(null)}
-            />
         </div>
     )
 }
