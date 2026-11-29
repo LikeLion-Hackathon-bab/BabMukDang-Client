@@ -11,6 +11,9 @@ export interface ChallengeStatusResponse {
     month: { count: number; goal: number }
     weekRewardAvailable: boolean
     monthRewardAvailable: boolean
+    // 이번 주기 쿠폰을 이미 받았으면 true. 받은 뒤엔 *Available 이 false 가 된다.
+    weekRewardClaimed?: boolean
+    monthRewardClaimed?: boolean
 }
 
 export type RewardType = 'WEEK' | 'MONTH'

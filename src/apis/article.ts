@@ -45,7 +45,6 @@ export const getArticlesByAuthor = async (
 }
 
 export const postArticle = async (data: ArticlePostRequest): Promise<void> => {
-    console.log(data)
     const res = await client.post(
         `${import.meta.env.VITE_BASE_API_URL}/articles`,
         data

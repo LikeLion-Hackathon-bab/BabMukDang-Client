@@ -386,7 +386,7 @@ describe('(8) 초대장 수락·거절 중복 방지', () => {
                         statusText: 'Conflict',
                         headers: {},
                         config: {} as never,
-                        data: { message: '이미 참여한 공고입니다.' }
+                        data: { message: '이미 신청한 공고입니다.' }
                     }
                 )
             )
