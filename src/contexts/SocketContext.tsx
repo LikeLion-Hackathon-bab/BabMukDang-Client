@@ -240,10 +240,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         })
 
         setSocket(s)
-        console.log('socket init', s)
 
         return () => {
-            console.log('socket destroy')
             s.removeAllListeners()
             s.close()
         }
@@ -367,8 +365,6 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         on('initial-state-response', data => {
             if (data?.stage) setInitialState(data)
             if (Array.isArray(data?.participants)) {
-                console.log('initial-state-participants', data)
-
                 setParticipants(data.participants)
                 setLocationInitial(data.locationInitial)
                 setMeetingAtInitial(data.meetingAt)
