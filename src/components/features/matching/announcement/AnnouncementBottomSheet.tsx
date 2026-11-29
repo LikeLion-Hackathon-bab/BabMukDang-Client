@@ -10,6 +10,7 @@ import { Post, PostResponse } from '@/apis/dto'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useDeleteAnnouncement } from '@/query'
+import { defaultMeetingAt } from './announcementMeetingTime'
 
 export function AnnouncementBottomSheet({
     isAdd,
@@ -22,7 +23,8 @@ export function AnnouncementBottomSheet({
         location: '',
         message: '',
         targetCount: 2,
-        meetingAt: ''
+        // 시간 입력은 오늘 기준이라(피그마 1614:15163) 지금 뒤 가장 가까운 30분 단위로 시작한다
+        meetingAt: defaultMeetingAt(Date.now())
     })
     const cache = useQueryClient()
     const { mutate: deleteAnnouncement, isPending: isDeleting } =

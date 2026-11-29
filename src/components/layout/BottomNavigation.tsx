@@ -13,6 +13,7 @@ interface BottomNavigationProps {
         path: string
         label: string
         icon: React.ElementType
+        sectionPaths?: string[]
     }>
 }
 export function BottomNavigation({ items }: BottomNavigationProps) {
@@ -65,13 +66,24 @@ export function BottomNavigation({ items }: BottomNavigationProps) {
             className="fixed right-0 bottom-0 left-0 z-500 border-t border-gray-200 bg-white px-8 pt-10 pb-10">
             <div className="flex">
                 {finalItems.map(item => {
-                    const active = location.pathname === item.path
+                    const current = location.pathname === item.path
+                    // 탭의 하위 화면(예: 내 밥그릇 > 쿠폰 보관함)에서도 탭을 강조한다. 그 화면 자체는 아니므로 aria-current 는 'true'.
+                    const inSection =
+                        !current &&
+                        !!item.sectionPaths?.includes(location.pathname)
+                    const active = current || inSection
                     return (
                         <Link
                             replace
                             key={item.path}
                             to={item.path}
-                            aria-current={active ? 'page' : undefined}
+                            aria-current={
+                                current
+                                    ? 'page'
+                                    : inSection
+                                      ? 'true'
+                                      : undefined
+                            }
                             className="flex min-h-44 min-w-0 flex-1 flex-col items-center gap-4 rounded-lg text-center break-keep">
                             <item.icon
                                 aria-hidden="true"

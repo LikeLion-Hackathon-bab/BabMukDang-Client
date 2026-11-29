@@ -15,6 +15,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { isAxiosError } from 'axios'
 import { useClaimChallengeReward, useMyChallenge } from '@/query/challengeQuery'
+import { weekRewardBox } from '@/lib/challengeReward'
 
 export function ChallengePage() {
     const { setTitle, resetHeader } = useHeader()
@@ -48,7 +49,7 @@ export function ChallengePage() {
     // Spring week.completed: 오늘 포함 최근 7일 중 밥 인증(게시글)한 날 수
     const week = challenge?.data.week
     const currentDay = Math.min(Math.max(week?.completed ?? 0, 0), 7)
-    const rewardAvailable = Boolean(challenge?.data.weekRewardAvailable)
+    const reward = weekRewardBox(challenge?.data, claimed)
     const challengDays: Record<number, React.ReactNode> = {
         0: <ChallengeDay0 className="h-full w-full max-w-800" />,
         1: <ChallengeDay1 className="h-full w-full max-w-800" />,
@@ -89,12 +90,12 @@ export function ChallengePage() {
                     hasArrow={true}
                 />
                 {/* 챌린지 완료 박스 */}
-                {rewardAvailable && (
+                {reward.show && (
                     <ChallengeCompleteBox
-                        claimed={claimed}
+                        claimed={reward.claimed}
                         disabled={isPending}
                         onClaim={() => {
-                            if (isPending || claimed) return
+                            if (isPending || reward.claimed) return
                             claim('WEEK')
                         }}
                         onOpenCoupons={() => navigate('/coupon')}

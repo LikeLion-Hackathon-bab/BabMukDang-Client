@@ -1,8 +1,84 @@
-import { formatServerMeetingTime } from '@/lib/serverTime'
 import type { MeetingResponse } from '@/apis/meeting'
-import { BackIcon } from '@/assets/icons'
-import { COLORS } from '@/constants/colors'
+import { LocationGrayIcon, ProfileDefaultIcon } from '@/assets/icons'
+import { formatMeetingClock, formatMeetingDate } from './meetingTime'
 
+const MAX_AVATARS = 3
+
+// 참여자 사진 겹침 + 인원 수(시안 1881:12892).
+// 밥약 응답의 참여자에는 사진 URL 이 없어(MeetingParticipant: userId·name) 기본 아바타를 쓴다.
+function MeetingParticipants({
+    participants
+}: {
+    participants: MeetingResponse['participants']
+}) {
+    if (participants.length === 0) return null
+    return (
+        <span className="flex shrink-0 items-center gap-4">
+            <span
+                aria-hidden="true"
+                className="flex items-center">
+                {participants.slice(0, MAX_AVATARS).map((person, i) => (
+                    <ProfileDefaultIcon
+                        key={`${person.userId}-${i}`}
+                        className={`h-20 w-20 rounded-full ring-2 ring-white ${
+                            i > 0 ? '-ml-6' : ''
+                        }`}
+                    />
+                ))}
+            </span>
+            <span
+                aria-hidden="true"
+                className="text-caption-medium text-gray-4">
+                · {participants.length}
+            </span>
+            <span className="sr-only">
+                참여자 {participants.length}명:{' '}
+                {participants.map(person => person.name).join(', ')}
+            </span>
+        </span>
+    )
+}
+
+// 왼쪽 날짜 칸(날짜·시간) + 점선 + 오른쪽 내용(식당, 참여자, 장소). 헤더의 다가오는 약속 카드와 목록 카드가 같이 쓴다.
+export function MeetingSummary({ meeting }: { meeting: MeetingResponse }) {
+    const clock = formatMeetingClock(meeting.time)
+    return (
+        <span className="flex w-full items-stretch text-left">
+            <span className="flex w-88 shrink-0 flex-col items-center justify-center gap-12 py-16">
+                <span className="text-body2-semibold text-black">
+                    {formatMeetingDate(meeting.time)}
+                </span>
+                {clock && (
+                    <span className="text-body2-semibold text-black">
+                        {clock}
+                    </span>
+                )}
+            </span>
+            <span
+                aria-hidden="true"
+                className="border-gray-2 my-8 border-l border-dashed"
+            />
+            <span className="flex min-w-0 flex-1 flex-col justify-center gap-12 px-16 py-16">
+                <span className="flex min-w-0 items-center gap-8">
+                    <strong className="text-body1-semibold min-w-0 break-words text-black">
+                        {meeting.restaurant}
+                    </strong>
+                    <MeetingParticipants participants={meeting.participants} />
+                </span>
+                <span className="flex min-w-0 items-start gap-4 [&>svg]:shrink-0">
+                    <LocationGrayIcon />
+                    <span className="sr-only">장소</span>
+                    <span className="text-caption-medium text-gray-6 min-w-0 break-words">
+                        {meeting.location}
+                    </span>
+                </span>
+            </span>
+        </span>
+    )
+}
+
+// 목록 카드. 눌러서 상세(F66)를 연다.
+// 시안의 '채팅방 입장' 버튼은 밥약 채팅이 확정 기능에 없어(F56 그룹 채팅은 조율방 안에서만) 두지 않는다.
 export function MeetingCard({
     meeting,
     onClick
@@ -14,20 +90,8 @@ export function MeetingCard({
         <button
             type="button"
             onClick={onClick}
-            className="rounded-12 shadow-drop-1 flex w-full items-center justify-between gap-12 bg-white p-16 text-left">
-            <span className="flex min-w-0 flex-col gap-6 break-words">
-                <strong>{meeting.restaurant}</strong>
-                <span>
-                    {formatServerMeetingTime(meeting.time)} · {meeting.location}
-                </span>
-                <span className="text-caption-medium text-gray-6">
-                    {meeting.participants.map(person => person.name).join(', ')}
-                </span>
-            </span>
-            <BackIcon
-                strokecolor={COLORS.gray3}
-                className="shrink-0 rotate-180"
-            />
+            className="rounded-12 shadow-drop-1 flex w-full bg-white">
+            <MeetingSummary meeting={meeting} />
         </button>
     )
 }

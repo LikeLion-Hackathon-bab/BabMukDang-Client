@@ -149,6 +149,8 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
                         setNewMessage={setNewMessage}
                         handleKeyPress={handleKeyPress}
                         handleSendMessage={handleSendMessage}
+                        // 소켓 서버가 500자를 넘는 채팅을 거부한다
+                        maxLength={500}
                     />
                 </div>
             </div>
