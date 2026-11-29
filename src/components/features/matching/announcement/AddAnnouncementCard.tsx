@@ -3,6 +3,7 @@ import { DownIcon, UpIcon } from '@/assets/icons'
 import { useRef, useState } from 'react'
 import { ANNOUNCEMENT_MESSAGE_MAX } from './announcementRules'
 import { UNLIMITED_TARGET_COUNT, isUnlimitedTargetCount } from './targetCount'
+import { MeetingTimeSelect } from './MeetingTimeSelect'
 
 export function AddAnnouncementCard({
     announcementAddData,
@@ -70,8 +71,8 @@ export function AddAnnouncementCard({
                                 message: val
                             })
                         }}
-                        placeholder={`친구들에게 전할 메시지를 적어보세요\n(${ANNOUNCEMENT_MESSAGE_MAX}자 내)`}
-                        className="text-body1-medium text-gray-8 placeholder:text-gray-5 block w-full resize-none"
+                        placeholder={`친구들에게 전할 메시지를 적어보세요 (${ANNOUNCEMENT_MESSAGE_MAX}자 내)`}
+                        className="text-body2-medium text-gray-8 placeholder:text-gray-5 block w-full resize-none break-keep"
                         style={{
                             outline: 'none',
                             border: 'none',
@@ -87,23 +88,31 @@ export function AddAnnouncementCard({
                 </span>
             </div>
 
-            <label className="mb-16 flex w-full flex-col gap-6">
-                만날 날짜와 시간
-                <input
-                    type="datetime-local"
-                    className="text-body1-medium"
+            {/* 시간: 오늘(한국 시각) 오전/오후·시·분(피그마 1614:15163) */}
+            <div className="mb-16 flex w-full flex-col gap-6">
+                <span
+                    id="announcement-time-label"
+                    className="text-body2-medium text-gray-6">
+                    시간
+                </span>
+                <MeetingTimeSelect
+                    labelledBy="announcement-time-label"
                     value={announcementAddData.meetingAt}
-                    onChange={e =>
+                    onChange={meetingAt =>
                         setAnnouncementAddData({
                             ...announcementAddData,
-                            meetingAt: e.target.value
+                            meetingAt
                         })
                     }
                 />
-            </label>
+            </div>
             {/* 만날 장소 */}
             <div className="mb-16 flex w-full flex-col gap-6">
-                <span className="text-body2-medium text-gray-6">만날 장소</span>
+                <span
+                    id="announcement-place-label"
+                    className="text-body2-medium text-gray-6">
+                    만날 장소
+                </span>
                 <input
                     value={place}
                     onChange={e => {
@@ -115,10 +124,8 @@ export function AddAnnouncementCard({
                         })
                     }}
                     ref={placeRef}
-                    aria-label="만날 장소"
-                    placeholder="만날 장소"
-                    className="rounded-6 text-body1-medium px-12"
-                    style={{ height: 36, border: '1px solid #E4E4E4' }}
+                    aria-labelledby="announcement-place-label"
+                    className="rounded-6 text-body1-medium border-gray-2 h-36 border px-12"
                 />
             </div>
 
