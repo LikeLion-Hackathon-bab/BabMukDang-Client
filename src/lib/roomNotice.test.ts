@@ -12,7 +12,9 @@ describe('대기실 안내 문구(CE-05)', () => {
     it('다시 고르기 reason은 Client 문구를 쓰고, 모르는 reason만 Socket 문장을 쓴다', () => {
         expect(
             stageRetryNotice({ reason: 'tie', message: '동점이네요…' })
-        ).toBe('표가 같아요. 채팅으로 의견을 나눈 뒤 다시 투표해 주세요.')
+        ).toBe(
+            '동점이네요. 채팅을 통해 의견 조율을 해보세요! 대화 후에 다시 한 번 투표해주세요'
+        )
         expect(
             stageRetryNotice({ reason: 'new', message: '새 안내예요.' })
         ).toBe('새 안내예요.')
