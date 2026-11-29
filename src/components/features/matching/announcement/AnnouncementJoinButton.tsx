@@ -1,11 +1,11 @@
 import { useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { isAxiosError } from 'axios'
 import { PostResponse } from '@/apis/dto'
 import { useJoinAnnouncement } from '@/query'
 import { useAuthStore } from '@/store'
 import { useNow } from '@/hooks/useNow'
 import { announcementClosedLabel } from './announcementTime'
+import { apiErrorOf, springReasonCopy } from '@/lib/serverCopy'
 
 // 이미 참여했는지: 새 Spring 이 주는 joinedByMe 또는 participants[].memberId 로 판단한다.
 // 옛 응답(이름만)에서는 알 수 없으므로 참여하기를 보이고, 409 를 '이미 참여했어요'로 안내한다(14번 A3).
@@ -21,30 +21,35 @@ export function joinedByMe(
 }
 
 // 실패 원인별 안내(14번 A3): 409 이미 참여 또는 마지막 자리 경합, 410 만료.
-// 서버 409 문구는 두 가지다. '이미 신청한 공고입니다.'(내가 이미 참여)와
-// '이미 마감되었거나 인원이 가득 찬 공고입니다'(경합에서 짐). 둘 다 '이미'로 시작하므로
-// '이미 신청'만 참여 완료로 본다. 경합 문구는 서버 문구를 그대로 보여 준다(C-F32).
+// 서버 409 사유는 '이미 신청한 공고입니다.'(내가 이미 참여), '마감되었거나 인원이 가득 찬
+// 공고입니다.'(경합에서 짐), 참여 요청 몰림이다. '이미 신청'만 참여 완료로 본다(C-F32).
+// 서버 합니다체 문구는 그대로 내지 않고 화면 문구로 바꾼다(CE-01).
 export function describeJoinFailure(error: unknown): {
     message: string
     joined: boolean
 } {
-    const status = isAxiosError(error) ? error.response?.status : undefined
-    const serverMessage = isAxiosError(error)
-        ? (error.response?.data as { message?: string } | undefined)?.message
-        : undefined
+    const { status, message: serverMessage } = apiErrorOf(error)
     if (status === 409) {
         const alreadyJoined = Boolean(serverMessage?.includes('이미 신청'))
         return {
             message: alreadyJoined
                 ? '이미 참여한 공고예요.'
-                : serverMessage || '이미 참여했거나 모집이 끝난 공고예요.',
+                : springReasonCopy(error) ||
+                  '이미 참여했거나 모집이 끝난 공고예요.',
             joined: alreadyJoined
         }
     }
-    if (status === 410) return { message: '만료된 공고예요.', joined: false }
-    if (status === 404) return { message: '없어진 공고예요.', joined: false }
+    if (status === 410)
+        return { message: '모집 기간이 끝난 공고예요.', joined: false }
+    if (status === 404)
+        return {
+            message: '삭제된 공고예요. 다른 공고를 둘러보세요.',
+            joined: false
+        }
+    if (status === 400)
+        return { message: '참여할 수 없는 공고예요.', joined: false }
     return {
-        message: '참여하지 못했어요. 잠시 뒤 다시 시도해 주세요.',
+        message: '참여하지 못했어요. 잠시 후 다시 시도해 주세요.',
         joined: false
     }
 }

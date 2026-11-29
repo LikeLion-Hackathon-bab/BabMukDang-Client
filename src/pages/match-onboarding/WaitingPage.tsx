@@ -12,6 +12,7 @@ import { isAxiosError } from 'axios'
 import { BaseModal, type BaseModalChildrenProps } from '@/components'
 import { cancelParticipation } from '@/apis/announcement'
 import { cancelInvitation } from '@/apis/invitation'
+import { springReasonCopy } from '@/lib/serverCopy'
 
 export function WaitingPage() {
     const { matchType, participants, locationInitial, meetingAtInitial } =
@@ -161,14 +162,10 @@ function CancelMatching() {
                 finish('이미 나간 밥약이에요.')
                 return
             }
-            const message = isAxiosError(e)
-                ? (e.response?.data as { message?: string } | undefined)
-                      ?.message
-                : undefined
+            // 서버 합니다체 사유는 화면 문구로 바꿔 보여 준다(CE-02).
             setError(
-                status === 409 && message
-                    ? message
-                    : '매칭을 취소하지 못했어요. 다시 시도해 주세요.'
+                (status === 409 && springReasonCopy(e)) ||
+                    '매칭을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.'
             )
         } finally {
             busy.current = false
