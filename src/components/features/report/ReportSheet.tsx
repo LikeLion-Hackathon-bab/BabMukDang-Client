@@ -9,7 +9,8 @@ import {
     REPORT_TARGET_LABEL,
     reportErrorMessage
 } from '@/lib/reportCopy'
-import { cn } from '@/lib/utils'
+// 글자 묶음 클래스(text-body1-semibold 등)를 색 클래스와 같이 쓰므로 tailwind-merge 대신 clsx 로 잇는다
+import { clsx as cn } from 'clsx'
 
 export interface ReportTarget {
     type: ReportTargetType
