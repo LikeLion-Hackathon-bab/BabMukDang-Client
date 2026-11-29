@@ -2,7 +2,8 @@ import { useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useDialogFocus } from '@/hooks/useDialogFocus'
-import { cn } from '@/lib/utils'
+// 글자 묶음 클래스(text-body1-semibold 등)를 색 클래스와 같이 쓰므로 tailwind-merge 대신 clsx 로 잇는다
+import { clsx as cn } from 'clsx'
 
 // 아래에서 올라오는 시트 모양 대화상자(시연 로그인 시트와 같은 모양).
 // 캐러셀처럼 transform 이 걸린 부모 안에서도 화면 기준으로 뜨게 body 에 그린다.
