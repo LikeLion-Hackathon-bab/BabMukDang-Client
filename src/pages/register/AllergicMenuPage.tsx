@@ -1,4 +1,8 @@
 import {
+    CUSTOM_ALLERGY_COUNT_MESSAGE,
+    CUSTOM_ALLERGY_MAX_COUNT
+} from '@/lib/customAllergy'
+import {
     ActionToast,
     CardChoice,
     CustomFoodInput,
@@ -18,8 +22,6 @@ import { redeemErrorMessage } from '@/query/referralQuery'
 import { isUploadFileError } from '@/apis/upload'
 import { cn } from '@/lib/utils'
 import { REGISTER_SCREEN } from './registerScreen'
-
-const CUSTOM_ALLERGY_MAX = 50
 
 export function AllergicMenuPage() {
     const navigate = useNavigate()
@@ -72,11 +74,9 @@ export function AllergicMenuPage() {
         }
         setCustom(prev => {
             if (prev.includes(label)) return prev
-            // Spring customAllergyLabels 최대 50개(F07)
-            if (prev.length >= CUSTOM_ALLERGY_MAX) {
-                setToast(
-                    `직접 입력은 ${CUSTOM_ALLERGY_MAX}개까지 할 수 있어요.`
-                )
+            // Spring 한도와 같게 10개까지(CE-21). 전에는 50개라 11~50개는 저장할 때 실패했다
+            if (prev.length >= CUSTOM_ALLERGY_MAX_COUNT) {
+                setToast(CUSTOM_ALLERGY_COUNT_MESSAGE)
                 return prev
             }
             return [...prev, label]

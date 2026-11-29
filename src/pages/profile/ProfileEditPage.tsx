@@ -1,4 +1,5 @@
 import { ModifyIcon } from '@/assets/icons'
+import { customAllergyProblem } from '@/lib/customAllergy'
 import { ActionToast, GoodBadChip } from '@/components'
 import { checkPickedFile, isUploadFileError } from '@/apis/upload'
 import { useHeader } from '@/hooks'
@@ -147,6 +148,12 @@ export function ProfileEditPage() {
         const liked = labelsToCodes(favoriteFoods, known)
         const disliked = labelsToCodes(dislikedFoods, known)
         const allergy = labelsToCodes(allergies, known)
+        // 서버 한도(10개, 20자)를 넘으면 저장 실패만 보이므로 미리 알려 준다(CE-21)
+        const allergyProblem = customAllergyProblem(allergy.custom)
+        if (allergyProblem) {
+            setToast(allergyProblem)
+            return
+        }
         // 알레르기 칸에 넣은 선택지가 비선호 분류라도 사용자가 넣은 칸을 따른다.
         save({
             userName,
