@@ -19,7 +19,14 @@ export function HomePage() {
     } = useGetHomeArticles()
     const postList = postListData?.content ?? []
     useEffect(() => {
-        setLeftElement(<LogoTextIcon fillcolor="black" />)
+        // 홈 머리에는 시안대로 글자 로고만 둔다. 화면낭독기는 로고를 "밥먹댕" 이미지로 읽는다(HD-01)
+        setLeftElement(
+            <LogoTextIcon
+                fillcolor="black"
+                role="img"
+                aria-label="밥먹댕"
+            />
+        )
         hideCenterElement()
         showRightButton()
         return () => {
