@@ -13,6 +13,7 @@ export default defineConfig({
             'src/pages/stability.test.tsx',
             'src/apis/push.test.ts',
             'src/apis/article.like.test.ts',
+            'src/apis/notification.readAll.test.ts',
             'src/contexts/SocketContext.test.tsx',
             'src/contexts/SocketContext.connectOnce.test.tsx',
             'src/contexts/SocketContext.connect.test.tsx',
