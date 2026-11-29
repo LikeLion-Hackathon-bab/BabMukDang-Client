@@ -20,6 +20,7 @@ import {
 import { loadMenuCategories, type MenuCategory } from '@/lib/menuCategories'
 import {
     actionRejectedNotice,
+    isChatPayload,
     isDeniedConnectError,
     meetingSaveFailedNotice,
     roomDissolvedNotice,
@@ -314,7 +315,11 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         on('leave-room', data => {
             if (Array.isArray(data)) setParticipants(data)
         })
-        on('chat-messages', setChatMessages)
+        // user 가 없는 값은 채팅 줄로 받지 않는다(CE-07)
+        on('chat-messages', (data: unknown) => {
+            if (Array.isArray(data))
+                setChatMessages(data.filter(isChatPayload) as ChatMessageDto[])
+        })
         on(
             'ready-state-changed',
             (data: { readyCount: number; participantCount: number }) => {
