@@ -18,6 +18,8 @@ type Post = {
     createdAt: string
     expiresAt: string
     taggedMemberIds: number[]
+    visibility?: 'FRIENDS' | 'PRIVATE'
+    hiddenInMyFeed?: boolean
 }
 
 export function PostCard({
@@ -35,6 +37,8 @@ export function PostCard({
                 authorUsername={post.authorUsername}
                 tags={post.taggedMemberIds}
                 postedAt={post.createdAt}
+                visibility={post.visibility}
+                hiddenInMyFeed={post.hiddenInMyFeed}
             />
             <PostCardContent
                 postImageUrl={post.imageUrl}

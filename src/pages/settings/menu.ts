@@ -18,6 +18,18 @@ export interface SettingsMenuItem {
 }
 
 export const SETTINGS_MENU: SettingsMenuItem[] = [
+    {
+        key: 'blocks',
+        section: '개인정보·보안',
+        label: '차단한 회원',
+        to: '/settings/blocks'
+    },
+    {
+        key: 'reports',
+        section: '개인정보·보안',
+        label: '내 신고 내역',
+        to: '/settings/reports'
+    },
     // /terms 화면은 약관 동의 PR(#162)에 있다
     {
         key: 'terms',
@@ -25,11 +37,49 @@ export const SETTINGS_MENU: SettingsMenuItem[] = [
         label: '약관 및 동의',
         to: '/terms'
     },
+    // 메뉴 사진 대부분이 CC BY·CC BY-SA 라 작가·라이선스를 밝히는 화면
+    {
+        key: 'menu-photo-credits',
+        section: '서비스 정보',
+        label: '메뉴 사진 출처',
+        to: '/credits/menu-photos'
+    },
     {
         key: 'withdraw',
         section: '계정',
         label: '회원 탈퇴',
         to: '/settings/withdraw',
         danger: true
+    },
+    // 고객 지원(C-SUP1)
+    {
+        key: 'notices',
+        section: '서비스 정보',
+        label: '공지사항',
+        to: '/settings/notices'
+    },
+    {
+        key: 'inquiry-new',
+        section: '서비스 정보',
+        label: '문의하기',
+        to: '/settings/inquiries/new'
+    },
+    {
+        key: 'inquiries',
+        section: '서비스 정보',
+        label: '내 문의 내역',
+        to: '/settings/inquiries'
+    },
+    {
+        key: 'version',
+        section: '서비스 정보',
+        label: '버전 정보',
+        to: '/settings/version'
+    },
+    {
+        key: 'data-export',
+        section: '개인정보·보안',
+        label: '내 정보 내려받기',
+        to: '/settings/data-export'
     }
 ]

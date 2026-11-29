@@ -637,6 +637,10 @@ body {
     outline: 2px solid var(--color-primary-main) !important;
     outline-offset: 2px;
 }
+/* 감싼 칸이 focus-within 으로 테두리를 그리는 입력은 겹치지 않게 뺀다. */
+[data-focus-ring='parent']:focus-visible {
+    outline: none !important;
+}
 
 /*
  * 누름 반응. 손가락을 대는 순간 버튼이 살짝 작아져 눌렸다는 걸 바로 알 수 있다.

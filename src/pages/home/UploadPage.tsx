@@ -14,8 +14,11 @@ export function UploadPage() {
         mealTime,
         setMealTime,
         taggedMemberIds,
-        setTaggedMemberIds
+        setTaggedMemberIds,
+        visibility,
+        setVisibility
     } = useArticleStore()
+    const isPrivate = visibility === 'PRIVATE'
     const [image, setImage] = useState<string | null>(null)
     const { showBottomNav, hideBottomNav } = useBottomNav()
     const { setTitle, resetHeader } = useHeader()
@@ -58,8 +61,9 @@ export function UploadPage() {
     useEffect(() => {
         hideBottomNav()
         setTitle('사진 업로드')
-        // 이전 업로드에서 고른 태그가 남지 않게 비운다.
+        // 이전 업로드에서 고른 태그·공개 범위가 남지 않게 비운다.
         setTaggedMemberIds([])
+        setVisibility('FRIENDS')
         return () => {
             showBottomNav()
             resetHeader()
@@ -85,26 +89,32 @@ export function UploadPage() {
                         />
                     </>
                 )}
-                <div className="flex w-full flex-wrap gap-10 px-20">
-                    {taggedMemberIds.map(memberId => (
+                {isPrivate ? (
+                    <p className="text-body2-medium text-gray-6 px-20">
+                        나만 보기 글에는 친구를 태그할 수 없어요.
+                    </p>
+                ) : (
+                    <div className="flex w-full flex-wrap gap-10 px-20">
+                        {taggedMemberIds.map(memberId => (
+                            <TagPerson
+                                key={memberId}
+                                name={`@${
+                                    friends.find(f => f.memberId === memberId)
+                                        ?.userName ?? memberId
+                                } ×`}
+                                label="태그 해제"
+                                onClick={() => toggleTag(memberId)}
+                            />
+                        ))}
                         <TagPerson
-                            key={memberId}
-                            name={`@${
-                                friends.find(f => f.memberId === memberId)
-                                    ?.userName ?? memberId
-                            } ×`}
-                            label="태그 해제"
-                            onClick={() => toggleTag(memberId)}
+                            name="태그+"
+                            label="친구 태그하기"
+                            expanded={isTagPickerOpen}
+                            onClick={() => setIsTagPickerOpen(open => !open)}
                         />
-                    ))}
-                    <TagPerson
-                        name="태그+"
-                        label="친구 태그하기"
-                        expanded={isTagPickerOpen}
-                        onClick={() => setIsTagPickerOpen(open => !open)}
-                    />
-                </div>
-                {isTagPickerOpen && (
+                    </div>
+                )}
+                {isTagPickerOpen && !isPrivate && (
                     <div className="w-full px-20">
                         {isFriendLoading ? (
                             <p
@@ -175,6 +185,17 @@ export function UploadPage() {
                         onClick={handleMealTimeText}>
                         <span className="text-body1-semibold text-gray-7">
                             {mealTimeTextArr[mealTimeNumber]}
+                        </span>
+                    </button>
+                    <button
+                        type="button"
+                        aria-label={`공개 범위 ${isPrivate ? '나만 보기' : '친구 공개'}, 눌러서 바꾸기`}
+                        className="rounded-12 bg-gray-2 flex min-h-44 w-full items-center justify-center py-8"
+                        onClick={() =>
+                            setVisibility(isPrivate ? 'FRIENDS' : 'PRIVATE')
+                        }>
+                        <span className="text-body1-semibold text-gray-7 text-nowrap">
+                            {isPrivate ? '나만 보기' : '친구 공개'}
                         </span>
                     </button>
                 </div>
