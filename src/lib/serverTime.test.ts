@@ -36,8 +36,26 @@ describe('serverTime', () => {
             minute: 30
         })
         expect(formatServerMeetingTime('2027-01-02T13:00')).toBe(
-            '1월 2일 오후 1시 0분'
+            '1월 2일 오후 1:00'
         )
+    })
+    it('밥 약속 시각은 시안처럼 오전/오후 h:mm', () => {
+        expect(formatServerMeetingTime('2025-08-08T22:30')).toBe(
+            '8월 8일 오후 10:30'
+        )
+        expect(formatServerMeetingTime('2027-01-02T00:05')).toBe(
+            '1월 2일 오전 12:05'
+        )
+        expect(formatServerMeetingTime('2027-01-02T12:00')).toBe(
+            '1월 2일 오후 12:00'
+        )
+        expect(formatServerMeetingTime('2027-01-02T09:07')).toBe(
+            '1월 2일 오전 9:07'
+        )
+        expect(formatServerMeetingTime('2027-01-02T04:00:00Z')).toBe(
+            '1월 2일 오후 1:00'
+        )
+        expect(formatServerMeetingTime('알 수 없음')).toBe('알 수 없음')
     })
     it('방금 쓴 알림은 -9시간이 아니라 방금 전', () => {
         const now = new Date('2026-11-28T08:10:30Z')
@@ -106,7 +124,7 @@ describe('announcementClosedLabel (N8, TimeToEat#130)', async () => {
             announcementClosedLabel({ ...post, status: 'OPEN' }, now)
         ).toBeNull()
         expect(announcementClosedLabel(post, now)).toBeNull()
-        expect(formatAnnouncementTimeLeft(post, now)).toBe('1시간 0분 후 종료')
+        expect(formatAnnouncementTimeLeft(post, now)).toBe('1시간 후 종료')
     })
     it('status가 없어도 기간이 지났으면 기간 만료', () => {
         expect(
@@ -115,5 +133,37 @@ describe('announcementClosedLabel (N8, TimeToEat#130)', async () => {
                 now
             )
         ).toBe('기간 만료')
+    })
+})
+
+describe('formatAnnouncementTimeLeft 단위(피그마 1356:6026 "30분 후 종료")', async () => {
+    const { formatAnnouncementTimeLeft } = await import(
+        '@/components/features/matching/announcement/announcementTime'
+    )
+    const now = parseServerTime('2026-11-28T16:00:00').getTime()
+    const left = (expiredAt: string) =>
+        formatAnnouncementTimeLeft(
+            { createdAt: '2026-11-28T15:00:00', expiredAt },
+            now
+        )
+    it('1시간 미만은 분만', () => {
+        expect(left('2026-11-28T16:30:00')).toBe('30분 후 종료')
+        expect(left('2026-11-28T16:00:20')).toBe('1분 후 종료')
+    })
+    it('시간과 분, 딱 맞으면 시간만', () => {
+        expect(left('2026-11-28T17:30:00')).toBe('1시간 30분 후 종료')
+        expect(left('2026-11-28T18:00:00')).toBe('2시간 후 종료')
+    })
+    it('하루를 넘으면 일 단위(예전에는 "47시간"처럼 보였다)', () => {
+        expect(left('2026-11-30T15:00:00')).toBe('1일 23시간 후 종료')
+        expect(left('2026-11-29T16:00:00')).toBe('1일 후 종료')
+    })
+    it('expiredAt이 없으면 createdAt+2시간', () => {
+        expect(
+            formatAnnouncementTimeLeft(
+                { createdAt: '2026-11-28T15:30:00' },
+                now
+            )
+        ).toBe('1시간 30분 후 종료')
     })
 })

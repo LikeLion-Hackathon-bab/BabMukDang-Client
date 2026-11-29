@@ -18,8 +18,11 @@ import { redeemErrorMessage } from '@/query/referralQuery'
 import { isUploadFileError } from '@/apis/upload'
 import { cn } from '@/lib/utils'
 import { REGISTER_SCREEN } from './registerScreen'
-
-const CUSTOM_ALLERGY_MAX = 50
+import {
+    CUSTOM_ALLERGY_LIMIT_MESSAGE,
+    CUSTOM_ALLERGY_MAX,
+    preferenceSaveErrorMessage
+} from '@/lib/customAllergy'
 
 export function AllergicMenuPage() {
     const navigate = useNavigate()
@@ -50,7 +53,10 @@ export function AllergicMenuPage() {
             setToast(
                 isUploadFileError(e)
                     ? e.message
-                    : '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
+                    : preferenceSaveErrorMessage(
+                          e,
+                          '저장하지 못했어요. 잠시 후 다시 시도해 주세요.'
+                      )
             )
     )
 
@@ -72,11 +78,9 @@ export function AllergicMenuPage() {
         }
         setCustom(prev => {
             if (prev.includes(label)) return prev
-            // Spring customAllergyLabels 최대 50개(F07)
+            // Spring MemberCustomAllergy.MAX_COUNT(10개)를 넘으면 저장이 400으로 막힌다.
             if (prev.length >= CUSTOM_ALLERGY_MAX) {
-                setToast(
-                    `직접 입력은 ${CUSTOM_ALLERGY_MAX}개까지 할 수 있어요.`
-                )
+                setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
                 return prev
             }
             return [...prev, label]
