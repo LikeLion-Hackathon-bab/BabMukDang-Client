@@ -140,7 +140,7 @@ function TimeField({
         if (v !== value && !onCommit(v)) setDraft(value)
     }
     return (
-        <div className="flex flex-1 flex-col gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
             <label
                 htmlFor={id}
                 className="text-caption-medium text-gray-6">
@@ -157,7 +157,7 @@ function TimeField({
                 onKeyDown={e => {
                     if (e.key === 'Enter') commit()
                 }}
-                className="rounded-12 text-body1-medium text-gray-8 border-gray-3 min-h-44 border bg-white px-12 disabled:opacity-40"
+                className="rounded-12 text-body1-medium text-gray-8 border-gray-3 min-h-44 w-full min-w-0 border bg-white px-12 disabled:opacity-40"
             />
         </div>
     )
