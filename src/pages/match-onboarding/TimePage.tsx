@@ -34,7 +34,7 @@ const TimePicker = ({
     defaultSelected,
     onChange
 }: TimePickerProps) => {
-    const { socket, finalState } = useSocket()
+    const { socket, finalState, withSeq } = useSocket()
     const hours = endHour - startHour
     const totalSlots = hours * slotsPerHour
     const [selected, setSelected] = useState<boolean[]>(
@@ -137,7 +137,7 @@ const TimePicker = ({
             setIsDragging(false)
             // 드래그 종료 시 서버에 전송
             const times = ranges.map(r => `${r.start}–${r.end}`)
-            socket?.emit('pick-times', { times })
+            socket?.emit('pick-times', withSeq({ times }))
         }
         window.addEventListener('mouseup', handleMouseUp)
         window.addEventListener('touchend', handleMouseUp)
@@ -145,7 +145,7 @@ const TimePicker = ({
             window.removeEventListener('mouseup', handleMouseUp)
             window.removeEventListener('touchend', handleMouseUp)
         }
-    }, [ranges, socket])
+    }, [ranges, socket, withSeq])
 
     // row 기준으로 slot 선택
     const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
@@ -192,10 +192,11 @@ const TimePicker = ({
     useEffect(() => {
         if (!pendingEmit.current) return
         pendingEmit.current = false
-        socket?.emit('pick-times', {
-            times: ranges.map(r => `${r.start}–${r.end}`)
-        })
-    }, [ranges, socket])
+        socket?.emit(
+            'pick-times',
+            withSeq({ times: ranges.map(r => `${r.start}–${r.end}`) })
+        )
+    }, [ranges, socket, withSeq])
     const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
         const step =
             e.key === 'ArrowDown'
