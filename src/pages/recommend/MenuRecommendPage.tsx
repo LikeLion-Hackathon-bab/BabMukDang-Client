@@ -84,7 +84,7 @@ export function MenuRecommendPage() {
                                     {i + 2}. {item.label}
                                 </span>
                                 {item.reasons[0] && (
-                                    <span className="text-caption-medium text-gray-4 ml-8 truncate">
+                                    <span className="text-caption-medium text-gray-5 ml-8 truncate">
                                         {item.reasons[0]}
                                     </span>
                                 )}
