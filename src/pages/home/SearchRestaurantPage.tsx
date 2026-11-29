@@ -1,6 +1,6 @@
 import exifr from 'exifr'
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Navigate, useNavigate } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 
 import { useArticleStore } from '@/store'
@@ -143,6 +143,14 @@ export function SearchRestaurantPage() {
             showBottomNav()
         }
     }, [])
+    // 새로 고침하거나 주소로 바로 들어오면 고른 사진이 없다. 게시할 수 없는 화면 대신 홈으로 보낸다.
+    if (!image)
+        return (
+            <Navigate
+                to="/"
+                replace
+            />
+        )
     return (
         <div className="relative flex h-full w-full flex-col overflow-y-auto pt-16">
             <div className="inset-x-app fixed top-66 px-20">
