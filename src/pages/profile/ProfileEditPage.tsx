@@ -12,6 +12,7 @@ import { useNavigate } from 'react-router-dom'
 import { useGetMyProfileDetail, useSaveMyProfile } from '@/query/profileQuery'
 import { PreferenceItem, allergyLabels } from '@/apis/profile'
 import { knownLabelMap, labelsToCodes } from '@/apis/foodCodes'
+import { unsavableFoodMessage } from '@/lib/profileFoodCheck'
 import {
     CUSTOM_ALLERGY_LIMIT_MESSAGE,
     CUSTOM_ALLERGY_MAX,
@@ -157,6 +158,16 @@ export function ProfileEditPage() {
             ...me.dislikes,
             ...me.allergies
         ])
+        // 저장되지 않는 입력은 조용히 빼지 않고 알려서 고치게 한다(G1-04).
+        const unsavable = unsavableFoodMessage(
+            favoriteFoods,
+            dislikedFoods,
+            known
+        )
+        if (unsavable) {
+            setToast(unsavable)
+            return
+        }
         const liked = labelsToCodes(favoriteFoods, known)
         const disliked = labelsToCodes(dislikedFoods, known)
         const allergy = labelsToCodes(allergies, known)
