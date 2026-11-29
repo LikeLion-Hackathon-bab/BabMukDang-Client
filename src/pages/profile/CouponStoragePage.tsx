@@ -18,6 +18,9 @@ import { couponConditionLines } from '@/lib/couponCode'
 import { useQueryClient } from '@tanstack/react-query'
 import { isCouponExpired } from '@/lib/couponExpiry'
 
+// 승인 안내를 보여 주는 시간(이 뒤에 쿠폰이 '사용 완료' 탭으로 옮겨 감)
+const APPROVED_NOTICE_MS = 2500
+
 const COUPON_TYPE_LABEL: Record<CouponResponse['type'], string> = {
     DISCOUNT: '할인',
     SERVICE: '서비스'
@@ -40,10 +43,13 @@ export function CouponStoragePage() {
     const { data, isLoading, isError, refetch } = useMyCoupons()
     const [toast, setToast] = useState<string | null>(null)
     const cache = useQueryClient()
-    // 직원이 승인하면 쿠폰이 '사용 완료'로 옮겨 간다(사용 코드 창이 알려 준다)
+    // 직원이 승인하면 쿠폰이 '사용 완료'로 옮겨 간다. 목록을 바로 새로 받으면 쿠폰 카드와 함께
+    // 사용 코드 창이 사라져 "사용 완료됐어요."를 볼 수 없으므로, 잠깐 보여 준 뒤 옮긴다.
     const onApproved = useCallback(() => {
-        setToast('쿠폰을 사용했어요.')
-        cache.invalidateQueries({ queryKey: ['myCoupons'] })
+        window.setTimeout(() => {
+            setToast('쿠폰을 사용했어요.')
+            cache.invalidateQueries({ queryKey: ['myCoupons'] })
+        }, APPROVED_NOTICE_MS)
     }, [cache])
     // 이미 쓴·없어진·기간이 지난 쿠폰이 '사용 전'에 남아 다시 눌리지 않게 목록을 새로 받는다
     const onFinalError = useCallback(
