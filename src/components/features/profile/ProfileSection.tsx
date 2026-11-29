@@ -1,12 +1,8 @@
 import { ModalTrigger } from '@/components'
+import { ProfileAvatar } from '@/components/shared/ProfileAvatar'
 import { GoodBadChip } from '@/components'
-import {
-    ArrowForwardIcon,
-    ModifyIcon,
-    ProfileDefaultIcon
-} from '@/assets/icons'
+import { ArrowForwardIcon, ModifyIcon } from '@/assets/icons'
 import { useNavigate } from 'react-router-dom'
-import { useState } from 'react'
 
 export function ProfileSection({
     profileImgUrl,
@@ -26,27 +22,15 @@ export function ProfileSection({
     isFriend: boolean
 }) {
     const navigate = useNavigate()
-    // 사진이 없거나 주소가 깨졌으면 기본 아바타를 보인다
-    const [imgFailed, setImgFailed] = useState(false)
-    const showImg = Boolean(profileImgUrl) && !imgFailed
     return (
         <section className="w-app -ml-20 flex flex-col items-center gap-12 bg-white px-20 py-20">
             <div className="flex flex-col items-center gap-7">
                 <div className="bg-gray-2 relative size-60 rounded-full">
-                    {showImg ? (
-                        <img
-                            src={profileImgUrl ?? undefined}
-                            alt={`${name} 프로필 사진`}
-                            onError={() => setImgFailed(true)}
-                            className="bg-gray-2 size-60 rounded-full object-cover"
-                        />
-                    ) : (
-                        <ProfileDefaultIcon
-                            role="img"
-                            aria-label={`${name} 프로필 사진 없음`}
-                            className="size-60"
-                        />
-                    )}
+                    <ProfileAvatar
+                        src={profileImgUrl}
+                        label={`${name} 프로필 사진`}
+                        className="size-60"
+                    />
                     {!isFriend && (
                         <button
                             type="button"

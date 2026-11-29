@@ -336,7 +336,16 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             leaveTo(roomDissolvedNotice(data))
         )
         on('leave-room', data => {
-            if (Array.isArray(data)) setParticipants(data)
+            if (!Array.isArray(data)) return
+            setParticipants(data)
+            // 누가 대기실에서 나가면 서버가 모두의 준비를 푼다. 내 준비가 풀렸으면 버튼도 준비 전으로 돌린다.
+            // 안 돌리면 '0/2명 준비 완료'로 남아 선택이 잠기고, 두 번 눌러야 다시 준비된다
+            const myId = useAuthStore.getState().userId
+            const me = data.find(
+                (p: { userId?: string | number }) =>
+                    myId != null && String(p?.userId) === String(myId)
+            )
+            if (me && me.ready === false) setIsSelfReady(false)
         })
         // user 가 없는 값은 채팅 줄로 받지 않는다(CE-07)
         on('chat-messages', (data: unknown) => {
