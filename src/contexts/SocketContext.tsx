@@ -97,6 +97,8 @@ const SocketContext = createContext<{
     extendStage: () => void
     // 확정 전에 앞 단계(장소 투표·메뉴 등)로 돌아가 다시 고른다
     recoordinate: (stage: string) => void
+    /** 메뉴 단계에서 AI 메뉴를 다시 추천받는다(C-RM3) */
+    rerollMenu: () => void
 } | null>(null)
 export const useSocket = () => {
     const ctx = useContext(SocketContext)
@@ -404,6 +406,14 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             if (typeof data?.message === 'string' && data.message)
                 setNotice(data.message)
         })
+        // 이미 후보에 있는 장소를 넣으면 새 후보를 만들지 않았다고 넣은 사람에게만 알려 준다(C-RM3)
+        on('location-candidate-duplicate', (data?: { message?: string }) => {
+            setNotice(
+                typeof data?.message === 'string' && data.message
+                    ? data.message
+                    : '이미 후보에 있는 장소예요.'
+            )
+        })
         // 단계 마감이 바뀜(연장, 마감, 아무도 없어서 멈춤 뒤 다시 걸림)
         on(
             'stage-timer',
@@ -586,6 +596,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const recoordinate = (target: string) => {
         socket?.emit('recoordinate', withSeq({ stage: target }))
     }
+    const rerollMenu = () => {
+        socket?.emit('reroll-menu', withSeq({}))
+    }
 
     return (
         <SocketContext.Provider
@@ -621,7 +634,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 stageTimer,
                 withSeq,
                 extendStage,
-                recoordinate
+                recoordinate,
+                rerollMenu
             }}>
             {connectionFailed &&
                 (connectionDenied ? (

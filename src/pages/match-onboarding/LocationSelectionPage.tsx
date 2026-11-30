@@ -102,6 +102,30 @@ export function LocationSelectionPage() {
         }
     }, [socket])
 
+    // 이미 있는 장소를 넣으면 그 후보로 스크롤하고 잠깐 테두리를 보인다(C-RM3)
+    const [highlightId, setHighlightId] = useState<string | null>(null)
+    const itemRefs = useRef(new Map<string, HTMLDivElement>())
+    useEffect(() => {
+        if (!socket) return
+        const onDuplicate = (data?: { candidateId?: string }) => {
+            const id = data?.candidateId
+            if (typeof id !== 'string') return
+            setHighlightId(id)
+            itemRefs.current
+                .get(id)
+                ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
+        }
+        socket.on('location-candidate-duplicate', onDuplicate)
+        return () => {
+            socket.off('location-candidate-duplicate', onDuplicate)
+        }
+    }, [socket])
+    useEffect(() => {
+        if (!highlightId) return
+        const t = setTimeout(() => setHighlightId(null), 1200)
+        return () => clearTimeout(t)
+    }, [highlightId])
+
     // 후보 마커: 목록이 바뀔 때마다 이전 마커를 지우고 다시 그린다(중복 마커 방지).
     const markersRef = useRef<{ setMap: (map: unknown) => void }[]>([])
     useEffect(() => {
@@ -226,11 +250,25 @@ export function LocationSelectionPage() {
             {/* Location Options */}
             <div className="mt-20 flex flex-col gap-13">
                 {locationOptions.map(location => (
-                    <LocationCadidateItem
+                    <div
                         key={location.id}
-                        location={location}
-                        onClick={() => handleLocationSelect(location.id)}
-                    />
+                        ref={node => {
+                            if (node) itemRefs.current.set(location.id, node)
+                            else itemRefs.current.delete(location.id)
+                        }}
+                        data-highlighted={
+                            highlightId === location.id ? 'true' : undefined
+                        }
+                        className={`rounded-12 transition-shadow duration-300 ${
+                            highlightId === location.id
+                                ? 'ring-primary-main ring-2'
+                                : ''
+                        }`}>
+                        <LocationCadidateItem
+                            location={location}
+                            onClick={() => handleLocationSelect(location.id)}
+                        />
+                    </div>
                 ))}
             </div>
         </>
