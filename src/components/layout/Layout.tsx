@@ -22,6 +22,10 @@ import { sessionRestoreNotice } from '@/lib/sessionNotice'
 import { takeResumePath } from '@/lib/resumeAfterLogin'
 import { useRouteEnter } from '@/hooks/useRouteEnter'
 import { appUpdate, shouldReloadOnNavigate } from '@/lib/appUpdate'
+import { UPDATE_NOTICE_COPY } from '@/lib/serviceWorkerRegistration'
+
+// Layout 이 마지막으로 본 경로. 다른 레이아웃에 다녀와도 남는다(C-SWUP1).
+let lastLayoutPath: string | null = null
 
 export function Layout() {
     const { userId, username, setUserId, setUsername, setProfile } =
@@ -87,11 +91,19 @@ export function Layout() {
     }, [location.pathname])
     // 새 버전이 자리 잡은 뒤 아래 탭 첫 화면으로 옮기면 새로 불러와 새 코드로 바꾼다(C-SWUP1).
     // 주소는 이미 바뀌었으므로 새로 불러오면 가려던 화면이 열린다.
-    const prevPath = useRef(location.pathname)
+    // 이전 경로는 모듈 변수라 다른 레이아웃(조율방 등)에서 들어와 Layout 이 새로 그려질 때도 비교된다.
     useEffect(() => {
-        const from = prevPath.current
-        prevPath.current = location.pathname
-        if (shouldReloadOnNavigate(appUpdate.ready, from, location.pathname))
+        const from = lastLayoutPath
+        lastLayoutPath = location.pathname
+        const update = useNoticeStore.getState()
+        if (
+            shouldReloadOnNavigate(
+                appUpdate.ready,
+                from,
+                location.pathname,
+                Boolean(update.message) && update.message !== UPDATE_NOTICE_COPY
+            )
+        )
             window.location.reload()
     }, [location.pathname])
     // 새 화면은 짧게 흐렸다가 보인다(useRouteEnter)

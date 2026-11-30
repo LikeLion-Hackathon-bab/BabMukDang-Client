@@ -31,4 +31,17 @@ describe('새 버전 반영(C-SWUP1)', () => {
         expect(shouldReloadNow('/post/3')).toBe(false)
         expect(shouldReloadNow('/')).toBe(false)
     })
+
+    it('다른 레이아웃에서 탭 화면으로 들어와도 새로 불러온다', () => {
+        expect(
+            shouldReloadOnNavigate(true, '/announcement/finish/3', '/meeting')
+        ).toBe(true)
+        expect(shouldReloadOnNavigate(true, null, '/meeting')).toBe(true)
+    })
+
+    it('화면을 옮기며 띄운 안내가 있으면 다음 이동으로 미룬다', () => {
+        expect(shouldReloadOnNavigate(true, '/friend-profile', '/', true)).toBe(
+            false
+        )
+    })
 })
