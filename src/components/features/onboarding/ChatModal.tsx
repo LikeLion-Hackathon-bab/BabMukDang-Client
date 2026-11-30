@@ -6,6 +6,7 @@ import { ChatInput } from '@/components/shared'
 import { useAuthStore } from '@/store'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { isChatPayload } from '@/lib/roomNotice'
+import { displayName } from '@/lib/roomPeople'
 import {
     ACK_TIMEOUT_MS,
     MAX_ATTEMPTS,
@@ -28,7 +29,12 @@ interface ChatModalProps {
 }
 
 export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
-    const { socket, chatMessages, roomId: socketRoomId } = useSocket()
+    const {
+        socket,
+        chatMessages,
+        roomId: socketRoomId,
+        participants = []
+    } = useSocket()
     const { userId } = useAuthStore()
     const [messages, setMessages] = useState<ChatMessageDto[]>(
         chatMessages || []
@@ -243,21 +249,42 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
                 <div
                     role="log"
                     aria-label="채팅 메시지"
-                    className="bg-primary-200 flex flex-1 flex-col gap-20 overflow-y-auto px-20 pt-30 pb-80">
-                    {messages.map((message, index) =>
-                        message.user.userId === userId ? (
+                    className="bg-primary-200 flex flex-1 flex-col overflow-y-auto px-20 pt-30 pb-80">
+                    {messages.map((message, index) => {
+                        // 같은 사람이 이어 보낸 메시지는 간격을 좁히고 이름을 한 번만 보인다(카카오톡과 같은 방식)
+                        const prev = messages[index - 1]
+                        const continued =
+                            prev !== undefined &&
+                            String(prev.user.userId) ===
+                                String(message.user.userId)
+                        const gap =
+                            index === 0 ? '' : continued ? 'mt-4' : 'mt-20'
+                        return String(message.user.userId) ===
+                            String(userId) ? (
                             <ChatMessageMy
                                 key={`${message.messageId}-${index}`}
                                 message={message}
                                 onRetry={() => retry(message)}
+                                className={gap}
                             />
                         ) : (
                             <ChatMessageOther
                                 key={`${message.messageId}-${index}`}
                                 message={message}
+                                // 위쪽 친구 칩과 같은 닉네임(방 명단)으로 보인다
+                                name={
+                                    continued
+                                        ? undefined
+                                        : displayName(
+                                              participants,
+                                              message.user.userId,
+                                              message.user.username
+                                          )
+                                }
+                                className={gap}
                             />
                         )
-                    )}
+                    })}
                     <div ref={messagesEndRef} />
                 </div>
 
@@ -305,13 +332,15 @@ const ChatHeader = ({ onClose }: { onClose: () => void }) => {
 }
 const ChatMessageMy = ({
     message,
-    onRetry
+    onRetry,
+    className = ''
 }: {
     message: ChatMessageDto
     onRetry: () => void
+    className?: string
 }) => {
     return (
-        <div className={`flex flex-col items-end gap-4`}>
+        <div className={`flex flex-col items-end gap-4 ${className}`}>
             <div
                 className={`shadow-drop-1 bg-primary-400 rounded-12 w-fit px-16 py-12 ${message.status === 'sending' ? 'opacity-70' : ''}`}>
                 <span className="text-body2-medium break-words whitespace-pre-line text-black">
@@ -341,12 +370,21 @@ const ChatMessageMy = ({
         </div>
     )
 }
-const ChatMessageOther = ({ message }: { message: ChatMessageDto }) => {
+const ChatMessageOther = ({
+    message,
+    name,
+    className = ''
+}: {
+    message: ChatMessageDto
+    // 없으면(이어 보낸 메시지) 이름 줄을 그리지 않는다
+    name?: string
+    className?: string
+}) => {
     return (
-        <div className={`flex flex-col justify-start gap-12`}>
-            <div className="text-caption-medium text-gray-5 mb-1">
-                {message.user.username}
-            </div>
+        <div className={`flex flex-col justify-start gap-8 ${className}`}>
+            {name && (
+                <div className="text-caption-medium text-gray-5">{name}</div>
+            )}
             <div
                 className={`shadow-drop-1 rounded-12 w-fit bg-white px-16 py-12`}>
                 <span className="text-body2-medium break-words whitespace-pre-line text-black">
@@ -356,54 +394,40 @@ const ChatMessageOther = ({ message }: { message: ChatMessageDto }) => {
         </div>
     )
 }
-// 채팅 버튼 컴포넌트
+// 채팅 버튼 컴포넌트. 닫혀 있는 동안 친구가 보낸 메시지 수를 배지로 보인다
 interface ChatButtonProps {
     onClick: () => void
     className?: string
     isOpen: boolean
+    unread?: number
 }
 
 export function ChatButton({
     onClick,
     className = '',
-    isOpen
+    isOpen,
+    unread = 0
 }: ChatButtonProps) {
-    // const { socket, userId } = useSocket()
-    // const [unreadCount, setUnreadCount] = useState(0)
-    // useEffect(() => {
-    //     const handleChatMessage = (message: ChatMessageDto) => {
-    //         console.log(message.user.userId !== userId, isOpen)
-    //         if (message.user.userId !== userId && !isOpen) {
-    //             setUnreadCount(prev => prev + 1)
-    //         }
-    //     }
-    //     socket?.on('chat-message', handleChatMessage)
-    //     return () => {
-    //         socket?.off('chat-message', handleChatMessage)
-    //     }
-    // }, [])
-    // useEffect(() => {
-    //     console.log('isOpen', isOpen)
-    //     if (isOpen) {
-    //         setUnreadCount(0)
-    //     }
-    // }, [isOpen])
+    const count = isOpen ? 0 : unread
     return (
-        <>
-            {/* {unreadCount > 0 && !isOpen && (
-                <div className="text-caption-medium absolute -top-1 -right-1 flex h-12 w-12 items-center justify-center rounded-full bg-red-500 text-white">
-                    {unreadCount}
-                </div>
-            )} */}
-            <button
-                type="button"
-                aria-haspopup="dialog"
-                aria-expanded={isOpen}
-                onClick={onClick}
-                className={`shadow-drop-1 border-primary-400 flex items-center justify-center rounded-full border bg-white p-18 ${className}`}
-                aria-label="채팅 열기">
-                <CommentIcon strokecolor={COLORS.primaryMain} />
-            </button>
-        </>
+        <button
+            type="button"
+            aria-haspopup="dialog"
+            aria-expanded={isOpen}
+            onClick={onClick}
+            className={`shadow-drop-1 border-primary-400 relative flex items-center justify-center rounded-full border bg-white p-18 ${className}`}
+            aria-label={
+                count > 0 ? `채팅 열기, 안 읽은 메시지 ${count}개` : '채팅 열기'
+            }>
+            <CommentIcon strokecolor={COLORS.primaryMain} />
+            {count > 0 && (
+                <span
+                    aria-hidden="true"
+                    data-testid="chat-unread-badge"
+                    className="absolute -top-2 -right-2 flex h-18 min-w-18 items-center justify-center rounded-full bg-[#F04452] px-5 text-[11px] leading-none font-bold text-white tabular-nums">
+                    {count > 99 ? '99+' : count}
+                </span>
+            )}
+        </button>
     )
 }
