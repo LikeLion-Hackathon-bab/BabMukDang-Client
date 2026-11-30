@@ -15,6 +15,8 @@ export interface Post {
 }
 
 export type PostRequest = Post
+// 공고 수정(PATCH /posts/{id}): 바꿀 칸만 보낸다. version 이 다르면 409
+export type PostUpdateRequest = Partial<Post> & { version: number }
 export interface PostResponse extends Post {
     postId: number
     author: {
@@ -27,7 +29,10 @@ export interface PostResponse extends Post {
     // 옛 서버에는 없다(contracts/post-status.md).
     expiredAt?: string
     // 지금 목록 응답에는 없다. 오면 수동 마감을 구분하는 데 쓴다(N8).
-    status?: 'OPEN' | 'CLOSED' | 'COMPLETED'
+    // CANCELED: 작성자가 공고를 내림(POST /posts/{id}/cancel). 목록에는 오지 않고 단건 조회에만 온다
+    status?: 'OPEN' | 'CLOSED' | 'COMPLETED' | 'CANCELED'
+    // 공고 내용 버전. 수정(PATCH)할 때 그대로 보낸다. 옛 서버에는 없다
+    version?: number
     participants: {
         // 새 Spring 이 주면 '이미 참여' 판단에 쓴다(14번 A3). 옛 응답에는 없다.
         memberId?: number

@@ -17,6 +17,9 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     COMMENT_CREATED: { icon: 'comment', action: '댓글 보기' },
     REPLY_CREATED: { icon: 'comment', action: '답글 보기' },
     ANNOUNCEMENT_JOINED: { icon: 'matching', action: '공고 보기' },
+    // E2E-11: 참여한 공고의 시간·장소가 바뀌어 다시 참여해야 함 / 공고가 취소됨
+    ANNOUNCEMENT_UPDATED: { icon: 'matching', action: '바뀐 공고 보기' },
+    ANNOUNCEMENT_CANCELED: { icon: 'matching', action: '다른 공고 보기' },
     MATCHING_COMPLETED: { icon: 'matching', action: '대기실 입장하기' },
     INVITATION_SENT: { icon: 'invite', action: '초대장 보기' },
     INVITATION_ACCEPTED: { icon: 'invite', action: '대기실 입장하기' },

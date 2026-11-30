@@ -1,16 +1,19 @@
 import { Post } from '@/apis/dto'
 import { DownIcon, UpIcon } from '@/assets/icons'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ANNOUNCEMENT_MESSAGE_MAX } from './announcementRules'
 import { UNLIMITED_TARGET_COUNT, isUnlimitedTargetCount } from './targetCount'
 import { MeetingTimeSelect } from './MeetingTimeSelect'
 
 export function AddAnnouncementCard({
     announcementAddData,
-    setAnnouncementAddData
+    setAnnouncementAddData,
+    keepMeetingAt
 }: {
     announcementAddData: Post
     setAnnouncementAddData: (data: Post) => void
+    // 수정 화면에서 지금 공고의 시간. 고치지 않으면 그대로 둔다
+    keepMeetingAt?: string
 }) {
     const [message, setMessage] = useState(announcementAddData.message)
     const [place, setPlace] = useState(announcementAddData.location)
@@ -32,6 +35,10 @@ export function AddAnnouncementCard({
     }
     const placeRef = useRef<HTMLInputElement>(null)
     const messageRef = useRef<HTMLTextAreaElement>(null)
+    // 수정하기를 누르면 ⋮ 메뉴가 사라지므로 첫 입력 칸으로 초점을 옮긴다
+    useEffect(() => {
+        if (keepMeetingAt !== undefined) messageRef.current?.focus()
+    }, [keepMeetingAt])
     const decParticipants = () =>
         setParticipants(prev => {
             const next = prev > 0 ? prev - 1 : 0
@@ -96,6 +103,7 @@ export function AddAnnouncementCard({
                     시간
                 </span>
                 <MeetingTimeSelect
+                    keep={keepMeetingAt}
                     labelledBy="announcement-time-label"
                     value={announcementAddData.meetingAt}
                     onChange={meetingAt =>

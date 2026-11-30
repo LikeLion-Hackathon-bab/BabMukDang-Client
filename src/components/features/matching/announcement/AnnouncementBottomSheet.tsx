@@ -6,11 +6,14 @@ import {
 } from './AnnouncementButton'
 import { AddAnnouncementCard } from './AddAnnouncementCard'
 import { CloseAnnouncementCard } from './CloseAnnouncementCard'
+import { EditAnnouncementButton } from './EditAnnouncementButton'
+import { AnnouncementConfirm } from './AnnouncementConfirm'
+import { editDraftOf } from './announcementEdit'
 import { KebabButton } from '@/components'
 import { Post, PostResponse } from '@/apis/dto'
 import { useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { useDeleteAnnouncement } from '@/query'
+import { useCancelAnnouncement } from '@/query'
 import { defaultMeetingAt } from './announcementMeetingTime'
 
 export function AnnouncementBottomSheet({
@@ -27,36 +30,67 @@ export function AnnouncementBottomSheet({
         // 시간 입력은 오늘 기준이라(피그마 1614:15163) 지금 뒤 가장 가까운 30분 단위로 시작한다
         meetingAt: defaultMeetingAt(Date.now())
     })
+    // E2E-11: 나의 공고 ⋮ → 수정하기(같은 입력 카드) / 취소하기(확인 뒤 내림)
+    const [editing, setEditing] = useState<Post | null>(null)
+    const [confirmCancel, setConfirmCancel] = useState(false)
+    const [notice, setNotice] = useState('')
     const cache = useQueryClient()
-    const { mutate: deleteAnnouncement, isPending: isDeleting } =
-        useDeleteAnnouncement(
-            () => cache.invalidateQueries({ queryKey: ['announcements'] }),
-            // 참여자가 있거나 마감된 공고는 다시 해도 지울 수 없어서 이유를 알려 준다(CE-19).
-            e =>
-                window.alert(
+    const refresh = () =>
+        cache.invalidateQueries({ queryKey: ['announcements'] })
+    const { mutate: cancelAnnouncement, isPending: isCanceling } =
+        useCancelAnnouncement(
+            () => {
+                setConfirmCancel(false)
+                setEditing(null)
+                setNotice('공고를 취소했어요.')
+                refresh()
+            },
+            e => {
+                setConfirmCancel(false)
+                setNotice(
                     springReasonCopy(e) ||
-                        '공고를 삭제하지 못했어요. 잠시 후 다시 시도해 주세요.'
+                        '공고를 취소하지 못했어요. 잠시 후 다시 시도해 주세요.'
                 )
+            }
         )
-    const handleDelete = () => {
-        if (!myAnnouncement?.postId || isDeleting) return
-        if (!window.confirm('공고를 삭제할까요?')) return
-        deleteAnnouncement(myAnnouncement.postId)
+    const joined = myAnnouncement?.participants.length ?? 0
+    const startEdit = () => {
+        if (!myAnnouncement) return
+        setNotice('')
+        setEditing(editDraftOf(myAnnouncement))
     }
+    const cancel = () => {
+        if (!myAnnouncement?.postId || isCanceling) return
+        cancelAnnouncement(myAnnouncement.postId)
+    }
+    const title = isAdd
+        ? '공고 추가하기'
+        : editing
+          ? '공고 수정하기'
+          : '나의 공고'
     return (
         <BottomSheet initialExposure={75}>
             <div className="relative flex h-full w-full flex-col items-center justify-baseline gap-35 bg-gradient-to-b from-white to-[#FED9CB] pt-12">
-                {!isAdd && (
+                {!isAdd && !editing && (
                     <KebabButton
                         className="absolute top-8 right-20"
-                        onClick={handleDelete}
+                        items={[
+                            { label: '수정하기', onSelect: startEdit },
+                            {
+                                label: '취소하기',
+                                onSelect: () => {
+                                    setNotice('')
+                                    setConfirmCancel(true)
+                                }
+                            }
+                        ]}
                     />
                 )}
                 <span
                     className={`text-body1-semibold ${
                         isAdd ? 'text-gray-5' : 'text-primary-main'
                     }`}>
-                    {isAdd ? '공고 추가하기' : '나의 공고'}
+                    {title}
                 </span>
                 <div className="flex w-280 flex-col gap-12">
                     {isAdd ? (
@@ -67,6 +101,32 @@ export function AnnouncementBottomSheet({
                             />
                             <AddAnnouncementButton
                                 announcementAddData={announcementAddData}
+                            />
+                        </>
+                    ) : editing && myAnnouncement ? (
+                        <>
+                            <AddAnnouncementCard
+                                key={`edit-${myAnnouncement.postId}-${myAnnouncement.version ?? 0}`}
+                                announcementAddData={editing}
+                                keepMeetingAt={
+                                    editDraftOf(myAnnouncement).meetingAt
+                                }
+                                setAnnouncementAddData={setEditing}
+                            />
+                            <EditAnnouncementButton
+                                announcement={myAnnouncement}
+                                draft={editing}
+                                onDone={message => {
+                                    setEditing(null)
+                                    setNotice(message)
+                                    refresh()
+                                }}
+                                onStale={message => {
+                                    setEditing(null)
+                                    setNotice(message)
+                                    refresh()
+                                }}
+                                onCancel={() => setEditing(null)}
                             />
                         </>
                     ) : (
@@ -81,8 +141,31 @@ export function AnnouncementBottomSheet({
                             />
                         </>
                     )}
+                    {notice && (
+                        <p
+                            role="status"
+                            className="text-caption-medium text-gray-6 text-center break-keep">
+                            {notice}
+                        </p>
+                    )}
                 </div>
             </div>
+            <AnnouncementConfirm
+                open={confirmCancel}
+                id="cancel-announcement-modal"
+                title="공고를 취소할까요?"
+                description={
+                    joined > 0
+                        ? `참여한 친구 ${joined}명에게 취소 알림이 가요.\n취소한 공고는 다시 열 수 없어요.`
+                        : '취소한 공고는 다시 열 수 없어요.'
+                }
+                confirmText="공고 취소하기"
+                pendingText="취소하는 중…"
+                cancelText="그대로 두기"
+                pending={isCanceling}
+                onConfirm={cancel}
+                onClose={() => setConfirmCancel(false)}
+            />
         </BottomSheet>
     )
 }
