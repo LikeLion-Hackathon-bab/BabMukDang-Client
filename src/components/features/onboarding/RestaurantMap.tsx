@@ -20,6 +20,8 @@ interface RestaurantMapProps {
     activeId: string | null
     // 내가 투표한 식당
     myPickId: string | null
+    // 지도를 띄울 수 있는지(키·SDK·좌표). 못 띄우면 목록의 '지도에서 보기' 번호 버튼을 감춘다
+    onAvailableChange?: (available: boolean) => void
     // 핀을 누르면 목록의 그 카드로 간다(투표는 하지 않는다)
     onPinClick: (id: string) => void
 }
@@ -77,7 +79,8 @@ export const RestaurantMap = memo(function RestaurantMap({
     meetingPlace,
     activeId,
     myPickId,
-    onPinClick
+    onPinClick,
+    onAvailableChange
 }: RestaurantMapProps) {
     const { isLoaded, error, kakao, createMap } = useKakaoMap()
     const containerRef = useRef<HTMLDivElement>(null)
@@ -88,6 +91,11 @@ export const RestaurantMap = memo(function RestaurantMap({
     const [collapsed, setCollapsed] = useState(readCollapsed)
     const onPinClickRef = useRef(onPinClick)
     onPinClickRef.current = onPinClick
+    // 핀을 새로 그릴 때 지금 강조·내 투표를 바로 입힌다(SDK 가 목록보다 늦게 와도 맞게)
+    const activeRef = useRef(activeId)
+    activeRef.current = activeId
+    const myPickRef = useRef(myPickId)
+    myPickRef.current = myPickId
 
     const validPoints = points.filter(p => isValidPoint(p.lat, p.lng))
     const meeting =
@@ -137,10 +145,11 @@ export const RestaurantMap = memo(function RestaurantMap({
             center: meeting ?? { lat: first.lat, lng: first.lng },
             level: 5
         })
-        if (!map)
-            return // 작은 지도라 두 손가락 확대·휠 확대는 끄고, 끌어서 옮기기만 둔다
-        ;(map as KakaoMapInstance).setZoomable(false)
-        mapRef.current = map as KakaoMapInstance
+        if (!map) return
+        const instance = map as KakaoMapInstance
+        // 작은 지도라 두 손가락 확대·휠 확대는 끄고, 끌어서 옮기기만 둔다
+        instance.setZoomable(false)
+        mapRef.current = instance
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isLoaded, kakao, createMap, pointsKey])
 
@@ -157,7 +166,9 @@ export const RestaurantMap = memo(function RestaurantMap({
             el.tabIndex = -1
             el.textContent = String(point.order)
             el.dataset.pin = point.id
-            el.className = pinClass(false, false)
+            const active = point.id === activeRef.current
+            const mine = point.id === myPickRef.current
+            el.className = pinClass(active, mine)
             el.addEventListener('click', event => {
                 event.stopPropagation()
                 onPinClickRef.current(point.id)
@@ -166,7 +177,7 @@ export const RestaurantMap = memo(function RestaurantMap({
                 position: new kakao.maps.LatLng(point.lat, point.lng),
                 content: el,
                 yAnchor: 0.5,
-                zIndex: 1,
+                zIndex: active ? 3 : mine ? 2 : 1,
                 clickable: true
             })
             overlay.setMap(map)
@@ -228,9 +239,15 @@ export const RestaurantMap = memo(function RestaurantMap({
             firstCollapseEffect.current = false
             return
         }
-        if (collapsed || !mapRef.current) return
-        mapRef.current.relayout()
-        fitAll()
+        const map = mapRef.current
+        if (collapsed || !map || !kakao) return
+        map.relayout()
+        // 보고 있던 식당이 있으면 그곳을, 없으면 전체를 보인다
+        const pin = activeRef.current
+            ? pinsRef.current.get(activeRef.current)
+            : undefined
+        if (pin) map.setCenter(new kakao.maps.LatLng(pin.lat, pin.lng))
+        else fitAll()
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [collapsed])
 
@@ -243,8 +260,22 @@ export const RestaurantMap = memo(function RestaurantMap({
         []
     )
 
+    const available = !error && validPoints.length > 0
+    useEffect(() => {
+        onAvailableChange?.(available)
+        // 지도 칸이 사라지면 다음에 새 칸에 다시 만든다
+        if (!available) {
+            pinsRef.current.forEach(pin => pin.overlay.setMap(null))
+            pinsRef.current = new Map()
+            meetingRef.current?.setMap(null)
+            meetingRef.current = null
+            mapRef.current = null
+            fittedKeyRef.current = ''
+        }
+    }, [available, onAvailableChange])
+
     // 키가 없거나 SDK 를 받지 못하면 지도 칸을 숨긴다. 목록만으로도 투표는 된다
-    if (error || validPoints.length === 0) return null
+    if (!available) return null
 
     const toggle = () => {
         setCollapsed(prev => {

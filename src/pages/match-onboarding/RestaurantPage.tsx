@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { RestaurantCard } from '@/components'
 import { RestaurantMap } from '@/components/features/onboarding/RestaurantMap'
 import { useSocket } from '@/contexts/SocketContext'
+import { isValidPoint } from '@/lib/kakaoMapLinks'
 import { useAuthStore } from '@/store'
 
 interface Restaurant {
@@ -110,9 +111,8 @@ export function RestaurantPage() {
             })),
         [restaurantList]
     )
-    const meetingLocation = finalState?.location as
-        | { lat?: number; lng?: number }
-        | undefined
+    // 만남 장소 좌표. Socket 은 들어올 때와 단계가 바뀔 때 final.location 에 lat·lng 를 함께 보낸다
+    const meetingLocation = finalState?.location
     const meetingPlace = useMemo(
         () =>
             meetingLocation?.lat !== undefined &&
@@ -157,6 +157,8 @@ export function RestaurantPage() {
         const onScroll = () => {
             if (!frame) frame = requestAnimationFrame(pick)
         }
+        // 처음 들어왔을 때도 지도 아래 첫 카드를 강조한다
+        onScroll()
         // 페이지를 굴리는 요소가 window 가 아닐 수도 있어 문서 전체에서 잡는다(capture)
         document.addEventListener('scroll', onScroll, {
             passive: true,
@@ -168,6 +170,14 @@ export function RestaurantPage() {
         }
     }, [restaurantList.length])
 
+    const [mapAvailable, setMapAvailable] = useState(false)
+    const pointIds = useMemo(
+        () =>
+            new Set(
+                points.filter(p => isValidPoint(p.lat, p.lng)).map(p => p.id)
+            ),
+        [points]
+    )
     const showOnMap = useCallback((id: string) => {
         manualUntilRef.current = Date.now() + 800
         setActiveId(id)
@@ -208,6 +218,7 @@ export function RestaurantPage() {
                         activeId={activeId}
                         myPickId={myPickId}
                         onPinClick={onPinClick}
+                        onAvailableChange={setMapAvailable}
                     />
                 )}
                 {/* 검색 실패·후보 없음은 빈 목록 대신 안내(D2). 검색 실패 토스트는 이 단계에서 띄우지 않는다(CE-06) */}
@@ -247,7 +258,12 @@ export function RestaurantPage() {
                             onClickRestaurant(restaurant)
                         }}
                         order={index + 1}
-                        onShowOnMap={restaurant => showOnMap(restaurant.id)}
+                        // 지도를 못 띄우거나 좌표가 없는 식당은 '지도에서 보기' 번호 버튼을 내지 않는다
+                        onShowOnMap={
+                            mapAvailable && pointIds.has(restaurant.id)
+                                ? restaurant => showOnMap(restaurant.id)
+                                : undefined
+                        }
                         active={activeId === restaurant.id}
                     />
                 ))}

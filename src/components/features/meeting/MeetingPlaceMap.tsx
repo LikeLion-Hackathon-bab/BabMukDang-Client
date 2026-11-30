@@ -102,7 +102,7 @@ export function MeetingPlaceMap({
 
     const containerRef = useRef<HTMLDivElement>(null)
     const found = lookup.state === 'found' ? lookup.place : null
-    const foundKey = found ? `${found.lat}:${found.lng}` : ''
+    const foundKey = found ? `${found.lat}:${found.lng}:${found.name}` : ''
     useEffect(() => {
         if (!found || !isLoaded || !kakao || !containerRef.current) return
         const container = containerRef.current
