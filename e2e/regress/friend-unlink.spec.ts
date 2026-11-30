@@ -135,6 +135,24 @@ test('친구를 끊은 뒤 받은 초대를 수락하면 수락할 수 없다고
                     }
                 ])
             )
+        // 초대장 화면은 한 건 조회를 쓴다(TimeToEat #344)
+        if (method === 'GET' && path === '/api/v1/invitations/7')
+            return json(
+                route,
+                ok({
+                    invitationId: 7,
+                    role: 'RECEIVED',
+                    inviterId: 2,
+                    inviterName: '최서연',
+                    inviteeId: 1,
+                    inviteeName: '김민준',
+                    message: '점심 같이 먹자',
+                    status: 'PENDING',
+                    createdAt: new Date().toISOString(),
+                    expiresAt: new Date(Date.now() + 3600_000).toISOString(),
+                    hasMeeting: false
+                })
+            )
         if (method === 'POST' && path === '/api/v1/invitations/7/accept') {
             accepts++
             return json(
