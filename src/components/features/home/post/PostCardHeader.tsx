@@ -13,6 +13,7 @@ import {
 import { useNoticeStore } from '@/store/noticeStore'
 import { useQueryClient } from '@tanstack/react-query'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
+import { useNavigate } from 'react-router-dom'
 
 export const PostCardHeader = ({
     postId,
@@ -22,7 +23,8 @@ export const PostCardHeader = ({
     postedAt,
     edited = false,
     visibility = 'FRIENDS',
-    hiddenInMyFeed = false
+    hiddenInMyFeed = false,
+    onRemoveMyTag
 }: {
     postId: number
     authorId: number
@@ -33,8 +35,11 @@ export const PostCardHeader = ({
     edited?: boolean
     visibility?: 'FRIENDS' | 'PRIVATE'
     hiddenInMyFeed?: boolean
+    // 게시물 화면에서 내가 수락한 태그가 있을 때만 넘긴다. ⋯ 메뉴에 "태그에서 나 빼기"를 둔다.
+    onRemoveMyTag?: () => void
 }) => {
     const { userId } = useAuthStore()
+    const navigate = useNavigate()
     // 작성자가 자기 자신을 태그한 값만 뺀다. 이름이 바로 옆에 있어서 칩이 겹친다.
     // 보는 사람이 태그된 경우("@나")는 남긴다.
     const tagIds = [...new Set((tags ?? []).map(Number))].filter(
@@ -154,11 +159,15 @@ export const PostCardHeader = ({
                     </span>
                 )}
                 {/* 케밥 버튼 */}
-                {/* 내 글은 삭제, 남의 글은 신고 */}
+                {/* 내 글은 수정·공개 범위·삭제, 남의 글은 숨기기·(태그 빼기)·신고 */}
                 {Number(userId) === authorId ? (
                     <KebabButton
                         label="내 게시물 더보기"
                         items={[
+                            {
+                                label: '수정하기',
+                                onSelect: () => navigate(`/post/${postId}/edit`)
+                            },
                             {
                                 label: isPrivate
                                     ? '친구 공개로 바꾸기'
@@ -185,6 +194,14 @@ export const PostCardHeader = ({
                                       label: '홈에서 숨기기',
                                       onSelect: () => handleHide(true)
                                   },
+                            ...(onRemoveMyTag
+                                ? [
+                                      {
+                                          label: '태그에서 나 빼기',
+                                          onSelect: onRemoveMyTag
+                                      }
+                                  ]
+                                : []),
                             {
                                 label: '신고하기',
                                 onSelect: () =>

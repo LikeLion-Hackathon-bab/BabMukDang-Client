@@ -6,7 +6,7 @@ import {
     CardMailGraphic,
     CardPlateGraphic
 } from '@/assets/graphics'
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
     useLocation,
     useNavigate,
@@ -21,6 +21,20 @@ import {
 import { useFriendMeals } from '@/query/friendsQuery'
 import { GROUP_INVITEE_MAX, GROUP_INVITEE_MIN } from '@/apis/invitation'
 import { useAuthStore } from '@/store'
+import { useNoticeStore } from '@/store/noticeStore'
+import { useQueryClient } from '@tanstack/react-query'
+
+import {
+    AFTER_SEND_PATH,
+    FROM_MATCHING,
+    SENT_SECTION_ID
+} from '@/components/features/matching/invitation/sendFlow'
+
+// 보낸 뒤 토스트 문구
+export function sentNotice(isGroup: boolean, count: number, name?: string) {
+    if (isGroup) return `친구 ${count}명에게 초대장을 보냈어요.`
+    return name ? `${name}님에게 초대장을 보냈어요.` : '초대장을 보냈어요.'
+}
 
 // 같은 요청을 다시 보내도 같은 그룹이 되게 화면마다 한 번 만든다(Idempotency-Key)
 function newKey() {
@@ -112,14 +126,17 @@ export function SendInvitationPage() {
     const { userId } = useParams()
     const inviteeId = Number(userId)
     // 그룹 초대(TimeToEat #399): /send-group-invitation?to=3,5
-    const isGroup = useLocation().pathname === '/send-group-invitation'
+    const location = useLocation()
+    const isGroup = location.pathname === '/send-group-invitation'
+    const fromMatching =
+        (location.state as { from?: string } | null)?.from ===
+            FROM_MATCHING.from && location.key !== 'default'
     const [params] = useSearchParams()
     const groupTargets = isGroup ? parseGroupTargets(params.get('to')) : []
     const friends = useFriendMeals()
-    const names = groupTargets.map(
-        id =>
-            friends.data?.data?.find(f => f.memberId === id)?.userName ?? '친구'
-    )
+    const nameOf = (id: number) =>
+        friends.data?.data?.find(f => f.memberId === id)?.userName
+    const names = groupTargets.map(id => nameOf(id) ?? '친구')
     const groupKey = useRef(newKey())
     const groupSend = useSendGroupInvitation()
     const myId = useAuthStore(state => state.userId)
@@ -139,22 +156,54 @@ export function SendInvitationPage() {
             ? '나에게는 초대장을 보낼 수 없어요.'
             : ''
     const trimmed = editText.trim()
+    const navigate = useNavigate()
+    const queryClient = useQueryClient()
+    const showNotice = useNoticeStore(state => state.show)
+    // 보낸 뒤에는 이 화면을 닫고 매칭 > 초대장 탭으로 돌아가 토스트로 알린다.
+    // 뒤로 가기·replace 모두 보내기 화면을 기록에서 지나가게 해 뒤로 가기로 다시 오지 않는다.
+    // 보내는 중에 사용자가 다른 화면으로 떠났으면 그 화면을 건드리지 않고 토스트만 띄운다.
+    const mounted = useRef(true)
+    useEffect(() => {
+        mounted.current = true
+        return () => {
+            mounted.current = false
+        }
+    }, [])
+    const finish = (groupId?: number) => {
+        queryClient.invalidateQueries({ queryKey: ['invitations'] })
+        showNotice(
+            sentNotice(isGroup, groupTargets.length, nameOf(inviteeId)),
+            isGroup && groupId
+                ? { label: '보기', to: `/invitation-group/${groupId}` }
+                : {
+                      label: '보기',
+                      run: () => {
+                          const el = document.getElementById(SENT_SECTION_ID)
+                          el?.scrollIntoView({ block: 'center' })
+                          el?.focus({ preventScroll: true })
+                      }
+                  }
+        )
+        // 매칭 화면에서 왔으면 뒤로 가서 그 자리(탭·스크롤)로 돌아간다. 같은 화면이 기록에 두 번 쌓이지 않는다.
+        // 주소로 바로 들어왔으면 돌아갈 곳이 없으니 이 화면을 매칭 > 초대장 탭으로 바꾼다.
+        if (!mounted.current) return
+        if (fromMatching) navigate(-1)
+        else navigate(AFTER_SEND_PATH, { replace: true })
+    }
     const single = useSendInvitation({
-        onSuccess: () =>
-            setNotice(
-                '초대장을 보냈어요. 친구가 수락하면 알림에서 대기실을 열 수 있어요.'
-            ),
+        onSuccess: () => finish(),
         onError: () => undefined
     })
     const sendInvitation = single.mutate
     const isPending = isGroup ? groupSend.isPending : single.isPending
     const isSuccess = isGroup ? groupSend.isSuccess : single.isSuccess
-    const sentGroupId = groupSend.data?.data?.groupId
+    // 보내는 중이나 보낸 뒤(화면이 닫히는 사이)에는 문구·디자인을 바꾸지 못하게 한다
+    const locked = isPending || isSuccess
     // 같은 프레임 안의 두 번째 클릭은 isPending 이 반영되기 전에 들어오므로 ref 로 막는다(F40, 15번 검증 결함 1).
-    // 성공하면 버튼이 '알림 확인하기'로 바뀌므로 잠금은 실패했을 때만 푼다.
+    // 성공하면 화면을 닫으므로 잠금은 실패했을 때만 푼다.
     const sendingRef = useRef(false)
     const handleSendInvitation = () => {
-        if (sendingRef.current || isPending || isSuccess || blocked) return
+        if (sendingRef.current || locked || blocked) return
         if (precheck || !trimmed) return
         sendingRef.current = true
         setNotice('')
@@ -172,10 +221,7 @@ export function SendInvitationPage() {
                     key: groupKey.current
                 },
                 {
-                    onSuccess: () =>
-                        setNotice(
-                            '그룹 초대장을 보냈어요. 친구들이 답하면 그룹 화면에서 확정할 수 있어요.'
-                        ),
+                    onSuccess: res => finish(res?.data?.groupId),
                     onError
                 }
             )
@@ -188,7 +234,6 @@ export function SendInvitationPage() {
             }
         )
     }
-    const navigate = useNavigate()
     return (
         <div
             className={`flex h-full w-full flex-col justify-between gap-20 overflow-y-auto pt-20`}>
@@ -201,19 +246,28 @@ export function SendInvitationPage() {
                     받는 친구 {groupTargets.length}명: {names.join(', ')}
                 </p>
             )}
-            {/* 카드 리스트 */}
-            <div className="flex flex-row items-center justify-between gap-10">
-                {cardList.map(
-                    (card, index) =>
-                        selectedCard !== index && (
-                            <CardItem
-                                key={index}
-                                {...card}
-                                label={`초대장 디자인 ${index + 1}로 바꾸기`}
-                                onClick={() => setSelectedCard(index)}
-                            />
-                        )
-                )}
+            {/* 카드 디자인 고르기: 네 개 모두 보이고 고른 것에 테두리와 체크를 둔다 */}
+            <div
+                role="group"
+                aria-labelledby="invitation-design-title"
+                className="flex flex-col gap-8">
+                <h2
+                    id="invitation-design-title"
+                    className="text-body2-semibold text-gray-7">
+                    초대장 디자인
+                </h2>
+                <div className="flex flex-row items-center justify-between gap-10 p-5">
+                    {cardList.map((card, index) => (
+                        <CardItem
+                            key={index}
+                            {...card}
+                            selected={selectedCard === index}
+                            disabled={locked}
+                            label={`초대장 디자인 ${index + 1}`}
+                            onClick={() => setSelectedCard(index)}
+                        />
+                    ))}
+                </div>
             </div>
             {/* 초대장 카드 */}
             <InvitationCard
@@ -226,12 +280,13 @@ export function SendInvitationPage() {
                 setEditText={setEditText}
                 setIsEditing={setIsEditing}
                 maxLength={INVITATION_MESSAGE_MAX}
+                editDisabled={locked}
             />
             {/* 보내기 버튼: 안내 문구가 늘어도 버튼이 화면 밖·하단 내비 뒤로 밀리지 않게 아래에 붙인다(15번 검증 결함 2) */}
             <div className="bg-gray-1 sticky bottom-0 flex flex-col gap-8 pt-8 pb-20">
                 {(notice || precheck || !trimmed) && (
                     <p
-                        role={isSuccess ? 'status' : 'alert'}
+                        role="alert"
                         className="text-body2-medium text-gray-7 text-center break-keep">
                         {notice ||
                             precheck ||
@@ -241,31 +296,16 @@ export function SendInvitationPage() {
                 <button
                     type="button"
                     disabled={
-                        isPending ||
-                        (!isSuccess &&
-                            (Boolean(precheck) || !trimmed || blocked))
+                        locked || Boolean(precheck) || !trimmed || blocked
                     }
-                    aria-busy={isPending}
+                    aria-busy={locked}
                     className="rounded-12 min-h-44 bg-black p-12 text-white disabled:opacity-50"
-                    onClick={
-                        isSuccess
-                            ? () =>
-                                  navigate(
-                                      isGroup && sentGroupId
-                                          ? `/invitation-group/${sentGroupId}`
-                                          : '/noti'
-                                  )
-                            : handleSendInvitation
-                    }>
-                    {isSuccess
-                        ? isGroup
-                            ? '그룹 초대 보기'
-                            : '알림 확인하기'
-                        : isPending
-                          ? '보내는 중…'
-                          : isGroup
-                            ? `${groupTargets.length}명에게 초대장 보내기`
-                            : '초대장 보내기'}
+                    onClick={handleSendInvitation}>
+                    {locked
+                        ? '보내는 중…'
+                        : isGroup
+                          ? `${groupTargets.length}명에게 초대장 보내기`
+                          : '초대장 보내기'}
                 </button>
             </div>
         </div>
@@ -276,18 +316,31 @@ const CardItem = ({
     graphic,
     bgColor,
     label,
+    selected,
+    disabled,
     onClick
 }: {
     graphic: React.ReactNode
     bgColor: string
     label: string
+    selected: boolean
+    disabled: boolean
     onClick: () => void
 }) => {
     return (
         <div
-            {...pressable(onClick, { label })}
-            className={`rounded-12 flex aspect-square max-w-111 min-w-0 flex-1 cursor-pointer flex-col items-center justify-center overflow-hidden ${bgColor} [&>svg]:max-h-full [&>svg]:max-w-full`}>
+            {...pressable(onClick, { label, selected, disabled })}
+            className={`rounded-12 relative flex aspect-square max-w-111 min-w-0 flex-1 flex-col items-center justify-center overflow-hidden ${bgColor} [&>svg]:max-h-full [&>svg]:max-w-full ${
+                selected ? 'ring-gray-8 ring-3 ring-offset-2' : 'opacity-80'
+            } ${disabled ? 'cursor-default' : 'cursor-pointer'}`}>
             {graphic}
+            {selected && (
+                <span
+                    aria-hidden="true"
+                    className="bg-gray-8 absolute top-4 right-4 flex size-20 items-center justify-center rounded-full text-[12px] leading-none text-white">
+                    ✓
+                </span>
+            )}
         </div>
     )
 }

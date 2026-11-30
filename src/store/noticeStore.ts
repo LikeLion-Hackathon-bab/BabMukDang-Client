@@ -4,7 +4,9 @@ import { create } from 'zustand'
 // action 이 있으면 안내 옆에 버튼(예: 되돌리기)을 둔다. 숨긴 글 카드가 사라져도 안내는 남는다.
 export interface NoticeAction {
     label: string
-    run: () => void
+    // 화면을 옮기는 버튼이면 to 를 준다. 안내를 띄운 화면은 이미 닫혔을 수 있어 Layout 쪽에서 옮긴다.
+    to?: string
+    run?: () => void
 }
 
 interface NoticeStore {

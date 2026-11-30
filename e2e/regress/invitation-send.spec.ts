@@ -1,9 +1,10 @@
 // F40: 초대장 보내기를 빠르게 두 번 눌러도 요청은 한 번만 나가야 한다.
+//      보낸 뒤에는 매칭 > 초대장 탭으로 돌아가 토스트로 알린다(#245).
 //      중복이면 Spring 이 409 를 주는데, 예전에는 두 번째 요청이 나가 실패 안내가 성공을 덮었다.
 import { expect, test } from '@playwright/test'
 import { json, mockBackend, ok, signIn } from './support'
 
-test('두 번 눌러도 초대장 요청은 1건이고 성공 안내가 남는다', async ({
+test('두 번 눌러도 초대장 요청은 1건이고, 보낸 뒤 매칭 초대장 탭에서 안내한다', async ({
     context,
     page
 }) => {
@@ -22,12 +23,13 @@ test('두 번 눌러도 초대장 요청은 1건이고 성공 안내가 남는�
     const button = page.getByRole('button', { name: '초대장 보내기' })
     await expect(button).toBeEnabled()
     await button.click({ clickCount: 2 })
-    await expect(
-        page.getByRole('button', { name: '알림 확인하기' })
-    ).toBeVisible()
+    // 보낸 뒤에는 이 화면을 닫고 매칭 > 초대장 탭으로 돌아간다(#245)
+    await expect(page).toHaveURL(/\/matching\?tab=invitation$/)
     await page.waitForTimeout(500)
     expect(sent).toEqual([{ inviteeId: { id: 2 }, message: '같이 밥 먹을래?' }])
-    await expect(page.getByRole('status')).toContainText('초대장을 보냈어요.')
+    await expect(page.locator('#toast-region')).toContainText(
+        '초대장을 보냈어요.'
+    )
     await expect(
         page.getByText('이미 이 친구에게 보낸 초대장이 있어요.')
     ).toHaveCount(0)

@@ -7,8 +7,9 @@ import { apiErrorOf } from '@/lib/serverCopy'
 import { LoadError } from '@/components/shared/LoadState'
 
 // 태그 수락·거절·해제(게시물 화면). 태그는 처음에 대기 상태라 태그된 사람이 수락해야 식사 기록에 들어간다.
-// 태그된 사람: 대기 중이면 수락·거절, 수락했으면 태그 해제.
-// 글쓴이: 수락을 기다리는 친구와 수락한 친구를 보고 태그를 뺄 수 있다.
+// 태그된 사람: 대기 중이면 수락·거절 카드. 수락한 뒤 태그 해제는 ⋯ 메뉴의 "태그에서 나 빼기"(useMyTagRemoval).
+// 글쓴이: 태그한 친구는 머리의 "@이름"으로 보이고, 빼기는 ⋯ > 수정하기에서 한다.
+// 여기서는 수락을 기다리는 친구가 있을 때만 한 줄로 알린다(C-POST1, 시니어 디자인 검토).
 
 const DONE_COPY: Record<string, string> = {
     DECLINED: '태그를 거절했어요. 내 식사 기록에 들어가지 않아요.',
@@ -87,44 +88,13 @@ export function TagRequestPanel({
         </p>
     )
 
-    // 글쓴이
+    // 글쓴이: 수락 대기 중인 친구만 한 줄로 알린다
     if (me === authorId) {
-        const open = tags.filter(
-            t => t.status === 'PENDING' || t.status === 'ACCEPTED'
+        const copy = pendingTagCopy(
+            tags.filter(t => t.status === 'PENDING').map(t => t.username)
         )
-        if (open.length === 0) return null
-        return (
-            <section
-                aria-label="태그한 친구"
-                className="rounded-12 flex flex-col gap-8 bg-white p-16">
-                <h2 className="text-body2-semibold text-gray-7">태그한 친구</h2>
-                <ul className="flex flex-col gap-8">
-                    {open.map(t => (
-                        <li
-                            key={t.tagId}
-                            className="flex items-center justify-between gap-8">
-                            <span className="text-body2-medium text-gray-7 min-w-0 break-words">
-                                {t.username}
-                                <span className="text-caption-medium text-gray-5 ml-6">
-                                    {t.status === 'PENDING'
-                                        ? '수락 기다리는 중'
-                                        : '함께 먹음'}
-                                </span>
-                            </span>
-                            <button
-                                type="button"
-                                disabled={isPending}
-                                onClick={() => run(t.tagId, 'remove')}
-                                aria-label={`${t.username} 태그 빼기`}
-                                className="text-caption-medium text-gray-6 rounded-8 min-h-44 shrink-0 px-8 underline">
-                                빼기
-                            </button>
-                        </li>
-                    ))}
-                </ul>
-                {errorLine}
-            </section>
-        )
+        if (!copy) return null
+        return <p className="text-caption-medium text-gray-5 px-4">{copy}</p>
     }
 
     // 태그된 사람
@@ -137,7 +107,7 @@ export function TagRequestPanel({
         return (
             <section
                 aria-label="태그 요청"
-                className="rounded-12 flex flex-col gap-12 bg-white p-16">
+                className="shadow-drop-1 rounded-12 flex flex-col gap-12 bg-white p-16">
                 <p className="text-body2-medium text-gray-7">
                     {authorUsername}님이 함께 먹은 사람으로 나를 태그했어요.
                     수락하면 내 식사 기록에 들어가요.
@@ -163,27 +133,8 @@ export function TagRequestPanel({
         )
     }
 
-    if (mine.status === 'ACCEPTED') {
-        return (
-            <section
-                aria-label="내 태그"
-                className="rounded-12 flex flex-col gap-8 bg-white p-16">
-                <div className="flex items-center justify-between gap-8">
-                    <p className="text-body2-medium text-gray-7 min-w-0">
-                        함께 먹은 식사로 내 기록에 넣었어요.
-                    </p>
-                    <button
-                        type="button"
-                        disabled={isPending}
-                        onClick={() => run(mine.tagId, 'remove')}
-                        className="text-caption-medium text-gray-6 rounded-8 min-h-44 shrink-0 px-8 underline">
-                        태그 해제
-                    </button>
-                </div>
-                {errorLine}
-            </section>
-        )
-    }
+    // 수락했으면 카드 없이 ⋯ 메뉴의 "태그에서 나 빼기"로 푼다(useMyTagRemoval)
+    if (mine.status === 'ACCEPTED') return null
 
     return (
         <p
@@ -192,4 +143,43 @@ export function TagRequestPanel({
             {DONE_COPY[mine.status]}
         </p>
     )
+}
+
+// 수락 대기 한 줄. 한 명이면 이름, 여럿이면 "첫째님 외 N명".
+export function pendingTagCopy(names: string[]): string | null {
+    if (names.length === 0) return null
+    const who =
+        names.length === 1
+            ? `${names[0]}님이`
+            : `${names[0]}님 외 ${names.length - 1}명이`
+    return `${who} 수락하면 함께 먹은 기록에 들어가요.`
+}
+
+// 태그된 사람이 수락한 태그를 ⋯ 메뉴에서 푼다. 수락한 태그가 없으면 undefined(메뉴에 안 보임).
+export function useMyTagRemoval(
+    articleId: number,
+    authorId: number,
+    onError: (message: string) => void
+): (() => void) | undefined {
+    const { userId } = useAuthStore()
+    const me = Number(userId)
+    const isViewerTagged = Number.isFinite(me) && me > 0 && me !== authorId
+    const { data: tags } = useArticleTags(articleId, isViewerTagged)
+    const { mutate, isPending } = useArticleTagAction(articleId)
+    const mine = tags?.find(t => t.memberId === me && t.status === 'ACCEPTED')
+    if (!isViewerTagged || !mine) return undefined
+    return () => {
+        if (isPending) return
+        if (
+            !window.confirm(
+                '태그를 해제할까요? 이 식사는 내 식사 기록에서 빠져요.'
+            )
+        )
+            return
+        mutate(
+            { tagId: mine.tagId, action: 'remove' },
+            // 풀리면 게시물 화면의 TagRequestPanel 이 끝난 안내 한 줄을 보인다
+            { onError: e => onError(errorCopy(e, 'remove')) }
+        )
+    }
 }

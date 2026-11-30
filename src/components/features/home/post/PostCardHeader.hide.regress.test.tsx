@@ -94,7 +94,7 @@ describe('홈에서 숨기기', () => {
         expect(s.message).toBe('홈에서 이 글을 숨겼어요.')
         expect(s.action?.label).toBe('되돌리기')
         await act(async () => {
-            s.action?.run()
+            s.action?.run?.()
         })
         expect(undo).toHaveBeenCalledWith(7)
         expect(useNoticeStore.getState().message).toBe('다시 홈에 보여요.')

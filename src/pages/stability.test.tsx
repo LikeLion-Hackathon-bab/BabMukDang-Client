@@ -1,7 +1,7 @@
 // 안정성 회귀 시험: 소켓 리스너 재등록·해제(6), 전역 오류 경계(7), 초대장 중복 클릭(8), 댓글 실패 안내(9)
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 
@@ -91,8 +91,18 @@ vi.mock('@/components', () => ({
             {restaurant.place_name}:{restaurant.selectUsers.join(',')}
         </div>
     ),
-    InvitationCard: ({ editText }: { editText: string }) => (
-        <div>{editText}</div>
+    InvitationCard: ({
+        editText,
+        editDisabled
+    }: {
+        editText: string
+        editDisabled?: boolean
+    }) => (
+        <button
+            type="button"
+            disabled={editDisabled}>
+            {editText}
+        </button>
     ),
     PostCard: () => <div />,
     // BaseModal 처럼 '알림 받기'(onAccept)로 닫으면 onClose 없이 스스로 숨는다.
@@ -155,12 +165,14 @@ const sendMocks: {
     send: ReturnType<typeof vi.fn>
     isPending: boolean
     isSuccess: boolean
+    onSuccess?: () => void
 } = { send: vi.fn(), isPending: false, isSuccess: false }
 vi.mock('@/query/friendsQuery', () => ({
     useFriendMeals: () => ({ data: { data: [] }, isLoading: false })
 }))
 vi.mock('@/query/invitationQuery', () => ({
-    useSendInvitation: () => ({
+    useSendInvitation: (opts: { onSuccess: () => void }) => ({
+        ...((sendMocks.onSuccess = opts.onSuccess), {}),
         mutate: sendMocks.send,
         isPending: sendMocks.isPending,
         isSuccess: sendMocks.isSuccess
@@ -240,6 +252,9 @@ const joinMocks: {
     onError: ((e: unknown) => void) | null
 } = { join: vi.fn(), onSuccess: null, onError: null }
 vi.mock('@/query', () => ({
+    // 게시물 화면 ⋯ 메뉴의 "태그에서 나 빼기"(C-POST1)
+    useArticleTags: () => ({ data: undefined }),
+    useArticleTagAction: () => ({ mutate: vi.fn(), isPending: false }),
     useJoinAnnouncement: (
         onSuccess: () => void,
         onError: (e: unknown) => void
@@ -287,6 +302,7 @@ import { CommentPage } from './home/CommentPage'
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary'
 import { AnnouncementCarousel } from '@/components/features/matching/announcement/AnnouncementCarousel'
 import { SendInvitationPage } from './match/SendInvitationPage'
+import { useNoticeStore } from '@/store/noticeStore'
 import { AxiosError } from 'axios'
 import type { PostResponse } from '@/apis/dto'
 import { DemoLoginSheet } from './register/DemoLoginSheet'
@@ -644,6 +660,122 @@ describe('(11) 초대장 보내기 연타(F40)', () => {
         expect(screen.getByRole('alert').textContent).toContain(
             '이미 이 친구에게 보낸 초대장이 있어요.'
         )
+    })
+    it('보내면 화면을 닫고 매칭 초대장 탭으로 돌아가 토스트로 알린다', () => {
+        render(page())
+        fireEvent.click(screen.getByRole('button', { name: '초대장 보내기' }))
+        act(() => sendMocks.onSuccess?.())
+        expect(screen.getByText('다른 화면')).toBeTruthy()
+        const notice = useNoticeStore.getState()
+        expect(notice.message).toBe('초대장을 보냈어요.')
+        expect(notice.action?.label).toBe('보기')
+        act(() => notice.clear())
+    })
+    it('매칭 화면에서 왔으면 뒤로 가서 그 자리로 돌아간다', () => {
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <MemoryRouter
+                    initialEntries={[
+                        '/matching?tab=invitation',
+                        {
+                            pathname: '/send-invitation/2',
+                            state: { from: 'matching' }
+                        }
+                    ]}
+                    initialIndex={1}>
+                    <Routes>
+                        <Route
+                            path="/send-invitation/:userId"
+                            element={<SendInvitationPage />}
+                        />
+                        <Route
+                            path="/matching"
+                            element={<div>매칭 화면</div>}
+                        />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>
+        )
+        fireEvent.click(screen.getByRole('button', { name: '초대장 보내기' }))
+        act(() => sendMocks.onSuccess?.())
+        expect(screen.getByText('매칭 화면')).toBeTruthy()
+        act(() => useNoticeStore.getState().clear())
+    })
+    it('보내는 중에 다른 화면으로 떠났으면 그 화면을 두고 토스트만 띄운다', () => {
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <MemoryRouter
+                    initialEntries={[
+                        '/matching?tab=invitation',
+                        {
+                            pathname: '/send-invitation/2',
+                            state: { from: 'matching' }
+                        }
+                    ]}
+                    initialIndex={1}>
+                    <Link to="/home">홈으로</Link>
+                    <Routes>
+                        <Route
+                            path="/send-invitation/:userId"
+                            element={<SendInvitationPage />}
+                        />
+                        <Route
+                            path="/matching"
+                            element={<div>매칭 화면</div>}
+                        />
+                        <Route
+                            path="/home"
+                            element={<div>홈 화면</div>}
+                        />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>
+        )
+        fireEvent.click(screen.getByRole('button', { name: '초대장 보내기' }))
+        fireEvent.click(screen.getByText('홈으로'))
+        act(() => sendMocks.onSuccess?.())
+        expect(screen.getByText('홈 화면')).toBeTruthy()
+        expect(useNoticeStore.getState().message).toBe('초대장을 보냈어요.')
+        act(() => useNoticeStore.getState().clear())
+    })
+    it('보내는 중에는 문구 수정과 디자인 바꾸기를 막는다', () => {
+        sendMocks.isPending = true
+        try {
+            render(page())
+            expect(
+                (
+                    screen.getByRole('button', {
+                        name: '같이 밥 먹을래?'
+                    }) as HTMLButtonElement
+                ).disabled
+            ).toBe(true)
+            expect(
+                screen
+                    .getByRole('button', { name: '초대장 디자인 2' })
+                    .getAttribute('aria-disabled')
+            ).toBe('true')
+        } finally {
+            sendMocks.isPending = false
+        }
+    })
+    it('디자인 네 개가 모두 보이고 고른 것이 눌린 상태다', () => {
+        render(page())
+        expect(
+            screen
+                .getByRole('button', { name: '초대장 디자인 1' })
+                .getAttribute('aria-pressed')
+        ).toBe('true')
+        fireEvent.click(screen.getByRole('button', { name: '초대장 디자인 3' }))
+        expect(
+            screen
+                .getByRole('button', { name: '초대장 디자인 3' })
+                .getAttribute('aria-pressed')
+        ).toBe('true')
+        expect(
+            screen
+                .getByRole('button', { name: '초대장 디자인 1' })
+                .getAttribute('aria-pressed')
+        ).toBe('false')
     })
     it('시연용 친구(음수 id)에게는 보낼 수 없다', () => {
         render(

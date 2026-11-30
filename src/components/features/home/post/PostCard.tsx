@@ -26,10 +26,12 @@ type Post = {
 
 export function PostCard({
     post,
-    isComment = false
+    isComment = false,
+    onRemoveMyTag
 }: {
     post: Post
     isComment?: boolean
+    onRemoveMyTag?: () => void
 }) {
     return (
         <div className="flex w-full flex-col gap-12">
@@ -42,6 +44,7 @@ export function PostCard({
                 edited={Boolean(post.editedAt)}
                 visibility={post.visibility}
                 hiddenInMyFeed={post.hiddenInMyFeed}
+                onRemoveMyTag={onRemoveMyTag}
             />
             <PostCardContent
                 postImageUrl={post.imageUrl}
