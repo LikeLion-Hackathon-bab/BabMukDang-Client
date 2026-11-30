@@ -5,7 +5,7 @@ vi.mock('./client', () => ({
     client: { delete: (...a: unknown[]) => del(...a) }
 }))
 
-import { unregisterPushTokenBeforeLogout } from './push'
+import { forgetPushToken, unregisterPushTokenBeforeLogout } from './push'
 
 const KEY = 'bmd-push-token'
 
@@ -43,6 +43,16 @@ describe('로그아웃 전 푸시 토큰 해제(F87, r4-m1)', () => {
 
     it('기억한 토큰이 없으면 요청하지 않는다', async () => {
         await unregisterPushTokenBeforeLogout()
+        expect(del).not.toHaveBeenCalled()
+    })
+})
+
+describe('탈퇴 뒤 푸시 토큰 잊기', () => {
+    it('요청 없이 기억한 토큰만 지운다', () => {
+        localStorage.setItem(KEY, 'tok-1')
+        del.mockReset()
+        forgetPushToken()
+        expect(localStorage.getItem(KEY)).toBeNull()
         expect(del).not.toHaveBeenCalled()
     })
 })
