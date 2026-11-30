@@ -31,7 +31,7 @@ const GROUPS: { key: GroupKey; label: string; description: string }[] = [
         key: 'meal',
         label: '밥약',
         description:
-            '공고 참여·변경·취소, 매칭, 초대, 약속 조율·확정·취소, 약속 전 알림'
+            '공고 참여·변경·취소, 참가 신청, 빈자리, 매칭, 초대, 약속 조율·확정·취소, 약속 전 알림'
     },
     {
         key: 'benefit',
