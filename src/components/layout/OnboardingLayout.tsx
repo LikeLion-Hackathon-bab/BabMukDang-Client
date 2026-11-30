@@ -49,7 +49,7 @@ export const OnboardingLayout = () => {
     }, [stage])
     return (
         <SocketProvider>
-            <ContentBlocker />
+            <ContentBlocker onOpenChat={() => setIsChatOpen(true)} />
             <RoomActions
                 isChatOpen={isChatOpen}
                 onOpenChat={() => setIsChatOpen(true)}
@@ -96,8 +96,8 @@ const RoomActions = ({
         </>
     )
 }
-const ContentBlocker = () => {
-    const { isSelfReady, socket } = useSocket()
+const ContentBlocker = ({ onOpenChat }: { onOpenChat: () => void }) => {
+    const { isSelfReady, socket, stageBanner } = useSocket()
     const { pathname } = useLocation()
     const isWaiting = pathname.split('/')[2] === 'waiting'
     const isFinish = pathname.split('/')[2] === 'finish'
@@ -112,6 +112,22 @@ const ContentBlocker = () => {
                     {/* 단계 마감(서버 기준)과 '1분 더'. 준비한 뒤에도 누를 수 있게 막힘을 푼다 */}
                     <div className="pointer-events-auto">
                         <StageTimerBar />
+                        {/* 동점 다시 투표 안내. 토스트는 아래 목록을 가려서 여기에 남긴다(C-RM2) */}
+                        {stageBanner && (
+                            <div
+                                role="status"
+                                className="rounded-12 mb-20 flex flex-row items-center justify-between gap-12 bg-[#FFF4ED] px-16 py-12">
+                                <p className="text-body2-medium text-gray-8 min-w-0 flex-1 break-keep">
+                                    {stageBanner}
+                                </p>
+                                <button
+                                    type="button"
+                                    onClick={onOpenChat}
+                                    className="text-body2-semibold text-primary-700 min-h-44 shrink-0">
+                                    채팅 열기 ›
+                                </button>
+                            </div>
+                        )}
                     </div>
                 </>
             )}
