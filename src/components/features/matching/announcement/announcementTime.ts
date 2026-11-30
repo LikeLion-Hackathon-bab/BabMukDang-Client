@@ -18,11 +18,13 @@ export function announcementTimeLeft(
 // - 시각은 남았는데 CLOSED(작성자 수동 마감·인원 충족)면 '마감'
 // - 그 밖에는 모집 중(null)
 // 목록 응답에는 status가 없을 수 있다. 그때는 시각만 본다.
-export type AnnouncementClosedLabel = '기간 만료' | '마감'
+export type AnnouncementClosedLabel = '기간 만료' | '마감' | '취소됨'
 export function announcementClosedLabel(
     announcement: Pick<PostResponse, 'createdAt' | 'expiredAt' | 'status'>,
     now = Date.now()
 ): AnnouncementClosedLabel | null {
+    // 작성자가 내린 공고는 시각과 관계없이 '취소됨'(E2E-11)
+    if (announcement.status === 'CANCELED') return '취소됨'
     if (!(announcementTimeLeft(announcement, now) > 0)) return '기간 만료'
     if (announcement.status === 'CLOSED' || announcement.status === 'COMPLETED')
         return '마감'
