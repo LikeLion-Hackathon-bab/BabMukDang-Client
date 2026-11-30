@@ -36,7 +36,15 @@ export function ChallengePage() {
         },
         e => {
             const status = isAxiosError(e) ? e.response?.status : undefined
-            if (status === 409) {
+            const code = isAxiosError(e)
+                ? (e.response?.data as { code?: string } | undefined)?.code
+                : undefined
+            if (code === 'REWARD_OUT_OF_STOCK') {
+                // 재고가 없을 뿐 받은 것이 아니다. 받기 상자는 그대로 둔다
+                setToast(
+                    '보상 쿠폰이 모두 나갔어요. 다음에 다시 도전해 주세요.'
+                )
+            } else if (status === 409) {
                 setClaimed(true)
                 setToast('이미 받은 쿠폰이에요.')
             } else if (status === 400) {

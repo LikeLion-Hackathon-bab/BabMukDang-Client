@@ -5,7 +5,8 @@ import {
     NextButton
 } from '@/components'
 import { useNavigate } from 'react-router-dom'
-import { useRef, useState } from 'react'
+import { isAxiosError } from 'axios'
+import { useEffect, useRef, useState } from 'react'
 import { ALLERGY_OPTIONS, ALL_FOOD_OPTIONS } from '@/apis/foodCodes'
 import { useRegisterStore } from '@/store/registerStore'
 import { useSubmitOnboarding } from '@/query/registerQuery'
@@ -14,10 +15,12 @@ import {
     readPendingReferralCode,
     redeemReferral
 } from '@/apis/referral'
-import { redeemErrorMessage } from '@/query/referralQuery'
+import { redeemSuccessMessage, redeemErrorMessage } from '@/query/referralQuery'
 import { isUploadFileError } from '@/apis/upload'
 import { cn } from '@/lib/utils'
+import { allergyGroupNotice, allergyGroupOf } from '@/lib/allergyGroup'
 import { REGISTER_SCREEN } from './registerScreen'
+import { useAllergyConsent } from '@/components/features/terms'
 import {
     CUSTOM_ALLERGY_LIMIT_MESSAGE,
     CUSTOM_ALLERGY_MAX,
@@ -48,7 +51,7 @@ export function AllergicMenuPage() {
             if (pending) {
                 try {
                     await redeemReferral(pending)
-                    referral = '초대 코드를 등록했어요.'
+                    referral = await redeemSuccessMessage()
                 } catch (e) {
                     referral = redeemErrorMessage(e)
                 }
@@ -62,6 +65,18 @@ export function AllergicMenuPage() {
         },
         e => {
             submittingRef.current = false
+            // 그사이 약관이 바뀌었거나 동의 기록이 없다. 약관 화면에서 다시 동의받는다(입력은 store 에 남는다).
+            if (
+                isAxiosError(e) &&
+                (e.response?.data as { code?: string } | undefined)?.code ===
+                    'REQUIRED_TERMS_NOT_AGREED'
+            ) {
+                navigate('/onboarding/terms', {
+                    replace: true,
+                    state: { from: '/allergic-menu' }
+                })
+                return
+            }
             setToast(
                 isUploadFileError(e)
                     ? e.message
@@ -73,7 +88,34 @@ export function AllergicMenuPage() {
         }
     )
 
-    const toggle = (key: string) => {
+    // 고른 값을 바로 초안에 남긴다. 저장할 때만 남기면 앞 화면에 다녀왔을 때 선택이 사라진다(G1-05).
+    // 저장이 끝나면 초안을 비우므로 그 뒤에는 다시 채우지 않는다.
+    const { setCantEat } = draft
+    useEffect(() => {
+        if (saved) return
+        setCantEat(
+            ALLERGY_OPTIONS.filter(o => selectedKeys.has(o.code)).map(
+                o => o.code
+            ),
+            custom
+        )
+    }, [selectedKeys, custom, saved, setCantEat])
+
+    // 알레르기 성분·직접 입력은 건강 정보라 따로 동의해야 고를 수 있다. 못 먹는 음식은 그대로.
+    const allergyConsent = useAllergyConsent()
+    const needsConsent = (key: string) =>
+        ALLERGY_OPTIONS.find(o => o.code === key)?.kind === 'allergy' &&
+        !selectedKeys.has(key)
+
+    const toggle = async (key: string) => {
+        if (needsConsent(key) && !(await allergyConsent.ensure())) {
+            setToast(
+                allergyConsent.declineMessage(
+                    '동의하지 않으면 알레르기는 저장하지 않아요.'
+                )
+            )
+            return
+        }
         setSelectedKeys(prev => {
             const next = new Set(prev)
             if (next.has(key)) next.delete(key)
@@ -82,11 +124,31 @@ export function AllergicMenuPage() {
         })
     }
 
-    // 직접 입력이 선택지 라벨과 같으면 그 카드를 선택한다.
-    const addCustom = (label: string) => {
-        const option = ALLERGY_OPTIONS.find(o => o.label === label)
+    // 직접 입력이 선택지 라벨이면 그 카드를 선택한다.
+    // 묶음 재료(새우 → 갑각류)면 카드도 고르고 입력한 글자도 남긴다(내 정보 수정과 같은 규칙).
+    // 추천은 카드 코드로 재료표를, 글자로 메뉴 이름을 거른다.
+    // 알레르기 성분이나 직접 입력은 건강 정보라 먼저 별도 동의를 받는다(못 먹는 음식 카드는 그대로).
+    const addCustom = async (label: string) => {
+        const option = allergyGroupOf(label)
+        if (option?.kind !== 'dislike' && !(await allergyConsent.ensure())) {
+            setToast(
+                allergyConsent.declineMessage(
+                    '동의하지 않으면 알레르기는 저장하지 않아요.'
+                )
+            )
+            return
+        }
         if (option) {
+            const notice = allergyGroupNotice(label, option)
+            if (notice && !custom.includes(label)) {
+                if (custom.length >= CUSTOM_ALLERGY_MAX) {
+                    setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
+                    return
+                }
+                setCustom(prev => [...prev, label])
+            }
             setSelectedKeys(prev => new Set(prev).add(option.code))
+            if (notice) setToast(notice)
             return
         }
         setCustom(prev => {
@@ -185,6 +247,7 @@ export function AllergicMenuPage() {
                 message={toast}
                 onClose={() => setToast(null)}
             />
+            {allergyConsent.sheet}
         </div>
     )
 }

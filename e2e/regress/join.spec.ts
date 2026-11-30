@@ -149,7 +149,6 @@ test("M1 '알림 받기'로 닫은 뒤 다음 공고 참여에도 대화상자�
     await expect(dialog).toContainText(DONE)
     await dialog.getByRole('button', { name: '알림 받기' }).click()
     await expect(dialog).toHaveCount(0)
-    await expect.poll(() => subscribed).toEqual([7])
 
     // 옆 카드(이소율)를 가운데로 옮겨 참여
     await page.getByRole('button', { name: /가운데로 보기/ }).click()
@@ -160,5 +159,8 @@ test("M1 '알림 받기'로 닫은 뒤 다음 공고 참여에도 대화상자�
         .getByRole('dialog')
         .getByRole('button', { name: '알림 받기' })
         .click()
-    await expect.poll(() => subscribed).toEqual([7, 8])
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    // 참여자에게는 매칭 완료 알림이 원래 간다. '알림 받기'는 웹 푸시만 켜고
+    // 빈자리 알림 구독(남의 공고용)은 만들지 않는다(E2E-12)
+    expect(subscribed).toEqual([])
 })

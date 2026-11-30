@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { client } from '@/apis/client'
 import type { BaseResponse } from '@/apis/dto'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import { useBottomNav, useHeader } from '@/hooks'
 import { TabHeader, FilterList } from '@/components'
@@ -19,6 +19,7 @@ import { getNotifications } from '@/apis/notification'
 import { NotiEmptyState } from '@/components/features/home/noti/NotiEmptyState'
 import { FINISHED_ROOM_NOTICE } from '@/components/features/notification/useOpenNotification'
 import { apiErrorOf } from '@/lib/serverCopy'
+import { enterRoomPath } from '@/apis/invitation'
 
 const isFinishedRoom = (e: unknown) =>
     [404, 409, 410].includes(apiErrorOf(e).status ?? 0)
@@ -49,11 +50,9 @@ export function NotiStoragePage() {
     // 대기실은 입장 API(enter)를 먼저 불러야 열린다(useOpenNotification 과 같은 순서).
     const enter = useMutation({
         mutationFn: async (room: WaitingRoom) => {
-            const path =
-                room.kind === 'invitation'
-                    ? `invitations/${room.id}/enter`
-                    : `meetings/rooms/${room.id}/enter`
-            await client.post(`${import.meta.env.VITE_BASE_API_URL}/${path}`)
+            await client.post(
+                `${import.meta.env.VITE_BASE_API_URL}/${enterRoomPath(room.kind, room.id)}`
+            )
             return room
         },
         onSuccess: room => navigate(`/${room.kind}/waiting/${room.id}`),
@@ -88,6 +87,17 @@ export function NotiStoragePage() {
             ).data.data,
         refetchInterval: 5000
     })
+    // 확정된 그룹 초대 대기실(TimeToEat #399). 방 id 는 g+그룹 id
+    const groupRooms = useQuery({
+        queryKey: ['invitation-group-rooms'],
+        queryFn: async () =>
+            (
+                await client.get<BaseResponse<number[]>>(
+                    `${import.meta.env.VITE_BASE_API_URL}/invitations/groups/rooms`
+                )
+            ).data.data,
+        refetchInterval: 5000
+    })
     // NotificationFeed 와 같은 키라 요청이 하나로 합쳐진다. 빈 상태를 한 화면으로 모으는 데만 쓴다.
     const alarms = useQuery({
         queryKey: ['notifications', 'ALARM'],
@@ -99,12 +109,17 @@ export function NotiStoragePage() {
         rooms.isSuccess &&
         (rooms.data ?? []).length === 0 &&
         invitations.isSuccess &&
-        (invitations.data ?? []).length === 0
+        (invitations.data ?? []).length === 0 &&
+        (groupRooms.data ?? []).length === 0
     const allEmpty = noAlarms && noRooms
     const waitingRooms: WaitingRoom[] = [
         ...(invitations.data ?? []).map(id => ({
             kind: 'invitation' as const,
             id
+        })),
+        ...(groupRooms.data ?? []).map(id => ({
+            kind: 'invitation' as const,
+            id: `g${id}`
         })),
         ...(rooms.data ?? []).map(room => ({
             kind: 'announcement' as const,
@@ -134,6 +149,16 @@ export function NotiStoragePage() {
                 activeTab={tab}
                 onTabChange={tab => setTab(tab as 'noti' | 'local')}
             />
+            {tab === 'noti' && (
+                // 알림 종류별 끄기·방해 금지 시간(E2E-19)
+                <div className="flex justify-end px-20">
+                    <Link
+                        to="/settings/notifications"
+                        className="text-body2-medium text-gray-6 flex min-h-44 items-center underline-offset-2 hover:underline">
+                        알림 설정
+                    </Link>
+                </div>
+            )}
             {tab === 'noti' && <PushOptInCard />}
             {tab === 'noti' && allEmpty && <NotiEmptyState />}
             {tab === 'noti' && !allEmpty && !noAlarms && <NotificationFeed />}

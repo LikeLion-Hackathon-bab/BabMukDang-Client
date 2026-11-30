@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { MeetingResponse } from '@/apis/meeting'
+import { isCancelledMeeting, type MeetingResponse } from '@/apis/meeting'
 import { LocationGrayIcon, ProfileDefaultIcon } from '@/assets/icons'
 import { formatMeetingClock, formatMeetingDate } from './meetingTime'
 
@@ -63,6 +63,23 @@ function MeetingParticipants({
     )
 }
 
+// 참석 확인(#345) 표시: 내가 아직 안 남겼고 기간 안이면 '참석 확인', 완료면 '함께 먹음'.
+function AttendanceBadge({ meeting }: { meeting: MeetingResponse }) {
+    if (meeting.canConfirmAttendance && !meeting.myAttendance)
+        return (
+            <span className="text-caption-medium text-primary-700 bg-primary-200 shrink-0 rounded-full px-8 py-2">
+                참석 확인
+            </span>
+        )
+    if (meeting.completion === 'COMPLETED')
+        return (
+            <span className="text-caption-medium text-gray-7 bg-gray-2 shrink-0 rounded-full px-8 py-2">
+                함께 먹음
+            </span>
+        )
+    return null
+}
+
 // 왼쪽 날짜 칸(날짜·시간) + 점선 + 오른쪽 내용(식당, 참여자, 장소). 헤더의 다가오는 약속 카드와 목록 카드가 같이 쓴다.
 export function MeetingSummary({ meeting }: { meeting: MeetingResponse }) {
     const clock = formatMeetingClock(meeting.time)
@@ -87,6 +104,12 @@ export function MeetingSummary({ meeting }: { meeting: MeetingResponse }) {
                     <strong className="text-body1-semibold min-w-0 break-words text-black">
                         {meeting.restaurant}
                     </strong>
+                    {isCancelledMeeting(meeting) && (
+                        <span className="text-caption-medium text-gray-7 bg-gray-2 shrink-0 rounded-full px-8 py-2">
+                            취소됨
+                        </span>
+                    )}
+                    <AttendanceBadge meeting={meeting} />
                     <MeetingParticipants participants={meeting.participants} />
                 </span>
                 <span className="flex min-w-0 items-start gap-4 [&>svg]:shrink-0">

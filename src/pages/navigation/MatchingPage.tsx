@@ -11,11 +11,25 @@ import {
     AnnouncementBottomSheet,
     FriendListSection
 } from '@/components'
-import { useGetAnnouncements } from '@/query'
+import { useGetAnnouncement, useGetAnnouncements } from '@/query'
+import {
+    endedPostNotice,
+    postIdParam
+} from '@/components/features/matching/announcement/seatAlert'
 import { useAuthStore } from '@/store'
-import { useGetInvitations } from '@/query/invitationQuery'
+import {
+    useGetInvitations,
+    useGetSentInvitations
+} from '@/query/invitationQuery'
+import { SentInvitationList } from '@/components/features/matching/invitation/SentInvitationList'
 import { useFriendMeals } from '@/query/friendsQuery'
+import { FriendDiscoverySection } from '@/components/features/friend'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import {
+    AnnouncementCardSkeleton,
+    ListRowSkeleton,
+    LoadingSkeleton
+} from '@/components/shared/Skeleton'
 
 export function MatchingPage() {
     const [params] = useSearchParams()
@@ -65,7 +79,10 @@ export function MatchingPage() {
                 }
             />
             {activeTab === 'announcement' ? (
-                <AnnouncementTab />
+                <AnnouncementTab
+                    focusPostId={postIdParam(params.get('post'))}
+                    requestsPostId={postIdParam(params.get('requests'))}
+                />
             ) : (
                 <InvitationTab />
             )}
@@ -73,7 +90,14 @@ export function MatchingPage() {
     )
 }
 
-function AnnouncementTab() {
+function AnnouncementTab({
+    focusPostId,
+    requestsPostId
+}: {
+    // 알림에서 들어온 공고(E2E-12 ?post=, ?requests=)
+    focusPostId: number | null
+    requestsPostId: number | null
+}) {
     const userId = useAuthStore(state => state.userId)
     const {
         data: announcements = [],
@@ -81,10 +105,37 @@ function AnnouncementTab() {
         error,
         refetch
     } = useGetAnnouncements()
+    // 내 공고 시트는 모집 중인 내 공고만 다룬다. 다 차서 마감된 내 공고가 목록에 있어도(includeFull)
+    // 새 공고를 올릴 수 있어야 한다(예전에는 마감되면 목록에서 빠졌다)
     const myAnnouncements =
-        announcements.find(post => post.author.authorId === Number(userId)) ??
-        null
-    if (isLoading) return <LoadingText text="공고를 불러오는 중…" />
+        announcements.find(
+            post =>
+                post.author.authorId === Number(userId) &&
+                (!post.status || post.status === 'OPEN')
+        ) ?? null
+    // 목록(모집 중만)에 없는 공고면 하나만 불러와 왜 없는지 알려 준다
+    const missing =
+        !isLoading &&
+        !error &&
+        focusPostId !== null &&
+        !announcements.some(a => a.postId === focusPostId)
+    const single = useGetAnnouncement(missing ? focusPostId : undefined)
+    const [dismissed, setDismissed] = useState<number | null>(null)
+    const endedNotice =
+        missing && dismissed !== focusPostId && !single.isLoading
+            ? single.data && single.data.status === 'OPEN'
+                ? null
+                : endedPostNotice(single.data)
+            : null
+    if (isLoading)
+        return (
+            // 바탕색은 바깥에 둬서 처음부터 보이고, 카드 자리만 늦게 나타난다
+            <div className="bg-primary-100 flex flex-1 flex-col justify-center py-56">
+                <LoadingSkeleton text="공고를 불러오는 중…">
+                    <AnnouncementCardSkeleton />
+                </LoadingSkeleton>
+            </div>
+        )
     // 이미 받은 목록이 있으면 뒤에서 다시 불러오다 실패해도 목록을 그대로 둔다
     if (error && announcements.length === 0)
         return (
@@ -104,10 +155,22 @@ function AnnouncementTab() {
                         친구들과 즉흥적인 만남을 시작해 보아요!
                     </p>
                 </div>
-                <AnnouncementCarousel announcements={announcements} />
+                <ActionToast
+                    message={endedNotice}
+                    onClose={() => setDismissed(focusPostId)}
+                    durationMs={5000}
+                />
+                <AnnouncementCarousel
+                    announcements={announcements}
+                    focusPostId={focusPostId}
+                />
                 <AnnouncementBottomSheet
                     isAdd={myAnnouncements === null}
                     myAnnouncement={myAnnouncements || null}
+                    openRequests={
+                        requestsPostId !== null &&
+                        requestsPostId === myAnnouncements?.postId
+                    }
                 />
             </div>
         </div>
@@ -117,6 +180,7 @@ function AnnouncementTab() {
 function InvitationTab() {
     // 불러오는 중이나 실패를 "아직 없어요"로 보여 주지 않는다(CE-13).
     const invitations = useGetInvitations()
+    const sent = useGetSentInvitations()
     const friendMeals = useFriendMeals()
     return (
         <div className="flex flex-col gap-40 px-20 pt-18 pb-90">
@@ -124,7 +188,9 @@ function InvitationTab() {
             <div className="flex flex-col gap-16">
                 <InvitationToggleButton />
                 {invitations.isLoading ? (
-                    <LoadingText text="초대장을 불러오는 중…" />
+                    <LoadingSkeleton text="초대장을 불러오는 중…">
+                        <ListRowSkeleton rows={2} />
+                    </LoadingSkeleton>
                 ) : invitations.isError && !invitations.data ? (
                     <LoadError
                         text="초대장을 불러오지 못했어요."
@@ -135,10 +201,25 @@ function InvitationTab() {
                         invitations={invitations.data?.data || []}
                     />
                 )}
+                {/* 보낸 초대장: 대기 중 취소, 끝난 초대 다시 보내기(TimeToEat #344) */}
+                {sent.isLoading ? (
+                    <LoadingText text="보낸 초대장을 불러오는 중…" />
+                ) : sent.isError && !sent.data ? (
+                    <LoadError
+                        text="보낸 초대장을 불러오지 못했어요."
+                        onRetry={() => sent.refetch()}
+                    />
+                ) : (
+                    <SentInvitationList invitations={sent.data?.data || []} />
+                )}
             </div>
-            <div className="flex flex-col items-center justify-center pb-10">
+            <div className="flex flex-col items-center justify-center gap-24 pb-10">
+                {/* 친구 찾기·받은 요청·알 수도 있는 친구 */}
+                <FriendDiscoverySection />
                 {friendMeals.isLoading ? (
-                    <LoadingText text="친구 목록을 불러오는 중…" />
+                    <LoadingSkeleton text="친구 목록을 불러오는 중…">
+                        <ListRowSkeleton />
+                    </LoadingSkeleton>
                 ) : friendMeals.isError && !friendMeals.data ? (
                     <LoadError
                         text="친구 목록을 불러오지 못했어요."

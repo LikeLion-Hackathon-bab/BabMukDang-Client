@@ -4,7 +4,14 @@ export {
     closeAnnouncement,
     joinAnnouncement,
     subscribeAnnouncement,
-    deleteAnnouncement
+    deleteAnnouncement,
+    updateAnnouncement,
+    cancelAnnouncement,
+    getAnnouncement,
+    unsubscribeAnnouncement,
+    getJoinRequests,
+    decideJoinRequest,
+    cancelParticipation
 } from './announcement'
 export { client } from './client'
 export { logout, refresh } from './auth'
@@ -41,3 +48,4 @@ export {
 } from './preference'
 export { getMeetings } from './meeting'
 export { getFriendMeals } from './friends'
+export { getMealSuggestion, putMealSuggestion } from './mealSuggestion'

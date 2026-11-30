@@ -2,6 +2,7 @@ import { ArrowForwardIcon } from '@/assets/icons'
 import { Link, useNavigate } from 'react-router-dom'
 import { ModalTrigger } from '@/components'
 import { ChallengeButton } from './ChallengeButton'
+import { useMerchantMe } from '@/query/merchantQuery'
 
 export function ProfileButtonSection({
     friends,
@@ -16,6 +17,8 @@ export function ProfileButtonSection({
     challengeCount: number | null
 }) {
     const navigate = useNavigate()
+    // 가맹점 직원에게만 쿠폰 확인 메뉴를 보인다(직원이 아니면 403)
+    const merchant = useMerchantMe()
     return (
         <section className="flex flex-col gap-10 pt-10">
             {/* 친구, 밥약 관리 버튼 */}
@@ -82,6 +85,26 @@ export function ProfileButtonSection({
                 </span>
                 <ArrowForwardIcon />
             </Link>
+
+            {/* 내 식사 통계 */}
+            <Link
+                to="/my-stats"
+                className="rounded-12 flex items-center justify-between bg-white px-16 py-18">
+                <span className="text-body1-semibold text-gray-8">
+                    내 식사 통계
+                </span>
+                <ArrowForwardIcon aria-hidden="true" />
+            </Link>
+            {merchant.isSuccess && (
+                <Link
+                    to="/merchant"
+                    className="rounded-12 flex items-center justify-between bg-white px-16 py-18">
+                    <span className="text-body1-semibold text-gray-8">
+                        가맹점 쿠폰 확인
+                    </span>
+                    <ArrowForwardIcon aria-hidden="true" />
+                </Link>
+            )}
 
             {/* 지난 밥 인증 내역 */}
             <Link

@@ -33,7 +33,11 @@ const socketState: { socket: FakeSocket | null; initialState: unknown } = {
     initialState: null
 }
 vi.mock('@/contexts/SocketContext', () => ({
-    useSocket: () => ({ ...socketState, matchType: 'announcement' })
+    useSocket: () => ({
+        ...socketState,
+        matchType: 'announcement',
+        withSeq: <T,>(p: T) => p
+    })
 }))
 vi.mock('@/hooks', () => ({
     useKakaoMap: () => ({
@@ -152,16 +156,68 @@ const sendMocks: {
     isPending: boolean
     isSuccess: boolean
 } = { send: vi.fn(), isPending: false, isSuccess: false }
+vi.mock('@/query/friendsQuery', () => ({
+    useFriendMeals: () => ({ data: { data: [] }, isLoading: false })
+}))
 vi.mock('@/query/invitationQuery', () => ({
     useSendInvitation: () => ({
         mutate: sendMocks.send,
         isPending: sendMocks.isPending,
         isSuccess: sendMocks.isSuccess
     }),
+    // 그룹 초대(TimeToEat #399). 1:1 보내기 시험에서는 쓰지 않는다
+    useSendGroupInvitation: () => ({
+        mutate: vi.fn(),
+        isPending: false,
+        isSuccess: false
+    }),
     useGetInvitations: () => ({
         data: { data: invitationMocks.list },
         isLoading: false
     }),
+    // 초대장 한 건(TimeToEat #344). 목록에 있는 id만 받은 대기 중 초대로, 나머지는 404
+    useGetInvitation: (id: number) => {
+        const found = invitationMocks.list.find(i => i.invitationId === id)
+        return found
+            ? {
+                  data: {
+                      data: {
+                          ...found,
+                          role: 'RECEIVED',
+                          inviterId: 2,
+                          inviteeId: 1,
+                          inviteeName: '나',
+                          status: 'PENDING',
+                          createdAt: '2026-11-29T12:00:00',
+                          expiresAt: '2999-12-31T23:59:00',
+                          hasMeeting: false
+                      }
+                  },
+                  isLoading: false,
+                  isError: false,
+                  error: null
+              }
+            : {
+                  data: undefined,
+                  isLoading: false,
+                  isError: true,
+                  error: new AxiosError(
+                      'not found',
+                      'ERR_BAD_REQUEST',
+                      undefined,
+                      undefined,
+                      {
+                          status: 404,
+                          statusText: 'Not Found',
+                          headers: {},
+                          config: {} as never,
+                          data: {}
+                      }
+                  ),
+                  refetch: vi.fn()
+              }
+    },
+    useCancelInvitation: () => ({ mutate: vi.fn(), isPending: false }),
     useAcceptInvitation: () => ({
         mutate: invitationMocks.accept,
         isPending: invitationMocks.acceptPending
@@ -193,11 +249,14 @@ vi.mock('@/query', () => ({
         return { mutate: joinMocks.join, isPending: false, isSuccess: false }
     },
     useSubscribeAnnouncement: () => ({ mutate: vi.fn() }),
+    useToggleSeatAlert: () => ({ mutate: vi.fn(), isPending: false }),
+    useWithdrawJoinRequest: () => ({ mutate: vi.fn(), isPending: false }),
     useCommentArticle: (_s: () => void, onError: () => void) => {
         commentMocks.hookOnError = onError
         return { mutate: commentMocks.send, isPending: false }
     },
     useDeleteArticleComment: () => ({ mutate: vi.fn(), isPending: false }),
+    useUpdateArticleComment: () => ({ mutateAsync: vi.fn() }),
     useGetArticleComments: () => ({
         data: NO_COMMENTS,
         refetch: refetchComments
@@ -436,13 +495,9 @@ describe('(8) 초대장 수락·거절 중복 방지', () => {
                 '/read-invitation/:invitationId'
             )
         )
-        expect(
-            (
-                screen.getByRole('button', {
-                    name: '수락하기'
-                }) as HTMLButtonElement
-            ).disabled
-        ).toBe(true)
+        // 없는 초대장은 안내만 보이고 누를 버튼을 그리지 않는다
+        expect(screen.getByText('없는 초대장이에요.')).toBeTruthy()
+        expect(screen.queryByRole('button', { name: '수락하기' })).toBeNull()
     })
 })
 
