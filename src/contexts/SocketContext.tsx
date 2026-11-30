@@ -25,7 +25,8 @@ import {
     isDeniedConnectError,
     meetingSaveFailedNotice,
     roomDissolvedNotice,
-    stageRetryNotice
+    stageRetryNotice,
+    stageBannerOf
 } from '@/lib/roomNotice'
 import { toStageTimer, type StageTimer } from '@/lib/stageTimer'
 
@@ -82,6 +83,8 @@ const SocketContext = createContext<{
     meetingAtInitial: string | undefined
     // 단계 재선택·저장 실패 안내(ActionToast). 보이는 동안 결과 토스트(ToastMessage)는 숨긴다
     notice: string | null
+    /** 단계 화면 위에 남겨 두는 안내(동점 다시 투표). 다음 단계 전환에서 지운다 */
+    stageBanner: string | null
     // 식당 검색 실패(action-rejected search-failed) 뒤 사용자가 누를 때만 다시 연결해 다시 검색한다(§2)
     reconnect: () => void
     // 단계 번호(stage-changed.stageSeq). 옛 Socket 은 보내지 않아 0
@@ -94,13 +97,22 @@ const SocketContext = createContext<{
     extendStage: () => void
     // 확정 전에 앞 단계(장소 투표·메뉴 등)로 돌아가 다시 고른다
     recoordinate: (stage: string) => void
+    /** 메뉴 단계에서 AI 메뉴를 다시 추천받는다(C-RM3) */
+    rerollMenu: () => void
 } | null>(null)
 export const useSocket = () => {
     const ctx = useContext(SocketContext)
     if (!ctx) throw new Error('useSocket must be used inside <SocketProvider>')
     return ctx
 }
-interface Participant {
+/**
+ * 방 참여자 명단. 대기실 밖(Provider 없음)에서는 빈 목록을 준다.
+ * 투표 카드의 프로필 사진·채팅 이름처럼 있으면 쓰고 없으면 기본값을 쓰는 곳에서 쓴다.
+ */
+export const useRoomParticipants = (): Participant[] =>
+    useContext(SocketContext)?.participants ?? EMPTY_PARTICIPANTS
+const EMPTY_PARTICIPANTS: Participant[] = []
+export interface Participant {
     userId: string
     username: string
     userProfileImageURL: string
@@ -181,6 +193,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const [connectionDenied, setConnectionDenied] = useState(false)
     // 단계 재선택 안내(stage-changed.message, contracts/stage-retry.md)
     const [notice, setNotice] = useState<string | null>(null)
+    const [stageBanner, setStageBanner] = useState<string | null>(null)
     const [socket, setSocket] = useState<Socket | null>(null)
     const accessToken = useAuthStore(state => state.accessToken)
     const navigate = useNavigate()
@@ -399,6 +412,14 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             if (typeof data?.message === 'string' && data.message)
                 setNotice(data.message)
         })
+        // 이미 후보에 있는 장소를 넣으면 새 후보를 만들지 않았다고 넣은 사람에게만 알려 준다(C-RM3)
+        on('location-candidate-duplicate', (data?: { message?: string }) => {
+            setNotice(
+                typeof data?.message === 'string' && data.message
+                    ? data.message
+                    : '이미 후보에 있는 장소예요.'
+            )
+        })
         // 단계 마감이 바뀜(연장, 마감, 아무도 없어서 멈춤 뒤 다시 걸림)
         on(
             'stage-timer',
@@ -450,7 +471,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             }
             // 동점(tie)·공통 날짜/시간 없음(no-common-date/time)이면 message가 붙어 같은/이전 단계로 돌아온다.
             // 보통 전환이면 이전 단계의 안내를 지운다(16번 R-2: 동점 안내가 완료 화면까지 남음).
-            setNotice(stageRetryNotice(data))
+            // 동점은 토스트 대신 화면 위 배너로 남긴다(토스트가 메뉴 이름을 가렸다, C-RM2)
+            const banner = stageBannerOf(data)
+            setStageBanner(banner)
+            setNotice(banner ? null : stageRetryNotice(data))
             // 동점이면 Socket 이 먼저 보낸 final-state(최다 득표 중 첫 후보)는 결정이 아니다.
             // 그 단계 값을 태그·토스트에서 뺀다(16번 R-2, F55·F57).
             if (data?.reason === 'tie') {
@@ -578,6 +602,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const recoordinate = (target: string) => {
         socket?.emit('recoordinate', withSeq({ stage: target }))
     }
+    const rerollMenu = () => {
+        socket?.emit('reroll-menu', withSeq({}))
+    }
 
     return (
         <SocketContext.Provider
@@ -607,12 +634,14 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 locationInitial,
                 meetingAtInitial,
                 notice,
+                stageBanner,
                 reconnect,
                 stageSeq,
                 stageTimer,
                 withSeq,
                 extendStage,
-                recoordinate
+                recoordinate,
+                rerollMenu
             }}>
             {connectionFailed &&
                 (connectionDenied ? (

@@ -6,6 +6,7 @@ import {
     DEFAULT_READY_BUTTON_LABEL,
     readyButtonLabelMap
 } from '@/constants/onboardingRoute'
+import { allRecentMenusEmpty } from '@/lib/roomStep'
 
 export function OnboardingButton() {
     const {
@@ -15,14 +16,19 @@ export function OnboardingButton() {
         stage,
         isSelfReady,
         setIsSelfReady,
-        withSeq
+        withSeq,
+        initialState
     } = useSocket()
     const [countDown, setCountDown] = useState(3)
     const navigate = useNavigate()
     const { pathname } = useLocation()
     // 주소의 두 번째 조각이 화면 단계다. 소켓 stage 보다 먼저 바뀌어 화면 제목과 같이 움직인다
     const routeStage = pathname.split('/')[2] ?? stage
-    const label = readyButtonLabelMap[routeStage] ?? DEFAULT_READY_BUTTON_LABEL
+    // 뺄 메뉴가 없으면 고를 것이 없으니 '다음으로'(C-RM2)
+    const label =
+        routeStage === 'exclude-menu' && allRecentMenusEmpty(initialState)
+            ? '다음으로'
+            : (readyButtonLabelMap[routeStage] ?? DEFAULT_READY_BUTTON_LABEL)
     const allReady = participantCount > 0 && readyCount === participantCount
     useEffect(() => {
         if (!isSelfReady) {
