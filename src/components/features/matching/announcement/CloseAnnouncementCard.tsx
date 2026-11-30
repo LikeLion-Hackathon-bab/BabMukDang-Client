@@ -79,21 +79,29 @@ export function CloseAnnouncementCard({
             </div>
 
             {/* 참여자가 많으면 줄이 늘어 카드 아래로 잘렸다(C-F30 후속). 남은 높이 안에서 스크롤한다 */}
-            <div className="rounded-20 border-primary-200 min-h-0 shrink overflow-y-auto border p-8">
-                <ul
-                    aria-label="함께 하는 친구"
-                    className="flex flex-row flex-wrap gap-8">
-                    {announcement.participants.map((participant, index) => (
-                        <li
-                            key={index}
-                            className="flex items-center gap-8">
-                            <ProfileDefaultIcon className="size-20" />
-                            <span className="text-body2-medium">
-                                {participant.name}
-                            </span>
-                        </li>
-                    ))}
-                </ul>
+            <div
+                role="group"
+                aria-label="함께 하는 친구"
+                className="rounded-20 border-primary-200 min-h-0 shrink overflow-y-auto border p-8">
+                {announcement.participants.length === 0 ? (
+                    // 참여자가 없으면 빈 테두리만 보여 고장 난 것처럼 보였다. 무엇이 올지 알려 준다
+                    <p className="text-caption-medium text-gray-5 py-4 text-center break-keep">
+                        아직 참여한 친구가 없어요
+                    </p>
+                ) : (
+                    <ul className="flex flex-row flex-wrap gap-8">
+                        {announcement.participants.map((participant, index) => (
+                            <li
+                                key={index}
+                                className="flex items-center gap-8">
+                                <ProfileDefaultIcon className="size-20" />
+                                <span className="text-body2-medium">
+                                    {participant.name}
+                                </span>
+                            </li>
+                        ))}
+                    </ul>
+                )}
             </div>
         </div>
     )

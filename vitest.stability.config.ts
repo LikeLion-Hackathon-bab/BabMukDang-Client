@@ -25,6 +25,8 @@ export default defineConfig({
             'src/components/layout/Header.test.tsx',
             'src/components/features/profile/ProfileSection.test.tsx',
             'src/components/features/meeting/MeetingCard.test.tsx',
+            'src/components/features/matching/announcement/CloseAnnouncementCard.test.tsx',
+            'src/components/features/matching/announcement/AddAnnouncementButton.test.tsx',
             'src/components/features/meeting/MeetingCancelActions.test.tsx',
             'src/components/features/meeting/MeetingAttendanceActions.test.tsx',
             'src/pages/match-onboarding/voteRetryGuard.test.tsx',
@@ -34,6 +36,7 @@ export default defineConfig({
             'src/components/features/matching/announcement/seatAlert.ui.test.tsx',
             'src/pages/navigation/MatchingPage.deeplink.test.tsx',
             'src/components/features/onboarding/ChatModal.ack.test.tsx',
+            'src/components/features/onboarding/RoomPeople.test.tsx',
             // 설정 화면과 그 아래 화면(탈퇴·알림 설정·약관·차단 목록),
             'src/pages/settings/**/*.test.tsx',
             // 신고 시트

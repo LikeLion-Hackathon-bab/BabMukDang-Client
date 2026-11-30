@@ -24,6 +24,14 @@ describe('서버 사유 문구를 화면 문구로(CE-02, CE-18, CE-19, CE-63)',
         ).toBe('참여한 친구가 있어서 삭제할 수 없어요. 공고를 마감해 주세요.')
     })
 
+    it('모집 중인 공고가 이미 있으면 해요체로 안내한다(TimeToEat#461)', () => {
+        expect(
+            springReasonCopy(
+                httpError(409, { message: '모집 중인 공고가 이미 있습니다.' })
+            )
+        ).toBe('모집 중인 공고가 이미 있어요.\n마감하면 새로 올릴 수 있어요.')
+    })
+
     it('빈자리 알림·승인제 사유도 해요체로 바꾼다(E2E-12)', () => {
         const cases: [string, string][] = [
             [
