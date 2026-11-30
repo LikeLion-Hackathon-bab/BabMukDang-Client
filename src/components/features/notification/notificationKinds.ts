@@ -12,7 +12,7 @@ export type NotificationIconName =
     | 'coupon'
 
 const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
-    POST_TAGGED: { icon: 'people', action: '게시글 보기' },
+    POST_TAGGED: { icon: 'people', action: '태그 확인하기' },
     POST_LIKED: { icon: 'heart', action: '게시글 보기' },
     COMMENT_CREATED: { icon: 'comment', action: '댓글 보기' },
     REPLY_CREATED: { icon: 'comment', action: '답글 보기' },
