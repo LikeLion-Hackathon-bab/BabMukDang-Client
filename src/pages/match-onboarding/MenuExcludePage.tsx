@@ -52,6 +52,23 @@ export function MenuExcludePage() {
             socket.off('menu-exclusion-updated', onExclusionUpdated)
         }
     }, [socket])
+    // 모두 기록이 없으면 사람마다 '기록이 없어요'를 늘어놓지 않고 한 장으로 알린다(C-RM2)
+    const allEmpty =
+        userRecentMenus.length > 0 &&
+        userRecentMenus.every(u => (u.menuList ?? []).length === 0)
+    if (allEmpty)
+        return (
+            <div
+                role="status"
+                className="rounded-12 flex flex-col items-center gap-8 bg-white p-24 text-center">
+                <p className="text-body1-medium text-gray-7">
+                    아직 최근에 먹은 메뉴 기록이 없어요.
+                </p>
+                <p className="text-caption-medium text-gray-5">
+                    밥 인증을 하면 다음 약속부터 기록이 쌓여요.
+                </p>
+            </div>
+        )
     return (
         <>
             <div className="flex flex-col gap-30">

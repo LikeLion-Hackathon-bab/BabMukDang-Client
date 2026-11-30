@@ -53,6 +53,12 @@ const pick = (table: Record<string, string>, data: Payload) =>
     (typeof data?.reason === 'string' && table[data.reason]) ||
     text(data?.message)
 
+// 동점 다시 투표 안내. 토스트는 아래 목록 이름을 가려서 타이머 아래 줄(배너)로 보인다(C-RM2)
+export const TIE_BANNER_COPY =
+    '동점이에요! 채팅으로 이야기 나눈 뒤 다시 골라 주세요.'
+export const stageBannerOf = (data: Payload): string | null =>
+    data?.reason === 'tie' ? TIE_BANNER_COPY : null
+
 // stage-changed: 다시 고르기(reason)일 때만 안내. 보통 전환은 null
 export const stageRetryNotice = (data: Payload): string | null =>
     pick(STAGE_RETRY_COPY, data)
