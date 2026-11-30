@@ -32,15 +32,20 @@ import {
 } from '@/components/shared/Skeleton'
 
 export function MatchingPage() {
-    const [params] = useSearchParams()
+    const [params, setParams] = useSearchParams()
     const location = useLocation()
     const navigate = useNavigate()
     const [leaveToast, setLeaveToast] = useState<string | null>(
         () => (location.state as { toast?: string } | null)?.toast ?? null
     )
-    const [activeTab, setActiveTab] = useState<'announcement' | 'invitation'>(
+    // 탭을 주소(?tab=)에 둔다. 초대장을 보내고 돌아오거나 뒤로 가기로 와도 보던 탭이 남는다.
+    const activeTab: 'announcement' | 'invitation' =
         params.get('tab') === 'invitation' ? 'invitation' : 'announcement'
-    )
+    const setActiveTab = (tab: 'announcement' | 'invitation') =>
+        setParams(tab === 'invitation' ? { tab } : {}, {
+            replace: true,
+            state: location.state
+        })
     const { resetHeader, setTitle, showCenterElement, hideLeftButton } =
         useHeader()
 

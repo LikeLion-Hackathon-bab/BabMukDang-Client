@@ -1,3 +1,4 @@
+import { FROM_MATCHING, SENT_SECTION_ID } from './sendFlow'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -55,6 +56,8 @@ export function SentInvitationList({
     const shown = target ?? last.current
     return (
         <section
+            id={SENT_SECTION_ID}
+            tabIndex={-1}
             aria-labelledby="sent-invitations-title"
             className="rounded-12 shadow-drop-1 flex w-full flex-col gap-12 bg-white p-16">
             <h2
@@ -288,6 +291,7 @@ function RowAction({
     return (
         <Link
             to={`/send-invitation/${invitation.inviteeId}`}
+            state={FROM_MATCHING}
             aria-label={`${invitation.inviteeName}님에게 다시 초대하기`}
             className={`${ACTION_CLASS} bg-gray-2 text-gray-7`}>
             다시 초대

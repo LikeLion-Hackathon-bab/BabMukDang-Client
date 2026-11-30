@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 
 import { Toast } from './Toast'
 import { useNoticeStore } from '@/store/noticeStore'
@@ -13,6 +14,7 @@ export function GlobalNotice({ durationMs = 3000 }: { durationMs?: number }) {
     const action = useNoticeStore(state => state.action)
     const seq = useNoticeStore(state => state.seq)
     const clear = useNoticeStore(state => state.clear)
+    const navigate = useNavigate()
     const [held, setHeld] = useState(false)
     const buttonRef = useRef<HTMLButtonElement | null>(null)
     // 코드가 옮겨 준 포커스로는 붙잡지 않는다(그러면 안내가 닫히지 않는다).
@@ -61,7 +63,8 @@ export function GlobalNotice({ durationMs = 3000 }: { durationMs?: number }) {
                         type="button"
                         onClick={() => {
                             clear()
-                            action.run()
+                            if (action.to) navigate(action.to)
+                            action.run?.()
                         }}
                         className="text-body2-semibold pointer-events-auto flex min-h-44 flex-none items-center text-white underline">
                         {action.label}

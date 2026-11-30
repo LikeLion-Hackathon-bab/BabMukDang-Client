@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
+import { MemoryRouter } from 'react-router-dom'
 import { GlobalNotice } from './GlobalNotice'
 import { useNoticeStore } from '@/store/noticeStore'
 
@@ -14,7 +15,7 @@ afterEach(() => {
 
 describe('GlobalNotice 되돌리기', () => {
     it('포커스를 잃은 상태면 버튼으로 옮기지만, 그것만으로 붙잡지 않아 5초 뒤 닫힌다', () => {
-        render(<GlobalNotice />)
+        render(<GlobalNotice />, { wrapper: MemoryRouter })
         act(() =>
             useNoticeStore.getState().show('홈에서 이 글을 숨겼어요.', {
                 label: '되돌리기',
@@ -28,7 +29,7 @@ describe('GlobalNotice 되돌리기', () => {
     })
 
     it('키보드로 다루는 동안은 닫지 않고, 그래도 15초가 넘으면 닫는다', () => {
-        render(<GlobalNotice />)
+        render(<GlobalNotice />, { wrapper: MemoryRouter })
         act(() =>
             useNoticeStore.getState().show('홈에서 이 글을 숨겼어요.', {
                 label: '되돌리기',
@@ -52,7 +53,8 @@ describe('GlobalNotice 되돌리기', () => {
             <>
                 <input aria-label="입력" />
                 <GlobalNotice />
-            </>
+            </>,
+            { wrapper: MemoryRouter }
         )
         const input = screen.getByLabelText('입력')
         input.focus()
