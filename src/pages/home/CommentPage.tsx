@@ -17,6 +17,7 @@ import { LoadError } from '@/components/shared/LoadState'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
 import { MealSuggestionCard } from '@/components/features/home/post/MealSuggestionCard'
+import { useMyTagRemoval } from '@/components/features/home/post/TagRequestPanel'
 import { useAuthStore } from '@/store'
 type TreeComment = ReturnType<typeof buildCommentTree>[number]
 export function CommentPage() {
@@ -149,13 +150,20 @@ export function CommentPage() {
     // 댓글 신고 안내는 아래 입력칸에 가리지 않게 위 토스트로 띄운다
     const { openReport, reportUi } = useReportFlow(setToast)
 
+    // 내가 수락한 태그면 ⋯ 메뉴에 "태그에서 나 빼기"를 둔다
+    const removeMyTag = useMyTagRemoval(
+        article?.articleId ?? 0,
+        article?.authorId ?? 0,
+        setToast
+    )
+
     const handleReply = (commentId: number, authorUsername: string) => {
         setReplyCommentId(commentId)
         setNewMessage(`@${authorUsername} `)
     }
 
     return (
-        <div className="flex flex-col gap-48 pt-16">
+        <div className="flex flex-col gap-32 pt-16">
             {articleLoading && (
                 <LoadingSkeleton text="게시물을 불러오는 중…">
                     <PostCardSkeleton />
@@ -181,69 +189,65 @@ export function CommentPage() {
                     onRetry={() => refetchArticle()}
                 />
             )}
+            {/* 게시물과 글쓴이·태그된 사람이 볼 카드. 사이 12, 댓글과는 32(시니어 디자인 검토 C-POST1) */}
             {article && !articleGone && (
-                <PostCard
-                    post={{
-                        ...article,
-                        restaurantName: article.restaurant?.placeName ?? null,
-                        taggedMemberIds: article.taggedMemberIds ?? feedTags
-                    }}
-                    isComment={true}
-                />
-            )}
-            {/* 글 고치기(사진·끼니·식당·태그). 글쓴이만 본다 */}
-            {article && !articleGone && Number(userId) === article.authorId && (
-                <div className="-mt-40 flex justify-end">
-                    <Link
-                        to={`/post/${article.articleId}/edit`}
-                        className="text-body2-semibold text-gray-7 rounded-12 flex min-h-44 items-center bg-white px-16">
-                        글 고치기
-                    </Link>
-                </div>
-            )}
-            {/* 사진 인식 메뉴 후보 고르기. 글쓴이만 본다 */}
-            {article && !articleGone && Number(userId) === article.authorId && (
-                <div className="-mt-32">
-                    <MealSuggestionCard
-                        articleId={article.articleId}
-                        onError={setToast}
+                <div className="flex flex-col gap-12">
+                    <PostCard
+                        post={{
+                            ...article,
+                            restaurantName:
+                                article.restaurant?.placeName ?? null,
+                            taggedMemberIds: article.taggedMemberIds ?? feedTags
+                        }}
+                        isComment={true}
+                        onRemoveMyTag={removeMyTag}
                     />
+                    {/* 태그 수락 대기 안내(글쓴이)·수락 거절 카드(태그된 사람) */}
+                    <TagRequestPanel
+                        articleId={article.articleId}
+                        authorId={article.authorId}
+                        authorUsername={article.authorUsername}
+                    />
+                    {/* 사진 인식 메뉴 후보 고르기. 글쓴이만 본다. 글 수정은 ⋯ 메뉴의 수정하기 */}
+                    {Number(userId) === article.authorId && (
+                        <MealSuggestionCard
+                            articleId={article.articleId}
+                            onError={setToast}
+                        />
+                    )}
                 </div>
-            )}
-            {article && !articleGone && (
-                <TagRequestPanel
-                    articleId={article.articleId}
-                    authorId={article.authorId}
-                    authorUsername={article.authorUsername}
-                />
             )}
             {/* 댓글 영역 */}
             {!articleGone && (
                 <>
-                    <CommentList
-                        comments={comments}
-                        totalCommentCount={totalCommentCount}
-                        onClickReply={handleReply}
-                        onDelete={handleDeleteComment}
-                        onEdit={handleEditComment}
-                        onReport={commentId =>
-                            openReport({ type: 'COMMENT', id: commentId })
-                        }
-                    />
-                    {commentsError && !commentsData ? (
-                        <LoadError
-                            text="댓글을 불러오지 못했어요."
-                            onRetry={() => refetch()}
-                            className="py-0"
+                    <section
+                        aria-label="댓글 목록"
+                        className="flex flex-col gap-20">
+                        <CommentList
+                            comments={comments}
+                            totalCommentCount={totalCommentCount}
+                            onClickReply={handleReply}
+                            onDelete={handleDeleteComment}
+                            onEdit={handleEditComment}
+                            onReport={commentId =>
+                                openReport({ type: 'COMMENT', id: commentId })
+                            }
                         />
-                    ) : (
-                        commentsData &&
-                        commentsData.length === 0 && (
-                            <p className="text-body2-medium text-gray-5 -mt-28 text-center">
-                                아직 댓글이 없어요. 첫 댓글을 남겨 보세요.
-                            </p>
-                        )
-                    )}
+                        {commentsError && !commentsData ? (
+                            <LoadError
+                                text="댓글을 불러오지 못했어요."
+                                onRetry={() => refetch()}
+                                className="py-0"
+                            />
+                        ) : (
+                            commentsData &&
+                            commentsData.length === 0 && (
+                                <p className="text-body2-medium text-gray-5 text-center">
+                                    아직 댓글이 없어요. 첫 댓글을 남겨 보세요.
+                                </p>
+                            )
+                        )}
+                    </section>
                     <ChatInput
                         newMessage={newMessage}
                         setNewMessage={setNewMessage}
