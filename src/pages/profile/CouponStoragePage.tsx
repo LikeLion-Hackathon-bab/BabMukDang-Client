@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { BarcodeIcon, ChallengeFillIcon, EmptyViewIcon } from '@/assets/icons'
@@ -13,9 +13,13 @@ import {
 } from '@/components'
 import { COUPON_FILTER_LIST } from '@/constants/filters'
 import { CouponResponse } from '@/apis/coupon'
-import { useMyCoupons, useRedeemCoupon } from '@/query/couponQuery'
-import { springReasonCopy } from '@/lib/serverCopy'
+import { useMyCoupons } from '@/query/couponQuery'
+import { couponConditionLines } from '@/lib/couponCode'
+import { useQueryClient } from '@tanstack/react-query'
 import { isCouponExpired } from '@/lib/couponExpiry'
+
+// 승인 안내를 보여 주는 시간(이 뒤에 쿠폰이 '사용 완료' 탭으로 옮겨 감)
+const APPROVED_NOTICE_MS = 2500
 
 const COUPON_TYPE_LABEL: Record<CouponResponse['type'], string> = {
     DISCOUNT: '할인',
@@ -38,18 +42,22 @@ export function CouponStoragePage() {
 
     const { data, isLoading, isError, refetch } = useMyCoupons()
     const [toast, setToast] = useState<string | null>(null)
-    const { mutate: redeem, isPending } = useRedeemCoupon(
-        () => setToast('쿠폰을 사용했어요.'),
-        // 이미 썼거나 기간이 지난 쿠폰은 다시 해도 안 되므로 이유를 알려 준다
-        e => {
-            const reason = springReasonCopy(e)
-            setToast(
-                reason ||
-                    '쿠폰을 사용하지 못했어요. 잠시 후 다시 시도해 주세요.'
-            )
-            // 이미 쓴·없어진 쿠폰이 '사용 전'에 남아 다시 눌리지 않게 목록을 새로 받는다
-            if (reason) refetch()
-        }
+    const cache = useQueryClient()
+    // 직원이 승인하면 쿠폰이 '사용 완료'로 옮겨 간다. 목록을 바로 새로 받으면 쿠폰 카드와 함께
+    // 사용 코드 창이 사라져 "사용 완료됐어요."를 볼 수 없으므로, 잠깐 보여 준 뒤 옮긴다.
+    const onApproved = useCallback(() => {
+        window.setTimeout(() => {
+            setToast('쿠폰을 사용했어요.')
+            cache.invalidateQueries({ queryKey: ['myCoupons'] })
+        }, APPROVED_NOTICE_MS)
+    }, [cache])
+    // 이미 쓴·없어진·기간이 지난 쿠폰이 '사용 전'에 남아 다시 눌리지 않게 목록을 새로 받는다
+    const onFinalError = useCallback(
+        (message: string) => {
+            setToast(message)
+            refetch()
+        },
+        [refetch]
     )
 
     useEffect(() => {
@@ -97,8 +105,8 @@ export function CouponStoragePage() {
                 <CouponCard
                     key={coupon.couponId}
                     coupon={coupon}
-                    isUsing={isPending}
-                    onUse={() => redeem(coupon.couponId)}
+                    onApproved={onApproved}
+                    onFinalError={onFinalError}
                 />
             ))}
             <ActionToast
@@ -133,12 +141,12 @@ const CouponEmptyView = () => (
 
 const CouponCard = ({
     coupon,
-    isUsing,
-    onUse
+    onApproved,
+    onFinalError
 }: {
     coupon: CouponResponse
-    isUsing: boolean
-    onUse: () => void
+    onApproved: () => void
+    onFinalError: (message: string) => void
 }) => {
     const isUsed = coupon.used
     // 기한이 지난 쿠폰은 서버가 사용을 거절(409)하므로 '사용하기'를 띄우지 않는다
@@ -217,7 +225,6 @@ const CouponCard = ({
             {!isOff && (
                 <CouponModal
                     id={modalId}
-                    onAccept={onUse}
                     restaurantName={restaurantName}
                     condition={coupon.condition}
                     serviceItem={coupon.title}
@@ -225,8 +232,10 @@ const CouponCard = ({
                     expirationDate={expirationDate}
                     couponType={couponType}
                     couponImageUrl={coupon.thumbnailUrl}
-                    couponCode={String(coupon.couponId)}
-                    isUsing={isUsing}
+                    couponId={coupon.couponId}
+                    extraConditions={couponConditionLines(coupon)}
+                    onApproved={onApproved}
+                    onFinalError={onFinalError}
                 />
             )}
         </div>
