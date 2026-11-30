@@ -9,6 +9,7 @@ import { apiErrorOf, springReasonCopy } from '@/lib/serverCopy'
 import {
     type JoinState,
     canToggleSeatAlert,
+    isFullPost,
     isPendingResult,
     joinButtonLabel,
     joinStateOf
@@ -202,7 +203,15 @@ export function JoinButton({
                 </button>
             )}
             {canToggleSeatAlert({ announcement, myId, state, closed }) && (
-                <SeatAlertToggle announcement={announcement} />
+                <>
+                    {isFullPost(announcement) && (
+                        <p className="text-caption-medium text-gray-6 text-center break-keep">
+                            모집이 끝난 공고예요. 참여한 사람이 모두 나가 다시
+                            모집하면 알려 드려요.
+                        </p>
+                    )}
+                    <SeatAlertToggle announcement={announcement} />
+                </>
             )}
             {message && (
                 <p

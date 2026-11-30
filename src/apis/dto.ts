@@ -33,6 +33,8 @@ export interface PostResponse extends Post {
     // 지금 목록 응답에는 없다. 오면 수동 마감을 구분하는 데 쓴다(N8).
     // CANCELED: 작성자가 공고를 내림(POST /posts/{id}/cancel). 목록에는 오지 않고 단건 조회에만 온다
     status?: 'OPEN' | 'CLOSED' | 'COMPLETED' | 'CANCELED'
+    // 마감 이유. FULL 이면 인원이 다 찬 것(참여자가 모두 나가면 다시 모집할 수 있다)
+    closeReason?: 'MANUAL' | 'FULL' | 'EXPIRED' | null
     // 공고 내용 버전. 수정(PATCH)할 때 그대로 보낸다. 옛 서버에는 없다
     version?: number
     participants: {

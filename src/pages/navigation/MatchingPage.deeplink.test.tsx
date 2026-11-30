@@ -3,7 +3,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import type { PostResponse } from '@/apis/dto'
 
-const seen: { focus?: number | null; openRequests?: boolean } = {}
+const seen: {
+    focus?: number | null
+    openRequests?: boolean
+    isAdd?: boolean
+} = {}
 const state: {
     list: PostResponse[]
     single: { data?: PostResponse; isLoading: boolean }
@@ -19,8 +23,12 @@ vi.mock('@/components', () => ({
         seen.focus = p.focusPostId
         return null
     },
-    AnnouncementBottomSheet: (p: { openRequests?: boolean }) => {
+    AnnouncementBottomSheet: (p: {
+        openRequests?: boolean
+        isAdd?: boolean
+    }) => {
         seen.openRequests = p.openRequests
+        seen.isAdd = p.isAdd
         return null
     }
 }))
@@ -118,5 +126,16 @@ describe('알림에서 공고로 들어오기(E2E-12)', () => {
         cleanup()
         open('/matching?tab=announcement&requests=8')
         expect(seen.openRequests).toBe(false)
+    })
+
+    it('다 차서 마감된 내 공고는 내 공고 시트로 잡지 않아 새 공고를 올릴 수 있다', () => {
+        useAuthStore.setState({ userId: '1' })
+        state.list = [post({ status: 'CLOSED', closeReason: 'FULL' })]
+        open('/matching?tab=announcement')
+        expect(seen.isAdd).toBe(true)
+        cleanup()
+        state.list = [post({ status: 'OPEN' })]
+        open('/matching?tab=announcement')
+        expect(seen.isAdd).toBe(false)
     })
 })

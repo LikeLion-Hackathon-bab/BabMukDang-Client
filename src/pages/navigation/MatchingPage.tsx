@@ -105,9 +105,14 @@ function AnnouncementTab({
         error,
         refetch
     } = useGetAnnouncements()
+    // 내 공고 시트는 모집 중인 내 공고만 다룬다. 다 차서 마감된 내 공고가 목록에 있어도(includeFull)
+    // 새 공고를 올릴 수 있어야 한다(예전에는 마감되면 목록에서 빠졌다)
     const myAnnouncements =
-        announcements.find(post => post.author.authorId === Number(userId)) ??
-        null
+        announcements.find(
+            post =>
+                post.author.authorId === Number(userId) &&
+                (!post.status || post.status === 'OPEN')
+        ) ?? null
     // 목록(모집 중만)에 없는 공고면 하나만 불러와 왜 없는지 알려 준다
     const missing =
         !isLoading &&
