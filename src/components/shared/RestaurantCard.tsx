@@ -35,12 +35,20 @@ interface RestaurantCardProps {
     gps?: any
     onClick: (restaurant: Restaurant) => void
     className?: string
+    // 지도 핀과 같은 번호(1부터). 있으면 이름 앞에 '지도에서 보기' 번호 버튼을 둔다(7번)
+    order?: number
+    onShowOnMap?: (restaurant: Restaurant) => void
+    // 지금 지도가 보여 주는 식당
+    active?: boolean
 }
 
 export function RestaurantCard({
     restaurant,
     onClick,
-    className = ''
+    className = '',
+    order,
+    onShowOnMap,
+    active = false
 }: RestaurantCardProps) {
     const { userId } = useAuthStore()
     const selected = Boolean(restaurant?.selectUsers?.includes(userId!))
@@ -48,10 +56,26 @@ export function RestaurantCard({
     return (
         // 카드 전체를 누르는 범위는 이름 버튼의 ::after가 덮는다(카드 안 '식당 정보 보러 가기' 링크와 겹치지 않게 링크는 위층).
         <div
-            className={`shadow-drop-1 relative flex w-full cursor-pointer justify-between gap-8 rounded-lg p-12 ${className} ${selected ? 'border-primary-main bg-primary-100 border' : 'bg-white'}`}>
+            data-restaurant-id={restaurant.id}
+            className={`shadow-drop-1 relative flex w-full cursor-pointer justify-between gap-8 rounded-lg p-12 transition-shadow ${className} ${selected ? 'border-primary-main bg-primary-100 border' : 'bg-white'} ${active ? 'ring-gray-8 ring-2' : ''}`}>
             <div className="flex min-w-0 flex-1 flex-col gap-11">
                 {/* 레스토랑 이름과 카테고리 */}
                 <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+                    {/* 번호 버튼은 투표하지 않고 지도만 옮긴다. 카드 전체 투표 범위(::after) 위층에 둔다 */}
+                    {order !== undefined && onShowOnMap && (
+                        <button
+                            type="button"
+                            aria-label={`${order}번 ${restaurant.place_name || '이름 없는 식당'} 지도에서 보기`}
+                            aria-controls="restaurant-map-canvas"
+                            onClick={() => onShowOnMap(restaurant)}
+                            className={`relative z-10 -my-10 -mr-8 -ml-10 flex size-44 shrink-0 items-center justify-center`}>
+                            <span
+                                aria-hidden="true"
+                                className={`flex size-24 items-center justify-center rounded-full text-[12px] leading-none font-semibold ${active ? 'bg-gray-8 text-white' : selected ? 'bg-primary-main text-white' : 'border-gray-3 text-gray-7 border bg-white'}`}>
+                                {order}
+                            </span>
+                        </button>
+                    )}
                     <button
                         type="button"
                         aria-pressed={selected}

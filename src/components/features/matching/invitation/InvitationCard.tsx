@@ -9,7 +9,8 @@ export function InvitationCard({
     editText,
     setEditText,
     setIsEditing,
-    maxLength
+    maxLength,
+    editDisabled = false
 }: {
     Graphic: React.ReactElement
     bgColor: string
@@ -20,6 +21,8 @@ export function InvitationCard({
     setEditText?: (text: string) => void
     setIsEditing?: (isEditing: boolean) => void
     maxLength?: number
+    // 보내는 중에는 문구를 바꾸지 못하게 한다
+    editDisabled?: boolean
 }) {
     const inputRef = useRef<HTMLInputElement>(null)
     const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -77,7 +80,8 @@ export function InvitationCard({
                 <button
                     type="button"
                     aria-pressed={isEditing}
-                    className="rounded-5 border-primary-100/60 w-full border-1 px-27 py-5"
+                    disabled={editDisabled}
+                    className="rounded-5 border-primary-100/60 w-full border-1 px-27 py-5 disabled:opacity-50"
                     onClick={() => setIsEditing?.(!isEditing)}>
                     <span className="text-body2-medium text-primary-100">
                         메시지 문구 수정하기

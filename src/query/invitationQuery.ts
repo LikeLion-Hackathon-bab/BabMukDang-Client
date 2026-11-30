@@ -86,10 +86,14 @@ export const useSendInvitation = ({
     onSuccess: () => void
     onError: () => void
 }) => {
+    const queryClient = useQueryClient()
     return useMutation({
         mutationFn: sendInvitation,
         onSuccess,
-        onError
+        onError,
+        // 보내는 중에 화면을 떠나도 보낸 초대장 목록은 새로 받는다
+        onSettled: () =>
+            queryClient.invalidateQueries({ queryKey: ['invitations'] })
     })
 }
 
@@ -134,6 +138,7 @@ export const useGetInvitationGroup = (groupId: number) => {
 }
 
 export const useSendGroupInvitation = () => {
+    const queryClient = useQueryClient()
     return useMutation({
         mutationFn: ({
             inviteeIds,
@@ -143,7 +148,10 @@ export const useSendGroupInvitation = () => {
             inviteeIds: number[]
             message: string
             key: string
-        }) => sendGroupInvitation({ inviteeIds, message }, key)
+        }) => sendGroupInvitation({ inviteeIds, message }, key),
+        // 보내는 중에 화면을 떠나도 보낸 초대장 목록은 새로 받는다
+        onSettled: () =>
+            queryClient.invalidateQueries({ queryKey: ['invitations'] })
     })
 }
 

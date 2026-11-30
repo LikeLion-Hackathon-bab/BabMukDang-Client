@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 
 import { useSocket } from '@/contexts/SocketContext'
 import { MenuCard, OnboardingHeader } from '@/components'
+import { ConfirmDialog } from '@/components/shared/SheetDialog'
+import { LoadingSkeleton, SkeletonBlock } from '@/components/shared/Skeleton'
 import { useAuthStore } from '@/store'
 import { isAiRecommended } from '@/lib/menuRecommendation'
 
@@ -24,7 +26,13 @@ type MenuPickUpdate = {
     selectedUsers: string[]
 }[]
 export function MenuPage() {
-    const { initialState, categories, socket, withSeq } = useSocket()
+    const { initialState, categories, socket, withSeq, rerollMenu } =
+        useSocket()
+    // 남은 다시 추천받기 횟수. 옛 Socket 은 보내지 않아 버튼을 숨긴다(C-RM3)
+    const [rerollsLeft, setRerollsLeft] = useState<number | null>(null)
+    // 다시 추천받는 중(새 메뉴판이 올 때까지 자리만 보인다)
+    const [rerolling, setRerolling] = useState(false)
+    const [confirming, setConfirming] = useState(false)
     const { userId } = useAuthStore()
     const [menuRecommendations, setMenuRecommendations] = useState<
         MenuRecommendation[]
@@ -38,8 +46,58 @@ export function MenuPage() {
             const menuPerUserSelections =
                 initialState.initialState.menuPerUserSelections
             setMenuPerUserSelections(menuPerUserSelections)
+            const left = (
+                initialState.initialState as { rerollsLeft?: unknown }
+            ).rerollsLeft
+            setRerollsLeft(typeof left === 'number' ? left : null)
+            setRerolling(false)
         }
     }, [initialState])
+
+    // 누가 다시 추천받으면 방 모두의 메뉴판을 비우고 새 메뉴판을 기다린다
+    useEffect(() => {
+        if (!socket) return
+        const onStage = (data?: { stage?: string; reason?: string }) => {
+            if (data?.stage !== 'menu' || data.reason !== 'menu-reroll') return
+            setRerolling(true)
+            setMenuRecommendations([])
+        }
+        socket.on('stage-changed', onStage)
+        return () => {
+            socket.off('stage-changed', onStage)
+        }
+    }, [socket])
+
+    const someonePicked = menuRecommendations.some(
+        m => (m.selectedUsers ?? []).length > 0
+    )
+    const startReroll = () => {
+        setConfirming(false)
+        setRerolling(true)
+        rerollMenu()
+    }
+    // 고른 사람이 있으면 지워진다는 것을 먼저 묻는다. 아무도 안 골랐으면 바로 한다
+    const onClickReroll = () => {
+        if (someonePicked) setConfirming(true)
+        else startReroll()
+    }
+    // 거절(한도·준비 끝)되면 메뉴판이 그대로라 기다림 표시만 푼다
+    useEffect(() => {
+        if (!socket) return
+        // 속도 제한·서버 오류처럼 reason 이 reroll- 이 아니어도 event 가 reroll-menu 면 푼다
+        const onRejected = (data?: { reason?: string; event?: string }) => {
+            if (
+                data?.event === 'reroll-menu' ||
+                (typeof data?.reason === 'string' &&
+                    data.reason.startsWith('reroll-'))
+            )
+                setRerolling(false)
+        }
+        socket.on('action-rejected', onRejected)
+        return () => {
+            socket.off('action-rejected', onRejected)
+        }
+    }, [socket])
 
     const handleSelectPeople = (index: number) => {
         socket?.emit(
@@ -76,13 +134,55 @@ export function MenuPage() {
         }
     }, [socket])
     const hasAiPick = menuRecommendations.some(isAiRecommended)
+    const canReroll = rerollsLeft !== null && rerollsLeft > 0
     return (
         <>
-            {/* 시안 1732:6260 'AI가 메뉴 추천을 했어요!' */}
-            {hasAiPick && (
-                <p className="text-body2-semibold text-primary-700 mb-16">
-                    AI가 메뉴 추천을 했어요!
-                </p>
+            {(hasAiPick || canReroll) && (
+                <div className="mb-16 flex min-h-44 flex-row items-center justify-between gap-8">
+                    {/* 시안 1732:6260 'AI가 메뉴 추천을 했어요!' */}
+                    {hasAiPick ? (
+                        <p className="text-body2-semibold text-primary-700">
+                            AI가 메뉴 추천을 했어요!
+                        </p>
+                    ) : (
+                        <span />
+                    )}
+                    {canReroll && (
+                        <button
+                            type="button"
+                            disabled={rerolling}
+                            onClick={onClickReroll}
+                            className="text-gray-6 min-h-44 shrink-0 px-4 text-[13px] font-medium disabled:opacity-40">
+                            <span aria-hidden="true">↻ </span>
+                            다시 추천받기
+                            {/* 처음엔 횟수를 숨기고, 한 번 쓴 뒤부터 남은 횟수를 보인다 */}
+                            {rerollsLeft === 1 && ' · 1번 남음'}
+                        </button>
+                    )}
+                </div>
+            )}
+            {rerolling && menuRecommendations.length === 0 && (
+                <LoadingSkeleton text="메뉴를 새로 추천받는 중…">
+                    <div className="grid grid-cols-3 gap-10">
+                        {Array.from({ length: 6 }, (_, i) => (
+                            <div
+                                key={i}
+                                className="flex flex-col items-center gap-8">
+                                <SkeletonBlock className="rounded-12 aspect-[6/7] w-full" />
+                                <SkeletonBlock className="h-14 w-56" />
+                            </div>
+                        ))}
+                    </div>
+                </LoadingSkeleton>
+            )}
+            {confirming && (
+                <ConfirmDialog
+                    title="메뉴를 다시 추천받을까요?"
+                    description="지금까지 고른 메뉴가 모두 지워져요."
+                    confirmText="다시 추천받기"
+                    onConfirm={startReroll}
+                    onClose={() => setConfirming(false)}
+                />
             )}
             <div className="grid grid-cols-3 gap-10">
                 {menuRecommendations.map((menu, index) => (
