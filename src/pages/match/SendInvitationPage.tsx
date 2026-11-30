@@ -7,10 +7,40 @@ import {
     CardPlateGraphic
 } from '@/assets/graphics'
 import React, { useRef, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import {
+    useLocation,
+    useNavigate,
+    useParams,
+    useSearchParams
+} from 'react-router-dom'
 import { isAxiosError } from 'axios'
-import { useSendInvitation } from '@/query/invitationQuery'
+import {
+    useSendGroupInvitation,
+    useSendInvitation
+} from '@/query/invitationQuery'
+import { useFriendMeals } from '@/query/friendsQuery'
+import { GROUP_INVITEE_MAX, GROUP_INVITEE_MIN } from '@/apis/invitation'
 import { useAuthStore } from '@/store'
+
+// 같은 요청을 다시 보내도 같은 그룹이 되게 화면마다 한 번 만든다(Idempotency-Key)
+function newKey() {
+    return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`
+}
+
+// /send-group-invitation?to=3,5,8 의 받는 친구 id. 중복·잘못된 값은 뺀다.
+export function parseGroupTargets(raw: string | null): number[] {
+    if (!raw) return []
+    return [
+        ...new Set(
+            raw
+                .split(',')
+                .map(Number)
+                .filter(n => Number.isInteger(n) && n > 0)
+        )
+    ]
+}
 
 // Spring InvitationRequest @Size(max=100)
 export const INVITATION_MESSAGE_MAX = 100
@@ -21,6 +51,27 @@ export function describeSendFailure(error: unknown): {
     retry: boolean
 } {
     const status = isAxiosError(error) ? error.response?.status : undefined
+    const code = isAxiosError(error)
+        ? (error.response?.data as { code?: string } | undefined)?.code
+        : undefined
+    // 취소하고 다시 보내기를 되풀이하면 막힌다(TimeToEat #344)
+    if (status === 429)
+        return {
+            message: '같은 친구에게는 하루에 5번까지 초대할 수 있어요.',
+            retry: false
+        }
+    if (code === 'INVITATION_GROUP_SIZE')
+        return {
+            message: `그룹 초대는 친구 ${GROUP_INVITEE_MIN}~${GROUP_INVITEE_MAX}명에게 보낼 수 있어요.`,
+            retry: false
+        }
+    // 친구를 끊었거나 친구가 아닌 회원(TimeToEat#324)
+    if (code === 'INVITATION_NOT_FRIEND')
+        return {
+            message:
+                '친구에게만 초대장을 보낼 수 있어요. 친구 목록에서 다시 골라 주세요.',
+            retry: false
+        }
     if (status === 409)
         return {
             message: '이미 이 친구에게 보낸 초대장이 있어요.',
@@ -29,16 +80,6 @@ export function describeSendFailure(error: unknown): {
     if (status === 404)
         return {
             message: '친구를 찾을 수 없어요. 친구 목록에서 다시 골라 주세요.',
-            retry: false
-        }
-    // 친구를 끊었거나 친구가 아닌 회원(TimeToEat#324)
-    const code = isAxiosError(error)
-        ? (error.response?.data as { code?: string } | undefined)?.code
-        : undefined
-    if (code === 'INVITATION_NOT_FRIEND')
-        return {
-            message:
-                '친구에게만 초대장을 보낼 수 있어요. 친구 목록에서 다시 골라 주세요.',
             retry: false
         }
     if (status === 400)
@@ -70,28 +111,45 @@ export function SendInvitationPage() {
     const [blocked, setBlocked] = useState(false)
     const { userId } = useParams()
     const inviteeId = Number(userId)
+    // 그룹 초대(TimeToEat #399): /send-group-invitation?to=3,5
+    const isGroup = useLocation().pathname === '/send-group-invitation'
+    const [params] = useSearchParams()
+    const groupTargets = isGroup ? parseGroupTargets(params.get('to')) : []
+    const friends = useFriendMeals()
+    const names = groupTargets.map(
+        id =>
+            friends.data?.data?.find(f => f.memberId === id)?.userName ?? '친구'
+    )
+    const groupKey = useRef(newKey())
+    const groupSend = useSendGroupInvitation()
     const myId = useAuthStore(state => state.userId)
     // 받는 사람이 보게 될 모습 그대로 보낸 사람 이름을 보인다(20번 BV5)
     const myName = useAuthStore(state => state.username)
     // 보내기 전에 알 수 있는 실패는 버튼을 막고 바로 알려 준다
-    const precheck =
-        !Number.isFinite(inviteeId) || inviteeId <= 0
-            ? '시연용 친구에게는 초대장을 보낼 수 없어요.'
-            : myId && Number(myId) === inviteeId
+    const precheck = isGroup
+        ? groupTargets.length < GROUP_INVITEE_MIN ||
+          groupTargets.length > GROUP_INVITEE_MAX
+            ? `그룹 초대는 친구 ${GROUP_INVITEE_MIN}~${GROUP_INVITEE_MAX}명을 골라 보낼 수 있어요.`
+            : myId && groupTargets.includes(Number(myId))
               ? '나에게는 초대장을 보낼 수 없어요.'
               : ''
+        : !Number.isFinite(inviteeId) || inviteeId <= 0
+          ? '시연용 친구에게는 초대장을 보낼 수 없어요.'
+          : myId && Number(myId) === inviteeId
+            ? '나에게는 초대장을 보낼 수 없어요.'
+            : ''
     const trimmed = editText.trim()
-    const {
-        mutate: sendInvitation,
-        isPending,
-        isSuccess
-    } = useSendInvitation({
+    const single = useSendInvitation({
         onSuccess: () =>
             setNotice(
                 '초대장을 보냈어요. 친구가 수락하면 알림에서 대기실을 열 수 있어요.'
             ),
         onError: () => undefined
     })
+    const sendInvitation = single.mutate
+    const isPending = isGroup ? groupSend.isPending : single.isPending
+    const isSuccess = isGroup ? groupSend.isSuccess : single.isSuccess
+    const sentGroupId = groupSend.data?.data?.groupId
     // 같은 프레임 안의 두 번째 클릭은 isPending 이 반영되기 전에 들어오므로 ref 로 막는다(F40, 15번 검증 결함 1).
     // 성공하면 버튼이 '알림 확인하기'로 바뀌므로 잠금은 실패했을 때만 푼다.
     const sendingRef = useRef(false)
@@ -100,15 +158,33 @@ export function SendInvitationPage() {
         if (precheck || !trimmed) return
         sendingRef.current = true
         setNotice('')
+        const onError = (error: unknown) => {
+            const failure = describeSendFailure(error)
+            setNotice(failure.message)
+            if (failure.retry) sendingRef.current = false
+            else setBlocked(true)
+        }
+        if (isGroup) {
+            groupSend.mutate(
+                {
+                    inviteeIds: groupTargets,
+                    message: trimmed,
+                    key: groupKey.current
+                },
+                {
+                    onSuccess: () =>
+                        setNotice(
+                            '그룹 초대장을 보냈어요. 친구들이 답하면 그룹 화면에서 확정할 수 있어요.'
+                        ),
+                    onError
+                }
+            )
+            return
+        }
         sendInvitation(
             { inviteeId: { id: inviteeId }, message: trimmed },
             {
-                onError: error => {
-                    const failure = describeSendFailure(error)
-                    setNotice(failure.message)
-                    if (failure.retry) sendingRef.current = false
-                    else setBlocked(true)
-                }
+                onError
             }
         )
     }
@@ -117,7 +193,14 @@ export function SendInvitationPage() {
         <div
             className={`flex h-full w-full flex-col justify-between gap-20 overflow-y-auto pt-20`}>
             {/* 보이는 제목이 없는 화면이라 화면낭독기용 제목을 둔다(A5) */}
-            <h1 className="sr-only">초대장 보내기</h1>
+            <h1 className="sr-only">
+                {isGroup ? '그룹 초대장 보내기' : '초대장 보내기'}
+            </h1>
+            {isGroup && groupTargets.length > 0 && (
+                <p className="text-body2-semibold text-gray-7 break-keep">
+                    받는 친구 {groupTargets.length}명: {names.join(', ')}
+                </p>
+            )}
             {/* 카드 리스트 */}
             <div className="flex flex-row items-center justify-between gap-10">
                 {cardList.map(
@@ -166,14 +249,23 @@ export function SendInvitationPage() {
                     className="rounded-12 min-h-44 bg-black p-12 text-white disabled:opacity-50"
                     onClick={
                         isSuccess
-                            ? () => navigate('/noti')
+                            ? () =>
+                                  navigate(
+                                      isGroup && sentGroupId
+                                          ? `/invitation-group/${sentGroupId}`
+                                          : '/noti'
+                                  )
                             : handleSendInvitation
                     }>
                     {isSuccess
-                        ? '알림 확인하기'
+                        ? isGroup
+                            ? '그룹 초대 보기'
+                            : '알림 확인하기'
                         : isPending
                           ? '보내는 중…'
-                          : '초대장 보내기'}
+                          : isGroup
+                            ? `${groupTargets.length}명에게 초대장 보내기`
+                            : '초대장 보내기'}
                 </button>
             </div>
         </div>

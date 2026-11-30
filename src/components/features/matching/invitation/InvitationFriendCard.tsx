@@ -9,7 +9,18 @@ type Friend = {
     hungry: boolean
     label: string
 }
-export function FriendCard({ friend }: { friend: Friend }) {
+export function FriendCard({
+    friend,
+    picking = false,
+    picked = false,
+    onPick
+}: {
+    friend: Friend
+    // 그룹 초대(TimeToEat #399)로 여러 명 고르는 중이면 초대 아이콘 대신 체크 상자
+    picking?: boolean
+    picked?: boolean
+    onPick?: () => void
+}) {
     return (
         <div className="rounded-12 flex flex-row items-center justify-between bg-white p-12">
             <Link
@@ -28,7 +39,17 @@ export function FriendCard({ friend }: { friend: Friend }) {
                 </div>
             </Link>
             {/* 초대장 아이콘. 시연용 친구(memberId<=0)는 실제 계정이 아니라 초대할 수 없다(15번 검증 결함 3) */}
-            {friend.memberId > 0 ? (
+            {picking && friend.memberId > 0 ? (
+                <label className="flex min-h-44 min-w-44 cursor-pointer items-center justify-center">
+                    <input
+                        type="checkbox"
+                        checked={picked}
+                        onChange={onPick}
+                        aria-label={`${friend.userName} 그룹 초대에 넣기`}
+                        className="accent-primary-500 size-20"
+                    />
+                </label>
+            ) : friend.memberId > 0 ? (
                 <Link
                     to={`/send-invitation/${friend.memberId}`}
                     aria-label={`${friend.userName}에게 초대장 보내기`}
