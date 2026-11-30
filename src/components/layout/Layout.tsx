@@ -8,10 +8,18 @@ import {
 
 import { restoreSession } from '@/apis/client'
 import { Header, BottomNavigation } from '@/components'
-import { useAuthStore } from '@/store'
+import { GlobalNotice } from '@/components/shared/GlobalNotice'
+import { useAuthStore, useNoticeStore } from '@/store'
 import { useGetMyProfile, useOnboardingStatus } from '@/query'
+import { useMyAgreements } from '@/query/termsQuery'
 import { shouldSendToOnboarding } from '@/lib/onboardingGuard'
+import {
+    TERMS_AGREE_PATH,
+    isPublicTermsPath,
+    shouldSendToTerms
+} from '@/lib/termsGuard'
 import { sessionRestoreNotice } from '@/lib/sessionNotice'
+import { takeResumePath } from '@/lib/resumeAfterLogin'
 import { useRouteEnter } from '@/hooks/useRouteEnter'
 
 export function Layout() {
@@ -37,21 +45,34 @@ export function Layout() {
         }
     }, [myProfile])
     useEffect(() => {
-        if (useAuthStore.getState().accessToken) return
+        if (useAuthStore.getState().accessToken) {
+            // 저장된 토큰으로 바로 시작한 경우에도(재인증 뒤 돌아온 탭) 맡겨 둔 화면으로 보낸다
+            const resume = takeResumePath()
+            if (resume) navigate(resume, { replace: true })
+            return
+        }
         let active = true
-        restoreSession().catch(e => {
-            // 쿼리를 유지한다: Spring이 로그인 실패를 /?error=social_login_failed 처럼 알려 주므로(N4)
-            // 쿼리를 버리면 로그인 화면이 실패 안내를 띄우지 못한다.
-            // 연결·서버 문제면 로그인이 풀린 게 아니므로 그 이유를 함께 넘긴다(CE-34).
-            if (active)
-                navigate(
-                    { pathname: '/login', search: location.search },
-                    {
-                        replace: true,
-                        state: { notice: sessionRestoreNotice(e) }
-                    }
-                )
-        })
+        restoreSession()
+            .then(() => {
+                // 재인증하러 카카오에 다녀온 경우(탈퇴 등) 원래 화면으로 돌려보낸다
+                const resume = takeResumePath()
+                if (active && resume) navigate(resume, { replace: true })
+            })
+            .catch(e => {
+                // 약관 보기는 로그인 전에도 연다(로그인 화면의 약관 링크).
+                if (isPublicTermsPath(window.location.pathname)) return
+                // 쿼리를 유지한다: Spring이 로그인 실패를 /?error=social_login_failed 처럼 알려 주므로(N4)
+                // 쿼리를 버리면 로그인 화면이 실패 안내를 띄우지 못한다.
+                // 연결·서버 문제면 로그인이 풀린 게 아니므로 그 이유를 함께 넘긴다(CE-34).
+                if (active)
+                    navigate(
+                        { pathname: '/login', search: location.search },
+                        {
+                            replace: true,
+                            state: { notice: sessionRestoreNotice(e) }
+                        }
+                    )
+            })
         return () => {
             active = false
         }
@@ -69,10 +90,24 @@ export function Layout() {
     // 확인 요청이 실패하면 보내지 않는다(연결 문제로 가입한 회원을 막지 않게).
     const accessToken = useAuthStore(state => state.accessToken)
     const { data: onboarded } = useOnboardingStatus(!!accessToken)
+    // 필수 약관에 동의하지 않은 회원(가입 첫 단계, 또는 약관이 바뀐 기존 회원)은 약관 화면이 먼저다(E2E-01).
+    // 확인 요청이 실패하면 보내지 않는다. 서버가 가입 저장 때 다시 확인한다.
+    const { data: agreements } = useMyAgreements(!!accessToken)
     useEffect(() => {
+        if (
+            shouldSendToTerms(agreements?.allRequiredAgreed, location.pathname)
+        ) {
+            navigate(TERMS_AGREE_PATH, {
+                replace: true,
+                state: { from: location.pathname + location.search }
+            })
+            return
+        }
+        if (agreements?.allRequiredAgreed === false) return
         if (shouldSendToOnboarding(onboarded, location.pathname))
             navigate('/onboarding', { replace: true })
-    }, [onboarded, location.pathname, navigate])
+    }, [agreements?.allRequiredAgreed, onboarded, location.pathname, navigate])
+    const notice = useNoticeStore(s => s.message)
     // 대기실·완료 화면 바탕은 흰색(시안 1881:13900, 1983:7358). 투표 단계는 회색 그대로
     const whitePage =
         /^\/(announcement|invitation)\/(waiting|finish)(\/|$)/.test(
@@ -93,6 +128,9 @@ export function Layout() {
             </main>
             {/* Bottom Navigation */}
             <BottomNavigation />
+            {/* 화면을 옮긴 뒤에도 보여야 하는 안내(광고성 정보 수신 결과, 홈 숨기기 되돌리기 등).
+                안내가 있을 때만 그린다. 늘 두면 화면마다 알림 상자(role=status)가 하나 더 생긴다. */}
+            {notice && <GlobalNotice />}
         </div>
     )
 }

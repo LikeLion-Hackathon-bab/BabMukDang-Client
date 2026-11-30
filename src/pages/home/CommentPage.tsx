@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react'
-import { PostCard, CommentList, ChatInput } from '@/components'
+import { PostCard, CommentList, ChatInput, TagRequestPanel } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
-import { Link, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
     useCommentArticle,
     useDeleteArticleComment,
     useGetArticle,
-    useGetArticleComments
+    useGetArticleComments,
+    useUpdateArticleComment
 } from '@/query'
 import { findInHomeFeed, type HomeFeedData } from '@/lib/homeFeed'
 import { useQueryClient } from '@tanstack/react-query'
 import { buildCommentTree } from '@/lib'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { LoadError } from '@/components/shared/LoadState'
+import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
 import { MealSuggestionCard } from '@/components/features/home/post/MealSuggestionCard'
 import { useAuthStore } from '@/store'
@@ -24,7 +26,18 @@ export function CommentPage() {
     const { userId } = useAuthStore()
     const [newMessage, setNewMessage] = useState('')
     const [replyCommentId, setReplyCommentId] = useState<number | null>(null)
-    const [toast, setToast] = useState<string | null>(null)
+    // 글 고치기에서 돌아오면 결과 안내를 띄운다
+    const location = useLocation()
+    const [toast, setToast] = useState<string | null>(
+        (location.state as { toast?: string } | null)?.toast ?? null
+    )
+    const navigate = useNavigate()
+    // 안내는 한 번만. 새로고침·뒤로 가기로 다시 뜨지 않게 기록의 state 를 비운다
+    useEffect(() => {
+        if ((location.state as { toast?: string } | null)?.toast)
+            navigate(location.pathname, { replace: true, state: null })
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [])
     const { mutate: sendMessage, isPending: isSending } = useCommentArticle(
         () => {
             refetch()
@@ -75,7 +88,8 @@ export function CommentPage() {
     useEffect(() => {
         if (commentsData) {
             setComments(buildCommentTree(commentsData))
-            setTotalCommentCount(commentsData.length)
+            // 지운 댓글 자리는 세지 않는다(서버 comment_count 와 같게)
+            setTotalCommentCount(commentsData.filter(c => !c.deleted).length)
         }
     }, [commentsData])
     const handleSendMessage = () => {
@@ -116,6 +130,24 @@ export function CommentPage() {
         if (!window.confirm('댓글을 삭제할까요?')) return
         deleteComment({ commentId })
     }
+
+    const { mutateAsync: updateComment } = useUpdateArticleComment(
+        Number(postId)
+    )
+    const handleEditComment = (commentId: number, content: string) =>
+        updateComment({ commentId, content }).catch(e => {
+            const status = apiErrorOf(e).status
+            setToast(
+                status === 404
+                    ? '이미 지워진 댓글이에요.'
+                    : '댓글을 고치지 못했어요. 다시 시도해 주세요.'
+            )
+            if (status === 404) refetch()
+            throw e
+        })
+
+    // 댓글 신고 안내는 아래 입력칸에 가리지 않게 위 토스트로 띄운다
+    const { openReport, reportUi } = useReportFlow(setToast)
 
     const handleReply = (commentId: number, authorUsername: string) => {
         setReplyCommentId(commentId)
@@ -159,6 +191,16 @@ export function CommentPage() {
                     isComment={true}
                 />
             )}
+            {/* 글 고치기(사진·끼니·식당·태그). 글쓴이만 본다 */}
+            {article && !articleGone && Number(userId) === article.authorId && (
+                <div className="-mt-40 flex justify-end">
+                    <Link
+                        to={`/post/${article.articleId}/edit`}
+                        className="text-body2-semibold text-gray-7 rounded-12 flex min-h-44 items-center bg-white px-16">
+                        글 고치기
+                    </Link>
+                </div>
+            )}
             {/* 사진 인식 메뉴 후보 고르기. 글쓴이만 본다 */}
             {article && !articleGone && Number(userId) === article.authorId && (
                 <div className="-mt-32">
@@ -168,6 +210,13 @@ export function CommentPage() {
                     />
                 </div>
             )}
+            {article && !articleGone && (
+                <TagRequestPanel
+                    articleId={article.articleId}
+                    authorId={article.authorId}
+                    authorUsername={article.authorUsername}
+                />
+            )}
             {/* 댓글 영역 */}
             {!articleGone && (
                 <>
@@ -176,6 +225,10 @@ export function CommentPage() {
                         totalCommentCount={totalCommentCount}
                         onClickReply={handleReply}
                         onDelete={handleDeleteComment}
+                        onEdit={handleEditComment}
+                        onReport={commentId =>
+                            openReport({ type: 'COMMENT', id: commentId })
+                        }
                     />
                     {commentsError && !commentsData ? (
                         <LoadError
@@ -199,6 +252,7 @@ export function CommentPage() {
                     />
                 </>
             )}
+            {reportUi}
             <CommentToast
                 message={toast}
                 onClose={() => setToast(null)}

@@ -18,6 +18,10 @@ type Post = {
     createdAt: string
     expiresAt: string
     taggedMemberIds: number[]
+    // 고친 적 있으면 시각. 머리에 "수정됨"을 붙인다.
+    editedAt?: string | null
+    visibility?: 'FRIENDS' | 'PRIVATE'
+    hiddenInMyFeed?: boolean
 }
 
 export function PostCard({
@@ -35,6 +39,9 @@ export function PostCard({
                 authorUsername={post.authorUsername}
                 tags={post.taggedMemberIds}
                 postedAt={post.createdAt}
+                edited={Boolean(post.editedAt)}
+                visibility={post.visibility}
+                hiddenInMyFeed={post.hiddenInMyFeed}
             />
             <PostCardContent
                 postImageUrl={post.imageUrl}

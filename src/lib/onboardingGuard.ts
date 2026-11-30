@@ -7,6 +7,7 @@ import type {
 /** 로그인·가입 화면. 가입을 마치지 않아도 열 수 있다. */
 const OPEN_PATHS = [
     '/login',
+    '/onboarding/terms',
     '/invite',
     '/onboarding',
     '/prefer-menu',
@@ -14,8 +15,11 @@ const OPEN_PATHS = [
     '/finish-register'
 ]
 
-export const isRegisterPath = (pathname: string) =>
-    OPEN_PATHS.includes(pathname.replace(/\/+$/, '') || '/')
+export const isRegisterPath = (pathname: string) => {
+    const p = pathname.replace(/\/+$/, '') || '/'
+    // 약관 보기(/terms, /terms/SERVICE)는 가입 전에도 연다.
+    return OPEN_PATHS.includes(p) || /^\/terms(\/|$)/.test(p)
+}
 
 /**
  * 가입 저장을 한 적이 있는지.

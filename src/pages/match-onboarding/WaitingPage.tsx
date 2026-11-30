@@ -12,7 +12,11 @@ import { useAuthStore } from '@/store'
 import { isAxiosError } from 'axios'
 import { BaseModal, type BaseModalChildrenProps } from '@/components'
 import { cancelParticipation } from '@/apis/announcement'
-import { cancelInvitation } from '@/apis/invitation'
+import {
+    cancelInvitation,
+    groupIdOfRoom,
+    leaveInvitationGroup
+} from '@/apis/invitation'
 import { springReasonCopy } from '@/lib/serverCopy'
 
 export function WaitingPage() {
@@ -147,7 +151,9 @@ function CancelMatching() {
     const [error, setError] = useState('')
     const [done, setDone] = useState('')
     const busy = useRef(false)
-    const id = Number(roomId)
+    // 그룹 초대 대기실은 방 id 가 g+숫자다(TimeToEat #399)
+    const group = matchType === 'invitation' ? groupIdOfRoom(roomId) : null
+    const id = group ?? Number(roomId)
     const disabled = !Number.isFinite(id) || id <= 0 || Boolean(done)
 
     const leave = async () => {
@@ -156,7 +162,8 @@ function CancelMatching() {
         setPending(true)
         setError('')
         try {
-            if (matchType === 'invitation') await cancelInvitation(id)
+            if (group !== null) await leaveInvitationGroup(group)
+            else if (matchType === 'invitation') await cancelInvitation(id)
             else await cancelParticipation(id)
             finish('매칭을 취소했어요.')
         } catch (e) {

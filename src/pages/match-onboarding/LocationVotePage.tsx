@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 type VoteState = Record<string, unknown>
 
 export function LocationVotePage() {
-    const { initialState, socket } = useSocket()
+    const { initialState, socket, withSeq } = useSocket()
     const myId = useAuthStore(s => s.userId)
     const [locationCandidates, setLocationCandidates] = useState<any[]>([])
     const [selectedLocation, setSelectedLocation] = useState<any>(null)
@@ -74,9 +74,7 @@ export function LocationVotePage() {
     const handleLocationSelect = (id: string) => {
         setSelectedLocation(id)
         pendingRef.current = id
-        socket?.emit('vote-location', {
-            candidateId: id
-        })
+        socket?.emit('vote-location', withSeq({ candidateId: id }))
     }
     return (
         <>
