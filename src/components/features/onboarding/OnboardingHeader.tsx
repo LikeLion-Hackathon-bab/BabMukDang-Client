@@ -17,6 +17,7 @@ import {
     formatRoomTime,
     routeTextByMatchType
 } from './roomText'
+import { EMPTY_RECENT_MENU_TITLE, allRecentMenusEmpty } from '@/lib/roomStep'
 export function OnboardingHeader({
     isSkipable = false,
     subTitle = ''
@@ -24,8 +25,14 @@ export function OnboardingHeader({
     isSkipable?: boolean
     subTitle?: string
 }) {
-    const { finalStateMessage, finalState, stage, matchType, participants } =
-        useSocket()
+    const {
+        finalStateMessage,
+        finalState,
+        stage,
+        matchType,
+        participants,
+        initialState
+    } = useSocket()
     const myId = useAuthStore(s => s.userId)
     // 진행 막대 아래 함께하는 친구 칩(시안 '@유가은'). 나는 빼고 보인다
     const friendNames = participants
@@ -82,15 +89,20 @@ export function OnboardingHeader({
             announcementMap,
             invitationMap
         )
-    const title = textOf(announcementRouteTitleMap, invitationRouteTitleMap)
+    // 모두 최근 메뉴 기록이 없으면 '또 먹어도 괜찮아요?'를 묻지 않는다(C-RM2)
+    const nothingToExclude =
+        pathname.pathname.split('/')[2] === 'exclude-menu' &&
+        allRecentMenusEmpty(initialState)
+    const title = nothingToExclude
+        ? EMPTY_RECENT_MENU_TITLE
+        : textOf(announcementRouteTitleMap, invitationRouteTitleMap)
     const description = textOf(
         announcementRouteDescriptionMap,
         invitationRouteDescriptionMap
     )
-    const voteLimit = textOf(
-        announcementRouteVoteLimitMap,
-        invitationRouteVoteLimitMap
-    )
+    const voteLimit = nothingToExclude
+        ? ''
+        : textOf(announcementRouteVoteLimitMap, invitationRouteVoteLimitMap)
     return (
         <div className="w-app mt-20 mb-20 -ml-20 flex flex-col gap-30">
             {/* 프로그레스 바 */}
@@ -134,9 +146,11 @@ export function OnboardingHeader({
                 </div>
                 <div className="flex flex-col gap-12">
                     {/* 투표 제한 수*/}
-                    <span className="text-primary-700 text-body2-medium">
-                        {voteLimit}
-                    </span>
+                    {voteLimit && (
+                        <span className="text-primary-700 text-body2-medium">
+                            {voteLimit}
+                        </span>
+                    )}
                     {/* 설명 */}
                     {description && (
                         <span className="text-caption-10 max-w-[80%] break-words text-gray-500">
