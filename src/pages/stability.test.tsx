@@ -1,7 +1,7 @@
 // 안정성 회귀 시험: 소켓 리스너 재등록·해제(6), 전역 오류 경계(7), 초대장 중복 클릭(8), 댓글 실패 안내(9)
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { Link, MemoryRouter, Route, Routes } from 'react-router-dom'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { useState, type ReactNode } from 'react'
 
@@ -696,6 +696,43 @@ describe('(11) 초대장 보내기 연타(F40)', () => {
         fireEvent.click(screen.getByRole('button', { name: '초대장 보내기' }))
         act(() => sendMocks.onSuccess?.())
         expect(screen.getByText('매칭 화면')).toBeTruthy()
+        act(() => useNoticeStore.getState().clear())
+    })
+    it('보내는 중에 다른 화면으로 떠났으면 그 화면을 두고 토스트만 띄운다', () => {
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <MemoryRouter
+                    initialEntries={[
+                        '/matching?tab=invitation',
+                        {
+                            pathname: '/send-invitation/2',
+                            state: { from: 'matching' }
+                        }
+                    ]}
+                    initialIndex={1}>
+                    <Link to="/home">홈으로</Link>
+                    <Routes>
+                        <Route
+                            path="/send-invitation/:userId"
+                            element={<SendInvitationPage />}
+                        />
+                        <Route
+                            path="/matching"
+                            element={<div>매칭 화면</div>}
+                        />
+                        <Route
+                            path="/home"
+                            element={<div>홈 화면</div>}
+                        />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>
+        )
+        fireEvent.click(screen.getByRole('button', { name: '초대장 보내기' }))
+        fireEvent.click(screen.getByText('홈으로'))
+        act(() => sendMocks.onSuccess?.())
+        expect(screen.getByText('홈 화면')).toBeTruthy()
+        expect(useNoticeStore.getState().message).toBe('초대장을 보냈어요.')
         act(() => useNoticeStore.getState().clear())
     })
     it('보내는 중에는 문구 수정과 디자인 바꾸기를 막는다', () => {

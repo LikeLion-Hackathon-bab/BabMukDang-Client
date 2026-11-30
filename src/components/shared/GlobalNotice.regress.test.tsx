@@ -2,7 +2,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { GlobalNotice } from './GlobalNotice'
 import { useNoticeStore } from '@/store/noticeStore'
 
@@ -66,6 +66,33 @@ describe('GlobalNotice 되돌리기', () => {
         )
         expect(document.activeElement).toBe(input)
         act(() => vi.advanceTimersByTime(5000))
+        expect(useNoticeStore.getState().message).toBeNull()
+    })
+
+    it('버튼에 to 가 있으면 안내를 띄운 화면이 닫혔어도 그 주소로 옮긴다', () => {
+        render(
+            <MemoryRouter initialEntries={['/matching']}>
+                <GlobalNotice />
+                <Routes>
+                    <Route
+                        path="/matching"
+                        element={<div>매칭 화면</div>}
+                    />
+                    <Route
+                        path="/invitation-group/:id"
+                        element={<div>그룹 화면</div>}
+                    />
+                </Routes>
+            </MemoryRouter>
+        )
+        act(() =>
+            useNoticeStore.getState().show('친구 2명에게 초대장을 보냈어요.', {
+                label: '보기',
+                to: '/invitation-group/9'
+            })
+        )
+        fireEvent.click(screen.getByRole('button', { name: '보기' }))
+        expect(screen.getByText('그룹 화면')).toBeTruthy()
         expect(useNoticeStore.getState().message).toBeNull()
     })
 })

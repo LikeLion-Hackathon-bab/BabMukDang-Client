@@ -44,7 +44,8 @@ export function MatchingPage() {
     const setActiveTab = (tab: 'announcement' | 'invitation') =>
         setParams(tab === 'invitation' ? { tab } : {}, {
             replace: true,
-            state: location.state
+            // 지난 안내(state.toast)는 이미 화면 상태로 옮겼다. 기록에 남기면 돌아올 때 다시 뜬다.
+            state: null
         })
     const { resetHeader, setTitle, showCenterElement, hideLeftButton } =
         useHeader()

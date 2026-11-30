@@ -6,7 +6,7 @@ import {
     CardMailGraphic,
     CardPlateGraphic
 } from '@/assets/graphics'
-import React, { useRef, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
 import {
     useLocation,
     useNavigate,
@@ -160,7 +160,15 @@ export function SendInvitationPage() {
     const queryClient = useQueryClient()
     const showNotice = useNoticeStore(state => state.show)
     // 보낸 뒤에는 이 화면을 닫고 매칭 > 초대장 탭으로 돌아가 토스트로 알린다.
-    // replace 라서 뒤로 가기로 보낸 초대장 화면에 다시 오지 않는다(같은 초대를 또 보내는 일을 막는다).
+    // 뒤로 가기·replace 모두 보내기 화면을 기록에서 지나가게 해 뒤로 가기로 다시 오지 않는다.
+    // 보내는 중에 사용자가 다른 화면으로 떠났으면 그 화면을 건드리지 않고 토스트만 띄운다.
+    const mounted = useRef(true)
+    useEffect(() => {
+        mounted.current = true
+        return () => {
+            mounted.current = false
+        }
+    }, [])
     const finish = (groupId?: number) => {
         queryClient.invalidateQueries({ queryKey: ['invitations'] })
         showNotice(
@@ -178,6 +186,7 @@ export function SendInvitationPage() {
         )
         // 매칭 화면에서 왔으면 뒤로 가서 그 자리(탭·스크롤)로 돌아간다. 같은 화면이 기록에 두 번 쌓이지 않는다.
         // 주소로 바로 들어왔으면 돌아갈 곳이 없으니 이 화면을 매칭 > 초대장 탭으로 바꾼다.
+        if (!mounted.current) return
         if (fromMatching) navigate(-1)
         else navigate(AFTER_SEND_PATH, { replace: true })
     }
