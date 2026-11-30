@@ -98,6 +98,24 @@ describe('메뉴 다시 추천받기', () => {
         expect(rerollMenu).toHaveBeenCalledTimes(1)
     })
 
+    it('속도 제한으로 거절되면 다시 누를 수 있다', () => {
+        initialState = menus(['김밥', '라면'])
+        render(<MenuPage />)
+        const button = () =>
+            screen.getByRole('button', {
+                name: /다시 추천받기/
+            }) as HTMLButtonElement
+        fireEvent.click(button())
+        expect(button().disabled).toBe(true)
+        act(() =>
+            fire('action-rejected', {
+                reason: 'rate-limited',
+                event: 'reroll-menu'
+            })
+        )
+        expect(button().disabled).toBe(false)
+    })
+
     it('남은 횟수가 없거나 옛 서버면 버튼을 숨긴다', () => {
         initialState = {
             ...menus(['김밥']),

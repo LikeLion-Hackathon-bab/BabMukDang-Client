@@ -84,10 +84,12 @@ export function MenuPage() {
     // 거절(한도·준비 끝)되면 메뉴판이 그대로라 기다림 표시만 푼다
     useEffect(() => {
         if (!socket) return
-        const onRejected = (data?: { reason?: string }) => {
+        // 속도 제한·서버 오류처럼 reason 이 reroll- 이 아니어도 event 가 reroll-menu 면 푼다
+        const onRejected = (data?: { reason?: string; event?: string }) => {
             if (
-                typeof data?.reason === 'string' &&
-                data.reason.startsWith('reroll-')
+                data?.event === 'reroll-menu' ||
+                (typeof data?.reason === 'string' &&
+                    data.reason.startsWith('reroll-'))
             )
                 setRerolling(false)
         }
