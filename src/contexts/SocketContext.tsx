@@ -100,7 +100,14 @@ export const useSocket = () => {
     if (!ctx) throw new Error('useSocket must be used inside <SocketProvider>')
     return ctx
 }
-interface Participant {
+/**
+ * 방 참여자 명단. 대기실 밖(Provider 없음)에서는 빈 목록을 준다.
+ * 투표 카드의 프로필 사진·채팅 이름처럼 있으면 쓰고 없으면 기본값을 쓰는 곳에서 쓴다.
+ */
+export const useRoomParticipants = (): Participant[] =>
+    useContext(SocketContext)?.participants ?? EMPTY_PARTICIPANTS
+const EMPTY_PARTICIPANTS: Participant[] = []
+export interface Participant {
     userId: string
     username: string
     userProfileImageURL: string

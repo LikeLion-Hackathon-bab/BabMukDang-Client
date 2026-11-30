@@ -14,6 +14,9 @@ import {
 } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
 import { LoadingText } from '@/components/shared/LoadState'
+import { Toast } from '@/components/shared/Toast'
+import { useChatUnread } from '@/hooks/useChatUnread'
+import { useAuthStore } from '@/store'
 
 export const OnboardingLayout = () => {
     const [isChatOpen, setIsChatOpen] = useState(false)
@@ -74,6 +77,14 @@ const RoomActions = ({
 }) => {
     const { pathname } = useLocation()
     const page = pathname.split('/')[2]
+    const { socket, participants, notice } = useSocket()
+    const myId = useAuthStore(s => s.userId)
+    const { unread, preview } = useChatUnread({
+        socket,
+        isOpen: isChatOpen,
+        myId,
+        people: participants
+    })
     if (page === 'finish') return null
     return (
         <>
@@ -91,8 +102,13 @@ const RoomActions = ({
                 <ChatButton
                     onClick={onOpenChat}
                     isOpen={isChatOpen}
+                    unread={unread}
                 />
             </div>
+            {/* 새 채팅 미리보기. 동점·재추천 같은 안내가 떠 있으면 배지만 올린다 */}
+            <Toast open={Boolean(preview) && !notice && !isChatOpen}>
+                <span className="block max-w-full truncate">{preview}</span>
+            </Toast>
         </>
     )
 }
