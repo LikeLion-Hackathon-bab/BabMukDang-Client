@@ -12,7 +12,7 @@ export type NotificationIconName =
     | 'coupon'
 
 const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
-    POST_TAGGED: { icon: 'people', action: '게시글 보기' },
+    POST_TAGGED: { icon: 'people', action: '태그 확인하기' },
     POST_LIKED: { icon: 'heart', action: '게시글 보기' },
     COMMENT_CREATED: { icon: 'comment', action: '댓글 보기' },
     REPLY_CREATED: { icon: 'comment', action: '답글 보기' },
@@ -27,9 +27,14 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     MEETING_COORDINATING: { icon: 'matching', action: '대기실 입장하기' },
     MEETING_CONFIRMED: { icon: 'time', action: '약속 보기' },
     MEETING_REMINDER: { icon: 'time', action: '약속 보기' },
+    MEETING_CANCELLED: { icon: 'time', action: '내 밥약 보기' },
+    MEETING_LEFT: { icon: 'people', action: '약속 보기' },
     REFERRAL_ACTIVITY: { icon: 'people', action: '내 밥그릇 보기' },
     CHALLENGE_ACHIEVED: { icon: 'challenge', action: '챌린지 보기' },
-    COUPON_ISSUED: { icon: 'coupon', action: '쿠폰함 보기' }
+    COUPON_ISSUED: { icon: 'coupon', action: '쿠폰함 보기' },
+    // 친구 요청(Spring #352): 받으면 /friends/requests, 수락되면 /friend-profile?memberId=
+    FRIEND_REQUEST_RECEIVED: { icon: 'people', action: '친구 요청 보기' },
+    FRIEND_REQUEST_ACCEPTED: { icon: 'people', action: '친구 프로필 보기' }
 }
 
 const DEFAULT_KIND = {

@@ -1,4 +1,4 @@
-import { kstParts, parseServerTime } from '@/lib/serverTime'
+import { formatClock, kstParts, parseServerTime } from '@/lib/serverTime'
 import type { MeetingResponse } from '@/apis/meeting'
 
 export type MeetingTimeParts = {
@@ -47,9 +47,7 @@ export function formatMeetingClock(value: string): string {
     const parts = parseMeetingTime(value)
     if (!parts || parts.hour === undefined || parts.minute === undefined)
         return ''
-    const ampm = parts.hour >= 12 ? '오후' : '오전'
-    const h12 = parts.hour % 12 === 0 ? 12 : parts.hour % 12
-    return `${ampm} ${h12}:${String(parts.minute).padStart(2, '0')}`
+    return formatClock(parts.hour, parts.minute)
 }
 
 // 헤더의 '곧 다가오는 약속'(F67). 서버 목록은 만남 시각 내림차순(contracts/invitation-result.md §3)이라
@@ -62,4 +60,15 @@ export function upcomingMeeting<T extends Pick<MeetingResponse, 'isCompleted'>>(
         if (!meetings[i].isCompleted) return meetings[i]
     }
     return undefined
+}
+
+// 서버 마감 시각(2026-11-30T13:00:00+09:00, 한국 시각)을 '11월 30일 오후 1:00'으로. 숫자만 읽어 기기 시간대와 상관없다.
+export function formatAttendanceDeadline(iso?: string): string {
+    const m = iso?.match(/^\d{4}-(\d{2})-(\d{2})T(\d{2}):(\d{2})/)
+    if (!m) return ''
+    const [, month, day, hh, mm] = m
+    const hour = Number(hh)
+    const half = hour < 12 ? '오전' : '오후'
+    const h12 = hour % 12 === 0 ? 12 : hour % 12
+    return `${Number(month)}월 ${Number(day)}일 ${half} ${h12}:${mm}`
 }

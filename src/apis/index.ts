@@ -44,3 +44,4 @@ export {
 } from './preference'
 export { getMeetings } from './meeting'
 export { getFriendMeals } from './friends'
+export { getMealSuggestion, putMealSuggestion } from './mealSuggestion'

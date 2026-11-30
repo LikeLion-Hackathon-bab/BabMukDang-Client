@@ -139,9 +139,11 @@ function BottomSheetInner({
                     height: `${height}px`
                 }}>
                 {/* 드래그 핸들 */}
+                {/* 끌어서 여닫는 손잡이라 누름 반응(작아짐)을 끈다 */}
                 <button
                     ref={handleRef}
                     type="button"
+                    data-press="off"
                     aria-expanded={isOpen}
                     aria-label={isOpen ? '공고 패널 닫기' : '공고 패널 열기'}
                     onClick={isOpen ? close : open}

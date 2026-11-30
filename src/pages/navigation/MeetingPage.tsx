@@ -34,6 +34,9 @@ export function MeetingPage() {
             MEETING_FILTER_LIST[0]
     )
     const [selected, setSelected] = useState<MeetingResponse | null>(null)
+    // 취소·빠지기 뒤 안내(#331). 상세에서 취소하면 상세에, 빠지면 목록에 보인다.
+    const [detailNotice, setDetailNotice] = useState('')
+    const [listNotice, setListNotice] = useState('')
     const userId = useAuthStore(state => state.userId)
     const detail = useQuery({
         queryKey: ['meeting-detail', userId, selected],
@@ -56,7 +59,27 @@ export function MeetingPage() {
                 isError={detail.isError}
                 notFound={apiErrorOf(detail.error).status === 404}
                 onRetry={() => detail.refetch()}
-                onBack={() => setSelected(null)}
+                onBack={() => {
+                    setDetailNotice('')
+                    setSelected(null)
+                }}
+                notice={detailNotice}
+                onCancelDone={outcome => {
+                    if (outcome === 'CANCELLED') {
+                        setDetailNotice(
+                            '약속을 취소했어요. 함께하던 친구에게 알림이 갔어요.'
+                        )
+                        return
+                    }
+                    // 빠진 약속은 내 목록에서 사라진다
+                    setDetailNotice('')
+                    setSelected(null)
+                    setListNotice(
+                        outcome === 'LEFT_AND_CANCELLED'
+                            ? '약속에서 빠졌어요. 남은 사람이 없어 약속이 취소됐어요.'
+                            : '약속에서 빠졌어요.'
+                    )
+                }}
             />
         )
     if (isLoading)
@@ -92,7 +115,11 @@ export function MeetingPage() {
                     <h1 className="sr-only">내 밥약</h1>
                     <MeetingHeader
                         meeting={upcoming}
-                        onClick={() => setSelected(upcoming)}
+                        onClick={() => {
+                            setListNotice('')
+                            setDetailNotice('')
+                            setSelected(upcoming)
+                        }}
                     />
                 </>
             ) : (
@@ -101,11 +128,11 @@ export function MeetingPage() {
                 </h1>
             )}
 
-            {notice && (
+            {(listNotice || notice) && (
                 <p
                     role="status"
                     className="rounded-12 text-body2-medium text-gray-7 w-full bg-white px-16 py-12 break-keep">
-                    {notice}
+                    {listNotice || notice}
                 </p>
             )}
 
@@ -140,6 +167,8 @@ export function MeetingPage() {
                         key={meetingKey(meeting)}
                         meeting={meeting}
                         onClick={() => {
+                            setListNotice('')
+                            setDetailNotice('')
                             setSelected(meeting)
                         }}
                     />
