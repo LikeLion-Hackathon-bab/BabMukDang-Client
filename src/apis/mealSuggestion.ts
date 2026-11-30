@@ -86,14 +86,17 @@ export const getMealSuggestion = async (
 
 /**
  * code는 후보나 메뉴 목록의 코드. null이면 '다 아니에요'(이 글의 식사 기록을 지운다).
+ * customName을 주면 목록에 없는 메뉴를 적은 이름 그대로 기록한다(code는 null로 보낸다).
  * revision은 마지막으로 받은 값. 주면 그 사이 다른 곳에서 바꿨을 때 409가 온다.
  */
 export const putMealSuggestion = async (
     articleId: number,
     code: string | null,
-    revision?: number | null
+    revision?: number | null,
+    customName?: string
 ): Promise<MealSuggestion | null> => {
-    const body = typeof revision === 'number' ? { code, revision } : { code }
+    const base = customName ? { code: null, customName } : { code }
+    const body = typeof revision === 'number' ? { ...base, revision } : base
     const res = await client.put(urlOf(articleId), body)
     return parseMealSuggestion(res.data)
 }
