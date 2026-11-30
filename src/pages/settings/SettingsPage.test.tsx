@@ -18,6 +18,39 @@ vi.mock('@/hooks', () => ({
 vi.mock('./useLogoutAccount', () => ({
     useLogoutAccount: () => ({ mutate: logout, isPending: false })
 }))
+// jsdom 에는 popover(:popover-open)가 없어 BaseModal 을 단순한 창으로 바꾼다
+vi.mock('@/components', async () => {
+    const React = await import('react')
+    return {
+        BaseModal: ({
+            open,
+            onClose,
+            children
+        }: {
+            open?: boolean
+            onClose?: () => void
+            children: React.ReactElement<Record<string, unknown>>
+        }) =>
+            open
+                ? React.createElement(
+                      'div',
+                      { role: 'dialog', 'aria-labelledby': 't' },
+                      React.cloneElement(children, { titleId: 't', onClose })
+                  )
+                : null
+    }
+})
+const logoutAll = vi.fn()
+const logoutAllState = { isError: false, error: null as unknown }
+vi.mock('./useLogoutAllDevices', async importOriginal => ({
+    ...(await importOriginal<typeof import('./useLogoutAllDevices')>()),
+    useLogoutAllDevices: () => ({
+        mutate: logoutAll,
+        reset: vi.fn(),
+        isPending: false,
+        ...logoutAllState
+    })
+}))
 const getAdminMe = vi.fn()
 vi.mock('@/apis/admin', () => ({ getAdminMe: () => getAdminMe() }))
 
@@ -45,6 +78,9 @@ describe('설정 화면 틀', () => {
     afterEach(() => {
         cleanup()
         logout.mockReset()
+        logoutAll.mockReset()
+        logoutAllState.isError = false
+        logoutAllState.error = null
         getAdminMe.mockReset()
     })
 
@@ -87,6 +123,50 @@ describe('설정 화면 틀', () => {
         const withdraw = screen.getByRole('link', { name: '회원 탈퇴' })
         expect(withdraw.getAttribute('href')).toBe('/settings/withdraw')
         expect(withdraw.className).toContain('text-primary-700')
+    })
+
+    it('모든 기기 로그아웃은 확인 창에서 한 번 더 눌러야 보낸다', () => {
+        render(
+            <Providers>
+                <SettingsPage menu={[]} />
+            </Providers>
+        )
+        fireEvent.click(
+            screen.getByRole('button', { name: '모든 기기에서 로그아웃' })
+        )
+        expect(logoutAll).not.toHaveBeenCalled()
+        expect(
+            screen.getByRole('dialog', {
+                name: '모든 기기에서 로그아웃할까요?'
+            })
+        ).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: '모두 로그아웃' }))
+        expect(logoutAll).toHaveBeenCalledTimes(1)
+        expect(logout).not.toHaveBeenCalled()
+    })
+
+    it('시연 계정이면 확인 창에 이 기기만 된다고 알린다', () => {
+        logoutAllState.isError = true
+        logoutAllState.error = {
+            isAxiosError: true,
+            response: { status: 400, data: { code: 'REQUEST_016' } }
+        }
+        render(
+            <Providers>
+                <SettingsPage menu={[]} />
+            </Providers>
+        )
+        fireEvent.click(
+            screen.getByRole('button', { name: '모든 기기에서 로그아웃' })
+        )
+        expect(screen.getByRole('alert').textContent).toBe(
+            '시연 계정은 이 기기에서만 로그아웃할 수 있어요.'
+        )
+        // 막다른 길이 되지 않게 이 기기 로그아웃 버튼을 준다
+        fireEvent.click(
+            screen.getByRole('button', { name: '이 기기에서 로그아웃' })
+        )
+        expect(logout).toHaveBeenCalledTimes(1)
     })
 
     it('관리자가 아니면(403) 관리자 메뉴를 숨기고 오류도 보이지 않는다', async () => {

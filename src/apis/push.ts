@@ -25,7 +25,7 @@ export const unregisterPushToken = async (token: string): Promise<void> => {
     })
 }
 
-/** 서버에서 이미 지운 경우(탈퇴) 이 브라우저가 기억한 토큰만 잊는다 */
+/** 서버에서 이미 지운 경우(탈퇴, 모든 기기 로그아웃) 이 브라우저가 기억한 토큰만 잊는다 */
 export const forgetPushToken = (): void => {
     try {
         localStorage.removeItem(PUSH_TOKEN_KEY)

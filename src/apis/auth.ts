@@ -8,6 +8,14 @@ export const logout = async (): Promise<BaseResponse<void>> => {
     return res.data
 }
 
+// 모든 기기에서 로그아웃(Spring POST /auth/logout-all). 이 기기 refresh 쿠키도 서버가 지운다.
+export const logoutAll = async (): Promise<BaseResponse<void>> => {
+    const res = await client.post(
+        `${import.meta.env.VITE_BASE_API_URL}/auth/logout-all`
+    )
+    return res.data
+}
+
 // 갱신은 client.ts의 단일 promise를 공유한다(SocketContext 등과 동시에 불려도 1회만 전송).
 export const refresh = (): Promise<BaseResponse<TokenResponse>> =>
     refreshTokens()

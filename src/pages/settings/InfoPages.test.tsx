@@ -9,6 +9,21 @@ vi.mock('@/hooks', () => ({
 vi.mock('./useLogoutAccount', () => ({
     useLogoutAccount: () => ({ mutate: vi.fn(), isPending: false })
 }))
+// jsdom 에는 popover(:popover-open)가 없다. 설정 화면의 확인 창은 이 시험에서 열지 않는다
+vi.mock('@/components', async importOriginal => ({
+    ...(await importOriginal<typeof import('@/components')>()),
+    BaseModal: () => null
+}))
+vi.mock('./useLogoutAllDevices', async importOriginal => ({
+    ...(await importOriginal<typeof import('./useLogoutAllDevices')>()),
+    useLogoutAllDevices: () => ({
+        mutate: vi.fn(),
+        reset: vi.fn(),
+        isPending: false,
+        isError: false,
+        error: null
+    })
+}))
 // 관리자 메뉴는 /admin/me 결과로 정한다. 이 시험은 관리자가 아닌 회원 화면
 vi.mock('@/query/adminQuery', () => ({
     useAdminMe: () => ({ isSuccess: false })

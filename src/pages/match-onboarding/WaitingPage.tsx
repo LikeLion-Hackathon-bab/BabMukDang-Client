@@ -11,7 +11,8 @@ import { useMemo, useRef, useState } from 'react'
 import { useAuthStore } from '@/store'
 import { isAxiosError } from 'axios'
 import { BaseModal, type BaseModalChildrenProps } from '@/components'
-import { cancelParticipation } from '@/apis/announcement'
+import { cancelAnnouncement, cancelParticipation } from '@/apis/announcement'
+import { useGetAnnouncement } from '@/query'
 import {
     cancelInvitation,
     groupIdOfRoom,
@@ -155,6 +156,15 @@ function CancelMatching() {
     const group = matchType === 'invitation' ? groupIdOfRoom(roomId) : null
     const id = group ?? Number(roomId)
     const disabled = !Number.isFinite(id) || id <= 0 || Boolean(done)
+    // E2E-11: 공고 작성자는 참여를 취소할 수 없으니(409) 대신 공고를 취소한다. 대기실이 닫히고 친구들에게 알림이 간다
+    const myId = useAuthStore(s => s.userId)
+    const { data: post, isPending: postLoading } = useGetAnnouncement(
+        matchType === 'announcement' ? id : undefined
+    )
+    const isOwner =
+        matchType === 'announcement' &&
+        post?.author != null &&
+        String(post.author.authorId) === String(myId)
 
     const leave = async () => {
         if (busy.current || disabled) return
@@ -164,7 +174,11 @@ function CancelMatching() {
         try {
             if (group !== null) await leaveInvitationGroup(group)
             else if (matchType === 'invitation') await cancelInvitation(id)
-            else await cancelParticipation(id)
+            else if (isOwner) {
+                await cancelAnnouncement(id)
+                finish('공고를 취소했어요.')
+                return
+            } else await cancelParticipation(id)
             finish('매칭을 취소했어요.')
         } catch (e) {
             const status = isAxiosError(e) ? e.response?.status : undefined
@@ -194,10 +208,15 @@ function CancelMatching() {
             <button
                 type="button"
                 aria-haspopup="dialog"
-                disabled={disabled || pending}
+                // 공고는 작성자인지 알기 전에는 누를 수 없다(작성자가 참여 취소를 보내 409가 나지 않게)
+                disabled={
+                    disabled ||
+                    pending ||
+                    (matchType === 'announcement' && postLoading)
+                }
                 onClick={() => setOpen(true)}
                 className="text-body1-medium text-gray-5 min-h-44 px-12 underline-offset-4 hover:underline disabled:opacity-60">
-                매칭 취소하기
+                {isOwner ? '공고 취소하기' : '매칭 취소하기'}
             </button>
             <p
                 role="status"
@@ -218,6 +237,7 @@ function CancelMatching() {
                 <CancelMatchingContent
                     pending={pending}
                     onConfirm={leave}
+                    isOwner={isOwner}
                 />
             </BaseModal>
         </>
@@ -228,18 +248,25 @@ function CancelMatchingContent({
     titleId,
     onClose,
     onConfirm,
-    pending
-}: BaseModalChildrenProps & { onConfirm: () => void; pending: boolean }) {
+    pending,
+    isOwner = false
+}: BaseModalChildrenProps & {
+    onConfirm: () => void
+    pending: boolean
+    isOwner?: boolean
+}) {
     return (
         <div className="shadow-drop-1 rounded-16 mx-auto flex w-full max-w-400 flex-col items-center gap-20 bg-white px-20 py-24">
             <div className="flex flex-col items-center gap-8">
                 <span
                     id={titleId}
                     className="text-title2-bold text-center text-black">
-                    매칭을 취소할까요?
+                    {isOwner ? '공고를 취소할까요?' : '매칭을 취소할까요?'}
                 </span>
-                <span className="text-body2-semibold text-gray-6 text-center">
-                    나가면 이 대기실로 다시 돌아올 수 없어요.
+                <span className="text-body2-semibold text-gray-6 text-center break-keep">
+                    {isOwner
+                        ? '대기실이 닫히고 함께하던 친구들에게 취소 알림이 가요.'
+                        : '나가면 이 대기실로 다시 돌아올 수 없어요.'}
                 </span>
             </div>
             <div className="flex w-full gap-10">
@@ -254,7 +281,11 @@ function CancelMatchingContent({
                     disabled={pending}
                     onClick={onConfirm}
                     className="bg-gray-7 text-body1-semibold min-h-44 flex-1 rounded-full text-white disabled:opacity-60">
-                    {pending ? '취소하는 중…' : '매칭 취소하기'}
+                    {pending
+                        ? '취소하는 중…'
+                        : isOwner
+                          ? '공고 취소하기'
+                          : '매칭 취소하기'}
                 </button>
             </div>
         </div>

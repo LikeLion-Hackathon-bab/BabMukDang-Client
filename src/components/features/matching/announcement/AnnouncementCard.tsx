@@ -81,6 +81,12 @@ export function AnnouncementCard({
                     <span className="text-caption-medium text-gray-5">
                         {formatTimeLeft(announcement, now)}
                     </span>
+                    {/* E2E-12 승인제 공고: 참여하려면 작성자 승인이 필요하다 */}
+                    {announcement.approvalRequired && (
+                        <span className="rounded-4 bg-primary-100 text-caption-medium text-primary-700 px-6 py-2">
+                            승인 후 참여
+                        </span>
+                    )}
                     <span className="text-title1-bold break-words break-keep whitespace-pre-line">
                         {announcement.message}
                     </span>
