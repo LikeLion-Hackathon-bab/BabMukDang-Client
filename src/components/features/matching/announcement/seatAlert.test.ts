@@ -4,12 +4,14 @@ import type { PostResponse } from '@/apis/dto'
 import {
     canToggleSeatAlert,
     endedPostNotice,
+    isFullPost,
     isPendingResult,
     joinButtonLabel,
     joinStateOf,
     postIdParam,
     seatAlertAfterError
 } from './seatAlert'
+import { announcementClosedLabel } from './announcementTime'
 
 const post = (over: Partial<PostResponse> = {}): PostResponse => ({
     postId: 7,
@@ -97,6 +99,43 @@ describe('빈자리 알림 토글(E2E-12)', () => {
             expect(
                 canToggleSeatAlert({ ...base, state, announcement: post() })
             ).toBe(false)
+    })
+
+    it('인원이 다 차서 마감된 공고도 켤 수 있다(다시 모집하면 알림)', () => {
+        const base = { myId: '2', state: 'none' as const, closed: true }
+        const full = post({ status: 'CLOSED', closeReason: 'FULL' })
+        expect(isFullPost(full)).toBe(true)
+        expect(canToggleSeatAlert({ ...base, announcement: full })).toBe(true)
+        expect(
+            canToggleSeatAlert({ ...base, myId: '1', announcement: full })
+        ).toBe(false)
+        expect(
+            canToggleSeatAlert({ ...base, state: 'joined', announcement: full })
+        ).toBe(false)
+        for (const closeReason of ['EXPIRED', 'MANUAL'] as const)
+            expect(
+                canToggleSeatAlert({
+                    ...base,
+                    announcement: post({ status: 'CLOSED', closeReason })
+                })
+            ).toBe(false)
+        // 모집 기간이 지나도 다 찬 공고는 '마감'
+        expect(
+            announcementClosedLabel(
+                { ...full, expiredAt: '2000-01-01T00:00' },
+                Date.now()
+            )
+        ).toBe('마감')
+        expect(
+            announcementClosedLabel(
+                post({
+                    status: 'CLOSED',
+                    closeReason: 'EXPIRED',
+                    expiredAt: '2000-01-01T00:00'
+                }),
+                Date.now()
+            )
+        ).toBe('기간 만료')
     })
 
     it('켜기 실패에서 "이미 구독" 409 는 켜진 것으로, 그 밖은 원래대로 되돌린다', () => {

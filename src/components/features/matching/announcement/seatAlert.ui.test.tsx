@@ -278,6 +278,29 @@ describe('승인제 참여(E2E-12)', () => {
         expect(screen.getByRole('button', { name: '참여 완료' })).toBeTruthy()
     })
 
+    it('인원이 다 찬 공고는 마감으로 막고 빈자리 알림을 켤 수 있다', () => {
+        render(
+            wrap(
+                <AnnouncementCarousel
+                    announcements={[
+                        post({ status: 'CLOSED', closeReason: 'FULL' })
+                    ]}
+                />
+            )
+        )
+        const join = screen.getByRole('button', { name: '마감' })
+        expect(join.getAttribute('aria-disabled')).toBe('true')
+        expect(
+            screen.getByText(
+                '모집이 끝난 공고예요. 참여한 사람이 모두 나가 다시 모집하면 알려 드려요.'
+            )
+        ).toBeTruthy()
+        fireEvent.click(
+            screen.getByRole('button', { name: '빈자리 알림 받기' })
+        )
+        expect(m.toggle).toHaveBeenCalledWith({ postId: 7, on: true })
+    })
+
     it('서버가 대기·거절 상태를 주면 그대로 보인다', () => {
         const { unmount } = render(
             wrap(
