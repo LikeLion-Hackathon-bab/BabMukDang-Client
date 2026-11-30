@@ -94,13 +94,7 @@ export function TagRequestPanel({
             tags.filter(t => t.status === 'PENDING').map(t => t.username)
         )
         if (!copy) return null
-        return (
-            <p
-                role="status"
-                className="text-caption-medium text-gray-5 px-4">
-                {copy}
-            </p>
-        )
+        return <p className="text-caption-medium text-gray-5 px-4">{copy}</p>
     }
 
     // 태그된 사람

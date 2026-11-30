@@ -123,9 +123,9 @@ describe('글쓴이', () => {
         me = '2'
         tags = [tag(3, 'PENDING'), tag(4, 'ACCEPTED'), tag(5, 'DECLINED')]
         panel()
-        expect(screen.getByRole('status').textContent).toBe(
-            '친구3님이 수락하면 함께 먹은 기록에 들어가요.'
-        )
+        expect(
+            screen.getByText('친구3님이 수락하면 함께 먹은 기록에 들어가요.')
+        ).toBeTruthy()
         expect(screen.queryAllByRole('button')).toHaveLength(0)
         cleanup()
         tags = [tag(4, 'ACCEPTED')]
