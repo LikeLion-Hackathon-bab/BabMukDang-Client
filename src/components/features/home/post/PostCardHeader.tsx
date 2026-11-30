@@ -20,6 +20,7 @@ export const PostCardHeader = ({
     authorUsername,
     tags,
     postedAt,
+    edited = false,
     visibility = 'FRIENDS',
     hiddenInMyFeed = false
 }: {
@@ -28,6 +29,8 @@ export const PostCardHeader = ({
     authorUsername: string
     tags?: number[]
     postedAt: string
+    // 글쓴이가 고친 글이면 시각 옆에 "수정됨"을 보인다. 좋아요·댓글이 고치기 전 내용에 달렸을 수 있어서다.
+    edited?: boolean
     visibility?: 'FRIENDS' | 'PRIVATE'
     hiddenInMyFeed?: boolean
 }) => {
@@ -145,6 +148,11 @@ export const PostCardHeader = ({
                     value={postedAt}
                     className="text-caption-medium text-gray-5 text-right text-nowrap"
                 />
+                {edited && (
+                    <span className="text-caption-medium text-gray-5 text-nowrap">
+                        수정됨
+                    </span>
+                )}
                 {/* 케밥 버튼 */}
                 {/* 내 글은 삭제, 남의 글은 신고 */}
                 {Number(userId) === authorId ? (
