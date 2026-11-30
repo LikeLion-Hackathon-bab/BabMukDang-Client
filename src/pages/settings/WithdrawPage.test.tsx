@@ -122,6 +122,8 @@ describe('회원 탈퇴 화면(E2E-26)', () => {
     })
 
     it('이유와 확인을 고르고 탈퇴하면 세션을 지우고 로그인 화면에 안내를 띄운다', async () => {
+        localStorage.setItem('pendingReferralCode', 'ABC123')
+        localStorage.setItem('bmd-push-token', 'tok-1')
         renderPage()
         fireEvent.click(await screen.findByLabelText('잘 안 쓰게 돼요'))
         fireEvent.click(screen.getByRole('checkbox'))
@@ -131,6 +133,8 @@ describe('회원 탈퇴 화면(E2E-26)', () => {
         ).toBeTruthy()
         expect(api.withdraw).toHaveBeenCalledWith('NOT_USED')
         expect(clearSession).toHaveBeenCalled()
+        expect(localStorage.getItem('pendingReferralCode')).toBeNull()
+        expect(localStorage.getItem('bmd-push-token')).toBeNull()
     })
 
     it('재인증이 필요하면 카카오 다시 로그인을 보이고 돌아올 화면을 맡긴다', async () => {
