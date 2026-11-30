@@ -100,6 +100,7 @@ describe('회원 탈퇴 화면(E2E-26)', () => {
         cleanup()
         vi.clearAllMocks()
         sessionStorage.clear()
+        localStorage.clear()
     })
 
     it('0인 항목은 빼고 영향을 보여 준다', () => {
@@ -156,6 +157,8 @@ describe('회원 탈퇴 화면(E2E-26)', () => {
 
     it('서버가 재인증을 요구하면 다시 로그인 안내로 바뀐다', async () => {
         api.withdraw.mockRejectedValue(apiError(403, 'REAUTH_REQUIRED'))
+        localStorage.setItem('pendingReferralCode', 'ABC123')
+        localStorage.setItem('bmd-push-token', 'tok-1')
         renderPage()
         fireEvent.click(await screen.findByRole('checkbox'))
         fireEvent.click(screen.getByRole('button', { name: '탈퇴하기' }))
@@ -164,6 +167,9 @@ describe('회원 탈퇴 화면(E2E-26)', () => {
         ).toBeTruthy()
         expect(screen.getByRole('alert').textContent).toContain('다시 로그인')
         expect(clearSession).not.toHaveBeenCalled()
+        // 아직 탈퇴하지 않았으니 이 기기의 값은 그대로 둔다
+        expect(localStorage.getItem('pendingReferralCode')).toBe('ABC123')
+        expect(localStorage.getItem('bmd-push-token')).toBe('tok-1')
     })
 
     it('응답을 놓쳐 다시 눌렀는데 이미 탈퇴됐으면 탈퇴한 것으로 본다', async () => {
