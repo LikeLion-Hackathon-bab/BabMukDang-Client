@@ -22,6 +22,8 @@ const ACTION_REJECTED_COPY: Record<string, string> = {
 
 const ROOM_DISSOLVED_COPY: Record<string, string> = {
     'participant-left': '함께하던 친구가 나가서 대기실이 닫혔어요.',
+    // 작성자가 공고를 취소함(E2E-11, Socket #101)
+    'announcement-canceled': '작성자가 공고를 취소해서 대기실이 닫혔어요.',
     'closed-by-server': '이 대기실은 더 이상 진행할 수 없어요.'
 }
 

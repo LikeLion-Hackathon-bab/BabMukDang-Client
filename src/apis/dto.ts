@@ -12,9 +12,13 @@ export interface Post {
     meetingAt: string //2025-08-08T22:30
     location: string
     message: string
+    // E2E-12 승인 후 참여(작성할 때만 보낸다). 생략하면 바로 참여
+    approvalRequired?: boolean
 }
 
 export type PostRequest = Post
+// 공고 수정(PATCH /posts/{id}): 바꿀 칸만 보낸다. version 이 다르면 409
+export type PostUpdateRequest = Partial<Post> & { version: number }
 export interface PostResponse extends Post {
     postId: number
     author: {
@@ -27,7 +31,12 @@ export interface PostResponse extends Post {
     // 옛 서버에는 없다(contracts/post-status.md).
     expiredAt?: string
     // 지금 목록 응답에는 없다. 오면 수동 마감을 구분하는 데 쓴다(N8).
-    status?: 'OPEN' | 'CLOSED' | 'COMPLETED'
+    // CANCELED: 작성자가 공고를 내림(POST /posts/{id}/cancel). 목록에는 오지 않고 단건 조회에만 온다
+    status?: 'OPEN' | 'CLOSED' | 'COMPLETED' | 'CANCELED'
+    // 마감 이유. FULL 이면 인원이 다 찬 것(참여자가 모두 나가면 다시 모집할 수 있다)
+    closeReason?: 'MANUAL' | 'FULL' | 'EXPIRED' | null
+    // 공고 내용 버전. 수정(PATCH)할 때 그대로 보낸다. 옛 서버에는 없다
+    version?: number
     participants: {
         // 새 Spring 이 주면 '이미 참여' 판단에 쓴다(14번 A3). 옛 응답에는 없다.
         memberId?: number
@@ -36,6 +45,30 @@ export interface PostResponse extends Post {
     }[]
     // 새 Spring 이 주면 우선한다(14번 A3)
     joinedByMe?: boolean
+    // E2E-12 승인제: true면 참여가 '신청 → 작성자 승인'. 옛 서버에는 없다
+    approvalRequired?: boolean
+    // 승인제 공고에서 내 신청 상태. 승인되면 participants 에 들어가고 null
+    myRequest?: 'PENDING' | 'REJECTED' | null
+    // 작성자 본인에게만 대기 신청 수. 다른 사람은 0
+    pendingCount?: number
+    // 내가 빈자리 알림을 켜 두었는지
+    subscribedByMe?: boolean
+    // 켜 두었지만 공고가 끝나 더는 알림이 오지 않음
+    subscriptionEnded?: boolean
+}
+
+// 참여 응답(POST /participate/{id}). 승인제 공고는 PENDING
+export interface JoinResult {
+    status: 'JOINED' | 'PENDING'
+}
+
+// 참가 신청(GET /posts/{id}/requests, 작성자만)
+export interface JoinRequest {
+    requestId: number
+    memberId: number
+    name: string
+    profileImageUrl?: string | null
+    requestedAt: string
 }
 
 export interface TokenResponse {

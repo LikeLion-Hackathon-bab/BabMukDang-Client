@@ -25,6 +25,15 @@ export const unregisterPushToken = async (token: string): Promise<void> => {
     })
 }
 
+/** 서버에서 이미 지운 경우(탈퇴, 모든 기기 로그아웃) 이 브라우저가 기억한 토큰만 잊는다 */
+export const forgetPushToken = (): void => {
+    try {
+        localStorage.removeItem(PUSH_TOKEN_KEY)
+    } catch {
+        // 저장소를 못 쓰면 지울 것도 없다
+    }
+}
+
 /** 이 브라우저가 등록해 둔 푸시 토큰이 있는지(알림 설정 버튼 표시용) */
 export const hasRegisteredPushToken = (): boolean => {
     try {
