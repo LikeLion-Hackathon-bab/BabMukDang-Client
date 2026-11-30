@@ -3,6 +3,9 @@ import { isUnlimitedTargetCount } from './targetCount'
 import { formatAnnouncementTimeLeft as formatTimeLeft } from './announcementTime'
 import { PostResponse } from '@/apis/dto'
 import { useNow } from '@/hooks/useNow'
+import { useAuthStore } from '@/store'
+import { KebabButton } from '@/components/shared/KebabButton'
+import { useReportFlow } from '@/components/features/report/useReportFlow'
 import {
     ProfileDefaultIcon,
     EmptyViewIcon,
@@ -25,6 +28,9 @@ export function AnnouncementCard({
     isActive: boolean
 }) {
     const now = useNow()
+    const { userId } = useAuthStore()
+    const isMine = announcement.author.authorId === Number(userId)
+    const { openReport, reportUi } = useReportFlow()
     return (
         <div
             ref={currentIndex === index ? cardRef : null}
@@ -34,7 +40,7 @@ export function AnnouncementCard({
             className={`shadow-drop-1 rounded-16 flex min-h-353 w-full flex-col items-center justify-between gap-12 bg-white px-12 py-8 transition-all duration-200 ${
                 isActive ? 'cursor-pointer hover:shadow-lg' : 'cursor-pointer'
             }`}>
-            {/* 작성자. 시안의 ⋮(공고 삭제, F35)는 보류 기능이라 남의 공고 카드에는 두지 않는다 */}
+            {/* 작성자. 시안의 ⋮(공고 삭제, F35)는 보류 기능이라 남의 공고 카드의 ⋮에는 신고만 둔다 */}
             <div className="flex w-full items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
                 {announcement.author.profileImageUrl ? (
                     <img
@@ -47,10 +53,27 @@ export function AnnouncementCard({
                 ) : (
                     <ProfileDefaultIcon className="size-20" />
                 )}
-                <span className="text-body1-semibold min-w-0 break-words break-keep">
+                <span className="text-body1-semibold min-w-0 flex-1 break-words break-keep">
                     {announcement.author.name}
                 </span>
+                {!isMine && (
+                    <KebabButton
+                        className="shrink-0"
+                        label={`${announcement.author.name}님 공고 더보기`}
+                        items={[
+                            {
+                                label: '신고하기',
+                                onSelect: () =>
+                                    openReport({
+                                        type: 'POST',
+                                        id: announcement.postId
+                                    })
+                            }
+                        ]}
+                    />
+                )}
             </div>
+            {reportUi}
 
             {/* 남은 시간과 제목(시안 1356:6026: '30분 후 종료'를 제목 위 가운데) */}
             <div className="flex w-full max-w-218 flex-col gap-20">

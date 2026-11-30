@@ -13,7 +13,11 @@ import { isAxiosError } from 'axios'
 import { BaseModal, type BaseModalChildrenProps } from '@/components'
 import { cancelAnnouncement, cancelParticipation } from '@/apis/announcement'
 import { useGetAnnouncement } from '@/query'
-import { cancelInvitation } from '@/apis/invitation'
+import {
+    cancelInvitation,
+    groupIdOfRoom,
+    leaveInvitationGroup
+} from '@/apis/invitation'
 import { springReasonCopy } from '@/lib/serverCopy'
 
 export function WaitingPage() {
@@ -148,7 +152,9 @@ function CancelMatching() {
     const [error, setError] = useState('')
     const [done, setDone] = useState('')
     const busy = useRef(false)
-    const id = Number(roomId)
+    // 그룹 초대 대기실은 방 id 가 g+숫자다(TimeToEat #399)
+    const group = matchType === 'invitation' ? groupIdOfRoom(roomId) : null
+    const id = group ?? Number(roomId)
     const disabled = !Number.isFinite(id) || id <= 0 || Boolean(done)
     // E2E-11: 공고 작성자는 참여를 취소할 수 없으니(409) 대신 공고를 취소한다. 대기실이 닫히고 친구들에게 알림이 간다
     const myId = useAuthStore(s => s.userId)
@@ -166,7 +172,8 @@ function CancelMatching() {
         setPending(true)
         setError('')
         try {
-            if (matchType === 'invitation') await cancelInvitation(id)
+            if (group !== null) await leaveInvitationGroup(group)
+            else if (matchType === 'invitation') await cancelInvitation(id)
             else if (isOwner) {
                 await cancelAnnouncement(id)
                 finish('공고를 취소했어요.')

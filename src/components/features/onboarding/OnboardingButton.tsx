@@ -14,7 +14,8 @@ export function OnboardingButton() {
         participantCount,
         stage,
         isSelfReady,
-        setIsSelfReady
+        setIsSelfReady,
+        withSeq
     } = useSocket()
     const [countDown, setCountDown] = useState(3)
     const navigate = useNavigate()
@@ -48,7 +49,7 @@ export function OnboardingButton() {
         if (!socket?.connected) return
         const next = !isSelfReady
         // 새로운 상태 값으로 소켓 이벤트 발생
-        socket?.emit('ready-state', { isReady: next })
+        socket?.emit('ready-state', withSeq({ isReady: next }))
 
         // 완료 화면의 버튼은 '홈으로 가기'다(17번 N8). 준비 신호는 그대로 보내 방 정리를 돕는다
         if (stage === 'finish') {

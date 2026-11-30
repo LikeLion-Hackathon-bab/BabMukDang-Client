@@ -24,7 +24,7 @@ type MenuPickUpdate = {
     selectedUsers: string[]
 }[]
 export function MenuPage() {
-    const { initialState, categories, socket } = useSocket()
+    const { initialState, categories, socket, withSeq } = useSocket()
     const { userId } = useAuthStore()
     const [menuRecommendations, setMenuRecommendations] = useState<
         MenuRecommendation[]
@@ -42,7 +42,10 @@ export function MenuPage() {
     }, [initialState])
 
     const handleSelectPeople = (index: number) => {
-        socket?.emit('pick-menu', { menuId: menuRecommendations[index].label })
+        socket?.emit(
+            'pick-menu',
+            withSeq({ menuId: menuRecommendations[index].label })
+        )
     }
 
     const setMenuPerUserSelections = (data: MenuPickUpdate) => {

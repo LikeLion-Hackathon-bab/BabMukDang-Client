@@ -79,14 +79,14 @@ const MenuExcludeList = ({
     userId: string
     excludedMenuList?: Menu[]
 }) => {
-    const { categories, socket, participants } = useSocket()
+    const { categories, socket, participants, withSeq } = useSocket()
     const { userId: currentUserId } = useAuthStore()
     // 서버 userId 대신 참가자 이름을 보인다(16번 검증 R-4, F52)
     const name =
         participants.find(p => String(p.userId) === String(userId))?.username ||
         (String(userId) === String(currentUserId) ? '나' : '참여자')
     const handleClick = (menu: Menu) => {
-        socket?.emit('exclude-menu', menu)
+        socket?.emit('exclude-menu', withSeq(menu))
     }
     // 서버에서 온 exclusions 는 menuList 와 다른 객체라 code 로 비교한다(16번 검증 R-3, F52)
     const isExcluded = (menu: Menu) =>

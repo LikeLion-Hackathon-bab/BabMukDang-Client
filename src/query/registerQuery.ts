@@ -1,8 +1,14 @@
 import { presignProfile, uploadProfileS3 } from '@/apis'
 import { compressImage } from '@/lib/compressImage'
-import { postOnboarding, ProfileOnboardingRequest } from '@/apis/preference'
+import {
+    getPreferenceMeta,
+    getPreferenceSummary,
+    postOnboarding,
+    ProfileOnboardingRequest
+} from '@/apis/preference'
+import { hasOnboarded } from '@/lib/onboardingGuard'
 import { useAuthStore } from '@/store'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
 
 // 프로필 사진을 presign → S3 PUT 후 CDN 주소를 돌려준다.
@@ -16,6 +22,22 @@ export const uploadProfileImage = async (picked: File): Promise<string> => {
     await uploadProfileS3({ putUrl, file })
     return cdnUrl
 }
+
+export const ONBOARDING_STATUS_KEY = ['onboardingStatus']
+
+// 가입 입력을 저장한 적이 있는 회원인지. Layout 이 가입 전 회원을 /onboarding 으로 보낼 때 쓴다.
+// 한 번 마친 회원은 다시 묻지 않는다. 계정을 바꾸면 화면을 새로 받으므로 값이 남지 않는다.
+export const useOnboardingStatus = (enabled: boolean) =>
+    useQuery({
+        queryKey: ONBOARDING_STATUS_KEY,
+        queryFn: async () => {
+            const meta = await getPreferenceMeta()
+            if (hasOnboarded(meta)) return true
+            return hasOnboarded(meta, await getPreferenceSummary())
+        },
+        enabled,
+        staleTime: Infinity
+    })
 
 type OnboardingVars = Omit<ProfileOnboardingRequest, 'profileImageUrl'> & {
     file: File | null
@@ -54,14 +76,21 @@ export const useSubmitOnboarding = (
         },
         onSuccess: saved => {
             const prev = useAuthStore.getState().profile
+            // 사진을 새로 고르지 않았으면 서버가 가입 때 받은 카카오 사진을 그대로 둔다.
+            const kept = cache.getQueryData<{
+                data?: { profileImageUrl?: string | null }
+            }>(['myProfile'])?.data?.profileImageUrl
             setUsername(saved.userName)
             setProfile({
                 ...prev,
                 userName: saved.userName,
-                profileImageUrl: saved.profileImageUrl ?? prev.profileImageUrl
+                profileImageUrl:
+                    saved.profileImageUrl ?? kept ?? prev.profileImageUrl
             })
             cache.invalidateQueries({ queryKey: ['myProfile'] })
             cache.invalidateQueries({ queryKey: ['myProfileDetail'] })
+            // 방금 가입을 마쳤다. 다시 묻지 않고 바로 반영해야 완료 화면 뒤 홈에서 되돌려 보내지 않는다.
+            cache.setQueryData(ONBOARDING_STATUS_KEY, true)
             onSuccess({ prefsSkipped: saved.prefsSkipped })
         },
         onError
