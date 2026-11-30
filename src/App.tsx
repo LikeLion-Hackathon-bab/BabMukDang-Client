@@ -86,6 +86,10 @@ const ReadInvitationPage = lazyPage(
     () => import('@/pages/match/ReadInvitationPage'),
     'ReadInvitationPage'
 )
+const NotificationSettingsPage = lazyPage(
+    () => import('@/pages/settings/NotificationSettingsPage'),
+    'NotificationSettingsPage'
+)
 const MerchantPage = lazyPage(
     () => import('@/pages/merchant/MerchantPage'),
     'MerchantPage'
@@ -383,6 +387,10 @@ function App() {
                             <Route
                                 path="/merchant"
                                 element={<MerchantPage />}
+                            />
+                            <Route
+                                path="/settings/notifications"
+                                element={<NotificationSettingsPage />}
                             />
                             <Route
                                 path="/profile-edit"

@@ -22,6 +22,12 @@ export interface SettingsMenuItem {
 
 export const SETTINGS_MENU: SettingsMenuItem[] = [
     {
+        key: 'notifications',
+        section: '알림',
+        label: '알림 설정',
+        to: '/settings/notifications'
+    },
+    {
         key: 'blocks',
         section: '개인정보·보안',
         label: '차단한 회원',
