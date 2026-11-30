@@ -1,3 +1,4 @@
+import { FROM_MATCHING } from './sendFlow'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GROUP_INVITEE_MAX, GROUP_INVITEE_MIN } from '@/apis/invitation'
@@ -114,7 +115,8 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                         disabled={!canSend}
                         onClick={() =>
                             navigate(
-                                `/send-group-invitation?to=${picked.join(',')}`
+                                `/send-group-invitation?to=${picked.join(',')}`,
+                                { state: FROM_MATCHING }
                             )
                         }
                         className="rounded-12 min-h-44 bg-black p-12 text-white disabled:opacity-50">

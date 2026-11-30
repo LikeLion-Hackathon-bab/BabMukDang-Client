@@ -1,3 +1,4 @@
+import { FROM_MATCHING } from './sendFlow'
 import { parseServerTime } from '@/lib/serverTime'
 import { HungryIcon, InviteIcon, NotHungryIcon } from '@/assets/icons'
 import { Link } from 'react-router-dom'
@@ -52,6 +53,7 @@ export function FriendCard({
             ) : friend.memberId > 0 ? (
                 <Link
                     to={`/send-invitation/${friend.memberId}`}
+                    state={FROM_MATCHING}
                     aria-label={`${friend.userName}에게 초대장 보내기`}
                     className="flex min-h-44 min-w-44 items-center justify-center">
                     <InviteIcon aria-hidden="true" />
