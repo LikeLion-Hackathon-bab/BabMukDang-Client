@@ -15,7 +15,7 @@ import {
     readPendingReferralCode,
     redeemReferral
 } from '@/apis/referral'
-import { redeemErrorMessage } from '@/query/referralQuery'
+import { redeemSuccessMessage, redeemErrorMessage } from '@/query/referralQuery'
 import { isUploadFileError } from '@/apis/upload'
 import { cn } from '@/lib/utils'
 import { allergyGroupNotice, allergyGroupOf } from '@/lib/allergyGroup'
@@ -51,7 +51,7 @@ export function AllergicMenuPage() {
             if (pending) {
                 try {
                     await redeemReferral(pending)
-                    referral = '초대 코드를 등록했어요.'
+                    referral = await redeemSuccessMessage()
                 } catch (e) {
                     referral = redeemErrorMessage(e)
                 }

@@ -6,6 +6,8 @@ const REFERRAL_ERROR_COPY: Record<string, string> = {
         '기간이 지난 초대 코드예요. 친구에게 새 코드를 받아 주세요.',
     REFERRAL_CODE_ALREADY_USED: '이미 사용된 초대 코드예요.',
     REFERRAL_ALREADY_REDEEMED: '초대 코드는 한 번만 등록할 수 있어요.',
+    REFERRAL_UNLINKED_PAIR:
+        '이 초대 코드는 쓸 수 없어요. 친구에게 새 코드를 받아 주세요.',
     SELF_REFERRAL_NOT_ALLOWED: '내 초대 코드는 등록할 수 없어요.',
     REQUEST_001: '초대 코드를 다시 확인해 주세요.'
 }
