@@ -102,9 +102,17 @@ const ProfileEditPage = lazyPage(
     () => import('@/pages/profile/ProfileEditPage'),
     'ProfileEditPage'
 )
+const MenuPhotoCreditsPage = lazyPage(
+    () => import('@/pages/profile/MenuPhotoCreditsPage'),
+    'MenuPhotoCreditsPage'
+)
 const BobCheckHistoryPage = lazyPage(
     () => import('@/pages/profile/BobCheckHistoryPage'),
     'BobCheckHistoryPage'
+)
+const MyStatsPage = lazyPage(
+    () => import('@/pages/profile/MyStatsPage'),
+    'MyStatsPage'
 )
 const AllergicMenuPage = lazyPage(
     () => import('@/pages/register/AllergicMenuPage'),
@@ -126,6 +134,15 @@ const InvitePage = lazyPage(
     () => import('@/pages/register/InvitePage'),
     'InvitePage'
 )
+const TermsAgreePage = lazyPage(
+    () => import('@/pages/register/TermsAgreePage'),
+    'TermsAgreePage'
+)
+const TermsPage = lazyPage(() => import('@/pages/terms/TermsPage'), 'TermsPage')
+const TermsDetailPage = lazyPage(
+    () => import('@/pages/terms/TermsDetailPage'),
+    'TermsDetailPage'
+)
 const ChallengePage = lazyPage(
     () => import('@/pages/profile/ChallengePage'),
     'ChallengePage'
@@ -134,17 +151,81 @@ const SettingsPage = lazyPage(
     () => import('@/pages/settings/SettingsPage'),
     'SettingsPage'
 )
+const BlockedMembersPage = lazyPage(
+    () => import('@/pages/settings/BlockedMembersPage'),
+    'BlockedMembersPage'
+)
+const MyReportsPage = lazyPage(
+    () => import('@/pages/settings/MyReportsPage'),
+    'MyReportsPage'
+)
+const AdminReportsPage = lazyPage(
+    () => import('@/pages/admin/AdminReportsPage'),
+    'AdminReportsPage'
+)
+const AdminReportDetailPage = lazyPage(
+    () => import('@/pages/admin/AdminReportDetailPage'),
+    'AdminReportDetailPage'
+)
+const AdminAuditLogsPage = lazyPage(
+    () => import('@/pages/admin/AdminAuditLogsPage'),
+    'AdminAuditLogsPage'
+)
 const WithdrawPage = lazyPage(
     () => import('@/pages/settings/WithdrawPage'),
     'WithdrawPage'
+)
+const NoticesPage = lazyPage(
+    () => import('@/pages/settings/NoticesPage'),
+    'NoticesPage'
+)
+const VersionPage = lazyPage(
+    () => import('@/pages/settings/VersionPage'),
+    'VersionPage'
+)
+const InquiryFormPage = lazyPage(
+    () => import('@/pages/settings/InquiryFormPage'),
+    'InquiryFormPage'
+)
+const InquiryListPage = lazyPage(
+    () => import('@/pages/settings/InquiryListPage'),
+    'InquiryListPage'
+)
+const InquiryDetailPage = lazyPage(
+    () => import('@/pages/settings/InquiryDetailPage'),
+    'InquiryDetailPage'
+)
+const DataExportPage = lazyPage(
+    () => import('@/pages/settings/DataExportPage'),
+    'DataExportPage'
 )
 const FriendProfilePage = lazyPage(
     () => import('@/pages/profile/FriendProfilePage'),
     'FriendProfilePage'
 )
+const MemberSearchPage = lazyPage(
+    () => import('@/pages/friends/MemberSearchPage'),
+    'MemberSearchPage'
+)
+const FriendRequestsPage = lazyPage(
+    () => import('@/pages/friends/FriendRequestsPage'),
+    'FriendRequestsPage'
+)
 const MenuRecommendPage = lazyPage(
     () => import('@/pages/recommend/MenuRecommendPage'),
     'MenuRecommendPage'
+)
+const MenuPickPage = lazyPage(
+    () => import('@/pages/recommend/MenuPickPage'),
+    'MenuPickPage'
+)
+const NearbyPlacesPage = lazyPage(
+    () => import('@/pages/recommend/NearbyPlacesPage'),
+    'NearbyPlacesPage'
+)
+const RecommendHistoryPage = lazyPage(
+    () => import('@/pages/recommend/RecommendHistoryPage'),
+    'RecommendHistoryPage'
 )
 
 // 테스트 페이지는 개발 서버에서만 라우팅하고 운영 번들에는 넣지 않는다.
@@ -239,6 +320,18 @@ function App() {
                                 element={<MenuRecommendPage />}
                             />
                             <Route
+                                path="/recommend/menus"
+                                element={<MenuPickPage />}
+                            />
+                            <Route
+                                path="/recommend/places"
+                                element={<NearbyPlacesPage />}
+                            />
+                            <Route
+                                path="/recommend/history"
+                                element={<RecommendHistoryPage />}
+                            />
+                            <Route
                                 path="/upload"
                                 element={<UploadPage />}
                             />
@@ -271,20 +364,92 @@ function App() {
                                 element={<BobCheckHistoryPage />}
                             />
                             <Route
+                                path="/my-stats"
+                                element={<MyStatsPage />}
+                            />
+                            <Route
+                                path="/credits/menu-photos"
+                                element={<MenuPhotoCreditsPage />}
+                            />
+                            <Route
                                 path="/challenge"
                                 element={<ChallengePage />}
+                            />
+                            <Route
+                                path="/terms"
+                                element={<TermsPage />}
+                            />
+                            <Route
+                                path="/terms/:type"
+                                element={<TermsDetailPage />}
                             />
                             <Route
                                 path="/settings"
                                 element={<SettingsPage />}
                             />
                             <Route
+                                path="/settings/blocks"
+                                element={<BlockedMembersPage />}
+                            />
+                            <Route
+                                path="/settings/reports"
+                                element={<MyReportsPage />}
+                            />
+
+                            {/* 관리자 페이지: 관리자가 아니면(403) 안내만 보인다 */}
+                            <Route
+                                path="/admin/reports"
+                                element={<AdminReportsPage />}
+                            />
+                            <Route
+                                path="/admin/reports/:reportId"
+                                element={<AdminReportDetailPage />}
+                            />
+                            <Route
+                                path="/admin/audit-logs"
+                                element={<AdminAuditLogsPage />}
+                            />
+                            <Route
                                 path="/settings/withdraw"
                                 element={<WithdrawPage />}
                             />
                             <Route
+                                path="/settings/notices"
+                                element={<NoticesPage />}
+                            />
+                            <Route
+                                path="/settings/version"
+                                element={<VersionPage />}
+                            />
+                            <Route
+                                path="/settings/inquiries/new"
+                                element={<InquiryFormPage />}
+                            />
+                            <Route
+                                path="/settings/inquiries"
+                                element={<InquiryListPage />}
+                            />
+                            <Route
+                                path="/settings/inquiries/:id"
+                                element={<InquiryDetailPage />}
+                            />
+                            <Route
+                                path="/settings/data-export"
+                                element={<DataExportPage />}
+                            />
+                            <Route
                                 path="/friend-profile"
                                 element={<FriendProfilePage />}
+                            />
+
+                            {/* 친구 찾기·친구 요청 */}
+                            <Route
+                                path="/members/search"
+                                element={<MemberSearchPage />}
+                            />
+                            <Route
+                                path="/friends/requests"
+                                element={<FriendRequestsPage />}
                             />
 
                             {/* 회원가입 온보딩 페이지 */}
@@ -296,6 +461,10 @@ function App() {
                                 <Route
                                     path="/prefer-menu"
                                     element={<PreferMenuPage />}
+                                />
+                                <Route
+                                    path="/onboarding/terms"
+                                    element={<TermsAgreePage />}
                                 />
                                 <Route
                                     path="/onboarding"

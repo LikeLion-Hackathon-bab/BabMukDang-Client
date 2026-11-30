@@ -15,6 +15,7 @@ import { useGetAnnouncements } from '@/query'
 import { useAuthStore } from '@/store'
 import { useGetInvitations } from '@/query/invitationQuery'
 import { useFriendMeals } from '@/query/friendsQuery'
+import { FriendDiscoverySection } from '@/components/features/friend'
 import { LoadError } from '@/components/shared/LoadState'
 import {
     AnnouncementCardSkeleton,
@@ -151,7 +152,9 @@ function InvitationTab() {
                     />
                 )}
             </div>
-            <div className="flex flex-col items-center justify-center pb-10">
+            <div className="flex flex-col items-center justify-center gap-24 pb-10">
+                {/* 친구 찾기·받은 요청·알 수도 있는 친구 */}
+                <FriendDiscoverySection />
                 {friendMeals.isLoading ? (
                     <LoadingSkeleton text="친구 목록을 불러오는 중…">
                         <ListRowSkeleton />

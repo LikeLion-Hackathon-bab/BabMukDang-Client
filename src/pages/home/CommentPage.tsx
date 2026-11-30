@@ -6,13 +6,15 @@ import {
     useCommentArticle,
     useDeleteArticleComment,
     useGetArticle,
-    useGetArticleComments
+    useGetArticleComments,
+    useUpdateArticleComment
 } from '@/query'
 import { findInHomeFeed, type HomeFeedData } from '@/lib/homeFeed'
 import { useQueryClient } from '@tanstack/react-query'
 import { buildCommentTree } from '@/lib'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { LoadError } from '@/components/shared/LoadState'
+import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
 import { MealSuggestionCard } from '@/components/features/home/post/MealSuggestionCard'
 import { useAuthStore } from '@/store'
@@ -75,7 +77,8 @@ export function CommentPage() {
     useEffect(() => {
         if (commentsData) {
             setComments(buildCommentTree(commentsData))
-            setTotalCommentCount(commentsData.length)
+            // 지운 댓글 자리는 세지 않는다(서버 comment_count 와 같게)
+            setTotalCommentCount(commentsData.filter(c => !c.deleted).length)
         }
     }, [commentsData])
     const handleSendMessage = () => {
@@ -116,6 +119,24 @@ export function CommentPage() {
         if (!window.confirm('댓글을 삭제할까요?')) return
         deleteComment({ commentId })
     }
+
+    const { mutateAsync: updateComment } = useUpdateArticleComment(
+        Number(postId)
+    )
+    const handleEditComment = (commentId: number, content: string) =>
+        updateComment({ commentId, content }).catch(e => {
+            const status = apiErrorOf(e).status
+            setToast(
+                status === 404
+                    ? '이미 지워진 댓글이에요.'
+                    : '댓글을 고치지 못했어요. 다시 시도해 주세요.'
+            )
+            if (status === 404) refetch()
+            throw e
+        })
+
+    // 댓글 신고 안내는 아래 입력칸에 가리지 않게 위 토스트로 띄운다
+    const { openReport, reportUi } = useReportFlow(setToast)
 
     const handleReply = (commentId: number, authorUsername: string) => {
         setReplyCommentId(commentId)
@@ -176,6 +197,10 @@ export function CommentPage() {
                         totalCommentCount={totalCommentCount}
                         onClickReply={handleReply}
                         onDelete={handleDeleteComment}
+                        onEdit={handleEditComment}
+                        onReport={commentId =>
+                            openReport({ type: 'COMMENT', id: commentId })
+                        }
                     />
                     {commentsError && !commentsData ? (
                         <LoadError
@@ -199,6 +224,7 @@ export function CommentPage() {
                     />
                 </>
             )}
+            {reportUi}
             <CommentToast
                 message={toast}
                 onClose={() => setToast(null)}

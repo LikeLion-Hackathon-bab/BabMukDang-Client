@@ -1,6 +1,15 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor
+} from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AxiosError, type AxiosResponse } from 'axios'
+import { useState, type ReactNode } from 'react'
 
 const logout = vi.fn()
 vi.mock('@/hooks', () => ({
@@ -42,8 +51,28 @@ vi.mock('./useLogoutAllDevices', async importOriginal => ({
         ...logoutAllState
     })
 }))
+const getAdminMe = vi.fn()
+vi.mock('@/apis/admin', () => ({ getAdminMe: () => getAdminMe() }))
 
 import { SettingsPage } from './SettingsPage'
+import { SETTINGS_MENU } from './menu'
+
+function Providers({ children }: { children: ReactNode }) {
+    const [cache] = useState(
+        () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    )
+    return (
+        <QueryClientProvider client={cache}>
+            <MemoryRouter>{children}</MemoryRouter>
+        </QueryClientProvider>
+    )
+}
+
+const forbidden = () =>
+    new AxiosError('x', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status: 403,
+        data: { code: 'ADMIN_ONLY', message: '' }
+    } as AxiosResponse)
 
 describe('설정 화면 틀', () => {
     afterEach(() => {
@@ -52,13 +81,14 @@ describe('설정 화면 틀', () => {
         logoutAll.mockReset()
         logoutAllState.isError = false
         logoutAllState.error = null
+        getAdminMe.mockReset()
     })
 
     it('항목이 없어도 계정 칸에 로그아웃이 있다', () => {
         render(
-            <MemoryRouter>
+            <Providers>
                 <SettingsPage menu={[]} />
-            </MemoryRouter>
+            </Providers>
         )
         expect(screen.getByRole('heading', { name: '계정' })).toBeTruthy()
         expect(screen.queryByRole('heading', { name: '알림' })).toBeNull()
@@ -68,7 +98,7 @@ describe('설정 화면 틀', () => {
 
     it('menu 배열의 항목을 칸별로 링크로 보인다', () => {
         render(
-            <MemoryRouter>
+            <Providers>
                 <SettingsPage
                     menu={[
                         {
@@ -86,7 +116,7 @@ describe('설정 화면 틀', () => {
                         }
                     ]}
                 />
-            </MemoryRouter>
+            </Providers>
         )
         const noti = screen.getByRole('link', { name: '알림 설정' })
         expect(noti.getAttribute('href')).toBe('/settings/notifications')
@@ -97,9 +127,9 @@ describe('설정 화면 틀', () => {
 
     it('모든 기기 로그아웃은 확인 창에서 한 번 더 눌러야 보낸다', () => {
         render(
-            <MemoryRouter>
+            <Providers>
                 <SettingsPage menu={[]} />
-            </MemoryRouter>
+            </Providers>
         )
         fireEvent.click(
             screen.getByRole('button', { name: '모든 기기에서 로그아웃' })
@@ -122,9 +152,9 @@ describe('설정 화면 틀', () => {
             response: { status: 400, data: { code: 'REQUEST_016' } }
         }
         render(
-            <MemoryRouter>
+            <Providers>
                 <SettingsPage menu={[]} />
-            </MemoryRouter>
+            </Providers>
         )
         fireEvent.click(
             screen.getByRole('button', { name: '모든 기기에서 로그아웃' })
@@ -137,5 +167,32 @@ describe('설정 화면 틀', () => {
             screen.getByRole('button', { name: '이 기기에서 로그아웃' })
         )
         expect(logout).toHaveBeenCalledTimes(1)
+    })
+
+    it('관리자가 아니면(403) 관리자 메뉴를 숨기고 오류도 보이지 않는다', async () => {
+        getAdminMe.mockRejectedValue(forbidden())
+        render(
+            <Providers>
+                <SettingsPage />
+            </Providers>
+        )
+        await waitFor(() => expect(getAdminMe).toHaveBeenCalledTimes(1))
+        expect(screen.getByRole('link', { name: '차단한 회원' })).toBeTruthy()
+        expect(screen.getByRole('link', { name: '내 신고 내역' })).toBeTruthy()
+        expect(screen.queryByRole('link', { name: '신고 관리' })).toBeNull()
+        expect(screen.queryByRole('heading', { name: '관리자' })).toBeNull()
+        expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('관리자면 관리자 칸에 신고 관리 링크를 보인다', async () => {
+        getAdminMe.mockResolvedValue({ code: 200, message: '', data: 1 })
+        render(
+            <Providers>
+                <SettingsPage menu={SETTINGS_MENU} />
+            </Providers>
+        )
+        const link = await screen.findByRole('link', { name: '신고 관리' })
+        expect(link.getAttribute('href')).toBe('/admin/reports')
+        expect(screen.getByRole('heading', { name: '관리자' })).toBeTruthy()
     })
 })

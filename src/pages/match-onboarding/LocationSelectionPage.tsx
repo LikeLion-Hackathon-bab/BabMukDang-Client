@@ -27,7 +27,7 @@ interface LocationOption extends LocationCandidateDto {
 }
 
 export function LocationSelectionPage() {
-    const { socket, initialState } = useSocket()
+    const { socket, initialState, withSeq } = useSocket()
 
     const [locationOptions, setLocationOptions] = useState<LocationOption[]>([])
     // KakaoMap이 생성한 kakao.maps.Map 인스턴스를 넣어 준다.
@@ -80,7 +80,7 @@ export function LocationSelectionPage() {
             lng: Number(place.x),
             address: place.road_address_name || place.address_name
         }
-        socket?.emit('add-location-candidate', locationData)
+        socket?.emit('add-location-candidate', withSeq(locationData))
         setSearchResults([])
         setSearchMessage('')
     }
@@ -163,7 +163,7 @@ export function LocationSelectionPage() {
                 address: newLocation.address
             }
 
-            socket?.emit('add-location-candidate', locationData)
+            socket?.emit('add-location-candidate', withSeq(locationData))
             // await locationApi.sendLocationSelection(locationData)
         } catch (error) {
             console.error('위치 데이터 전송 실패:', error)
