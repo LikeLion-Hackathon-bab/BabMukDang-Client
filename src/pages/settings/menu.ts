@@ -4,6 +4,7 @@ export const SETTINGS_SECTIONS = [
     '알림',
     '개인정보·보안',
     '서비스 정보',
+    '관리자',
     '계정'
 ] as const
 export type SettingsSection = (typeof SETTINGS_SECTIONS)[number]
@@ -15,9 +16,30 @@ export interface SettingsMenuItem {
     to: string
     /** 위험한 동작(탈퇴 등)은 빨간 글자로 */
     danger?: boolean
+    /** GET /admin/me 가 200일 때만 보인다(403이면 숨김) */
+    adminOnly?: boolean
 }
 
 export const SETTINGS_MENU: SettingsMenuItem[] = [
+    {
+        key: 'blocks',
+        section: '개인정보·보안',
+        label: '차단한 회원',
+        to: '/settings/blocks'
+    },
+    {
+        key: 'reports',
+        section: '개인정보·보안',
+        label: '내 신고 내역',
+        to: '/settings/reports'
+    },
+    {
+        key: 'admin',
+        section: '관리자',
+        label: '신고 관리',
+        to: '/admin/reports',
+        adminOnly: true
+    },
     // /terms 화면은 약관 동의 PR(#162)에 있다
     {
         key: 'terms',
@@ -38,5 +60,36 @@ export const SETTINGS_MENU: SettingsMenuItem[] = [
         label: '회원 탈퇴',
         to: '/settings/withdraw',
         danger: true
+    },
+    // 고객 지원(C-SUP1)
+    {
+        key: 'notices',
+        section: '서비스 정보',
+        label: '공지사항',
+        to: '/settings/notices'
+    },
+    {
+        key: 'inquiry-new',
+        section: '서비스 정보',
+        label: '문의하기',
+        to: '/settings/inquiries/new'
+    },
+    {
+        key: 'inquiries',
+        section: '서비스 정보',
+        label: '내 문의 내역',
+        to: '/settings/inquiries'
+    },
+    {
+        key: 'version',
+        section: '서비스 정보',
+        label: '버전 정보',
+        to: '/settings/version'
+    },
+    {
+        key: 'data-export',
+        section: '개인정보·보안',
+        label: '내 정보 내려받기',
+        to: '/settings/data-export'
     }
 ]

@@ -2,6 +2,7 @@ import { client } from './client'
 import {
     ArticleDetailResponse,
     ArticlePostRequest,
+    ArticleVisibility,
     CommentPostRequest,
     CommentResponse,
     LikePostResponse,
@@ -133,4 +134,90 @@ export const getMyArticles = async (
         }
     )
     return res.data as BaseResponse<PageArticleSummaryResponse>
+}
+
+// 글 태그(수락·거절·해제). 태그는 처음에 PENDING 이고, 태그된 사람이 수락해야 식사 기록에 들어간다.
+export type ArticleTagStatus =
+    | 'PENDING'
+    | 'ACCEPTED'
+    | 'DECLINED'
+    | 'REMOVED'
+    | 'WITHDRAWN'
+
+export interface ArticleTagResponse {
+    tagId: number
+    articleId: number
+    memberId: number
+    username: string
+    profileImageUrl: string | null
+    status: ArticleTagStatus
+}
+
+// 보는 사람에 따라 다르다: 글쓴이는 전부, 태그된 사람은 수락된 것과 자기 것, 친구는 수락된 것만.
+export const getArticleTags = async (
+    articleId: number
+): Promise<ArticleTagResponse[]> => {
+    const res = await client.get(
+        `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}/tags`
+    )
+    return res.data as ArticleTagResponse[]
+}
+
+export const acceptArticleTag = async (
+    tagId: number
+): Promise<ArticleTagResponse> => {
+    const res = await client.post(
+        `${import.meta.env.VITE_BASE_API_URL}/article-tags/${tagId}/accept`
+    )
+    return res.data as ArticleTagResponse
+}
+
+export const rejectArticleTag = async (
+    tagId: number
+): Promise<ArticleTagResponse> => {
+    const res = await client.post(
+        `${import.meta.env.VITE_BASE_API_URL}/article-tags/${tagId}/reject`
+    )
+    return res.data as ArticleTagResponse
+}
+
+// 태그된 사람이 부르면 태그 해제, 글쓴이가 부르면 태그 빼기
+export const removeArticleTag = async (tagId: number): Promise<void> => {
+    await client.delete(
+        `${import.meta.env.VITE_BASE_API_URL}/article-tags/${tagId}`
+    )
+}
+
+// 댓글 고치기(쓴 사람만). 고친 댓글을 돌려준다.
+export const updateArticleComment = async (
+    articleId: number,
+    commentId: number,
+    content: string
+): Promise<CommentResponse> => {
+    const res = await client.patch(
+        `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}/comments/${commentId}`,
+        { content }
+    )
+    return res.data as CommentResponse
+}
+
+// 글 공개 범위 바꾸기(글쓴이만)
+export const changeArticleVisibility = async (
+    articleId: number,
+    visibility: ArticleVisibility
+): Promise<void> => {
+    await client.patch(
+        `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}/visibility`,
+        { visibility }
+    )
+}
+
+// 내 홈 피드에서 숨기기 / 되돌리기. 여러 번 보내도 결과가 같다.
+export const setArticleHiddenInMyFeed = async (
+    articleId: number,
+    hidden: boolean
+): Promise<void> => {
+    const url = `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}/hide`
+    if (hidden) await client.post(url)
+    else await client.delete(url)
 }
