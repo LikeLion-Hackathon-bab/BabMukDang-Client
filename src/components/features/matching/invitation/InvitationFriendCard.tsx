@@ -32,7 +32,7 @@ export function FriendCard({
                     <span className="text-body1-bold">{friend.userName}</span>
                     <span
                         className={`text-caption-medium ${
-                            friend.hungry ? 'text-primary-500' : 'text-gray-4'
+                            friend.hungry ? 'text-primary-500' : 'text-gray-5'
                         }`}>
                         {friend.hungry ? `공복이에요` : '식사를 마친 상태예요'}
                     </span>
