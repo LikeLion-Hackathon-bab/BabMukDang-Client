@@ -20,6 +20,11 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     // E2E-11: 참여한 공고의 시간·장소가 바뀌어 다시 참여해야 함 / 공고가 취소됨
     ANNOUNCEMENT_UPDATED: { icon: 'matching', action: '바뀐 공고 보기' },
     ANNOUNCEMENT_CANCELED: { icon: 'matching', action: '다른 공고 보기' },
+    // E2E-12: 빈자리 알림 / 승인제 신청·결과
+    SEAT_OPENED: { icon: 'matching', action: '공고 보러 가기' },
+    JOIN_REQUESTED: { icon: 'people', action: '신청 확인하기' },
+    JOIN_APPROVED: { icon: 'matching', action: '공고 보기' },
+    JOIN_REJECTED: { icon: 'matching', action: '다른 공고 보기' },
     MATCHING_COMPLETED: { icon: 'matching', action: '대기실 입장하기' },
     INVITATION_SENT: { icon: 'invite', action: '초대장 보기' },
     INVITATION_ACCEPTED: { icon: 'invite', action: '대기실 입장하기' },

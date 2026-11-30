@@ -11,7 +11,11 @@ import {
     AnnouncementBottomSheet,
     FriendListSection
 } from '@/components'
-import { useGetAnnouncements } from '@/query'
+import { useGetAnnouncement, useGetAnnouncements } from '@/query'
+import {
+    endedPostNotice,
+    postIdParam
+} from '@/components/features/matching/announcement/seatAlert'
 import { useAuthStore } from '@/store'
 import {
     useGetInvitations,
@@ -75,7 +79,10 @@ export function MatchingPage() {
                 }
             />
             {activeTab === 'announcement' ? (
-                <AnnouncementTab />
+                <AnnouncementTab
+                    focusPostId={postIdParam(params.get('post'))}
+                    requestsPostId={postIdParam(params.get('requests'))}
+                />
             ) : (
                 <InvitationTab />
             )}
@@ -83,7 +90,14 @@ export function MatchingPage() {
     )
 }
 
-function AnnouncementTab() {
+function AnnouncementTab({
+    focusPostId,
+    requestsPostId
+}: {
+    // 알림에서 들어온 공고(E2E-12 ?post=, ?requests=)
+    focusPostId: number | null
+    requestsPostId: number | null
+}) {
     const userId = useAuthStore(state => state.userId)
     const {
         data: announcements = [],
@@ -94,6 +108,20 @@ function AnnouncementTab() {
     const myAnnouncements =
         announcements.find(post => post.author.authorId === Number(userId)) ??
         null
+    // 목록(모집 중만)에 없는 공고면 하나만 불러와 왜 없는지 알려 준다
+    const missing =
+        !isLoading &&
+        !error &&
+        focusPostId !== null &&
+        !announcements.some(a => a.postId === focusPostId)
+    const single = useGetAnnouncement(missing ? focusPostId : undefined)
+    const [dismissed, setDismissed] = useState<number | null>(null)
+    const endedNotice =
+        missing && dismissed !== focusPostId && !single.isLoading
+            ? single.data && single.data.status === 'OPEN'
+                ? null
+                : endedPostNotice(single.data)
+            : null
     if (isLoading)
         return (
             // 바탕색은 바깥에 둬서 처음부터 보이고, 카드 자리만 늦게 나타난다
@@ -122,10 +150,22 @@ function AnnouncementTab() {
                         친구들과 즉흥적인 만남을 시작해 보아요!
                     </p>
                 </div>
-                <AnnouncementCarousel announcements={announcements} />
+                <ActionToast
+                    message={endedNotice}
+                    onClose={() => setDismissed(focusPostId)}
+                    durationMs={5000}
+                />
+                <AnnouncementCarousel
+                    announcements={announcements}
+                    focusPostId={focusPostId}
+                />
                 <AnnouncementBottomSheet
                     isAdd={myAnnouncements === null}
                     myAnnouncement={myAnnouncements || null}
+                    openRequests={
+                        requestsPostId !== null &&
+                        requestsPostId === myAnnouncements?.postId
+                    }
                 />
             </div>
         </div>
