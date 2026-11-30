@@ -87,9 +87,13 @@ export function ReadInvitationPage() {
             queryClient.invalidateQueries({ queryKey: ['invitations'] })
         } else setError(`${action}하지 못했어요. 잠시 후 다시 시도해 주세요.`)
     }
+    // 그룹 초대(TimeToEat #399)는 수락해도 바로 대기실이 열리지 않는다. 그룹 화면에서 확정을 기다린다.
+    const groupPath = invitation?.groupId
+        ? `/invitation-group/${invitation.groupId}`
+        : null
     const { mutate: acceptInvitation, isPending: isAccepting } =
         useAcceptInvitation({
-            onSuccess: onDone('/noti'),
+            onSuccess: () => onDone(groupPath ?? '/noti')(),
             onError: onFail('수락')
         })
     const { mutate: rejectInvitation, isPending: isRejecting } =
@@ -154,12 +158,22 @@ export function ReadInvitationPage() {
                             to={
                                 invitation.hasMeeting
                                     ? '/meeting'
-                                    : `/invitation/waiting/${invitation.invitationId}`
+                                    : (groupPath ??
+                                      `/invitation/waiting/${invitation.invitationId}`)
                             }
                             className="text-body2-semibold text-primary-700 min-h-44 underline">
                             {invitation.hasMeeting
                                 ? '밥약 보기'
-                                : '대기실 가기'}
+                                : groupPath
+                                  ? '그룹 초대 보기'
+                                  : '대기실 가기'}
+                        </Link>
+                    )}
+                    {groupPath && invitation?.role === 'RECEIVED' && (
+                        <Link
+                            to={groupPath}
+                            className="text-body2-semibold text-primary-700 min-h-44 underline">
+                            그룹 초대 보기
                         </Link>
                     )}
                     <Link
@@ -175,6 +189,17 @@ export function ReadInvitationPage() {
                 bgColor="bg-gradient-to-b to-[#FF5E27] from-[#FFA484]"
                 from={invitation?.inviterName ?? ''}
             />
+            {groupPath && open && !closedText && (
+                <p className="text-caption-medium text-gray-6 text-center break-keep">
+                    여러 친구에게 함께 보낸 그룹 초대예요. 보낸 친구가 확정하면
+                    수락한 친구끼리 대기실이 열려요.{' '}
+                    <Link
+                        to={groupPath}
+                        className="text-primary-700 underline">
+                        함께 받은 친구 보기
+                    </Link>
+                </p>
+            )}
             {invitation && open && !closedText && (
                 <p className="text-caption-medium text-gray-6 text-center">
                     {isReceived

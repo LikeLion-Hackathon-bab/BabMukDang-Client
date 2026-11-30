@@ -4,7 +4,8 @@ import type { NotificationItem } from '@/apis/notification'
 
 export interface WaitingRoom {
     kind: 'announcement' | 'invitation'
-    id: number
+    // 그룹 초대 대기실은 'g12' 처럼 g+그룹 id(TimeToEat #399)
+    id: number | string
     location?: string
 }
 

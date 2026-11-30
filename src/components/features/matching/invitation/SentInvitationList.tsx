@@ -77,22 +77,32 @@ export function SentInvitationList({
                 </p>
             ) : (
                 <ul className="flex flex-col gap-12">
-                    {invitations.map(invitation => (
-                        <SentRow
-                            key={invitation.invitationId}
-                            invitation={invitation}
-                            now={now}
-                            busy={
-                                cancel.isPending &&
-                                cancel.variables === invitation.invitationId
-                            }
-                            onCancel={() => {
-                                last.current = invitation
-                                setNotice('')
-                                setTarget(invitation)
-                            }}
-                        />
-                    ))}
+                    {groupRows(invitations).map(row =>
+                        row.kind === 'group' ? (
+                            <GroupRow
+                                key={`g${row.groupId}`}
+                                groupId={row.groupId}
+                                members={row.members}
+                                now={now}
+                            />
+                        ) : (
+                            <SentRow
+                                key={row.invitation.invitationId}
+                                invitation={row.invitation}
+                                now={now}
+                                busy={
+                                    cancel.isPending &&
+                                    cancel.variables ===
+                                        row.invitation.invitationId
+                                }
+                                onCancel={() => {
+                                    last.current = row.invitation
+                                    setNotice('')
+                                    setTarget(row.invitation)
+                                }}
+                            />
+                        )
+                    )}
                 </ul>
             )}
             <BaseModal
@@ -116,6 +126,79 @@ export function SentInvitationList({
                 />
             </BaseModal>
         </section>
+    )
+}
+
+type Row =
+    | { kind: 'one'; invitation: SentInvitationResponse }
+    | { kind: 'group'; groupId: number; members: SentInvitationResponse[] }
+
+// 그룹 초대(TimeToEat #399)는 받은 친구마다 한 줄씩 오므로 그룹 하나로 묶는다. 순서는 처음 나온 자리.
+export function groupRows(list: SentInvitationResponse[]): Row[] {
+    const rows: Row[] = []
+    const byGroup = new Map<number, SentInvitationResponse[]>()
+    for (const invitation of list) {
+        const g = invitation.groupId
+        if (g == null) {
+            rows.push({ kind: 'one', invitation })
+            continue
+        }
+        const members = byGroup.get(g)
+        if (members) members.push(invitation)
+        else {
+            const fresh = [invitation]
+            byGroup.set(g, fresh)
+            rows.push({ kind: 'group', groupId: g, members: fresh })
+        }
+    }
+    return rows
+}
+
+function GroupRow({
+    groupId,
+    members,
+    now
+}: {
+    groupId: number
+    members: SentInvitationResponse[]
+    now: Date
+}) {
+    const states = members.map(m => effectiveStatus(m.status, m.expiresAt, now))
+    const accepted = states.filter(s => s === 'APPROVED').length
+    const waiting = states.filter(s => s === 'PENDING').length
+    const names = members.map(m => m.inviteeName)
+    const title =
+        names.length > 2
+            ? `${names.slice(0, 2).join(', ')} 외 ${names.length - 2}명`
+            : names.join(', ')
+    const first = members[0]
+    return (
+        <li className="flex flex-row items-center justify-between gap-12">
+            <div className="flex min-w-0 flex-row items-center gap-12">
+                <ProfileDefaultIcon
+                    className="size-40 shrink-0"
+                    aria-hidden="true"
+                />
+                <div className="flex min-w-0 flex-col gap-2">
+                    <span className="text-body2-semibold text-gray-8 truncate">
+                        {title}
+                    </span>
+                    <span
+                        className={`text-caption-medium ${waiting ? 'text-primary-700' : 'text-gray-6'}`}>
+                        그룹 초대 · 수락 {accepted}명
+                        {waiting
+                            ? ` · 대기 ${waiting}명 · ${remainingText(first.expiresAt, now)}`
+                            : ''}
+                    </span>
+                </div>
+            </div>
+            <Link
+                to={`/invitation-group/${groupId}`}
+                aria-label={`${title}에게 보낸 그룹 초대 보기`}
+                className={`${ACTION_CLASS} bg-primary-100 text-primary-700`}>
+                그룹 보기
+            </Link>
+        </li>
     )
 }
 

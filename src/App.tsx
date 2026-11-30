@@ -86,6 +86,10 @@ const ReadInvitationPage = lazyPage(
     () => import('@/pages/match/ReadInvitationPage'),
     'ReadInvitationPage'
 )
+const GroupInvitationPage = lazyPage(
+    () => import('@/pages/match/GroupInvitationPage'),
+    'GroupInvitationPage'
+)
 const CouponStoragePage = lazyPage(
     () => import('@/pages/profile/CouponStoragePage'),
     'CouponStoragePage'
@@ -348,6 +352,14 @@ function App() {
                             <Route
                                 path="/read-invitation/:invitationId"
                                 element={<ReadInvitationPage />}
+                            />
+                            <Route
+                                path="/invitation-group/:groupId"
+                                element={<GroupInvitationPage />}
+                            />
+                            <Route
+                                path="/send-group-invitation"
+                                element={<SendInvitationPage />}
                             />
 
                             {/* 프로필 페이지 */}
