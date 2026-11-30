@@ -240,6 +240,9 @@ const joinMocks: {
     onError: ((e: unknown) => void) | null
 } = { join: vi.fn(), onSuccess: null, onError: null }
 vi.mock('@/query', () => ({
+    // 게시물 화면 ⋯ 메뉴의 "태그에서 나 빼기"(C-POST1)
+    useArticleTags: () => ({ data: undefined }),
+    useArticleTagAction: () => ({ mutate: vi.fn(), isPending: false }),
     useJoinAnnouncement: (
         onSuccess: () => void,
         onError: (e: unknown) => void

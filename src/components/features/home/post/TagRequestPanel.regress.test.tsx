@@ -1,6 +1,13 @@
 // E2E-07: 태그 수락·거절·해제. 태그된 사람은 대기 중이면 수락·거절, 수락했으면 해제를 본다.
-// 글쓴이는 수락을 기다리는 친구와 함께 먹은 친구를 보고 뺄 수 있다. 끝난 태그는 안내 문구만.
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+// 수락한 태그는 ⋯ 메뉴로 푼다. 글쓴이는 수락 대기만 한 줄로 본다(빼기는 수정하기). 끝난 태그는 안내 문구만.
+import {
+    act,
+    cleanup,
+    fireEvent,
+    render,
+    renderHook,
+    screen
+} from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { ArticleTagResponse } from '@/apis/article'
 
@@ -15,7 +22,11 @@ vi.mock('@/query', () => ({
     useArticleTagAction: () => ({ mutate, isPending: false })
 }))
 
-import { TagRequestPanel } from './TagRequestPanel'
+import {
+    pendingTagCopy,
+    TagRequestPanel,
+    useMyTagRemoval
+} from './TagRequestPanel'
 
 const tag = (
     memberId: number,
@@ -63,16 +74,32 @@ describe('태그된 사람', () => {
         expect(mutate.mock.calls[1][0]).toEqual({ tagId: 30, action: 'reject' })
     })
 
-    it('수락했으면 태그 해제만 보이고, 확인 창에서 취소하면 보내지 않는다', () => {
+    it('수락했으면 카드 없이 ⋯ 메뉴로 풀고, 확인 창에서 취소하면 보내지 않는다', () => {
         me = '3'
         tags = [tag(3, 'ACCEPTED')]
-        panel()
-        expect(screen.queryByRole('button', { name: '수락' })).toBeNull()
+        const { container } = panel()
+        expect(container.textContent).toBe('')
+        cleanup()
+        const { result } = renderHook(() => useMyTagRemoval(1, 2, vi.fn()))
+        expect(result.current).toBeTypeOf('function')
         vi.spyOn(window, 'confirm').mockReturnValueOnce(false)
-        fireEvent.click(screen.getByRole('button', { name: '태그 해제' }))
+        act(() => result.current!())
         expect(mutate).not.toHaveBeenCalled()
-        fireEvent.click(screen.getByRole('button', { name: '태그 해제' }))
+        act(() => result.current!())
         expect(mutate.mock.calls[0][0]).toEqual({ tagId: 30, action: 'remove' })
+    })
+
+    it('수락한 태그가 없거나 글쓴이면 ⋯ 메뉴에 태그 빼기가 없다', () => {
+        me = '3'
+        tags = [tag(3, 'PENDING')]
+        expect(
+            renderHook(() => useMyTagRemoval(1, 2, vi.fn())).result.current
+        ).toBeUndefined()
+        me = '2'
+        tags = [tag(3, 'ACCEPTED')]
+        expect(
+            renderHook(() => useMyTagRemoval(1, 2, vi.fn())).result.current
+        ).toBeUndefined()
     })
 
     it('끝난 태그는 버튼 없이 안내만', () => {
@@ -92,15 +119,25 @@ describe('태그된 사람', () => {
 })
 
 describe('글쓴이', () => {
-    it('대기·수락 태그를 상태와 함께 보여 주고 뺄 수 있다. 끝난 태그는 숨긴다', () => {
+    it('수락을 기다리는 친구가 있을 때만 한 줄로 알린다', () => {
         me = '2'
         tags = [tag(3, 'PENDING'), tag(4, 'ACCEPTED'), tag(5, 'DECLINED')]
         panel()
-        expect(screen.getByText('수락 기다리는 중')).toBeTruthy()
-        expect(screen.getByText('함께 먹음')).toBeTruthy()
-        expect(screen.queryByText(/친구5/)).toBeNull()
-        fireEvent.click(screen.getByRole('button', { name: '친구3 태그 빼기' }))
-        expect(mutate.mock.calls[0][0]).toEqual({ tagId: 30, action: 'remove' })
+        expect(screen.getByRole('status').textContent).toBe(
+            '친구3님이 수락하면 함께 먹은 기록에 들어가요.'
+        )
+        expect(screen.queryAllByRole('button')).toHaveLength(0)
+        cleanup()
+        tags = [tag(4, 'ACCEPTED')]
+        const { container } = panel()
+        expect(container.textContent).toBe('')
+    })
+
+    it('여럿이면 첫째 이름 외 N명', () => {
+        expect(pendingTagCopy(['가', '나', '다'])).toBe(
+            '가님 외 2명이 수락하면 함께 먹은 기록에 들어가요.'
+        )
+        expect(pendingTagCopy([])).toBeNull()
     })
 })
 
