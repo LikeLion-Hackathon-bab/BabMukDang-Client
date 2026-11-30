@@ -21,6 +21,7 @@ import {
 import { sessionRestoreNotice } from '@/lib/sessionNotice'
 import { takeResumePath } from '@/lib/resumeAfterLogin'
 import { useRouteEnter } from '@/hooks/useRouteEnter'
+import { appUpdate, shouldReloadOnNavigate } from '@/lib/appUpdate'
 
 export function Layout() {
     const { userId, username, setUserId, setUsername, setProfile } =
@@ -83,6 +84,15 @@ export function Layout() {
     const navType = useNavigationType()
     useLayoutEffect(() => {
         if (navType !== 'POP' && mainRef.current) mainRef.current.scrollTop = 0
+    }, [location.pathname])
+    // 새 버전이 자리 잡은 뒤 아래 탭 첫 화면으로 옮기면 새로 불러와 새 코드로 바꾼다(C-SWUP1).
+    // 주소는 이미 바뀌었으므로 새로 불러오면 가려던 화면이 열린다.
+    const prevPath = useRef(location.pathname)
+    useEffect(() => {
+        const from = prevPath.current
+        prevPath.current = location.pathname
+        if (shouldReloadOnNavigate(appUpdate.ready, from, location.pathname))
+            window.location.reload()
     }, [location.pathname])
     // 새 화면은 짧게 흐렸다가 보인다(useRouteEnter)
     useRouteEnter(mainRef, location.pathname)
