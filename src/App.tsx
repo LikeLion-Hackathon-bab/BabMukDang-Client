@@ -163,6 +163,18 @@ const MyReportsPage = lazyPage(
     () => import('@/pages/settings/MyReportsPage'),
     'MyReportsPage'
 )
+const AdminReportsPage = lazyPage(
+    () => import('@/pages/admin/AdminReportsPage'),
+    'AdminReportsPage'
+)
+const AdminReportDetailPage = lazyPage(
+    () => import('@/pages/admin/AdminReportDetailPage'),
+    'AdminReportDetailPage'
+)
+const AdminAuditLogsPage = lazyPage(
+    () => import('@/pages/admin/AdminAuditLogsPage'),
+    'AdminAuditLogsPage'
+)
 const WithdrawPage = lazyPage(
     () => import('@/pages/settings/WithdrawPage'),
     'WithdrawPage'
@@ -194,6 +206,14 @@ const DataExportPage = lazyPage(
 const FriendProfilePage = lazyPage(
     () => import('@/pages/profile/FriendProfilePage'),
     'FriendProfilePage'
+)
+const MemberSearchPage = lazyPage(
+    () => import('@/pages/friends/MemberSearchPage'),
+    'MemberSearchPage'
+)
+const FriendRequestsPage = lazyPage(
+    () => import('@/pages/friends/FriendRequestsPage'),
+    'FriendRequestsPage'
 )
 const MenuRecommendPage = lazyPage(
     () => import('@/pages/recommend/MenuRecommendPage'),
@@ -383,6 +403,20 @@ function App() {
                                 path="/settings/reports"
                                 element={<MyReportsPage />}
                             />
+
+                            {/* 관리자 페이지: 관리자가 아니면(403) 안내만 보인다 */}
+                            <Route
+                                path="/admin/reports"
+                                element={<AdminReportsPage />}
+                            />
+                            <Route
+                                path="/admin/reports/:reportId"
+                                element={<AdminReportDetailPage />}
+                            />
+                            <Route
+                                path="/admin/audit-logs"
+                                element={<AdminAuditLogsPage />}
+                            />
                             <Route
                                 path="/settings/withdraw"
                                 element={<WithdrawPage />}
@@ -414,6 +448,16 @@ function App() {
                             <Route
                                 path="/friend-profile"
                                 element={<FriendProfilePage />}
+                            />
+
+                            {/* 친구 찾기·친구 요청 */}
+                            <Route
+                                path="/members/search"
+                                element={<MemberSearchPage />}
+                            />
+                            <Route
+                                path="/friends/requests"
+                                element={<FriendRequestsPage />}
                             />
 
                             {/* 회원가입 온보딩 페이지 */}
