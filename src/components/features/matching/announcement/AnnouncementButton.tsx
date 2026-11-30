@@ -36,7 +36,8 @@ export function AddAnnouncementButton({
             const { status, message } = apiErrorOf(e)
             const reason = springReasonCopy(e)
             if (status === 409 && message === ALREADY_OPEN && reason) {
-                setError('')
+                // 다시 불러온 목록에 내 공고가 없으면(그 사이 끝남) 시트가 그대로라 여기에도 남긴다
+                setError(reason)
                 onAlreadyOpen?.(reason)
                 refetch()
                 return

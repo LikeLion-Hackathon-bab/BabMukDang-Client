@@ -50,7 +50,9 @@ describe('공고 올리기 실패 안내(TimeToEat#461)', () => {
             '모집 중인 공고가 이미 있어요.\n마감하면 새로 올릴 수 있어요.'
         )
         expect(refetch).toHaveBeenCalled()
-        expect(screen.queryByRole('alert')).toBeNull()
+        expect(screen.getByRole('alert').textContent).toContain(
+            '모집 중인 공고가 이미 있어요.'
+        )
     })
 
     it('표에 있는 다른 사유는 그 문구를 바로 보여 준다', () => {
