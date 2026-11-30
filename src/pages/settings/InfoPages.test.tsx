@@ -9,6 +9,10 @@ vi.mock('@/hooks', () => ({
 vi.mock('./useLogoutAccount', () => ({
     useLogoutAccount: () => ({ mutate: vi.fn(), isPending: false })
 }))
+// 관리자 메뉴는 /admin/me 결과로 정한다. 이 시험은 관리자가 아닌 회원 화면
+vi.mock('@/query/adminQuery', () => ({
+    useAdminMe: () => ({ isSuccess: false })
+}))
 
 import { NOTICES } from '@/constants/notices'
 import { appVersionLabel } from '@/lib/appVersion'
@@ -25,6 +29,7 @@ describe('설정 메뉴에 고객 지원 항목(C-SUP1)', () => {
             '알림',
             '개인정보·보안',
             '서비스 정보',
+            '관리자',
             '계정'
         ])
         const at = (key: string) => SETTINGS_MENU.find(i => i.key === key)
