@@ -90,6 +90,10 @@ const NotificationSettingsPage = lazyPage(
     () => import('@/pages/settings/NotificationSettingsPage'),
     'NotificationSettingsPage'
 )
+const MerchantPage = lazyPage(
+    () => import('@/pages/merchant/MerchantPage'),
+    'MerchantPage'
+)
 const GroupInvitationPage = lazyPage(
     () => import('@/pages/match/GroupInvitationPage'),
     'GroupInvitationPage'
@@ -378,6 +382,11 @@ function App() {
                             <Route
                                 path="/coupon"
                                 element={<CouponStoragePage />}
+                            />
+                            {/* 가맹점 직원: 손님 쿠폰 사용 코드 확인·승인 */}
+                            <Route
+                                path="/merchant"
+                                element={<MerchantPage />}
                             />
                             <Route
                                 path="/settings/notifications"

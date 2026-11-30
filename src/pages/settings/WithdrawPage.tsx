@@ -13,6 +13,8 @@ import {
     type WithdrawalPreview,
     type WithdrawalReason
 } from '@/apis/withdrawal'
+import { forgetPushToken } from '@/apis/push'
+import { clearPendingReferralCode } from '@/apis/referral'
 import { kakaoLoginUrl } from './kakaoLoginUrl'
 
 export const WITHDRAW_PATH = '/settings/withdraw'
@@ -74,6 +76,9 @@ export function WithdrawPage() {
 
     const done = () => {
         clearResumePath()
+        // 서버는 탈퇴 때 푸시 토큰을 지운다. 이 기기에 남은 표시와 받아 둔 초대 코드도 지운다
+        clearPendingReferralCode()
+        forgetPushToken()
         clearSession()
         cache.clear()
         navigate('/login', {
