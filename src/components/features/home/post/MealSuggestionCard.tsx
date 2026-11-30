@@ -21,6 +21,9 @@ export const MEAL_SUGGESTION_DONE_MS = 2000
 export const MEAL_SUGGESTION_ERROR_COPY =
     '메뉴를 기록하지 못했어요. 잠시 후 다시 시도해 주세요.'
 // 400: 서버가 받지 않는 메뉴. 새 상태를 다시 받는다.
+// 400(직접 적은 이름): 서버가 받지 않는 이름(이모지, 기호만 등)
+export const CUSTOM_MENU_NAME_COPY =
+    '메뉴 이름은 20자 안에서 글자와 숫자로 적어 주세요.'
 export const MEAL_SUGGESTION_STALE_COPY =
     '고를 수 없는 메뉴예요. 다른 메뉴를 골라 주세요.'
 // 409: 다른 기기에서 먼저 바꿨다. 새 상태를 다시 받는다.
@@ -29,7 +32,7 @@ export const MEAL_SUGGESTION_CONFLICT_COPY =
 
 const MAX_CANDIDATES = 3
 
-type Pick = { code: string | null; label: string | null }
+type Pick = { code: string | null; label: string | null; customName?: string }
 
 const isAnalyzing = (data: MealSuggestion | null | undefined) =>
     data?.status === 'PENDING' &&
@@ -123,13 +126,24 @@ export function MealSuggestionCard({
 
     const choose = useMutation({
         mutationFn: (pick: Pick) =>
-            putMealSuggestion(articleId, pick.code, data?.revision),
+            putMealSuggestion(
+                articleId,
+                pick.code,
+                data?.revision,
+                pick.customName
+            ),
         // 인식 중 받아 오던 응답이 저장 뒤에 도착해 고른 결과를 덮지 않게 먼저 멈춘다
         onMutate: () => cache.cancelQueries({ queryKey }),
         onSuccess: (next, pick) => {
+            // 직접 적기를 모르는 예전 서버는 customName 을 버리고 '다 아니에요'로 저장한다. 고른 것처럼 보이지 않게 알린다
+            if (pick.customName && next?.status === 'DISMISSED') {
+                cache.setQueryData<MealSuggestion | null>(queryKey, next)
+                onError(MEAL_SUGGESTION_ERROR_COPY)
+                return
+            }
             const label = next?.current?.label ?? pick.label
             setDoneText(
-                pick.code === null || !label
+                (pick.code === null && !pick.customName) || !label
                     ? '기록하지 않을게요'
                     : `${withEuro(label)} 기록했어요`
             )
@@ -139,14 +153,16 @@ export function MealSuggestionCard({
             else cache.invalidateQueries({ queryKey })
             cache.invalidateQueries({ queryKey: ['friends', 'meals'] })
         },
-        onError: error => {
+        onError: (error, variables) => {
             const status = apiErrorOf(error).status
             if (status === 400 || status === 409) {
                 cache.invalidateQueries({ queryKey })
                 onError(
                     status === 409
                         ? MEAL_SUGGESTION_CONFLICT_COPY
-                        : MEAL_SUGGESTION_STALE_COPY
+                        : variables.customName
+                          ? CUSTOM_MENU_NAME_COPY
+                          : MEAL_SUGGESTION_STALE_COPY
                 )
                 return
             }
@@ -308,7 +324,17 @@ export function MealSuggestionCard({
                 <MenuSearchPanel
                     disabled={choose.isPending}
                     autoFocus={searching}
-                    onPick={menu => choose.mutate(menu)}
+                    onPick={menu =>
+                        choose.mutate(
+                            'customName' in menu
+                                ? {
+                                      code: null,
+                                      label: menu.customName,
+                                      customName: menu.customName
+                                  }
+                                : menu
+                        )
+                    }
                 />
             ) : (
                 <button
@@ -323,7 +349,9 @@ export function MealSuggestionCard({
                 <button
                     type="button"
                     aria-pressed={
-                        choose.isPending && choose.variables?.code === null
+                        choose.isPending &&
+                        choose.variables?.code === null &&
+                        !choose.variables?.customName
                     }
                     disabled={choose.isPending}
                     onClick={() => choose.mutate({ code: null, label: null })}

@@ -17,8 +17,12 @@ vi.mock('@/apis/mealSuggestion', () => ({
     putMealSuggestion: (
         id: number,
         code: string | null,
-        revision?: number | null
-    ) => putMealSuggestion(id, code, revision)
+        revision?: number | null,
+        customName?: string
+    ) =>
+        customName === undefined
+            ? putMealSuggestion(id, code, revision)
+            : putMealSuggestion(id, code, revision, customName)
 }))
 vi.mock('@/lib/menuCategories', () => ({
     loadMenuCategories: () =>
@@ -357,9 +361,67 @@ describe('MealSuggestionCard', () => {
         fireEvent.change(input, { target: { value: '식별' } })
         await flush()
         expect(
-            screen.getByText(/찾는 메뉴가 없어요\. 다른 이름으로/)
+            screen.getByText(/찾는 메뉴가 없어요\. 적은 이름 그대로/)
         ).toBeTruthy()
         expect(screen.queryByRole('list', { name: '찾은 메뉴' })).toBeNull()
+    })
+
+    it('목록에 없으면 적은 이름 그대로 기록한다(#454)', async () => {
+        getMealSuggestion.mockResolvedValue(pending())
+        putMealSuggestion.mockResolvedValue({
+            ...pending(),
+            status: 'CONFIRMED',
+            current: { code: 'U0123456789abcd', label: '시나몬 와플' }
+        })
+        draw()
+        await flush()
+        fireEvent.click(
+            screen.getByRole('button', { name: '찾는 메뉴가 없어요' })
+        )
+        await flush()
+        fireEvent.change(screen.getByLabelText('메뉴 이름으로 찾기'), {
+            target: { value: '  시나몬   와플 ' }
+        })
+        await flush()
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: '‘시나몬 와플’ 그대로 기록하기'
+            })
+        )
+        await flush()
+        expect(putMealSuggestion).toHaveBeenCalledWith(
+            7,
+            null,
+            0,
+            '시나몬 와플'
+        )
+        expect(screen.getByRole('status').textContent).toContain('시나몬 와플')
+    })
+
+    it('직접 적기를 모르는 예전 서버가 DISMISSED로 답하면 기록된 것처럼 보이지 않는다', async () => {
+        getMealSuggestion.mockResolvedValue(pending())
+        putMealSuggestion.mockResolvedValue({
+            ...pending(),
+            status: 'DISMISSED'
+        })
+        const { onError } = draw()
+        await flush()
+        fireEvent.click(
+            screen.getByRole('button', { name: '찾는 메뉴가 없어요' })
+        )
+        await flush()
+        fireEvent.change(screen.getByLabelText('메뉴 이름으로 찾기'), {
+            target: { value: '시나몬 와플' }
+        })
+        await flush()
+        fireEvent.click(
+            screen.getByRole('button', {
+                name: '‘시나몬 와플’ 그대로 기록하기'
+            })
+        )
+        await flush()
+        expect(onError).toHaveBeenCalled()
+        expect(screen.queryByText(/기록했어요/)).toBeNull()
     })
 
     it('인식 중이면 "찾고 있어요"를 보이고 2초마다 다시 묻다가 끝나면 후보를 보인다', async () => {

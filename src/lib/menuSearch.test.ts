@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { choseongOf, isPickableMenu, searchMenus } from './menuSearch'
+import {
+    choseongOf,
+    isPickableMenu,
+    searchMenus,
+    hasExactMenu
+} from './menuSearch'
 
 const menus = [
     { id: '04017001', name: '된장찌개' },
@@ -53,5 +58,29 @@ describe('menuSearch', () => {
         expect(searchMenus(menus, 'ㅉ', 1)).toHaveLength(1)
         expect(isPickableMenu('04017001')).toBe(true)
         expect(isPickableMenu('00000001')).toBe(false)
+    })
+})
+
+describe('다른 이름과 그대로 기록하기(#454)', () => {
+    const items = [
+        { id: '02011027', name: '자장면', aliases: ['짜장면'] },
+        { id: '91010001', name: '와플', aliases: ['waffle'] },
+        { id: '91010002', name: '크로플', aliases: [] }
+    ]
+
+    it('다른 이름으로도 찾고, 이름에 걸린 것보다 뒤에 둔다', () => {
+        expect(searchMenus(items, '짜장면').map(m => m.id)).toEqual([
+            '02011027'
+        ])
+        expect(searchMenus(items, 'WAFFLE').map(m => m.id)).toEqual([
+            '91010001'
+        ])
+        expect(searchMenus(items, '와플').map(m => m.id)).toEqual(['91010001'])
+    })
+
+    it('이름이나 다른 이름이 같은 메뉴가 없을 때만 그대로 기록하기를 보인다', () => {
+        expect(hasExactMenu(items, '와 플')).toBe(true)
+        expect(hasExactMenu(items, '짜장면')).toBe(true)
+        expect(hasExactMenu(items, '시나몬 와플')).toBe(false)
     })
 })
