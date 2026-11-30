@@ -12,7 +12,7 @@ import { AnnouncementConfirm } from './AnnouncementConfirm'
 import { editDraftOf } from './announcementEdit'
 import { KebabButton } from '@/components'
 import { Post, PostResponse } from '@/apis/dto'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { useCancelAnnouncement } from '@/query'
 import { defaultMeetingAt } from './announcementMeetingTime'
@@ -40,6 +40,11 @@ export function AnnouncementBottomSheet({
     const [editing, setEditing] = useState<Post | null>(null)
     const [confirmCancel, setConfirmCancel] = useState(false)
     const [notice, setNotice] = useState('')
+    // 모집 중인 공고가 이미 있다는 안내(TimeToEat#461). 나의 공고가 보일 때만 맞는 말이라 따로 둔다
+    const [alreadyOpen, setAlreadyOpen] = useState('')
+    useEffect(() => {
+        if (isAdd) setAlreadyOpen('') // 내 공고가 끝났으면 더는 맞지 않는 안내다
+    }, [isAdd])
     const cache = useQueryClient()
     const refresh = () =>
         cache.invalidateQueries({ queryKey: ['announcements'] })
@@ -109,6 +114,7 @@ export function AnnouncementBottomSheet({
                             />
                             <AddAnnouncementButton
                                 announcementAddData={announcementAddData}
+                                onAlreadyOpen={setAlreadyOpen}
                             />
                         </>
                     ) : editing && myAnnouncement ? (
@@ -153,6 +159,13 @@ export function AnnouncementBottomSheet({
                                 announcementId={myAnnouncement?.postId}
                             />
                         </>
+                    )}
+                    {!isAdd && !editing && alreadyOpen && !notice && (
+                        <p
+                            role="status"
+                            className="text-caption-medium text-gray-6 text-center break-keep whitespace-pre-line">
+                            {alreadyOpen}
+                        </p>
                     )}
                     {notice && (
                         <p
