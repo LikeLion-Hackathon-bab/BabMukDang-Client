@@ -1,6 +1,8 @@
 import { client } from './client'
 import {
     ArticleDetailResponse,
+    ArticleEditRequest,
+    ArticleEditResponse,
     ArticlePostRequest,
     ArticleVisibility,
     CommentPostRequest,
@@ -78,6 +80,18 @@ export const postArticleComment = async (
     return res.data as void
 }
 
+// 글 고치기(글쓴이만). version 이 다르면 409 ARTICLE_EDIT_CONFLICT.
+export const editArticle = async (
+    articleId: number,
+    data: ArticleEditRequest
+): Promise<ArticleEditResponse> => {
+    const res = await client.put(
+        `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}`,
+        data
+    )
+    return res.data as ArticleEditResponse
+}
+
 export const deleteArticle = async (articleId: number): Promise<void> => {
     const res = await client.delete(
         `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}`
@@ -134,6 +148,58 @@ export const getMyArticles = async (
         }
     )
     return res.data as BaseResponse<PageArticleSummaryResponse>
+}
+
+// 글 태그(수락·거절·해제). 태그는 처음에 PENDING 이고, 태그된 사람이 수락해야 식사 기록에 들어간다.
+export type ArticleTagStatus =
+    | 'PENDING'
+    | 'ACCEPTED'
+    | 'DECLINED'
+    | 'REMOVED'
+    | 'WITHDRAWN'
+
+export interface ArticleTagResponse {
+    tagId: number
+    articleId: number
+    memberId: number
+    username: string
+    profileImageUrl: string | null
+    status: ArticleTagStatus
+}
+
+// 보는 사람에 따라 다르다: 글쓴이는 전부, 태그된 사람은 수락된 것과 자기 것, 친구는 수락된 것만.
+export const getArticleTags = async (
+    articleId: number
+): Promise<ArticleTagResponse[]> => {
+    const res = await client.get(
+        `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}/tags`
+    )
+    return res.data as ArticleTagResponse[]
+}
+
+export const acceptArticleTag = async (
+    tagId: number
+): Promise<ArticleTagResponse> => {
+    const res = await client.post(
+        `${import.meta.env.VITE_BASE_API_URL}/article-tags/${tagId}/accept`
+    )
+    return res.data as ArticleTagResponse
+}
+
+export const rejectArticleTag = async (
+    tagId: number
+): Promise<ArticleTagResponse> => {
+    const res = await client.post(
+        `${import.meta.env.VITE_BASE_API_URL}/article-tags/${tagId}/reject`
+    )
+    return res.data as ArticleTagResponse
+}
+
+// 태그된 사람이 부르면 태그 해제, 글쓴이가 부르면 태그 빼기
+export const removeArticleTag = async (tagId: number): Promise<void> => {
+    await client.delete(
+        `${import.meta.env.VITE_BASE_API_URL}/article-tags/${tagId}`
+    )
 }
 
 // 댓글 고치기(쓴 사람만). 고친 댓글을 돌려준다.

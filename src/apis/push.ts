@@ -25,11 +25,8 @@ export const unregisterPushToken = async (token: string): Promise<void> => {
     })
 }
 
-/**
- * 서버가 이미 푸시 토큰을 지웠을 때(모든 기기 로그아웃) 이 브라우저의 기억값만 지운다.
- * 남겨 두면 다음 로그인에서 알림이 켜진 것처럼 보여 다시 켜지 않는다.
- */
-export const forgetLocalPushToken = (): void => {
+/** 서버에서 이미 지운 경우(탈퇴, 모든 기기 로그아웃) 이 브라우저가 기억한 토큰만 잊는다 */
+export const forgetPushToken = (): void => {
     try {
         localStorage.removeItem(PUSH_TOKEN_KEY)
     } catch {

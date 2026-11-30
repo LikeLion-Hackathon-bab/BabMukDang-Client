@@ -13,10 +13,14 @@ import {
 } from '@/components'
 import { useGetAnnouncements } from '@/query'
 import { useAuthStore } from '@/store'
-import { useGetInvitations } from '@/query/invitationQuery'
+import {
+    useGetInvitations,
+    useGetSentInvitations
+} from '@/query/invitationQuery'
+import { SentInvitationList } from '@/components/features/matching/invitation/SentInvitationList'
 import { useFriendMeals } from '@/query/friendsQuery'
 import { FriendDiscoverySection } from '@/components/features/friend'
-import { LoadError } from '@/components/shared/LoadState'
+import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import {
     AnnouncementCardSkeleton,
     ListRowSkeleton,
@@ -131,6 +135,7 @@ function AnnouncementTab() {
 function InvitationTab() {
     // 불러오는 중이나 실패를 "아직 없어요"로 보여 주지 않는다(CE-13).
     const invitations = useGetInvitations()
+    const sent = useGetSentInvitations()
     const friendMeals = useFriendMeals()
     return (
         <div className="flex flex-col gap-40 px-20 pt-18 pb-90">
@@ -150,6 +155,17 @@ function InvitationTab() {
                     <RecieveInvitationList
                         invitations={invitations.data?.data || []}
                     />
+                )}
+                {/* 보낸 초대장: 대기 중 취소, 끝난 초대 다시 보내기(TimeToEat #344) */}
+                {sent.isLoading ? (
+                    <LoadingText text="보낸 초대장을 불러오는 중…" />
+                ) : sent.isError && !sent.data ? (
+                    <LoadError
+                        text="보낸 초대장을 불러오지 못했어요."
+                        onRetry={() => sent.refetch()}
+                    />
+                ) : (
+                    <SentInvitationList invitations={sent.data?.data || []} />
                 )}
             </div>
             <div className="flex flex-col items-center justify-center gap-24 pb-10">

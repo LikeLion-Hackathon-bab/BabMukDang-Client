@@ -2,7 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 
 import { logoutAll } from '@/apis/auth'
-import { forgetLocalPushToken } from '@/apis/push'
+import { forgetPushToken } from '@/apis/push'
 import { clearPendingReferralCode } from '@/apis/referral'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { useAuthStore } from '@/store'
@@ -32,7 +32,7 @@ export function useLogoutAllDevices() {
     return useMutation({
         mutationFn: () => logoutAll(),
         onSuccess: () => {
-            forgetLocalPushToken()
+            forgetPushToken()
             clearPendingReferralCode()
             clearSession()
             cache.clear()

@@ -86,6 +86,10 @@ const ReadInvitationPage = lazyPage(
     () => import('@/pages/match/ReadInvitationPage'),
     'ReadInvitationPage'
 )
+const GroupInvitationPage = lazyPage(
+    () => import('@/pages/match/GroupInvitationPage'),
+    'GroupInvitationPage'
+)
 const CouponStoragePage = lazyPage(
     () => import('@/pages/profile/CouponStoragePage'),
     'CouponStoragePage'
@@ -97,6 +101,10 @@ const NotiStoragePage = lazyPage(
 const CommentPage = lazyPage(
     () => import('@/pages/home/CommentPage'),
     'CommentPage'
+)
+const EditPostPage = lazyPage(
+    () => import('@/pages/home/EditPostPage'),
+    'EditPostPage'
 )
 const ProfileEditPage = lazyPage(
     () => import('@/pages/profile/ProfileEditPage'),
@@ -339,6 +347,10 @@ function App() {
                                 path="/post/:postId"
                                 element={<CommentPage />}
                             />
+                            <Route
+                                path="/post/:postId/edit"
+                                element={<EditPostPage />}
+                            />
 
                             {/* 매치 페이지 */}
                             <Route
@@ -348,6 +360,14 @@ function App() {
                             <Route
                                 path="/read-invitation/:invitationId"
                                 element={<ReadInvitationPage />}
+                            />
+                            <Route
+                                path="/invitation-group/:groupId"
+                                element={<GroupInvitationPage />}
+                            />
+                            <Route
+                                path="/send-group-invitation"
+                                element={<SendInvitationPage />}
                             />
 
                             {/* 프로필 페이지 */}
