@@ -14,8 +14,9 @@ import {
 } from '@/apis/meeting'
 import { MeetingCancelActions } from './MeetingCancelActions'
 import { MeetingAttendanceActions } from './MeetingAttendanceActions'
+import { MeetingPlaceMap } from './MeetingPlaceMap'
 
-// 밥약 상세(19번 V3). 시안(지도·식당 사진)은 피그마 한도로 대조하지 못해,
+// 밥약 상세(19번 V3). 시안(지도·식당 사진) 중 지도는 MeetingPlaceMap 이 맡는다(8번).
 // 목록 카드와 같은 토큰으로 식당·장소·시각·참여자를 나눠 보이고 뒤로 가기를 아이콘 버튼으로 둔다.
 export function MeetingDetailView({
     meeting,
@@ -133,6 +134,14 @@ export function MeetingDetailView({
                         </dd>
                     </div>
                 </dl>
+                {/* 약속 장소 지도(8번). 취소된 약속은 갈 곳이 없어 내지 않는다 */}
+                {!cancelled && data.restaurant && (
+                    <MeetingPlaceMap
+                        restaurant={data.restaurant}
+                        place={data.restaurantPlace}
+                        isPast={data.isCompleted}
+                    />
+                )}
                 <div className="flex flex-col gap-8">
                     <span className="text-caption-medium text-gray-5">
                         함께하는 친구

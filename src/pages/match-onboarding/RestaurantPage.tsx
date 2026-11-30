@@ -1,7 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { RestaurantCard } from '@/components'
+import { RestaurantMap } from '@/components/features/onboarding/RestaurantMap'
 import { useSocket } from '@/contexts/SocketContext'
+import { isValidPoint } from '@/lib/kakaoMapLinks'
+import { useAuthStore } from '@/store'
 
 interface Restaurant {
     id: string
@@ -14,6 +17,11 @@ interface Restaurant {
     phone: string
     selectUsers: string[]
     place_url?: string
+    // Socket 이 카카오 검색 결과에 붙여 보내는 좌표(lat·lng). 없으면 카카오 원본 x(경도)·y(위도)
+    lat?: number
+    lng?: number
+    x?: string
+    y?: string
 }
 type RestaurantPickUpdatedDto = RestaurantPickUpdate[]
 
@@ -36,7 +44,8 @@ export function RestaurantPage() {
         return () => clearTimeout(timer)
     }, [retrying])
 
-    const { initialState, socket, reconnect, withSeq } = useSocket()
+    const { initialState, socket, reconnect, withSeq, finalState } = useSocket()
+    const { userId } = useAuthStore()
     useEffect(() => {
         if (initialState && initialState.stage === 'restaurant') {
             const state = initialState.initialState
@@ -90,9 +99,128 @@ export function RestaurantPage() {
             socket.off('restaurant-pick-updated', handlePickUpdated)
         }
     }, [socket])
+    // 지도(7번): 목록 번호와 같은 숫자 핀. 좌표가 없는 식당은 핀만 뺀다
+    const points = useMemo(
+        () =>
+            restaurantList.map((restaurant, index) => ({
+                id: restaurant.id,
+                name: restaurant.place_name,
+                lat: Number(restaurant.lat ?? restaurant.y),
+                lng: Number(restaurant.lng ?? restaurant.x),
+                order: index + 1
+            })),
+        [restaurantList]
+    )
+    // 만남 장소 좌표. Socket 은 들어올 때와 단계가 바뀔 때 final.location 에 lat·lng 를 함께 보낸다
+    const meetingLocation = finalState?.location
+    const meetingPlace = useMemo(
+        () =>
+            meetingLocation?.lat !== undefined &&
+            meetingLocation?.lng !== undefined
+                ? { lat: meetingLocation.lat, lng: meetingLocation.lng }
+                : null,
+        [meetingLocation?.lat, meetingLocation?.lng]
+    )
+    const myPickId =
+        (userId &&
+            restaurantList.find(r => r.selectUsers.includes(userId))?.id) ||
+        null
+    const [activeId, setActiveId] = useState<string | null>(null)
+    // 핀이나 번호를 눌러 고른 직후에는 스크롤 위치로 강조를 덮어쓰지 않는다
+    const manualUntilRef = useRef(0)
+    const listRef = useRef<HTMLDivElement>(null)
+
+    // 스크롤 연동: 지도 바로 아래를 지나는 카드를 '보고 있는 식당'으로 삼는다
+    useEffect(() => {
+        if (restaurantList.length === 0) return
+        let frame = 0
+        const pick = () => {
+            frame = 0
+            if (Date.now() < manualUntilRef.current) return
+            const list = listRef.current
+            if (!list) return
+            const map = list.querySelector('[data-testid="restaurant-map"]')
+            const line = (map?.getBoundingClientRect().bottom ?? 0) + 8
+            const cards = list.querySelectorAll<HTMLElement>(
+                '[data-restaurant-id]'
+            )
+            for (const card of cards) {
+                const rect = card.getBoundingClientRect()
+                // 절반 넘게 지도 아래로 보이는 첫 카드
+                if (rect.bottom - line > rect.height / 2) {
+                    const id = card.dataset.restaurantId ?? null
+                    setActiveId(prev => (prev === id ? prev : id))
+                    return
+                }
+            }
+        }
+        const onScroll = () => {
+            if (!frame) frame = requestAnimationFrame(pick)
+        }
+        // 처음 들어왔을 때도 지도 아래 첫 카드를 강조한다
+        onScroll()
+        // 페이지를 굴리는 요소가 window 가 아닐 수도 있어 문서 전체에서 잡는다(capture)
+        document.addEventListener('scroll', onScroll, {
+            passive: true,
+            capture: true
+        })
+        return () => {
+            document.removeEventListener('scroll', onScroll, { capture: true })
+            if (frame) cancelAnimationFrame(frame)
+        }
+    }, [restaurantList.length])
+
+    const [mapAvailable, setMapAvailable] = useState(false)
+    const pointIds = useMemo(
+        () =>
+            new Set(
+                points.filter(p => isValidPoint(p.lat, p.lng)).map(p => p.id)
+            ),
+        [points]
+    )
+    const showOnMap = useCallback((id: string) => {
+        manualUntilRef.current = Date.now() + 800
+        setActiveId(id)
+    }, [])
+    // 핀을 누르면 그 카드를 목록 가운데로 가져온다(투표는 하지 않는다)
+    const onPinClick = useCallback(
+        (id: string) => {
+            showOnMap(id)
+            const card = listRef.current?.querySelector<HTMLElement>(
+                `[data-restaurant-id="${CSS.escape(id)}"]`
+            )
+            if (!card) return
+            const reduce = window.matchMedia?.(
+                '(prefers-reduced-motion: reduce)'
+            ).matches
+            // 위에 붙은 지도에 가리지 않도록 지도 높이만큼 띄워서 세운다
+            const map = listRef.current?.querySelector<HTMLElement>(
+                '[data-testid="restaurant-map"]'
+            )
+            card.style.scrollMarginTop = `${(map?.offsetHeight ?? 0) + 12}px`
+            card.scrollIntoView({
+                block: 'start',
+                behavior: reduce ? 'auto' : 'smooth'
+            })
+        },
+        [showOnMap]
+    )
+
     return (
         <>
-            <div className="flex flex-col gap-10">
+            <div
+                ref={listRef}
+                className="flex flex-col gap-10">
+                {restaurantList.length > 0 && (
+                    <RestaurantMap
+                        points={points}
+                        meetingPlace={meetingPlace}
+                        activeId={activeId}
+                        myPickId={myPickId}
+                        onPinClick={onPinClick}
+                        onAvailableChange={setMapAvailable}
+                    />
+                )}
                 {/* 검색 실패·후보 없음은 빈 목록 대신 안내(D2). 검색 실패 토스트는 이 단계에서 띄우지 않는다(CE-06) */}
                 {restaurantList.length === 0 && (searchFailed || loaded) && (
                     <div className="rounded-12 flex flex-col items-center gap-12 bg-white p-16">
@@ -120,11 +248,23 @@ export function RestaurantPage() {
                         )}
                     </div>
                 )}
-                {restaurantList.map(restaurant => (
+                {restaurantList.map((restaurant, index) => (
                     <RestaurantCard
                         key={restaurant.id}
                         restaurant={restaurant}
-                        onClick={onClickRestaurant}
+                        onClick={restaurant => {
+                            // 투표한 식당을 지도에서도 바로 보여 준다
+                            showOnMap(restaurant.id)
+                            onClickRestaurant(restaurant)
+                        }}
+                        order={index + 1}
+                        // 지도를 못 띄우거나 좌표가 없는 식당은 '지도에서 보기' 번호 버튼을 내지 않는다
+                        onShowOnMap={
+                            mapAvailable && pointIds.has(restaurant.id)
+                                ? restaurant => showOnMap(restaurant.id)
+                                : undefined
+                        }
+                        active={activeId === restaurant.id}
                     />
                 ))}
             </div>

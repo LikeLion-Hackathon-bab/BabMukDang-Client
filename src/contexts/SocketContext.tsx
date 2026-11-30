@@ -176,7 +176,13 @@ type StageData =
 type FinalState = {
     date?: string
     time?: string
-    location?: { address?: string; placeName?: string }
+    // lat·lng: 만남 장소 좌표(식당 고르기 지도의 '만남' 핀)
+    location?: {
+        address?: string
+        placeName?: string
+        lat?: number
+        lng?: number
+    }
     menu?: { label: string }
     excludeMenu?: { label: string }[]
     restaurant?: { place_name: string; name?: string }

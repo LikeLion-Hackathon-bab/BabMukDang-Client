@@ -20,6 +20,15 @@ export type MeetingCompletion =
     | 'CANCELLED'
 export type MyAttendance = 'ATTENDED' | 'ABSENT'
 
+// 확정한 식당 위치(지도용). 좌표를 저장하기 전에 확정된 밥약과 옛 서버에는 없다(null).
+export interface MeetingRestaurantPlace {
+    placeId?: string | null
+    lat: number
+    lng: number
+    address?: string | null
+    placeUrl?: string | null
+}
+
 export interface MeetingResponse {
     id: number
     participants: MeetingParticipant[]
@@ -44,6 +53,7 @@ export interface MeetingResponse {
     // 확인 마감(오프셋 포함 ISO 8601)
     attendanceDeadline?: string
     attendedCount?: number
+    restaurantPlace?: MeetingRestaurantPlace | null
 }
 
 export interface AttendanceResult {

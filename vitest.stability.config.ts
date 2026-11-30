@@ -32,6 +32,8 @@ export default defineConfig({
             'src/pages/match-onboarding/voteRetryGuard.test.tsx',
             'src/pages/match-onboarding/MenuReroll.test.tsx',
             'src/components/shared/RestaurantCard.blank.test.tsx',
+            // 식당 고르기 지도 번호 버튼(7번)
+            'src/components/shared/RestaurantCard.map.test.tsx',
             'src/query/mealStatusQuery.test.tsx',
             'src/components/features/matching/announcement/seatAlert.ui.test.tsx',
             'src/pages/navigation/MatchingPage.deeplink.test.tsx',
