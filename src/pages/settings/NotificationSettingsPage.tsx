@@ -25,12 +25,13 @@ const GROUPS: { key: GroupKey; label: string; description: string }[] = [
     {
         key: 'activity',
         label: '활동',
-        description: '좋아요, 댓글, 답글, 태그'
+        description: '좋아요, 댓글, 답글, 태그, 친구 요청'
     },
     {
         key: 'meal',
         label: '밥약',
-        description: '공고 참여, 매칭, 초대, 약속 조율과 확정, 약속 전 알림'
+        description:
+            '공고 참여·변경·취소, 매칭, 초대, 약속 조율·확정·취소, 약속 전 알림'
     },
     {
         key: 'benefit',

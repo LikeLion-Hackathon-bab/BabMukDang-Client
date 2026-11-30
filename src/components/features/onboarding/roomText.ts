@@ -41,6 +41,21 @@ export const STAGE_RESULT_KEY: Record<string, string> = {
     restaurant: 'restaurant'
 }
 
+// 주소 두 번째 조각(단계)에 맞는 안내 문구. 공고방(announcement)과 초대방(invitation)은 문구 표가 다르다.
+// 없는 단계면 undefined(제목·설명을 그리지 않음)
+export function routeTextByMatchType(
+    matchType: 'announcement' | 'invitation',
+    pathname: string,
+    announcementMap: Record<string, string>,
+    invitationMap: Record<string, string>
+): string | undefined {
+    const map = matchType === 'announcement' ? announcementMap : invitationMap
+    const stage = pathname.split('/')[2]
+    return Object.prototype.hasOwnProperty.call(map, stage)
+        ? map[stage]
+        : undefined
+}
+
 // SocketContext finalStateMessage 중 결과 토스트가 쓰는 값
 export type StageResult = {
     date?: string

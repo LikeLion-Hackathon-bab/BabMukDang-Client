@@ -1,0 +1,121 @@
+import {
+    cleanup,
+    fireEvent,
+    render,
+    screen,
+    waitFor
+} from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { AxiosError, type AxiosResponse } from 'axios'
+
+const createReport = vi.fn()
+vi.mock('@/apis/report', () => ({
+    createReport: (body: unknown) => createReport(body)
+}))
+
+import { ReportSheet } from './ReportSheet'
+
+function renderSheet() {
+    const onClose = vi.fn()
+    const onReported = vi.fn()
+    const cache = new QueryClient({
+        defaultOptions: {
+            queries: { retry: false },
+            mutations: { retry: false }
+        }
+    })
+    render(
+        <QueryClientProvider client={cache}>
+            <ReportSheet
+                target={{ type: 'COMMENT', id: 7 }}
+                onClose={onClose}
+                onReported={onReported}
+            />
+        </QueryClientProvider>
+    )
+    return { onClose, onReported }
+}
+
+function apiError(status: number, code: string) {
+    return new AxiosError('fail', 'ERR_BAD_REQUEST', undefined, undefined, {
+        status,
+        data: { code, message: '' }
+    } as AxiosResponse)
+}
+
+describe('신고 시트', () => {
+    afterEach(() => {
+        cleanup()
+        createReport.mockReset()
+    })
+
+    it('기타를 고르면 내용을 적어야 보낸다', async () => {
+        createReport.mockResolvedValue({ code: 201, message: '', data: {} })
+        const { onReported, onClose } = renderSheet()
+        expect(
+            screen.getByRole('dialog', { name: '댓글 신고하기' })
+        ).toBeTruthy()
+
+        fireEvent.click(screen.getByLabelText('기타(직접 입력)'))
+        fireEvent.click(screen.getByRole('button', { name: '신고하기' }))
+        expect(screen.getByRole('alert').textContent).toBe(
+            '기타를 고르면 신고 내용을 적어 주세요.'
+        )
+        expect(createReport).not.toHaveBeenCalled()
+
+        fireEvent.change(screen.getByLabelText(/신고 내용/), {
+            target: { value: '  광고 링크를 계속 올려요  ' }
+        })
+        fireEvent.click(screen.getByRole('button', { name: '신고하기' }))
+        await waitFor(() => expect(onReported).toHaveBeenCalledTimes(1))
+        expect(createReport).toHaveBeenCalledWith({
+            targetType: 'COMMENT',
+            targetId: 7,
+            reason: 'ETC',
+            detail: '광고 링크를 계속 올려요'
+        })
+        expect(onClose).toHaveBeenCalled()
+    })
+
+    it('사유를 고르지 않으면 보내지 않는다', () => {
+        renderSheet()
+        fireEvent.click(screen.getByRole('button', { name: '신고하기' }))
+        expect(screen.getByRole('alert').textContent).toBe(
+            '신고 사유를 골라 주세요.'
+        )
+        expect(createReport).not.toHaveBeenCalled()
+    })
+
+    it('이미 신고한 대상(409)이면 안내하고 시트를 닫지 않는다', async () => {
+        createReport.mockRejectedValue(apiError(409, 'REPORT_DUPLICATE'))
+        const { onReported, onClose } = renderSheet()
+        fireEvent.click(screen.getByLabelText('스팸·광고'))
+        fireEvent.click(screen.getByRole('button', { name: '신고하기' }))
+        await waitFor(() =>
+            expect(screen.getByRole('alert').textContent).toBe(
+                '이미 신고한 대상이에요.'
+            )
+        )
+        expect(createReport).toHaveBeenCalledWith({
+            targetType: 'COMMENT',
+            targetId: 7,
+            reason: 'SPAM',
+            detail: undefined
+        })
+        expect(onReported).not.toHaveBeenCalled()
+        expect(onClose).not.toHaveBeenCalled()
+    })
+
+    it('너무 많이 신고하면(429) 내일 다시 하라고 안내한다', async () => {
+        createReport.mockRejectedValue(apiError(429, 'REPORT_TOO_MANY'))
+        renderSheet()
+        fireEvent.click(screen.getByLabelText('사기·거래 유도'))
+        fireEvent.click(screen.getByRole('button', { name: '신고하기' }))
+        await waitFor(() =>
+            expect(screen.getByRole('alert').textContent).toContain(
+                '내일 다시 시도해 주세요.'
+            )
+        )
+    })
+})

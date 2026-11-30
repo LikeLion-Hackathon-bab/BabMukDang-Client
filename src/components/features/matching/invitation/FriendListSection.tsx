@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { GROUP_INVITEE_MAX, GROUP_INVITEE_MIN } from '@/apis/invitation'
 import { FriendCard } from './InvitationFriendCard'
 import { FilterList, SearchInput } from '@/components'
 import { INVITATION_FILTER_LIST } from '@/constants/filters'
@@ -17,6 +19,20 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
         label: string
     }>(INVITATION_FILTER_LIST[0])
     const [search, handleSearch] = useState('')
+    // 그룹 초대(TimeToEat #399): 친구 2~5명을 골라 한 번에 보낸다
+    const [picking, setPicking] = useState(false)
+    const [picked, setPicked] = useState<number[]>([])
+    const navigate = useNavigate()
+    const toggle = (id: number) =>
+        setPicked(list =>
+            list.includes(id)
+                ? list.filter(x => x !== id)
+                : list.length >= GROUP_INVITEE_MAX
+                  ? list
+                  : [...list, id]
+        )
+    const canSend =
+        picked.length >= GROUP_INVITEE_MIN && picked.length <= GROUP_INVITEE_MAX
     const keyword = search.trim()
     const visibleFriends = friendList
         .filter(friend => friend.userName.includes(keyword))
@@ -35,7 +51,23 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
     return (
         <div className="flex w-full flex-col gap-16">
             <div className="flex flex-col gap-16">
-                <span className="text-title2-bold text-gray-8">친구 목록</span>
+                <div className="flex flex-row items-center justify-between">
+                    <span className="text-title2-bold text-gray-8">
+                        친구 목록
+                    </span>
+                    {friendList.some(f => f.memberId > 0) && (
+                        <button
+                            type="button"
+                            aria-pressed={picking}
+                            onClick={() => {
+                                setPicking(p => !p)
+                                setPicked([])
+                            }}
+                            className="text-caption-semibold text-primary-700 bg-primary-100 rounded-8 min-h-44 px-12">
+                            {picking ? '고르기 그만' : '여러 명 함께 초대'}
+                        </button>
+                    )}
+                </div>
                 <SearchInput
                     handleSearch={handleSearch}
                     placeholder="친구 검색하기"
@@ -61,11 +93,35 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                             <FriendCard
                                 friend={friend}
                                 key={friend.memberId}
+                                picking={picking}
+                                picked={picked.includes(friend.memberId)}
+                                onPick={() => toggle(friend.memberId)}
                             />
                         ))
                     )}
                 </div>
             </div>
+            {picking && (
+                <div className="bg-gray-1 sticky bottom-70 flex flex-col gap-6 py-8">
+                    <p
+                        role="status"
+                        className="text-caption-medium text-gray-6 text-center">
+                        {picked.length}명 골랐어요 · {GROUP_INVITEE_MIN}~
+                        {GROUP_INVITEE_MAX}명까지 함께 초대할 수 있어요
+                    </p>
+                    <button
+                        type="button"
+                        disabled={!canSend}
+                        onClick={() =>
+                            navigate(
+                                `/send-group-invitation?to=${picked.join(',')}`
+                            )
+                        }
+                        className="rounded-12 min-h-44 bg-black p-12 text-white disabled:opacity-50">
+                        {picked.length}명에게 그룹 초대장 쓰기
+                    </button>
+                </div>
+            )}
         </div>
     )
 }

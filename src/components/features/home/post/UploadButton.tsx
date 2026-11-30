@@ -11,6 +11,9 @@ type UploadMethod = 'ALBUM' | 'CAMERA'
 // 시안 홈 1060:14145: + 버튼을 누르면 "사진 보관함 / 사진 찍기" 드롭다운이 열린다.
 // 사진 찍기는 capture="environment" 로 휴대폰 뒤 카메라를 바로 열고 업로드 유형을 CAMERA 로 보낸다(D33).
 // capture 를 모르는 데스크톱 브라우저는 일반 파일 선택 창을 연다.
+// 글쓰기 버튼이 둘 이상 떠 있어도 마지막 것이 사라질 때만 토스트 자리를 되돌린다
+let mountedButtons = 0
+
 export function UploadButton() {
     const navigate = useNavigate()
     const { setImage, setMethod } = useArticleStore()
@@ -22,6 +25,19 @@ export function UploadButton() {
     const albumInputRef = useRef<HTMLInputElement>(null)
     const cameraInputRef = useRef<HTMLInputElement>(null)
     const firstItemRef = useRef<HTMLButtonElement>(null)
+
+    // 이 버튼(bottom-110, 높이 60)이 있는 동안 토스트를 그 위로 올린다.
+    // 겹치면 "되돌리기" 같은 토스트 버튼을 이 버튼이 덮어 누를 수 없었다.
+    useEffect(() => {
+        const root = document.documentElement
+        mountedButtons += 1
+        root.style.setProperty('--toast-bottom', '182px')
+        return () => {
+            mountedButtons -= 1
+            if (mountedButtons === 0)
+                root.style.removeProperty('--toast-bottom')
+        }
+    }, [])
 
     useEffect(() => {
         if (!open) return
@@ -58,7 +74,7 @@ export function UploadButton() {
         async (e: React.ChangeEvent<HTMLInputElement>) => {
             const file = e.target.files?.[0]
             if (!file) return
-            // 너무 큰 파일·빈 파일·열 수 없는 HEIC는 고르는 순간 알려 준다. 10MB 상한은 줄인 뒤에 다시 본다.
+            // 너무 큰 파일·빈 파일·열 수 없는 사진(HEIC, 이름만 .jpg 인 파일 등)은 고르는 순간 알려 준다. 10MB 상한은 줄인 뒤에 다시 본다.
             try {
                 checkPickedFile(file)
                 await checkPickedImageReadable(file)
