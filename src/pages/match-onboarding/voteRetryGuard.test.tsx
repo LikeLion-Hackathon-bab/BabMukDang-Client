@@ -19,6 +19,7 @@ const fire = (e: string, data: unknown) =>
         for (const h of handlers.get(e) ?? []) h(data)
     })
 const ctx = {
+    withSeq: <T,>(p: T) => p,
     socket,
     initialState: null as unknown,
     reconnect: vi.fn()

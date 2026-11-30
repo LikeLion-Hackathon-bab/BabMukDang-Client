@@ -75,7 +75,8 @@ function JoinCompleteModalContent({
                 </div>
 
                 {/* Illustration */}
-                <BellColorIcon className="mb-8" />
+                {/* 참여가 끝난 순간 종이 한 번 흔들린다 */}
+                <BellColorIcon className="motion-ring mb-8" />
 
                 {/* CTA */}
                 <MutalButtonSmall
