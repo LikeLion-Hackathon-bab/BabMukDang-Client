@@ -565,7 +565,7 @@ export function MenuRecommendPage() {
                                     </span>
                                     {recentBadge(item)}
                                     {reasonsOf(item)[0] && (
-                                        <span className="text-caption-medium text-gray-4 min-w-0 break-words">
+                                        <span className="text-caption-medium text-gray-5 min-w-0 break-words">
                                             {reasonsOf(item)[0]}
                                         </span>
                                     )}
