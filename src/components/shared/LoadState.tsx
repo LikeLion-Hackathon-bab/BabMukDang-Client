@@ -12,8 +12,9 @@ export function LoadingText({
     return (
         <p
             role="status"
+            // 빨리 끝나는 요청에서 문구가 번쩍이지 않게 스켈레톤과 같이 0.15초 뒤에 보인다
             className={cn(
-                'text-body2-medium text-gray-5 py-40 text-center',
+                'skeleton-delay text-body2-medium text-gray-5 py-40 text-center',
                 className
             )}>
             {text}
