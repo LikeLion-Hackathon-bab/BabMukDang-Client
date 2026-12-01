@@ -24,7 +24,7 @@ import {
 import { SentInvitationList } from '@/components/features/matching/invitation/SentInvitationList'
 import { useFriendMeals } from '@/query/friendsQuery'
 import { FriendDiscoverySection } from '@/components/features/friend'
-import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { LoadError } from '@/components/shared/LoadState'
 import {
     AnnouncementCardSkeleton,
     ListRowSkeleton,
@@ -209,7 +209,9 @@ function InvitationTab() {
                 )}
                 {/* 보낸 초대장: 대기 중 취소, 끝난 초대 다시 보내기(TimeToEat #344) */}
                 {sent.isLoading ? (
-                    <LoadingText text="보낸 초대장을 불러오는 중…" />
+                    <LoadingSkeleton text="보낸 초대장을 불러오는 중…">
+                        <ListRowSkeleton rows={1} />
+                    </LoadingSkeleton>
                 ) : sent.isError && !sent.data ? (
                     <LoadError
                         text="보낸 초대장을 불러오지 못했어요."
