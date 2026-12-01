@@ -7,6 +7,10 @@ import { getNotifications, type LocalNewsType } from '@/apis/notification'
 import { RelativeTime } from '@/components/shared/RelativeTime'
 import { isInternalPath, safeExternalUrl } from './notificationKinds'
 import { localNewsStatus } from './localNewsPeriod'
+import {
+    LoadingSkeleton,
+    NotificationRowSkeleton
+} from '@/components/shared/Skeleton'
 
 // 시안 필터 3개 ↔ 기획 문서 §14.3 다섯 분류 매핑(DECISIONS.md 참고).
 export const LOCAL_NEWS_TYPES_BY_FILTER: Record<string, LocalNewsType[]> = {
@@ -30,7 +34,12 @@ export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
         queryKey: ['notifications', 'LOCAL_NEWS', filterKey, types],
         queryFn: () => getNotifications('LOCAL_NEWS', types)
     })
-    if (news.isLoading) return <p className="px-20">소식을 불러오는 중…</p>
+    if (news.isLoading)
+        return (
+            <LoadingSkeleton text="소식을 불러오는 중…">
+                <NotificationRowSkeleton />
+            </LoadingSkeleton>
+        )
     if (news.isError)
         return (
             <button
