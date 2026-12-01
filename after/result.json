@@ -1,0 +1,44 @@
+{
+ "noti_firstFrameOpacity": "0",
+ "noti_700ms_opacity": "1",
+ "noti_status": [
+  "알림을 불러오는 중…"
+ ],
+ "noti_pulse": "pulse",
+ "meeting_firstFrameOpacity": "0",
+ "meeting_700ms_opacity": "1",
+ "meeting_status": [
+  "밥약을 불러오는 중…"
+ ],
+ "meeting_pulse": "pulse",
+ "profile_firstFrameOpacity": "0",
+ "profile_700ms_opacity": "1",
+ "profile_status": [
+  "프로필을 불러오는 중…"
+ ],
+ "profile_pulse": "pulse",
+ "coupon_firstFrameOpacity": "0",
+ "coupon_700ms_opacity": "1",
+ "coupon_status": [
+  "쿠폰을 불러오는 중…"
+ ],
+ "coupon_pulse": "pulse",
+ "bob-history_firstFrameOpacity": "1",
+ "bob-history_700ms_opacity": "1",
+ "bob-history_status": [
+  "밥 인증 내역을 불러오는 중…"
+ ],
+ "bob-history_pulse": "pulse",
+ "friend-profile_firstFrameOpacity": "0",
+ "friend-profile_700ms_opacity": "1",
+ "friend-profile_status": [
+  "친구 프로필을 불러오는 중…"
+ ],
+ "friend-profile_pulse": "pulse",
+ "friend-requests_firstFrameOpacity": "0",
+ "friend-requests_700ms_opacity": "1",
+ "friend-requests_status": [
+  "받은 요청을 불러오는 중…"
+ ],
+ "friend-requests_pulse": "pulse"
+}
