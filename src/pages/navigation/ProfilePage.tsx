@@ -16,6 +16,10 @@ import {
 import { useMyChallenge } from '@/query/challengeQuery'
 import { Link } from 'react-router-dom'
 import { useLogoutAccount } from '@/pages/settings/useLogoutAccount'
+import {
+    LoadingSkeleton,
+    ProfileSectionSkeleton
+} from '@/components/shared/Skeleton'
 
 export function ProfilePage() {
     const { hideHeader, resetHeader } = useHeader()
@@ -75,21 +79,19 @@ export function ProfilePage() {
                     allergies={allergies}
                     isFriend={false}
                 />
-            ) : (
+            ) : isError ? (
                 <section className="w-app -ml-20 flex h-200 flex-col items-center justify-center gap-12 bg-white py-20">
-                    {isError ? (
-                        <button
-                            type="button"
-                            className="text-body2-medium text-gray-6"
-                            onClick={() => refetch()}>
-                            프로필을 불러오지 못했어요. 다시 불러오기
-                        </button>
-                    ) : (
-                        <span className="text-body2-medium text-gray-4">
-                            프로필을 불러오는 중…
-                        </span>
-                    )}
+                    <button
+                        type="button"
+                        className="text-body2-medium text-gray-6"
+                        onClick={() => refetch()}>
+                        프로필을 불러오지 못했어요. 다시 불러오기
+                    </button>
                 </section>
+            ) : (
+                <LoadingSkeleton text="프로필을 불러오는 중…">
+                    <ProfileSectionSkeleton />
+                </LoadingSkeleton>
             )}
             <ProfileButtonSection
                 friends={

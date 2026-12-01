@@ -20,6 +20,10 @@ import { NotiEmptyState } from '@/components/features/home/noti/NotiEmptyState'
 import { FINISHED_ROOM_NOTICE } from '@/components/features/notification/useOpenNotification'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { enterRoomPath } from '@/apis/invitation'
+import {
+    LoadingSkeleton,
+    NotificationRowSkeleton
+} from '@/components/shared/Skeleton'
 
 const isFinishedRoom = (e: unknown) =>
     [404, 409, 410].includes(apiErrorOf(e).status ?? 0)
@@ -197,7 +201,11 @@ export function NotiStoragePage() {
             )}
             {/* 전체 소식을 받기 전에는 칩을 그리지 않는다(빈 상태로 바뀌며 칩이 깜빡이지 않게) */}
             {tab === 'local' && allLocalNews.isLoading && (
-                <p className="px-20 py-16">소식을 불러오는 중…</p>
+                <LoadingSkeleton
+                    text="소식을 불러오는 중…"
+                    className="pt-16">
+                    <NotificationRowSkeleton />
+                </LoadingSkeleton>
             )}
             {tab === 'local' && !allLocalNews.isLoading && !noLocalNews && (
                 <>

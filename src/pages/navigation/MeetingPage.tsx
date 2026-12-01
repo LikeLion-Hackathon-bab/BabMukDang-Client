@@ -19,6 +19,11 @@ import {
 
 import { useAuthStore } from '@/store'
 import { apiErrorOf } from '@/lib/serverCopy'
+import {
+    LoadingSkeleton,
+    MeetingCardSkeleton,
+    SkeletonBlock
+} from '@/components/shared/Skeleton'
 
 export function MeetingPage() {
     const { resetHeader, hideHeader } = useHeader()
@@ -84,9 +89,12 @@ export function MeetingPage() {
         )
     if (isLoading)
         return (
-            <p className="text-body2-medium text-gray-5 py-40 text-center">
-                밥약을 불러오는 중…
-            </p>
+            <LoadingSkeleton
+                text="밥약을 불러오는 중…"
+                className="flex flex-col gap-16 pt-24">
+                <SkeletonBlock className="h-28 w-96" />
+                <MeetingCardSkeleton />
+            </LoadingSkeleton>
         )
     if (error)
         return (

@@ -6,7 +6,7 @@ import type { FriendRequestBox, FriendRequestItem } from '@/apis/friends'
 import { useFriendRequests } from '@/query/friendsQuery'
 import { TabHeader } from '@/components/shared/TabHeader'
 import { Avatar } from '@/components/shared/Avatar'
-import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { LoadError } from '@/components/shared/LoadState'
 import {
     RelationButtons,
     friendProfilePath,
@@ -14,6 +14,7 @@ import {
 } from '@/components/features/friend'
 import { mutualFriendText } from '@/lib/friendRequestCopy'
 import { formatReportDate } from '@/lib/reportCopy'
+import { ListRowSkeleton, LoadingSkeleton } from '@/components/shared/Skeleton'
 
 const TABS: { key: FriendRequestBox; label: string }[] = [
     { key: 'received', label: '받은 요청' },
@@ -62,7 +63,14 @@ function RequestList({ box }: { box: FriendRequestBox }) {
     const { data, isLoading, isError, refetch } = useFriendRequests(box)
     const list = data?.data ?? []
     const what = box === 'sent' ? '보낸 요청' : '받은 요청'
-    if (isLoading) return <LoadingText text={`${what}을 불러오는 중…`} />
+    if (isLoading)
+        return (
+            <LoadingSkeleton
+                text={`${what}을 불러오는 중…`}
+                className="px-20 pt-16">
+                <ListRowSkeleton />
+            </LoadingSkeleton>
+        )
     if (isError && !data)
         return (
             <LoadError

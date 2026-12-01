@@ -16,6 +16,10 @@ import {
 } from './useOpenNotification'
 import { NotificationKindIcon } from './NotificationKindIcon'
 import { notificationKind } from './notificationKinds'
+import {
+    LoadingSkeleton,
+    NotificationRowSkeleton
+} from '@/components/shared/Skeleton'
 
 // SCR-25 알림: 서비스 활동 알림 카드 목록(왼쪽으로 밀어 삭제, 누르면 읽음 처리 후 관련 화면).
 export function NotificationFeed() {
@@ -35,7 +39,12 @@ export function NotificationFeed() {
     // 헤더 배지와 같은 수를 보여 준다. 목록은 최근 50개까지라 배지 수가 더 정확하다.
     const unreadCount = useUnreadNotificationCount()
 
-    if (list.isLoading) return <p className="px-20">알림을 불러오는 중…</p>
+    if (list.isLoading)
+        return (
+            <LoadingSkeleton text="알림을 불러오는 중…">
+                <NotificationRowSkeleton />
+            </LoadingSkeleton>
+        )
     if (list.isError)
         return (
             <button
