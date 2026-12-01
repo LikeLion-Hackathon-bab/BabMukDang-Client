@@ -158,6 +158,7 @@ const ContentBlocker = ({ onOpenChat }: { onOpenChat: () => void }) => {
                 <div className="flex w-full flex-col items-center gap-12 py-40">
                     <LoadingText
                         text="대기실에 들어가는 중…"
+                        delay={false}
                         className="py-0"
                     />
                     <button

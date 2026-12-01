@@ -112,8 +112,8 @@ export function MeetingCardSkeleton({ rows = 3 }: { rows?: number }) {
                     key={i}
                     className="rounded-12 shadow-drop-1 flex w-full items-stretch bg-white">
                     <div className="flex w-88 shrink-0 flex-col items-center justify-center gap-12 py-16">
-                        <SkeletonBlock className="h-16 w-48" />
-                        <SkeletonBlock className="h-16 w-40" />
+                        <SkeletonBlock className="h-20 w-48" />
+                        <SkeletonBlock className="h-20 w-40" />
                     </div>
                     <div className="border-gray-2 my-8 border-l border-dashed" />
                     <div className="flex flex-1 flex-col justify-center gap-12 px-16 py-16">
@@ -130,9 +130,13 @@ export function MeetingCardSkeleton({ rows = 3 }: { rows?: number }) {
 export function ProfileSectionSkeleton() {
     return (
         <div className="w-app -ml-20 flex flex-col items-center gap-12 bg-white px-20 py-20">
-            <SkeletonBlock className="size-60 rounded-full" />
-            <SkeletonBlock className="h-22 w-96" />
-            <SkeletonBlock className="h-14 w-160" />
+            <div className="flex flex-col items-center gap-7">
+                <SkeletonBlock className="size-60 rounded-full" />
+                <div className="flex flex-col items-center gap-6">
+                    <SkeletonBlock className="h-22 w-96" />
+                    <SkeletonBlock className="h-14 w-160" />
+                </div>
+            </div>
             <SkeletonBlock className="rounded-12 h-72 w-full max-w-300" />
         </div>
     )
