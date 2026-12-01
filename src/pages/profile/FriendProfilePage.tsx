@@ -28,6 +28,10 @@ import {
 import { Avatar } from '@/components/shared/Avatar'
 import { LoadError } from '@/components/shared/LoadState'
 import { apiErrorOf } from '@/lib/serverCopy'
+import {
+    LoadingSkeleton,
+    ProfileSectionSkeleton
+} from '@/components/shared/Skeleton'
 
 // /friend-profile?memberId=… (친구 목록·회원 검색·친구 요청함·알림에서 진입)
 // 친구가 아니어도 열린다. 관계(GET /friends/relation/{id})에 따라 친구 요청·요청 취소·수락·거절 버튼을 보이고,
@@ -211,11 +215,9 @@ export function FriendProfilePage() {
         )
     if (isLoading || !profile)
         return (
-            <div className="flex h-full items-center justify-center">
-                <span className="text-body2-medium text-gray-5">
-                    친구 프로필을 불러오는 중…
-                </span>
-            </div>
+            <LoadingSkeleton text="친구 프로필을 불러오는 중…">
+                <ProfileSectionSkeleton />
+            </LoadingSkeleton>
         )
 
     const likes = likeLabels(profile)

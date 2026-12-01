@@ -17,6 +17,10 @@ import { useMyCoupons } from '@/query/couponQuery'
 import { couponConditionLines } from '@/lib/couponCode'
 import { useQueryClient } from '@tanstack/react-query'
 import { isCouponExpired } from '@/lib/couponExpiry'
+import {
+    CouponCardSkeleton,
+    LoadingSkeleton
+} from '@/components/shared/Skeleton'
 
 // 승인 안내를 보여 주는 시간(이 뒤에 쿠폰이 '사용 완료' 탭으로 옮겨 감)
 const APPROVED_NOTICE_MS = 2500
@@ -80,9 +84,9 @@ export function CouponStoragePage() {
                 className="self-start"
             />
             {isLoading && (
-                <span className="text-body2-medium text-gray-5">
-                    쿠폰을 불러오는 중…
-                </span>
+                <LoadingSkeleton text="쿠폰을 불러오는 중…">
+                    <CouponCardSkeleton />
+                </LoadingSkeleton>
             )}
             {isError && (
                 <button

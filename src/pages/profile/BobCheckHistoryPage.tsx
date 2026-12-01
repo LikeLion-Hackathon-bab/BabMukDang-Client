@@ -9,6 +9,10 @@ import { PeriodFilter } from '@/components/features/profile/PeriodFilter'
 import { usePeriodSearch } from '@/components/features/profile/usePeriodSearch'
 import { PERIOD_REJECTED, type PeriodKey } from '@/lib/statsPeriod'
 import { apiErrorOf } from '@/lib/serverCopy'
+import {
+    LoadingSkeleton,
+    PhotoGridSkeleton
+} from '@/components/shared/Skeleton'
 
 type HistoryType = 'written' | 'tagged'
 const HISTORY_TABS: { key: HistoryType; label: string }[] = [
@@ -220,9 +224,9 @@ function HistoryList({
     // 빈 상태·오류(19번 V4, 20번 BV7)
     if (isLoading)
         return (
-            <p className="text-body2-medium text-gray-5 py-40 text-center">
-                밥 인증 내역을 불러오는 중…
-            </p>
+            <LoadingSkeleton text="밥 인증 내역을 불러오는 중…">
+                <PhotoGridSkeleton />
+            </LoadingSkeleton>
         )
     if (apiErrorOf(error).code === 'INVALID_PERIOD')
         return (
