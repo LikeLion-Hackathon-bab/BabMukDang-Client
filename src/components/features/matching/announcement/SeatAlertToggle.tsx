@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 import { useQueryClient } from '@tanstack/react-query'
 import { Bell, BellOff } from 'lucide-react'
 import type { PostResponse } from '@/apis/dto'
@@ -64,13 +65,11 @@ export function SeatAlertToggle({
                 {/* 이름은 그대로 두고 켜짐은 aria-pressed 로 알린다(토글 버튼 이름을 바꾸지 않음) */}
                 빈자리 알림 받기
             </button>
-            {notice && (
-                <p
-                    role="status"
-                    className="text-caption-medium text-gray-6 text-center break-keep">
-                    {notice}
-                </p>
-            )}
+            {/* 켬·끔 결과는 버튼 아래에 남기지 않고 잠깐 뜨는 토스트로 알린다 */}
+            <ActionToast
+                message={notice || null}
+                onClose={() => setNotice('')}
+            />
         </div>
     )
 }

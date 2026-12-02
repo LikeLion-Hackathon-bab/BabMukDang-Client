@@ -86,6 +86,17 @@ export function useBottomSheet({
         )
     }
 
+    // 열린 시트 안 내용이 넘쳐 스크롤할 수 있으면 그 안의 터치는 시트를 끌지 않고 내용을 스크롤한다.
+    // 예전에는 touchstart·touchmove를 모두 preventDefault해서 휴대폰에서 시트 안을 스크롤할 수 없었다.
+    // 닫힌 시트(엿보이는 부분)를 누르면 여는 동작은 그대로 둔다.
+    const isOpenRef = useRef(isOpen)
+    isOpenRef.current = isOpen
+    const isInScrollableContent = (target: EventTarget | null) => {
+        if (!isOpenRef.current || !(target instanceof Element)) return false
+        const area = target.closest('[data-sheet-scroll]')
+        return !!area && area.scrollHeight > area.clientHeight + 1
+    }
+
     // 위치 추출 함수
     const getPosition = (event: any) => {
         return SUPPORT_TOUCH ? event.changedTouches[0].clientY : event.clientY
@@ -154,7 +165,11 @@ export function useBottomSheet({
             // 시작 이벤트
             const start$ = fromEvent(container, EVENTS.start).pipe(
                 // 인풋/텍스트에어리어/버튼 등에서는 드래그 시작 자체를 막아서 클릭/포커스가 가능하도록 함
-                filter((e: any) => !isInteractiveTarget(e.target)),
+                filter(
+                    (e: any) =>
+                        !isInteractiveTarget(e.target) &&
+                        !(SUPPORT_TOUCH && isInScrollableContent(e.target))
+                ),
                 map((e: any) => {
                     e.preventDefault()
                     const startY = getPosition(e)
