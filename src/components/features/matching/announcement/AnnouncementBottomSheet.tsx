@@ -1,4 +1,5 @@
 import { BottomSheet } from '../BottomSheet'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 import { springReasonCopy } from '@/lib/serverCopy'
 import {
     AddAnnouncementButton,
@@ -160,22 +161,20 @@ export function AnnouncementBottomSheet({
                             />
                         </>
                     )}
-                    {!isAdd && !editing && alreadyOpen && !notice && (
+                    {!isAdd && !editing && alreadyOpen && (
                         <p
                             role="status"
                             className="text-caption-medium text-gray-6 text-center break-keep whitespace-pre-line">
                             {alreadyOpen}
                         </p>
                     )}
-                    {notice && (
-                        <p
-                            role="status"
-                            className="text-caption-medium text-gray-6 text-center break-keep">
-                            {notice}
-                        </p>
-                    )}
                 </div>
             </div>
+            {/* 취소·수정 결과는 시트 안에 남기지 않고 잠깐 뜨는 토스트로 알린다 */}
+            <ActionToast
+                message={notice || null}
+                onClose={() => setNotice('')}
+            />
             <AnnouncementConfirm
                 open={confirmCancel}
                 id="cancel-announcement-modal"
