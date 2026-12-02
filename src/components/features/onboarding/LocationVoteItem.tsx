@@ -1,5 +1,6 @@
 import { HeartDefaultIcon, HeartFilledIcon } from '@/assets/icons'
 import { pressable } from '@/lib/pressable'
+import { PlaceTypeChip } from './PlaceTypeChip'
 
 // 지도 클릭 후보는 '새로운 위치 (위도, 경도)'라는 임시 이름이 붙는다. 그때는 주소만 보인다
 const isGeneratedName = (name?: string) =>
@@ -11,7 +12,12 @@ export function LocationVoteItem({
     isSelected,
     voteCount
 }: {
-    location: { id: string; address: string; placeName?: string }
+    location: {
+        id: string
+        address: string
+        placeName?: string
+        placeType?: { label?: unknown }
+    }
     handleLocationSelect: (id: string) => void
     isSelected: boolean
     // 표 수(location-vote-updated). 모르면 표시하지 않는다
@@ -37,7 +43,10 @@ export function LocationVoteItem({
             })}>
             <div className="flex items-center justify-between">
                 <div className="min-w-0 flex-1 break-words">
-                    <h2 className="text-body1-medium text-black">{title}</h2>
+                    <h2 className="text-body1-medium text-black">
+                        {title}
+                        <PlaceTypeChip location={location} />
+                    </h2>
                     {subtitle && (
                         <p className="text-caption-medium text-gray-5 mt-4">
                             {subtitle}

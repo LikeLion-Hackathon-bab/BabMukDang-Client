@@ -15,6 +15,8 @@ interface Restaurant {
     phone: string
     selectUsers: string[]
     place_url?: string
+    // 약속 장소로 고른 식당이라 서버가 맨 앞에 둔 후보
+    pinned?: boolean
 }
 // place_url 은 카카오 장소 페이지(외부 주소)다. 라우터 Link 대신 <a> 로 열고,
 // javascript: 같은 주소가 들어와도 링크가 되지 않게 http(s) 만 받는다.
@@ -95,6 +97,11 @@ export function RestaurantCard({
                         className="text-body1-bold min-w-0 text-left break-words text-black after:absolute after:inset-0 after:rounded-lg after:content-['']">
                         {restaurant.place_name}
                     </button>
+                    {restaurant.pinned && (
+                        <span className="text-caption-medium text-primary-700 bg-primary-100 shrink-0 rounded-full px-6 py-1">
+                            약속 장소
+                        </span>
+                    )}
                     <span className="text-caption-medium text-gray-3 shrink-0">
                         {restaurant.category_name?.split(' > ').pop() ||
                             restaurant.category_group_name}

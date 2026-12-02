@@ -22,6 +22,11 @@ interface LocationCandidateDto {
     lat: number
     lng: number
     address?: string
+    // 식당·카페면 서버가 식당 종류를 정해 메뉴판·식당 고르기에 쓴다. 서버는 분류 원문을 저장하지 않는다
+    placeId?: string
+    placeUrl?: string
+    categoryName?: string
+    categoryGroupCode?: string
 }
 
 interface PlaceResult {
@@ -29,6 +34,9 @@ interface PlaceResult {
     place_name: string
     address_name: string
     road_address_name: string
+    category_name?: string
+    category_group_code?: string
+    place_url?: string
     x: string
     y: string
     // 기준 좌표를 주고 찾으면 그 점에서의 거리(미터, 문자열)가 온다
@@ -216,7 +224,11 @@ export function LocationSelectionPage() {
             placeName: place.place_name,
             lat: Number(place.y),
             lng: Number(place.x),
-            address: place.road_address_name || place.address_name
+            address: place.road_address_name || place.address_name,
+            placeId: place.id,
+            placeUrl: place.place_url,
+            categoryName: place.category_name,
+            categoryGroupCode: place.category_group_code
         }
         socket?.emit('add-location-candidate', withSeq(locationData))
         setSearchResults([])

@@ -21,3 +21,17 @@ export function isAiRecommended(menu: {
     if (typeof menu.recommended === 'boolean') return menu.recommended
     return !FALLBACK_MENU_CODES.has(String(menu.code))
 }
+
+// 메뉴판 첫 상태의 place(새 Socket): 약속 장소가 식당이면 {placeName, label}. 모양이 다르면 null
+export function menuPlaceOf(
+    initialState: unknown
+): { placeName: string; label: string } | null {
+    const place = (initialState as { place?: unknown } | null)?.place as
+        | { placeName?: unknown; label?: unknown }
+        | undefined
+    if (!place || typeof place !== 'object') return null
+    const { placeName, label } = place
+    if (typeof placeName !== 'string' || !placeName.trim()) return null
+    if (typeof label !== 'string' || !label.trim()) return null
+    return { placeName: placeName.trim(), label: label.trim() }
+}
