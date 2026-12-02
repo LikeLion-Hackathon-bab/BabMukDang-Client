@@ -128,29 +128,43 @@ export function AnnouncementCard({
                     함께 하는 친구
                 </span>
 
-                <div className="rounded-20 border-primary-200 min-h-40 border p-8">
-                    <div className="flex flex-row flex-wrap gap-8">
-                        {announcement.participants.map((participant, index) => (
-                            <div
-                                key={index}
-                                className="flex min-w-0 items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
-                                {participant.profileImageUrl ? (
-                                    <img
-                                        loading="lazy"
-                                        decoding="async"
-                                        src={participant.profileImageUrl}
-                                        alt="profile"
-                                        className="size-20 rounded-full"
-                                    />
-                                ) : (
-                                    <ProfileDefaultIcon className="size-20" />
-                                )}
-                                <span className="text-body2-medium min-w-0 break-words break-keep">
-                                    {participant.name}
-                                </span>
-                            </div>
-                        ))}
-                    </div>
+                <div
+                    role="group"
+                    aria-label="함께 하는 친구"
+                    className="rounded-20 border-primary-200 min-h-40 border p-8">
+                    {announcement.participants.length === 0 ? (
+                        // 참여자가 없으면 빈 테두리만 보여 고장 난 것처럼 보였다. 나의 공고 카드와 같은 문구로 알려 준다
+                        <p className="text-caption-medium text-gray-5 py-4 text-center break-keep">
+                            아직 참여한 친구가 없어요
+                        </p>
+                    ) : (
+                        <ul className="flex flex-row flex-wrap gap-8">
+                            {announcement.participants.map(
+                                (participant, index) => (
+                                    <li
+                                        key={index}
+                                        className="flex min-w-0 items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
+                                        {participant.profileImageUrl ? (
+                                            <img
+                                                loading="lazy"
+                                                decoding="async"
+                                                src={
+                                                    participant.profileImageUrl
+                                                }
+                                                alt=""
+                                                className="size-20 rounded-full"
+                                            />
+                                        ) : (
+                                            <ProfileDefaultIcon className="size-20" />
+                                        )}
+                                        <span className="text-body2-medium min-w-0 break-words break-keep">
+                                            {participant.name}
+                                        </span>
+                                    </li>
+                                )
+                            )}
+                        </ul>
+                    )}
                 </div>
             </div>
         </div>
