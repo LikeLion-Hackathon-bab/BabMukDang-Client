@@ -113,6 +113,7 @@ export function RestaurantPage() {
     )
     // 만남 장소 좌표. Socket 은 들어올 때와 단계가 바뀔 때 final.location 에 lat·lng 를 함께 보낸다
     const meetingLocation = finalState?.location
+    const menuLabel: string | undefined = finalState?.menu?.label
     const meetingPlace = useMemo(
         () =>
             meetingLocation?.lat !== undefined &&
@@ -228,7 +229,9 @@ export function RestaurantPage() {
                             role={searchFailed ? 'alert' : 'status'}
                             className="text-body2-medium text-gray-6 text-center break-keep">
                             {searchFailed ||
-                                '만남 장소 근처에서 식당을 찾지 못했어요.'}
+                                (menuLabel
+                                    ? `만남 장소 2km 안에서 '${menuLabel}' 파는 식당을 찾지 못했어요. 위 '다시 고르기'로 메뉴를 바꿔 보세요.`
+                                    : '만남 장소 2km 안에서 식당을 찾지 못했어요.')}
                         </p>
                         {/* 검색 실패는 자동으로 다시 연결하지 않는다. 누를 때만 다시 들어가 다시 검색한다(socket-followups §2) */}
                         {searchFailed && (

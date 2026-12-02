@@ -9,6 +9,7 @@ vi.mock('@/assets/icons', async () => {
 vi.mock('../features/onboarding', () => ({ FriendProfileList: () => null }))
 
 import { RestaurantCard } from './RestaurantCard'
+import { useAuthStore } from '@/store'
 
 const restaurant = {
     id: 'r3',
@@ -57,5 +58,37 @@ describe('식당 카드 지도 번호 버튼(7번)', () => {
         expect(
             screen.queryByRole('button', { name: /지도에서 보기/ })
         ).toBeNull()
+    })
+})
+
+describe('내가 고른 식당 표시', () => {
+    afterEach(cleanup)
+
+    it('내가 고른 카드는 aria-pressed 와 "내 선택" 표시를 단다', () => {
+        useAuthStore.setState({ userId: '1' })
+        render(
+            <RestaurantCard
+                restaurant={{ ...restaurant, selectUsers: ['1'] }}
+                onClick={() => {}}
+                order={3}
+                active
+            />
+        )
+        expect(
+            screen
+                .getByRole('button', { name: '노원 손칼국수' })
+                .getAttribute('aria-pressed')
+        ).toBe('true')
+        expect(screen.getByTestId('my-pick-badge').textContent).toBe('내 선택')
+    })
+
+    it('고르지 않은 카드에는 표시가 없다', () => {
+        render(
+            <RestaurantCard
+                restaurant={restaurant}
+                onClick={() => {}}
+            />
+        )
+        expect(screen.queryByTestId('my-pick-badge')).toBeNull()
     })
 })

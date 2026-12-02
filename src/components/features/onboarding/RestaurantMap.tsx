@@ -46,12 +46,31 @@ const writeCollapsed = (value: boolean) => {
 // 핀 모양. 문자열 그대로 두어야 tailwind 가 class 를 찾는다.
 const PIN_BASE =
     'flex items-center justify-center rounded-full font-semibold leading-none shadow-drop-1 cursor-pointer select-none'
-const PIN_IDLE = 'size-24 bg-white border border-gray-3 text-gray-7 text-[12px]'
-const PIN_MINE = 'size-24 bg-primary-main text-white text-[12px]'
-const PIN_ACTIVE = 'size-32 bg-gray-8 text-white text-[14px]'
+// 색은 내 선택(주황)이 먼저, 크기는 지금 보고 있는 식당이 크다. 카드의 '내 선택' 표시와 같은 색이다.
+const PIN_SMALL = 'size-24 text-[12px]'
+const PIN_BIG = 'size-32 text-[14px]'
+const PIN_IDLE = 'bg-white border border-gray-3 text-gray-7'
+const PIN_MINE = 'bg-primary-main text-white ring-2 ring-white'
+const PIN_ACTIVE = 'bg-gray-8 text-white'
 
 const pinClass = (active: boolean, mine: boolean) =>
-    `${PIN_BASE} ${active ? PIN_ACTIVE : mine ? PIN_MINE : PIN_IDLE}${active && mine ? ' ring-2 ring-primary-main' : ''}`
+    `${PIN_BASE} ${active ? PIN_BIG : PIN_SMALL} ${mine ? PIN_MINE : active ? PIN_ACTIVE : PIN_IDLE}`
+
+// 처음 보여 줄 범위: 만남 장소에서 이 거리 안의 식당만 담는다(서버 검색 반경 2km + 여유).
+// 예전 방에 남은 먼 식당 때문에 지도가 서울 전체로 넓어지지 않게 한다.
+const FIT_RADIUS_M = 2500
+const distanceM = (
+    a: { lat: number; lng: number },
+    b: { lat: number; lng: number }
+) => {
+    const rad = Math.PI / 180
+    const dLat = (b.lat - a.lat) * rad
+    const dLng = (b.lng - a.lng) * rad
+    const h =
+        Math.sin(dLat / 2) ** 2 +
+        Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) ** 2
+    return 2 * 6371000 * Math.asin(Math.sqrt(h))
+}
 
 // 이 화면에서 쓰는 카카오 지도 기능만 적는다(SDK 에 타입이 없다)
 interface KakaoOverlay {
@@ -114,6 +133,7 @@ export const RestaurantMap = memo(function RestaurantMap({
         const bounds = new kakao.maps.LatLngBounds()
         let count = 0
         pinsRef.current.forEach(pin => {
+            if (meeting && distanceM(meeting, pin) > FIT_RADIUS_M) return
             bounds.extend(new kakao.maps.LatLng(pin.lat, pin.lng))
             count += 1
         })
@@ -123,11 +143,12 @@ export const RestaurantMap = memo(function RestaurantMap({
         }
         if (count === 0) return
         if (count === 1) {
+            // 만남 장소가 있으면 그곳을, 없으면 하나뿐인 식당을 가운데에 둔다
             const only = [...pinsRef.current.values()][0]
             map.setCenter(
-                only
-                    ? new kakao.maps.LatLng(only.lat, only.lng)
-                    : new kakao.maps.LatLng(meeting!.lat, meeting!.lng)
+                meeting
+                    ? new kakao.maps.LatLng(meeting.lat, meeting.lng)
+                    : new kakao.maps.LatLng(only.lat, only.lng)
             )
             return
         }
@@ -147,8 +168,8 @@ export const RestaurantMap = memo(function RestaurantMap({
         })
         if (!map) return
         const instance = map as KakaoMapInstance
-        // 작은 지도라 두 손가락 확대·휠 확대는 끄고, 끌어서 옮기기만 둔다
-        instance.setZoomable(false)
+        // 두 손가락으로 벌려 확대할 수 있게 둔다. 예전에는 꺼 두어서 두 번 탭할 때만 확대됐다
+        instance.setZoomable(true)
         mapRef.current = instance
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [isLoaded, kakao, createMap, pointsKey])
