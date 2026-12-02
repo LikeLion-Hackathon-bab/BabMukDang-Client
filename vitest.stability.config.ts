@@ -12,6 +12,7 @@ export default defineConfig({
         include: [
             'src/pages/stability.test.tsx',
             'src/hooks/useRouteEnter.test.tsx',
+            'src/hooks/useCarousel.center.test.tsx',
             'src/apis/push.test.ts',
             'src/apis/article.like.test.ts',
             'src/apis/notification.readAll.test.ts',
@@ -27,6 +28,7 @@ export default defineConfig({
             'src/components/features/meeting/MeetingCard.test.tsx',
             'src/components/features/matching/announcement/CloseAnnouncementCard.test.tsx',
             'src/components/features/matching/announcement/AddAnnouncementButton.test.tsx',
+            'src/components/features/matching/announcement/CloseAnnouncementButton.test.tsx',
             'src/components/features/meeting/MeetingCancelActions.test.tsx',
             'src/components/features/meeting/MeetingAttendanceActions.test.tsx',
             'src/pages/match-onboarding/voteRetryGuard.test.tsx',

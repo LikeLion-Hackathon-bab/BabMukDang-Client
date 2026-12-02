@@ -153,7 +153,7 @@ export function OnboardingHeader({
                     )}
                     {/* 설명 */}
                     {description && (
-                        <span className="text-caption-10 max-w-[80%] break-words text-gray-500">
+                        <span className="text-caption-10 max-w-[80%] break-keep whitespace-pre-line text-gray-500">
                             {description}
                         </span>
                     )}
