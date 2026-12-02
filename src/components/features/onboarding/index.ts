@@ -1,4 +1,4 @@
-export { ChatModal, ChatButton } from './ChatModal'
+export { ChatModal, ChatButton, ChatPreviewBubble } from './ChatModal'
 export { KakaoMap } from './KakaoMap'
 export { OnboardingHeader } from './OnboardingHeader'
 export { ToastMessage } from './ToastMessage'

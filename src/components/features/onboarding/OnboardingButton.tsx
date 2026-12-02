@@ -8,6 +8,9 @@ import {
 } from '@/constants/onboardingRoute'
 import { allRecentMenusEmpty } from '@/lib/roomStep'
 
+/** 모두 준비한 뒤 다음 단계로 넘어가기까지 기다리는 초. Socket READY_COUNTDOWN_MS(2000)와 같아야 한다 */
+const READY_COUNTDOWN_SEC = 2
+
 export function OnboardingButton() {
     const {
         socket,
@@ -19,7 +22,7 @@ export function OnboardingButton() {
         withSeq,
         initialState
     } = useSocket()
-    const [countDown, setCountDown] = useState(3)
+    const [countDown, setCountDown] = useState(READY_COUNTDOWN_SEC)
     const navigate = useNavigate()
     const { pathname } = useLocation()
     // 주소의 두 번째 조각이 화면 단계다. 소켓 stage 보다 먼저 바뀌어 화면 제목과 같이 움직인다
@@ -32,7 +35,7 @@ export function OnboardingButton() {
     const allReady = participantCount > 0 && readyCount === participantCount
     useEffect(() => {
         if (!isSelfReady) {
-            setCountDown(3)
+            setCountDown(READY_COUNTDOWN_SEC)
             return
         }
         if (readyCount !== participantCount) {
