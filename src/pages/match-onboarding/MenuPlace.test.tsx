@@ -60,9 +60,7 @@ describe('식당 맞춤 메뉴', () => {
     it('약속 장소가 식당이면 식당 이름과 종류로 안내한다', () => {
         initialState = menuState({ placeName: '장어명가', label: '장어' }, true)
         render(<MenuPage />)
-        expect(
-            screen.getByText(/‘장어명가’\(장어\)에 어울리는/)
-        ).toBeTruthy()
+        expect(screen.getByText(/‘장어명가’\(장어\)에 어울리는/)).toBeTruthy()
     })
 
     it('식당이 아니거나 옛 서버면 안내를 보이지 않는다', () => {
