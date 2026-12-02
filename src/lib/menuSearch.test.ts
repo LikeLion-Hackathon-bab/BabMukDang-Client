@@ -96,6 +96,19 @@ describe('일식·양식 메뉴(실제 목록)', () => {
         expect(searchMenus(items, '화덕피자')[0].id).toBe('93010023')
     })
 
+    it('함박스테이크는 햄버거스테이크의 다른 이름이다', () => {
+        const list = withExtras([
+            {
+                id: '06012010',
+                name: '햄버거스테이크',
+                aspectRatio: 1,
+                placeholder: { blurhash: '', thumbhashDataURL: '' },
+                images: { src: '', avifSrcset: '' }
+            }
+        ])
+        expect(searchMenus(list, '함박스테이크')[0].id).toBe('06012010')
+    })
+
     it('같은 코드가 두 번 들어가지 않는다', () => {
         const ids = EXTRA_MENUS.map(m => m.id)
         expect(new Set(ids).size).toBe(ids.length)
