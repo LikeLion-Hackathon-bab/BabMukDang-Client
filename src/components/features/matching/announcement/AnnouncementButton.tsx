@@ -1,11 +1,12 @@
-import { MutalButtonSmall } from '@/components'
 import {
     useCloseAnnouncement,
     useGetAnnouncements,
     usePostAnnouncement
 } from '@/query'
 import { useState } from 'react'
-import { Post } from '@/apis/dto'
+import { Post, PostResponse } from '@/apis/dto'
+import { AnnouncementConfirm } from './AnnouncementConfirm'
+import { closeConfirmCopy } from './closeConfirmCopy'
 import { useNavigate } from 'react-router-dom'
 import { apiErrorOf, springReasonCopy } from '@/lib/serverCopy'
 
@@ -96,43 +97,80 @@ export function AddAnnouncementButton({
         </div>
     )
 }
+// 인원이 다 차지 않아도 작성자가 모집을 마감할 수 있다(TimeToEat#478). 참여자가 없으면 함께할 사람이
+// 없으니 마감 대신 취소(⋮)로 안내하고, 되돌릴 수 없는 일이라 확인창을 한 번 띄운다
 export function CloseAnnouncementButton({
-    announcementId
+    announcement
 }: {
-    announcementId: number | undefined
+    announcement: PostResponse | null | undefined
 }) {
     const navigate = useNavigate()
     const [error, setError] = useState('')
-    const { mutate: closeAnnouncement } = useCloseAnnouncement(
+    const [confirm, setConfirm] = useState(false)
+    const { mutate: closeAnnouncement, isPending } = useCloseAnnouncement(
         () => {
+            setConfirm(false)
             navigate('/noti')
         },
         // 실패해도 아무 안내가 없었다(CE-18).
-        e =>
+        e => {
+            setConfirm(false)
             setError(
                 springReasonCopy(e) ||
                     '공고를 마감하지 못했어요. 잠시 후 다시 시도해 주세요.'
             )
-    )
-    const handleCloseAnnouncement = () => {
-        if (announcementId) {
-            setError('')
-            closeAnnouncement(announcementId)
         }
-    }
+    )
+    const announcementId = announcement?.postId
+    const joined = announcement?.participants?.length ?? 0
+    const pending = announcement?.pendingCount ?? 0
+    const canClose = Boolean(announcementId) && joined > 0
 
     return (
         <>
-            <MutalButtonSmall
-                text="공고 마감하기"
-                onClick={handleCloseAnnouncement}></MutalButtonSmall>
+            <button
+                type="button"
+                className="bg-gray-7 text-body1-semibold min-h-44 w-full rounded-full px-16 py-10 text-white disabled:opacity-50"
+                disabled={!canClose || isPending}
+                aria-describedby={
+                    canClose ? undefined : 'close-announcement-hint'
+                }
+                onClick={() => {
+                    setError('')
+                    setConfirm(true)
+                }}>
+                지금 마감하기
+            </button>
+            {!canClose && (
+                <p
+                    id="close-announcement-hint"
+                    className="text-caption-medium text-gray-6 text-center break-keep">
+                    참여한 친구가 생기면 인원이 다 차지 않아도 마감할 수 있어요.
+                    함께할 친구가 없으면 ⋮에서 취소해 주세요.
+                </p>
+            )}
             {error && (
                 <p
                     role="alert"
-                    className="text-caption-medium text-gray-6">
+                    className="text-caption-medium text-gray-6 text-center break-keep">
                     {error}
                 </p>
             )}
+            <AnnouncementConfirm
+                open={confirm}
+                id="close-announcement-modal"
+                title="지금 모집을 마감할까요?"
+                description={closeConfirmCopy(joined, pending)}
+                confirmText="마감하기"
+                pendingText="마감하는 중…"
+                cancelText="더 기다리기"
+                pending={isPending}
+                onConfirm={() => {
+                    if (announcementId && !isPending)
+                        closeAnnouncement(announcementId)
+                }}
+                onClose={() => setConfirm(false)}
+            />
         </>
     )
 }

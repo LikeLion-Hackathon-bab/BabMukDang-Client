@@ -156,7 +156,7 @@ export function AnnouncementBottomSheet({
                                 />
                             )}
                             <CloseAnnouncementButton
-                                announcementId={myAnnouncement?.postId}
+                                announcement={myAnnouncement}
                             />
                         </>
                     )}
