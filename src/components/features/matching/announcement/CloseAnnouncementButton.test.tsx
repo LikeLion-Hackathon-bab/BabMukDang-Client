@@ -2,11 +2,23 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import type { PostResponse } from '@/apis/dto'
+import { AxiosError, type AxiosResponse } from 'axios'
 
 const mutate = vi.fn()
+const invalidateQueries = vi.fn()
+let failWith: unknown = null
+vi.mock('@tanstack/react-query', () => ({
+    useQueryClient: () => ({ invalidateQueries })
+}))
 vi.mock('@/query', () => ({
     useGetAnnouncements: () => ({ refetch: vi.fn() }),
-    useCloseAnnouncement: () => ({ mutate, isPending: false }),
+    useCloseAnnouncement: (_ok: () => void, onError: (e: unknown) => void) => ({
+        mutate: (id: number) => {
+            mutate(id)
+            if (failWith) onError(failWith)
+        },
+        isPending: false
+    }),
     usePostAnnouncement: () => ({ mutate: vi.fn(), isPending: false })
 }))
 
@@ -60,6 +72,8 @@ const show = (p: PostResponse) =>
 afterEach(() => {
     cleanup()
     mutate.mockClear()
+    invalidateQueries.mockClear()
+    failWith = null
 })
 
 describe('인원이 다 차기 전 직접 마감(TimeToEat#478)', () => {
@@ -93,5 +107,25 @@ describe('인원이 다 차기 전 직접 마감(TimeToEat#478)', () => {
         expect(closeConfirmCopy(1, 0)).not.toContain('기다리는 신청')
         expect(closeConfirmCopy(2, 3)).toContain('기다리는 신청 3건')
         expect(closeConfirmCopy(2, 3)).toContain('참여한 친구 2명')
+    })
+
+    it('그 사이 참여자가 나가 서버가 막으면 이유를 보여 주고 공고를 다시 불러온다', () => {
+        failWith = new AxiosError('fail', '409', undefined, undefined, {
+            status: 409,
+            data: {
+                code: 'HTTP_409',
+                message:
+                    '참여한 친구가 없어 마감할 수 없어요. 공고를 취소해 주세요.'
+            }
+        } as AxiosResponse)
+        show(post(1))
+        fireEvent.click(screen.getByRole('button', { name: '지금 마감하기' }))
+        fireEvent.click(screen.getByRole('button', { name: '마감하기' }))
+        expect(screen.getByRole('alert').textContent).toContain(
+            '⋮에서 공고를 취소해 주세요'
+        )
+        expect(invalidateQueries).toHaveBeenCalledWith({
+            queryKey: ['announcements']
+        })
     })
 })

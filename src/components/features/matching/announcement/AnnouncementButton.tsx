@@ -4,6 +4,7 @@ import {
     usePostAnnouncement
 } from '@/query'
 import { useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { Post, PostResponse } from '@/apis/dto'
 import { AnnouncementConfirm } from './AnnouncementConfirm'
 import { closeConfirmCopy } from './closeConfirmCopy'
@@ -105,6 +106,7 @@ export function CloseAnnouncementButton({
     announcement: PostResponse | null | undefined
 }) {
     const navigate = useNavigate()
+    const cache = useQueryClient()
     const [error, setError] = useState('')
     const [confirm, setConfirm] = useState(false)
     const { mutate: closeAnnouncement, isPending } = useCloseAnnouncement(
@@ -115,6 +117,8 @@ export function CloseAnnouncementButton({
         // 실패해도 아무 안내가 없었다(CE-18).
         e => {
             setConfirm(false)
+            // 그 사이 참여자가 나갔거나 모집 시간이 끝났을 수 있으니 공고를 다시 불러 버튼 상태를 맞춘다
+            cache.invalidateQueries({ queryKey: ['announcements'] })
             setError(
                 springReasonCopy(e) ||
                     '공고를 마감하지 못했어요. 잠시 후 다시 시도해 주세요.'
