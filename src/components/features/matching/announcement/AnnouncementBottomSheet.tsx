@@ -83,7 +83,7 @@ export function AnnouncementBottomSheet({
         <BottomSheet
             initialExposure={75}
             initialSnapPoint={openRequests && !isAdd ? 1 : 0}>
-            <div className="relative flex h-full w-full flex-col items-center justify-baseline gap-35 bg-gradient-to-b from-white to-[#FED9CB] pt-12">
+            <div className="relative flex min-h-full w-full flex-col items-center justify-baseline gap-35 bg-gradient-to-b from-white to-[#FED9CB] pt-12 pb-24">
                 {!isAdd && !editing && (
                     <KebabButton
                         className="absolute top-8 right-20"
