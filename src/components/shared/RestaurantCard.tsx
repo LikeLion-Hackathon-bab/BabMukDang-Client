@@ -158,7 +158,7 @@ export function RestaurantCard({
                             href={placeUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            aria-label="카카오맵에서 메뉴·사진·리뷰 보기 (새 창)"
+                            aria-label="카카오맵에서 메뉴·리뷰 보기 (새 창)"
                             // 카드 누르기(투표)와 헷갈리지 않게 버튼 모양으로 따로 둔다. 조율방은 그대로 두고 새 창으로 연다
                             className="border-gray-2 relative z-10 flex min-h-32 items-center gap-4 rounded-full border bg-white px-10">
                             <ShareIcon

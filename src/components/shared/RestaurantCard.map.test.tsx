@@ -62,7 +62,10 @@ describe('식당 카드 지도 번호 버튼(7번)', () => {
 })
 
 describe('내가 고른 식당 표시', () => {
-    afterEach(cleanup)
+    afterEach(() => {
+        cleanup()
+        useAuthStore.setState({ userId: null })
+    })
 
     it('내가 고른 카드는 aria-pressed 와 "내 선택" 표시를 단다', () => {
         useAuthStore.setState({ userId: '1' })

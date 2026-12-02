@@ -36,7 +36,7 @@ describe('식당 정보 외부 링크(C-SEC2)', () => {
     it('카카오 장소 주소는 새 창 <a> 로 연다', () => {
         renderCard('http://place.map.kakao.com/12345')
         const link = screen.getByRole('link', {
-            name: '카카오맵에서 메뉴·사진·리뷰 보기 (새 창)'
+            name: '카카오맵에서 메뉴·리뷰 보기 (새 창)'
         })
         // 카카오 주소는 https 로 올려서 연다
         expect(link.getAttribute('href')).toBe(
