@@ -5,6 +5,7 @@ import {
     searchMenus,
     hasExactMenu
 } from './menuSearch'
+import { EXTRA_MENUS, withExtras } from './menuExtras'
 
 const menus = [
     { id: '04017001', name: '된장찌개' },
@@ -82,5 +83,21 @@ describe('다른 이름과 그대로 기록하기(#454)', () => {
         expect(hasExactMenu(items, '와 플')).toBe(true)
         expect(hasExactMenu(items, '짜장면')).toBe(true)
         expect(hasExactMenu(items, '시나몬 와플')).toBe(false)
+    })
+})
+
+describe('일식·양식 메뉴(실제 목록)', () => {
+    const items = withExtras([])
+
+    it('새 메뉴를 이름과 다른 이름으로 찾는다', () => {
+        expect(searchMenus(items, '까르보나라')[0].id).toBe('93010014')
+        expect(searchMenus(items, '규가츠')[0].id).toBe('96010011')
+        expect(searchMenus(items, '카츠동')[0].id).toBe('96010003')
+        expect(searchMenus(items, '화덕피자')[0].id).toBe('93010023')
+    })
+
+    it('같은 코드가 두 번 들어가지 않는다', () => {
+        const ids = EXTRA_MENUS.map(m => m.id)
+        expect(new Set(ids).size).toBe(ids.length)
     })
 })
