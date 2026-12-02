@@ -1,4 +1,10 @@
-import { useEffect, useRef, useState, useCallback } from 'react'
+import {
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    useCallback
+} from 'react'
 import {
     fromEvent,
     merge,
@@ -8,8 +14,6 @@ import {
     map,
     share,
     first,
-    withLatestFrom,
-    startWith,
     throttleTime,
     interval,
     takeWhile,
@@ -59,10 +63,17 @@ export function useCarousel({
 }: UseCarouselOptions): UseCarouselReturn {
     const containerRef = useRef<HTMLDivElement>(null)
     const cardRef = useRef<HTMLDivElement>(null)
-    const containerWidth = containerRef.current?.offsetWidth || 0
-    const cardWidth = cardRef?.current?.offsetWidth || 0
-    const totalCardWidth = cardWidth + gap
-    const totalWidth = totalCardWidth * itemCount
+    // 폭은 그릴 때가 아니라 쓸 때마다 DOM에서 잰다. 예전에는 렌더 중에 ref를 읽어서, 공고가 늦게 도착하면
+    // 카드 폭 0으로 계산한 위치(카드 왼쪽 끝이 화면 가운데)가 그대로 남았다(공고 1개가 오른쪽으로 밀림).
+    const measure = () => ({
+        container: containerRef.current?.offsetWidth || 0,
+        card: cardRef.current?.offsetWidth || 0
+    })
+    // index번째 카드를 가운데에 두는 translateX
+    const positionFor = (index: number) => {
+        const { container, card } = measure()
+        return (container - card) / 2 - index * (card + gap)
+    }
     const [translateX, setTranslateX] = useState(initialPosition)
     const [currentIndex, setCurrentIndex] = useState(0)
     const [isDragging, setIsDragging] = useState(false)
@@ -119,14 +130,12 @@ export function useCarousel({
     const goToIndex = useCallback(
         (index: number) => {
             const clampedIndex = Math.max(0, Math.min(index, itemCount - 1))
-            const targetTranslateX =
-                -(clampedIndex * totalCardWidth) +
-                (containerWidth / 2 - totalCardWidth / 2)
-
             setCurrentIndex(clampedIndex)
-            setTranslateX(targetTranslateX)
+            setTranslateX(positionFor(clampedIndex))
         },
-        [itemCount, containerWidth, cardWidth, gap]
+        // positionFor는 ref만 읽는다
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+        [itemCount, gap]
     )
 
     // 다음으로 이동
@@ -206,13 +215,6 @@ export function useCarousel({
                 map(distance => ({ distance }))
             )
 
-            // 윈도우 리사이즈 스트림
-            const size$ = fromEvent(window, 'resize').pipe(
-                throttleTime(100),
-                map(() => containerRef.current?.offsetWidth || 0),
-                startWith(containerRef.current?.offsetWidth || 0)
-            )
-
             // 드롭 스트림 - 드래그와 클릭을 구분
             const drop$ = start$.pipe(
                 switchMap(start =>
@@ -224,16 +226,22 @@ export function useCarousel({
                         })),
                         first()
                     )
-                ),
-                withLatestFrom(size$, (drop, size) => {
-                    return { ...drop, size }
-                })
+                )
             )
 
-            return { start$, move$, end$, drag$, size$, drop$ }
+            return { start$, move$, end$, drag$, drop$ }
         },
         [clickThreshold]
     )
+
+    // 목록 수가 바뀌면(공고가 늦게 도착·줄어듦) 현재 카드 번호를 범위 안으로 맞추고,
+    // 카드가 DOM에 붙은 뒤(그리기 전) 실제 폭으로 다시 가운데에 둔다.
+    const clampedCurrent = Math.max(0, Math.min(currentIndex, itemCount - 1))
+    useLayoutEffect(() => {
+        if (clampedCurrent !== currentIndex) setCurrentIndex(clampedCurrent)
+        setTranslateX(positionFor(clampedCurrent))
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [itemCount, clampedCurrent, currentIndex])
 
     useEffect(() => {
         const container = containerRef.current
@@ -241,16 +249,8 @@ export function useCarousel({
 
         const { drag$, drop$ } = streamFactory(container)
 
-        // 컨테이너 너비 업데이트
-        const updateContainerWidth = () => {
-            if (containerRef.current) {
-                const targetTranslateX =
-                    -(currentIndex * totalCardWidth) +
-                    (containerRef.current.offsetWidth / 2 - cardWidth / 2)
-                setTranslateX(targetTranslateX)
-            }
-        }
-        updateContainerWidth()
+        // 화면 폭이나 카드 폭(글자 크기)이 바뀌면 다시 가운데에 둔다
+        const recenter = () => setTranslateX(positionFor(clampedCurrent))
 
         // 캐러셀 상태 관리 - 드래그만 처리
         const carousel$ = merge(
@@ -263,50 +263,27 @@ export function useCarousel({
             scan(
                 (store, event) => {
                     const { distance, type } = event
-                    const size = 'size' in event ? event.size : undefined
-
-                    const updateStore: any = {
-                        from:
-                            -(store.index * totalCardWidth) +
-                            (containerWidth / 2 - totalCardWidth / 2) +
-                            distance
-                    }
 
                     if (type === 'drag') {
-                        // 드래그 중
-                        updateStore.to = updateStore.from
+                        // 드래그 중: 지금 카드의 가운데 위치에서 손가락만큼 옮긴다
                         setIsDragging(true)
-                        setTranslateX(updateStore.from)
-                    } else if (type === 'drop') {
-                        // 드래그 종료
-                        setIsDragging(false)
-                        let tobeIndex = store.index
-
-                        if (Math.abs(distance) >= threshold) {
-                            tobeIndex =
-                                distance < 0
-                                    ? Math.min(tobeIndex + 1, itemCount - 1)
-                                    : Math.max(tobeIndex - 1, 0)
-                        }
-
-                        updateStore.index = tobeIndex
-                        updateStore.to =
-                            -(tobeIndex * totalCardWidth) +
-                            ((size || 0) / 2 - totalCardWidth / 2)
-                        updateStore.size = size
-
-                        setCurrentIndex(tobeIndex)
-                        setTranslateX(updateStore.to)
+                        setTranslateX(positionFor(store.index) + distance)
+                        return store
                     }
-
-                    return { ...store, ...updateStore }
+                    // 드래그 종료: 충분히 밀었으면 옆 카드로, 아니면 제자리 가운데로 돌아온다
+                    setIsDragging(false)
+                    let tobeIndex = store.index
+                    if (Math.abs(distance) >= threshold) {
+                        tobeIndex =
+                            distance < 0
+                                ? Math.min(tobeIndex + 1, itemCount - 1)
+                                : Math.max(tobeIndex - 1, 0)
+                    }
+                    setCurrentIndex(tobeIndex)
+                    setTranslateX(positionFor(tobeIndex))
+                    return { index: tobeIndex }
                 },
-                {
-                    to: 0,
-                    from: 0,
-                    index: currentIndex,
-                    size: totalCardWidth * itemCount
-                }
+                { index: clampedCurrent }
             )
         )
 
@@ -323,11 +300,10 @@ export function useCarousel({
         // 구독 시작
         subscriptionRef.current = merge(carousel$, click$).subscribe()
 
-        // 리사이즈 옵저버
-        const resizeObserver = new ResizeObserver(() => {
-            updateContainerWidth()
-        })
+        // 리사이즈 옵저버: 컨테이너와 가운데 카드를 함께 본다
+        const resizeObserver = new ResizeObserver(recenter)
         resizeObserver.observe(container)
+        if (cardRef.current) resizeObserver.observe(cardRef.current)
 
         return () => {
             if (subscriptionRef.current) {
@@ -335,14 +311,8 @@ export function useCarousel({
             }
             resizeObserver.disconnect()
         }
-    }, [
-        itemCount,
-        cardWidth,
-        currentIndex,
-        containerWidth,
-        streamFactory,
-        threshold
-    ])
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [itemCount, clampedCurrent, streamFactory, threshold, gap])
 
     // 자동재생 설정
     useEffect(() => {
