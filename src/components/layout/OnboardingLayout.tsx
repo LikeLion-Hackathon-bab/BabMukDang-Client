@@ -5,6 +5,7 @@ import { SocketProvider, useSocket } from '@/contexts/SocketContext'
 import {
     ChatButton,
     ChatModal,
+    ChatPreviewBubble,
     ToastMessage,
     OnboardingButton,
     ProgressBar,
@@ -14,7 +15,6 @@ import {
 } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
 import { LoadingText } from '@/components/shared/LoadState'
-import { Toast } from '@/components/shared/Toast'
 import { useChatUnread } from '@/hooks/useChatUnread'
 import { useAuthStore } from '@/store'
 
@@ -79,7 +79,7 @@ const RoomActions = ({
     const page = pathname.split('/')[2]
     const { socket, participants, notice } = useSocket()
     const myId = useAuthStore(s => s.userId)
-    const { unread, preview } = useChatUnread({
+    const { unread, previewLine } = useChatUnread({
         socket,
         isOpen: isChatOpen,
         myId,
@@ -98,6 +98,13 @@ const RoomActions = ({
                 <OnboardingButton />
             </div>
             <div className="right-app-20 fixed bottom-38 z-50">
+                {/* 새 채팅 미리보기. 채팅 버튼 위에 말풍선으로 잠깐 뜬다.
+                    동점·재추천 같은 안내 토스트가 떠 있으면 겹치지 않게 배지만 올린다 */}
+                <ChatPreviewBubble
+                    line={previewLine}
+                    open={!notice && !isChatOpen}
+                    onClick={onOpenChat}
+                />
                 {/* Chat Button */}
                 <ChatButton
                     onClick={onOpenChat}
@@ -105,10 +112,6 @@ const RoomActions = ({
                     unread={unread}
                 />
             </div>
-            {/* 새 채팅 미리보기. 동점·재추천 같은 안내가 떠 있으면 배지만 올린다 */}
-            <Toast open={Boolean(preview) && !notice && !isChatOpen}>
-                <span className="block max-w-full truncate">{preview}</span>
-            </Toast>
         </>
     )
 }

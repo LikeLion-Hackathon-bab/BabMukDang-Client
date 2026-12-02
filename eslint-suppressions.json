@@ -157,11 +157,6 @@
       "count": 2
     }
   },
-  "src/pages/match-onboarding/MenuExcludePage.tsx": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 1
-    }
-  },
   "src/pages/match-onboarding/MenuPage.tsx": {
     "@typescript-eslint/no-unused-vars": {
       "count": 2
