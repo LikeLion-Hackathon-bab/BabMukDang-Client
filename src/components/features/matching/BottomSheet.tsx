@@ -59,6 +59,10 @@ export function BottomSheet(props: BottomSheetProps) {
             window.removeEventListener(BOTTOM_NAV_RESIZE_EVENT, onResize)
         }
     }, [])
+    // 화면 크기가 바뀌어 시트를 다시 만들 때 열려 있던 시트는 열린 채로 다시 만든다.
+    // 예전에는 늘 닫힌 채로 다시 만들어서, 휴대폰 키보드가 닫히며 화면이 커지면(예: 공고 수정하기가
+    // 첫 입력란에 초점을 옮긴 뒤) 열린 시트가 저절로 내려갔다.
+    const openRef = useRef<boolean | null>(null)
     // 열린 시트의 위쪽 = 화면 높이 - 시트 높이 - 처음 노출 높이(useBottomSheet 스냅 계산). 이 값이 0 이상이 되게 한다.
     const height = Math.min(
         props.height ?? HEIGHT,
@@ -68,6 +72,16 @@ export function BottomSheet(props: BottomSheetProps) {
         <BottomSheetInner
             key={`${size.width}x${height}x${size.nav}`}
             {...props}
+            initialSnapPoint={
+                openRef.current === null
+                    ? props.initialSnapPoint
+                    : openRef.current
+                      ? 1
+                      : 0
+            }
+            onOpenChange={open => {
+                openRef.current = open
+            }}
             height={height}
             navHeight={size.nav}
         />
@@ -86,8 +100,12 @@ function BottomSheetInner({
     dragResistance = 0.2,
     enableBackdrop = true,
     className = '',
-    backdropClassName = ''
-}: BottomSheetProps & { navHeight?: number }) {
+    backdropClassName = '',
+    onOpenChange
+}: BottomSheetProps & {
+    navHeight?: number
+    onOpenChange?: (open: boolean) => void
+}) {
     const {
         isOpen,
         open,
@@ -105,6 +123,9 @@ function BottomSheetInner({
         enableBackdrop,
         initialExposure
     })
+    useEffect(() => {
+        onOpenChange?.(isOpen)
+    }, [isOpen, onOpenChange])
     const contentRef = useRef<HTMLDivElement>(null)
     const handleRef = useRef<HTMLButtonElement>(null)
     // 시트 안에 초점이 있는 채로 닫히면(배경 누름·끌어내림) inert 때문에 초점이 body로 사라진다. 손잡이로 옮긴다.
@@ -132,7 +153,7 @@ function BottomSheetInner({
             {/* 바텀시트 컨테이너 */}
             <div
                 ref={containerRef}
-                className={`inset-x-app fixed z-50 origin-top transform rounded-t-3xl bg-white shadow-2xl transition-transform duration-300 ease-out ${className}`}
+                className={`inset-x-app fixed z-50 flex origin-top transform flex-col rounded-t-3xl bg-white shadow-2xl transition-transform duration-300 ease-out ${className}`}
                 style={{
                     transform: `translateY(${translateY}px)`,
                     bottom: `${-height + navHeight + initialExposure}px`,
@@ -147,18 +168,24 @@ function BottomSheetInner({
                     aria-expanded={isOpen}
                     aria-label={isOpen ? '공고 패널 닫기' : '공고 패널 열기'}
                     onClick={isOpen ? close : open}
-                    className="flex w-full justify-center pt-14 pb-11">
+                    className="flex w-full shrink-0 justify-center pt-14 pb-11">
                     <div className="bg-gray-5 h-3 w-76 rounded-full" />
                 </button>
 
                 {/* 컨텐츠: 닫혀 있을 때는 내비 뒤에 가려진 입력·버튼에 Tab 초점이 가지 않도록 inert.
                     엿보이는 부분(제목 등)을 누르면 시트를 연다: 탭 처리는 useBottomSheet가 터치·마우스 모두 맡는다
                     (touchstart preventDefault로 click이 생기지 않아 onClick으로는 터치에서 열리지 않았다). */}
-                <div className="h-full w-full flex-1 overflow-y-auto">
+                {/* 스크롤 영역은 손잡이 아래부터 하단 내비 위까지다. 열린 시트의 아래 navHeight만큼은 내비가 덮으므로
+                    예전처럼 시트 높이 전체(h-full)를 쓰면 마지막 줄(승인 후 참여·올리기 버튼)이 내비 뒤로 숨어
+                    끝까지 내려도 보이지 않았다. 시트 높이가 화면에 따라 줄어도 이 영역 안에서 끝까지 스크롤된다. */}
+                <div
+                    data-sheet-scroll
+                    className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain"
+                    style={{ marginBottom: `${navHeight}px` }}>
                     <div
                         ref={contentRef}
                         inert={!isOpen}
-                        className="h-full w-full">
+                        className="min-h-full w-full">
                         {children}
                     </div>
                 </div>

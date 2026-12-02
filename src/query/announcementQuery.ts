@@ -14,11 +14,22 @@ import {
     decideJoinRequest,
     cancelParticipation
 } from '@/apis'
+import { useAuthStore } from '@/store'
+import {
+    JOIN_REQUEST_POLL_MS,
+    joinRequestPollInterval
+} from '@/lib/joinRequestPolling'
 
 export const useGetAnnouncements = () => {
+    const myId = useAuthStore(s => s.userId)
     const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['announcements'],
-        queryFn: getAnnouncements
+        queryFn: getAnnouncements,
+        // 작성자가 신청을 승인·거절하면 신청자 화면이 새로고침 없이 바뀌어야 한다.
+        // 기다리는 신청이 있을 때만 짧게 다시 묻고, 앱으로 돌아오면 바로 다시 묻는다
+        refetchInterval: query =>
+            joinRequestPollInterval(query.state.data?.data, myId),
+        refetchOnWindowFocus: true
     })
     return { data: data?.data, isLoading, error, refetch }
 }
@@ -158,6 +169,9 @@ export const useGetJoinRequests = (
     useQuery({
         queryKey: ['joinRequests', announcementId],
         queryFn: () => getJoinRequests(announcementId as number),
+        // 작성자가 목록을 보는 동안 새 신청·신청 취소를 바로 보인다
+        refetchInterval: JOIN_REQUEST_POLL_MS,
+        refetchOnWindowFocus: true,
         enabled:
             enabled &&
             Number.isFinite(announcementId) &&

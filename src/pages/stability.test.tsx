@@ -591,9 +591,13 @@ describe('(10) 공고 마지막 자리 경합(F32)', () => {
         expect(screen.queryByText('참여했어요!')).toBeNull()
         expect(screen.queryByRole('dialog')).toBeNull()
         // 서버 합니다체 사유 대신 화면 문구(CE-01, #113)
-        expect(screen.getByRole('status').textContent).toContain(
-            '모집이 끝났거나 자리가 다 찼어요.'
-        )
+        // 토스트 자리(role=status)는 빈자리 알림 버튼 것도 있어 여러 개다. 내용이 있는 것을 본다
+        expect(
+            screen
+                .getAllByRole('status')
+                .map(s => s.textContent)
+                .join(' ')
+        ).toContain('모집이 끝났거나 자리가 다 찼어요.')
     })
 
     it('2xx 응답 뒤에만 성공 대화상자를 띄운다', () => {
