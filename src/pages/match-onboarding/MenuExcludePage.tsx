@@ -1,13 +1,19 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 
 import { useSocket } from '@/contexts/SocketContext'
-import { TagPerson, OnboardingHeader, ThumbImg } from '@/components'
+import { TagPerson, ThumbImg } from '@/components'
 import { useAuthStore } from '@/store'
+import {
+    exclusionsFromList,
+    splitExclusions,
+    type ExclusionsByVoter
+} from '@/lib/menuExclusion'
 
 interface Menu {
     code: string
     label: string
 }
+// 서버는 '누가 뺐는지'(투표한 사람) 기준으로 묶어 보낸다. 메뉴 주인 기준이 아니다
 interface ExcludeMenuUpdateItem {
     userId: string
     exclusions: Menu[]
@@ -18,40 +24,49 @@ type InitialState = UserRecentMenus[]
 interface UserRecentMenus {
     userId: string
     menuList: Menu[]
+    // 이 사람이 뺀 메뉴(다시 들어왔을 때 내 선택을 되살린다)
     excludedMenuList?: Menu[]
 }
+
 export function MenuExcludePage() {
     const [userRecentMenus, setUserRecentMenus] = useState<InitialState>([])
+    const [exclusions, setExclusions] = useState<ExclusionsByVoter>({})
     const { initialState, socket } = useSocket()
+    const { userId: currentUserId } = useAuthStore()
     useEffect(() => {
         if (initialState && initialState.stage === 'exclude-menu') {
-            setUserRecentMenus(initialState.initialState)
+            const list: InitialState = initialState.initialState ?? []
+            setUserRecentMenus(list)
+            setExclusions(
+                exclusionsFromList(
+                    list
+                        .filter(u => u.excludedMenuList)
+                        .map(u => ({
+                            userId: u.userId,
+                            exclusions: u.excludedMenuList
+                        }))
+                )
+            )
         }
     }, [initialState])
 
     useEffect(() => {
         if (!socket) return
+        // 방 전체 제외 목록이 한 번에 온다. 그대로 바꿔 끼운다
         const onExclusionUpdated = (data: ExcludeMenuUpdate) => {
-            setUserRecentMenus(prev =>
-                prev.map(item => {
-                    const updateItem = data.find(
-                        update => update.userId === item.userId
-                    )
-                    if (updateItem) {
-                        return {
-                            ...item,
-                            excludedMenuList: updateItem.exclusions
-                        }
-                    }
-                    return item
-                })
-            )
+            setExclusions(exclusionsFromList(data))
         }
         socket.on('menu-exclusion-updated', onExclusionUpdated)
         return () => {
             socket.off('menu-exclusion-updated', onExclusionUpdated)
         }
     }, [socket])
+
+    const { mine, byOthers, totalOut } = useMemo(
+        () => splitExclusions(exclusions, String(currentUserId ?? '')),
+        [exclusions, currentUserId]
+    )
+
     // 모두 기록이 없으면 사람마다 '기록이 없어요'를 늘어놓지 않고 한 장으로 알린다(C-RM2)
     const allEmpty =
         userRecentMenus.length > 0 &&
@@ -70,19 +85,58 @@ export function MenuExcludePage() {
             </div>
         )
     return (
-        <>
+        <div className="flex flex-col gap-24">
+            <ExcludeSummary
+                mine={Array.from(mine.values())}
+                totalOut={totalOut}
+            />
             <div className="flex flex-col gap-30">
-                {userRecentMenus.length > 0 &&
-                    userRecentMenus.map((user: UserRecentMenus, index) => (
-                        <MenuExcludeList
-                            key={index}
-                            menuList={user.menuList}
-                            userId={user.userId}
-                            excludedMenuList={user.excludedMenuList}
-                        />
-                    ))}
+                {userRecentMenus.map((user: UserRecentMenus) => (
+                    <MenuExcludeList
+                        key={user.userId}
+                        menuList={user.menuList ?? []}
+                        userId={user.userId}
+                        mine={mine}
+                        byOthers={byOthers}
+                    />
+                ))}
             </div>
-        </>
+        </div>
+    )
+}
+
+// 무엇을 하는 단계인지, 지금 몇 개를 골랐는지 한 줄로 알린다
+function ExcludeSummary({
+    mine,
+    totalOut
+}: {
+    mine: Menu[]
+    totalOut: number
+}) {
+    const others = totalOut - mine.length
+    return (
+        <div className="rounded-12 flex flex-col gap-4 bg-white px-16 py-12">
+            <p
+                role="status"
+                aria-live="polite"
+                className="text-body2-medium text-gray-8">
+                {mine.length === 0 ? (
+                    '아직 뺀 메뉴가 없어요. 지금은 모두 괜찮아요.'
+                ) : (
+                    <>
+                        <span className="text-primary-700">
+                            {mine.length}개
+                        </span>
+                        를 뺄게요 · {mine.map(m => m.label).join(', ')}
+                    </>
+                )}
+            </p>
+            {others > 0 && (
+                <p className="text-caption-medium text-gray-5">
+                    친구가 뺀 메뉴까지 모두 {totalOut}개가 후보에서 빠져요.
+                </p>
+            )}
+        </div>
     )
 }
 
@@ -90,11 +144,13 @@ export function MenuExcludePage() {
 const MenuExcludeList = ({
     menuList,
     userId,
-    excludedMenuList
+    mine,
+    byOthers
 }: {
     menuList: Menu[]
     userId: string
-    excludedMenuList?: Menu[]
+    mine: Map<string, Menu>
+    byOthers: Set<string>
 }) => {
     const { categories, socket, participants, withSeq } = useSocket()
     const { userId: currentUserId } = useAuthStore()
@@ -105,9 +161,6 @@ const MenuExcludeList = ({
     const handleClick = (menu: Menu) => {
         socket?.emit('exclude-menu', withSeq(menu))
     }
-    // 서버에서 온 exclusions 는 menuList 와 다른 객체라 code 로 비교한다(16번 검증 R-3, F52)
-    const isExcluded = (menu: Menu) =>
-        Boolean(excludedMenuList?.some(m => m.code === menu.code))
     return (
         <div className="flex flex-col gap-10">
             <TagPerson
@@ -119,28 +172,119 @@ const MenuExcludeList = ({
                     최근에 먹은 메뉴 기록이 없어요.
                 </p>
             )}
-            <div className="w-app -ml-20 flex h-fit gap-10 overflow-x-auto pl-20">
+            <ul className="w-app -ml-20 flex h-fit gap-10 overflow-x-auto pr-20 pl-20">
                 {menuList.map(menu => (
-                    <div
-                        key={menu.code}
-                        className="flex flex-col items-center gap-8">
-                        <div className="h-120 w-120 flex-shrink-0">
-                            <ThumbImg
-                                item={categories.find(
-                                    category => category.id === menu.code
-                                )}
-                                size={120}
-                                onClick={() => handleClick(menu)}
-                                ariaLabel={`${menu.label} 제외`}
-                                isExcluded={isExcluded(menu)}
-                            />
-                        </div>
-                        <span className="text-caption-medium text-gray-8">
-                            {menu.label}
-                        </span>
-                    </div>
+                    <li key={menu.code}>
+                        <ExcludeMenuCard
+                            menu={menu}
+                            item={categories.find(c => c.id === menu.code)}
+                            state={
+                                mine.has(menu.code)
+                                    ? 'mine'
+                                    : byOthers.has(menu.code)
+                                      ? 'others'
+                                      : 'none'
+                            }
+                            onClick={() => handleClick(menu)}
+                        />
+                    </li>
                 ))}
-            </div>
+            </ul>
         </div>
+    )
+}
+
+type CardState = 'none' | 'mine' | 'others'
+
+// 누르면 '뺄게요'가 되고 다시 누르면 풀린다. 사진을 어둡게 덮고 X 표시와 글자로 함께 알린다
+function ExcludeMenuCard({
+    menu,
+    item,
+    state,
+    onClick
+}: {
+    menu: Menu
+    item: Parameters<typeof ThumbImg>[0]['item']
+    state: CardState
+    onClick: () => void
+}) {
+    const picked = state === 'mine'
+    return (
+        <button
+            type="button"
+            aria-pressed={picked}
+            aria-label={`${menu.label} 빼기${
+                state === 'others' ? ', 친구가 이미 뺐어요' : ''
+            }`}
+            onClick={onClick}
+            className="flex w-120 cursor-pointer flex-col items-center gap-6">
+            <span
+                className={`rounded-12 relative block h-120 w-120 overflow-hidden border-2 ${
+                    picked ? 'border-gray-8' : 'border-transparent'
+                }`}>
+                <ThumbImg
+                    item={item}
+                    size={120}
+                    className="!h-full !w-full"
+                />
+                {state !== 'none' && (
+                    <span
+                        aria-hidden
+                        className={`absolute inset-0 ${
+                            picked ? 'bg-black/55' : 'bg-white/55'
+                        }`}
+                    />
+                )}
+                {/* 오른쪽 위 표시: 안 고름은 빈 원, 고름은 X */}
+                <span
+                    aria-hidden
+                    className={`absolute top-8 right-8 flex h-24 w-24 items-center justify-center rounded-full border-2 ${
+                        picked
+                            ? 'bg-gray-8 border-white'
+                            : 'border-white bg-black/20'
+                    }`}>
+                    {picked && <XMark />}
+                </span>
+                {picked && (
+                    <span
+                        aria-hidden
+                        className="text-body2-semibold absolute inset-x-0 bottom-10 text-center text-white">
+                        뺄게요
+                    </span>
+                )}
+            </span>
+            <span
+                className={`text-caption-medium ${
+                    state === 'none'
+                        ? 'text-gray-8'
+                        : 'text-gray-5 line-through'
+                }`}>
+                {menu.label}
+            </span>
+            {state === 'others' && (
+                <span
+                    aria-hidden
+                    className="text-caption-10 text-gray-5 -mt-4">
+                    친구가 뺐어요
+                </span>
+            )}
+        </button>
+    )
+}
+
+function XMark() {
+    return (
+        <svg
+            width="12"
+            height="12"
+            viewBox="0 0 12 12"
+            fill="none">
+            <path
+                d="M2.5 2.5l7 7M9.5 2.5l-7 7"
+                stroke="white"
+                strokeWidth="2"
+                strokeLinecap="round"
+            />
+        </svg>
     )
 }

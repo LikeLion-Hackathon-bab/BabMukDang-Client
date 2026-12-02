@@ -28,10 +28,13 @@ export default defineConfig({
             'src/components/features/meeting/MeetingCard.test.tsx',
             'src/components/features/matching/announcement/CloseAnnouncementCard.test.tsx',
             'src/components/features/matching/announcement/AddAnnouncementButton.test.tsx',
+            'src/components/features/matching/announcement/CloseAnnouncementButton.test.tsx',
             'src/components/features/meeting/MeetingCancelActions.test.tsx',
             'src/components/features/meeting/MeetingAttendanceActions.test.tsx',
             'src/pages/match-onboarding/voteRetryGuard.test.tsx',
             'src/pages/match-onboarding/MenuReroll.test.tsx',
+            // 식당 맞춤 메뉴 안내·약속 장소 표시
+            'src/pages/match-onboarding/MenuPlace.test.tsx',
             'src/components/shared/RestaurantCard.blank.test.tsx',
             // 식당 고르기 지도 번호 버튼(7번)
             'src/components/shared/RestaurantCard.map.test.tsx',

@@ -5,13 +5,15 @@ import { MenuCard, OnboardingHeader } from '@/components'
 import { ConfirmDialog } from '@/components/shared/SheetDialog'
 import { LoadingSkeleton, SkeletonBlock } from '@/components/shared/Skeleton'
 import { useAuthStore } from '@/store'
-import { isAiRecommended } from '@/lib/menuRecommendation'
+import { isAiRecommended, menuPlaceOf } from '@/lib/menuRecommendation'
 
 export interface MenuRecommendationDto {
     code: number
     label: string
     // 새 Socket: AI 추천이면 true, 기본 메뉴면 false. 없을 수 있다(lib/menuRecommendation)
     recommended?: boolean
+    // 약속 장소 식당 종류에 맞춰 먼저 올린 메뉴(새 Socket)
+    fitsPlace?: boolean
 }
 interface initialState {
     availableMenus: MenuRecommendationDto[]
@@ -32,6 +34,11 @@ export function MenuPage() {
     const [rerollsLeft, setRerollsLeft] = useState<number | null>(null)
     // 다시 추천받는 중(새 메뉴판이 올 때까지 자리만 보인다)
     const [rerolling, setRerolling] = useState(false)
+    // 약속 장소가 식당이면 {placeName, label}. 옛 Socket·식당이 아닌 장소는 null
+    const [place, setPlace] = useState<{
+        placeName: string
+        label: string
+    } | null>(null)
     const [confirming, setConfirming] = useState(false)
     const { userId } = useAuthStore()
     const [menuRecommendations, setMenuRecommendations] = useState<
@@ -50,6 +57,7 @@ export function MenuPage() {
                 initialState.initialState as { rerollsLeft?: unknown }
             ).rerollsLeft
             setRerollsLeft(typeof left === 'number' ? left : null)
+            setPlace(menuPlaceOf(initialState.initialState))
             setRerolling(false)
         }
     }, [initialState])
@@ -134,6 +142,7 @@ export function MenuPage() {
         }
     }, [socket])
     const hasAiPick = menuRecommendations.some(isAiRecommended)
+    const showPlace = place && menuRecommendations.some(m => m.fitsPlace)
     const canReroll = rerollsLeft !== null && rerollsLeft > 0
     return (
         <>
@@ -160,6 +169,13 @@ export function MenuPage() {
                         </button>
                     )}
                 </div>
+            )}
+            {showPlace && (
+                // 식당 메뉴판을 아는 것이 아니라 식당 종류로 고른 것이라 '어울리는 메뉴'라고 쓴다
+                <p className="text-caption-medium text-gray-6 mb-16 break-keep">
+                    ‘{place.placeName}’({place.label})에 어울리는 메뉴를 먼저
+                    보여 드려요.
+                </p>
             )}
             {rerolling && menuRecommendations.length === 0 && (
                 <LoadingSkeleton text="메뉴를 새로 추천받는 중…">
