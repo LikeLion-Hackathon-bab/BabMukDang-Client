@@ -431,3 +431,54 @@ export function ChatButton({
         </button>
     )
 }
+
+// 새 채팅 미리보기 말풍선. 채팅 버튼 바로 위에 붙어 버튼에서 나온 말처럼 보인다.
+// 폭은 글 길이만큼만, 최대 폭과 두 줄을 넘으면 …로 줄인다. 누르면 채팅을 연다.
+// 화면 읽기 프로그램은 아래 숨은 상태 줄로 한 번 읽는다(말풍선은 채팅 버튼과 같은 일을 해서 숨긴다).
+interface ChatPreviewBubbleProps {
+    line: { name: string; text: string } | null
+    open: boolean
+    onClick: () => void
+}
+
+export function ChatPreviewBubble({
+    line,
+    open,
+    onClick
+}: ChatPreviewBubbleProps) {
+    // 사라지는 동안에도 글이 남아 있도록 마지막 줄을 기억한다
+    const lastRef = useRef(line)
+    if (line) lastRef.current = line
+    const shown = lastRef.current
+    const visible = open && Boolean(line)
+    return (
+        <>
+            <span
+                role="status"
+                aria-live="polite"
+                className="sr-only">
+                {visible && line ? `새 채팅, ${line.name}: ${line.text}` : ''}
+            </span>
+            {shown && (
+                <button
+                    type="button"
+                    data-testid="chat-preview"
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    onClick={onClick}
+                    className={`chat-preview rounded-16 shadow-drop-1 border-primary-200 rounded-br-4 absolute right-0 bottom-full mb-10 block min-h-44 w-max max-w-[min(264px,calc(var(--app-width)-40px))] border bg-white px-14 py-10 text-left ${
+                        visible
+                            ? 'translate-y-0 opacity-100'
+                            : 'pointer-events-none translate-y-4 opacity-0'
+                    }`}>
+                    <span className="text-body2-medium text-gray-8 line-clamp-2 [overflow-wrap:anywhere]">
+                        <span className="text-primary-700 font-semibold">
+                            {shown.name}
+                        </span>{' '}
+                        {shown.text}
+                    </span>
+                </button>
+            )}
+        </>
+    )
+}

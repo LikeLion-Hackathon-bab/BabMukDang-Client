@@ -46,7 +46,7 @@ vi.mock('@/contexts/SocketContext', () => ({
 }))
 
 import { FriendProfileList } from './FriendProfileList'
-import { ChatButton, ChatModal } from './ChatModal'
+import { ChatButton, ChatModal, ChatPreviewBubble } from './ChatModal'
 import { useChatUnread } from '@/hooks/useChatUnread'
 import { useAuthStore } from '@/store'
 
@@ -137,7 +137,7 @@ describe('안 읽은 채팅', () => {
         )
         expect(screen.getByTestId('preview').textContent).toBe('떵이: 하이')
         act(() => {
-            vi.advanceTimersByTime(3000)
+            vi.advanceTimersByTime(4500)
         })
         expect(screen.getByTestId('preview').textContent).toBe('')
         // 10초 안에 또 오면 배지만 오르고, 간격이 지나면 마지막 것만 보인다
@@ -148,13 +148,55 @@ describe('안 읽은 채팅', () => {
         expect(screen.getByTestId('chat-unread-badge').textContent).toBe('3')
         expect(screen.getByTestId('preview').textContent).toBe('')
         act(() => {
-            vi.advanceTimersByTime(7000)
+            vi.advanceTimersByTime(5500)
         })
         expect(screen.getByTestId('preview').textContent).toBe('똥휘: 둘째')
         rerender(<Harness isOpen />)
         expect(screen.queryByTestId('chat-unread-badge')).toBeNull()
         rerender(<Harness isOpen={false} />)
         expect(screen.queryByTestId('chat-unread-badge')).toBeNull()
+    })
+    it('미리보기 말풍선은 이름과 내용을 보이고, 누르면 채팅을 연다', () => {
+        const onClick = vi.fn()
+        const { rerender } = render(
+            <ChatPreviewBubble
+                line={{ name: '떵이', text: '하이' }}
+                open
+                onClick={onClick}
+            />
+        )
+        const bubble = screen.getByTestId('chat-preview')
+        expect(bubble.textContent).toBe('떵이 하이')
+        // 화면 읽기 프로그램은 상태 줄로 한 번만 읽는다
+        expect(screen.getByRole('status').textContent).toBe(
+            '새 채팅, 떵이: 하이'
+        )
+        expect(bubble.getAttribute('aria-hidden')).toBe('true')
+        expect(bubble.firstElementChild?.className).toContain('line-clamp-2')
+        bubble.click()
+        expect(onClick).toHaveBeenCalledTimes(1)
+        // 사라지는 동안 글은 남고 누를 수 없다
+        rerender(
+            <ChatPreviewBubble
+                line={null}
+                open
+                onClick={onClick}
+            />
+        )
+        expect(screen.getByTestId('chat-preview').textContent).toBe('떵이 하이')
+        expect(screen.getByTestId('chat-preview').className).toContain(
+            'pointer-events-none'
+        )
+        expect(screen.getByRole('status').textContent).toBe('')
+    })
+    it('여러 줄 메시지는 미리보기에서 한 줄로 줄인다', () => {
+        render(<Harness isOpen={false} />)
+        act(() => {
+            fire('chat-message', line('m1', '1', '정수현', '첫 줄\n\n둘째 줄'))
+        })
+        expect(screen.getByTestId('preview').textContent).toBe(
+            '떵이: 첫 줄 둘째 줄'
+        )
     })
     it('99개를 넘으면 99+', () => {
         render(
