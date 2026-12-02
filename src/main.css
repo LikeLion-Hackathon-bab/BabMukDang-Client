@@ -697,6 +697,14 @@ body {
     animation: skeletonAppear 200ms ease-out 150ms both;
 }
 
+/* 새 채팅 말풍선(ChatPreviewBubble). 채팅 버튼 쪽(오른쪽 아래)에서 살짝 올라오며 나타난다 */
+.chat-preview {
+    transform-origin: bottom right;
+    transition:
+        opacity var(--motion-duration-base) var(--motion-ease-out),
+        translate var(--motion-duration-base) var(--motion-ease-out);
+}
+
 /*
  * 순간 움직임. 좋아요를 누른 순간, 약속이 확정된 순간처럼 기억에 남을 곳에만 쓴다.
  * 동작 줄이기를 켠 기기에서는 처음부터 끝 상태로 보인다(no-preference 안에서만 정의).

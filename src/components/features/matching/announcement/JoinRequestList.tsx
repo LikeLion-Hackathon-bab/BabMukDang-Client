@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 import { useQueryClient } from '@tanstack/react-query'
 import type { PostResponse } from '@/apis/dto'
 import type { JoinRequestDecision } from '@/apis/announcement'
@@ -39,11 +40,7 @@ export function JoinRequestList({
         name: string
     ) => {
         if (isPending) return
-        setNotice(
-            decision === 'approve'
-                ? `${name}님을 승인하는 중…`
-                : `${name}님의 신청을 거절하는 중…`
-        )
+        setNotice('')
         mutate(
             { announcementId: announcement.postId, requestId, decision },
             {
@@ -129,13 +126,12 @@ export function JoinRequestList({
                     })}
                 </ul>
             )}
-            {notice && (
-                <p
-                    role="status"
-                    className="text-caption-medium text-gray-6 break-keep">
-                    {notice}
-                </p>
-            )}
+            {/* 승인·거절 결과는 목록 안에 남기지 않고 잠깐 뜨는 토스트로 알린다(aria-live).
+                목록에 남기면 거절 뒤 '아직 들어온 신청이 없어요'와 두 문장이 겹쳐 보였다 */}
+            <ActionToast
+                message={notice || null}
+                onClose={() => setNotice('')}
+            />
         </section>
     )
 }

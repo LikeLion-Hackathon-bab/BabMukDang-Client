@@ -1,4 +1,5 @@
 import { FROM_MATCHING, SENT_SECTION_ID } from './sendFlow'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -65,13 +66,6 @@ export function SentInvitationList({
                 className="text-body1-semibold text-gray-8">
                 보낸 초대장
             </h2>
-            {notice && (
-                <p
-                    role="status"
-                    className="text-caption-medium text-primary-700 break-keep">
-                    {notice}
-                </p>
-            )}
             {invitations.length === 0 ? (
                 <p
                     role="status"
@@ -108,6 +102,11 @@ export function SentInvitationList({
                     )}
                 </ul>
             )}
+            {/* 취소 결과는 목록 위에 남기지 않고 잠깐 뜨는 토스트로 알린다 */}
+            <ActionToast
+                message={notice || null}
+                onClose={() => setNotice('')}
+            />
             <BaseModal
                 open={target !== null}
                 id="invitation-cancel-modal"

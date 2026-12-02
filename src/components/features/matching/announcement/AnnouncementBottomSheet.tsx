@@ -1,4 +1,5 @@
 import { BottomSheet } from '../BottomSheet'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 import { springReasonCopy } from '@/lib/serverCopy'
 import {
     AddAnnouncementButton,
@@ -83,7 +84,7 @@ export function AnnouncementBottomSheet({
         <BottomSheet
             initialExposure={75}
             initialSnapPoint={openRequests && !isAdd ? 1 : 0}>
-            <div className="relative flex h-full w-full flex-col items-center justify-baseline gap-35 bg-gradient-to-b from-white to-[#FED9CB] pt-12">
+            <div className="relative flex min-h-full w-full flex-col items-center justify-baseline gap-35 bg-gradient-to-b from-white to-[#FED9CB] pt-12 pb-24">
                 {!isAdd && !editing && (
                     <KebabButton
                         className="absolute top-8 right-20"
@@ -156,26 +157,24 @@ export function AnnouncementBottomSheet({
                                 />
                             )}
                             <CloseAnnouncementButton
-                                announcementId={myAnnouncement?.postId}
+                                announcement={myAnnouncement}
                             />
                         </>
                     )}
-                    {!isAdd && !editing && alreadyOpen && !notice && (
+                    {!isAdd && !editing && alreadyOpen && (
                         <p
                             role="status"
                             className="text-caption-medium text-gray-6 text-center break-keep whitespace-pre-line">
                             {alreadyOpen}
                         </p>
                     )}
-                    {notice && (
-                        <p
-                            role="status"
-                            className="text-caption-medium text-gray-6 text-center break-keep">
-                            {notice}
-                        </p>
-                    )}
                 </div>
             </div>
+            {/* 취소·수정 결과는 시트 안에 남기지 않고 잠깐 뜨는 토스트로 알린다 */}
+            <ActionToast
+                message={notice || null}
+                onClose={() => setNotice('')}
+            />
             <AnnouncementConfirm
                 open={confirmCancel}
                 id="cancel-announcement-modal"
