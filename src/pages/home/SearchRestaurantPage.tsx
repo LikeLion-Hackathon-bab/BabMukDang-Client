@@ -249,9 +249,9 @@ export function SearchRestaurantPage() {
                         <p
                             id="article-label-hint"
                             className="text-caption-medium text-gray-6 break-keep">
-                            주변 목록에서 고른 식당은 이름을 저장하지 않아요.
-                            친구들에게 보일 이름을 적어 주세요. 비워 두면
-                            카카오맵 링크만 보여요.
+                            주변 목록에서 고른 식당은 이름을 다시 찾을 수
+                            없어요. 친구들에게 보일 이름을 적어 주세요. 비워
+                            두면 카카오맵 링크만 보여요.
                         </p>
                     )}
                 </div>

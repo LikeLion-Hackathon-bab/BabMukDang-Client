@@ -21,6 +21,7 @@ type Lookup =
 // 확정 밥약은 장소 참조로 카카오에서 다시 찾는다(C-KP1). 참조가 없는 옛 밥약은 식당 이름으로 한 번 찾는다(pickExactPlace).
 // 결과는 화면을 오가도 다시 찾지 않게 기억한다.
 const nameCache = new Map<string, FoundPlace | null>()
+const CLEANED_PLACEHOLDER = '약속 식당'
 
 // 밥약 상세의 약속 장소 지도(8번). 상세 화면은 굴리는 화면이라 지도는 움직이지 않게 두고,
 // 크게 보기·길찾기는 카카오맵으로 넘긴다.
@@ -65,7 +66,8 @@ export function MeetingPlaceMap({
     useEffect(() => {
         if (ref) return
         const name = restaurant.trim()
-        if (!name) {
+        // 옛 데이터 정리 때 넣은 대체 글자는 식당 이름이 아니라 찾지 않는다(장소 페이지 링크만)
+        if (!name || name === CLEANED_PLACEHOLDER) {
             setByName({ state: 'none' })
             return
         }
