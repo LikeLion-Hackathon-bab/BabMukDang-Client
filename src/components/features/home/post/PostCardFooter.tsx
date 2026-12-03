@@ -25,7 +25,9 @@ export const postRestaurantRef = (
     return {
         placeId: r.placeId,
         placeUrl: r.placeUrl ?? undefined,
-        query: r.query ?? undefined
+        query: r.query ?? undefined,
+        // 글 식당은 음식점 분류(FD6)로만 찾았다. 같은 조건으로 다시 찾으면 맞을 확률이 높다
+        group: 'FD6'
     }
 }
 

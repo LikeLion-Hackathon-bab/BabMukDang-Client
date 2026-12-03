@@ -85,6 +85,8 @@ export function RestaurantPage() {
     const [refinding, setRefinding] = useState(false)
     // 사람들이 적은 식당 이름(후보 id → 이름). 확정하면 밥약 카드·알림에 쓴다
     const [names, setNames] = useState<Record<string, string>>({})
+    // 다시 찾는 동안 들어온 선택 갱신. 다 찾은 뒤 첫 상태의 옛 선택으로 덮지 않게 둔다
+    const picksRef = useRef<RestaurantPickUpdate[] | null>(null)
     useEffect(() => {
         if (initialState?.stage !== 'restaurant') return
         const state = initialState.initialState
@@ -93,6 +95,7 @@ export function RestaurantPage() {
         if ((state?.initialRestaurants ?? []).length > 0) return
         const ids = Array.isArray(state?.candidateIds) ? state.candidateIds : []
         if (ids.length === 0 || !resolver) return
+        picksRef.current = null
         let active = true
         setRefinding(true)
         refindRestaurants(resolver, {
@@ -103,7 +106,7 @@ export function RestaurantPage() {
         })
             .then(docs => {
                 if (!active) return
-                const picks = state.restaurantUserList ?? []
+                const picks = picksRef.current ?? state.restaurantUserList ?? []
                 setRestaurantList(
                     docs.map(doc => ({
                         ...(doc as unknown as Restaurant),
@@ -183,6 +186,7 @@ export function RestaurantPage() {
         if (!socket) return
         const handlePickUpdated = (data: RestaurantPickUpdatedDto) => {
             if (!Array.isArray(data)) return
+            picksRef.current = data
             setRestaurantList(prev =>
                 prev.map(restaurant => ({
                     ...restaurant,

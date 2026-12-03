@@ -243,7 +243,8 @@ export function LocationSelectionPage() {
         const locationData: LocationCandidateDto = {
             ref: refFromDoc(
                 place,
-                searchQueryRef.current || place.place_name,
+                // 사용자가 친 검색어만 남긴다(카카오 이름을 검색어로 쓰지 않는다)
+                searchQueryRef.current,
                 searchNearRef.current
             ),
             categoryName: place.category_name,

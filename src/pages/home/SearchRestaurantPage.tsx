@@ -59,6 +59,8 @@ export function SearchRestaurantPage() {
     const pendingQueryRef = useRef('')
     // 친구들에게 보일 식당 이름(선택). 카카오 이름을 미리 채우지 않는다(C-KP1)
     const [label, setLabel] = useState('')
+    // 사진 위치 주변 목록에서 골랐다(검색어가 없어 나중에 이름을 다시 찾을 수 없다)
+    const [pickedNearby, setPickedNearby] = useState(false)
     const showResults = (list: Place[]) => {
         shownQueryRef.current = pendingQueryRef.current
         setRestaurants(list)
@@ -157,6 +159,7 @@ export function SearchRestaurantPage() {
         setSelectedRestaurant(restaurant)
         // 카카오 이름·주소·좌표는 보내지 않는다. 장소 ID·링크와 사용자가 친 검색어, 사용자가 쓴 이름만(TimeToEat #485)
         const ref = refFromDoc(restaurant, shownQueryRef.current)
+        setPickedNearby(!shownQueryRef.current)
         setRestaurant({
             placeId: restaurant.id,
             placeUrl: ref.placeUrl,
@@ -237,8 +240,20 @@ export function SearchRestaurantPage() {
                         maxLength={40}
                         onChange={e => changeLabel(e.target.value)}
                         placeholder="예: 회사 앞 국밥집"
+                        aria-describedby={
+                            pickedNearby ? 'article-label-hint' : undefined
+                        }
                         className="rounded-8 border-gray-2 text-body2-medium min-h-44 border bg-white px-12"
                     />
+                    {pickedNearby && (
+                        <p
+                            id="article-label-hint"
+                            className="text-caption-medium text-gray-6 break-keep">
+                            주변 목록에서 고른 식당은 이름을 저장하지 않아요.
+                            친구들에게 보일 이름을 적어 주세요. 비워 두면
+                            카카오맵 링크만 보여요.
+                        </p>
+                    )}
                 </div>
             )}
             <div className="inset-x-app fixed bottom-40 px-20">

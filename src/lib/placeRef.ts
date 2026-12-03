@@ -82,7 +82,10 @@ export function refFromDoc(
     query: string,
     near?: PlaceRef
 ): PlaceRef {
-    const ref: PlaceRef = { query: query.trim().replace(/\s+/g, ' ') }
+    // 서버는 검색어를 100자까지 받는다
+    const ref: PlaceRef = {
+        query: query.trim().replace(/\s+/g, ' ').slice(0, 100)
+    }
     const id = String(doc.id ?? '')
     if (/^\d{1,20}$/.test(id)) {
         ref.placeId = id

@@ -104,6 +104,12 @@ describe('장소 참조(C-KP1)', () => {
         ).toBe('https://place.map.kakao.com/123')
     })
 
+    it('검색어는 서버가 받는 100자까지만 남긴다', () => {
+        expect(refFromDoc({ id: '1' }, 'ㄱ'.repeat(150)).query).toHaveLength(
+            100
+        )
+    })
+
     it('사람 위치가 드러날 수 있는 점은 소수 셋째 자리로 줄인다', () => {
         expect(roundedPoint(37.654321, 127.061234)).toEqual({
             lat: 37.654,
