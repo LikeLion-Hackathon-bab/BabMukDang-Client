@@ -1,8 +1,14 @@
 import { useCallback, useState, useEffect, useRef } from 'react'
 
-import { useSocket } from '@/contexts/SocketContext'
+import { useSocket, type Candidate } from '@/contexts/SocketContext'
 import { KakaoMap, LocationCadidateItem, SearchInput } from '@/components'
-import { useKakaoMap } from '@/hooks'
+import { useKakaoMap, useResolvedPlaces } from '@/hooks'
+import {
+    isPoint,
+    refFromDoc,
+    roundedPoint,
+    type PlaceRef
+} from '@/lib/placeRef'
 import { LocateFixed } from 'lucide-react'
 import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
 import {
@@ -17,14 +23,10 @@ import {
 } from '@/lib/roomMapCenter'
 import { formatDistance } from '@/components/features/home/post/useViewerPosition'
 
+// 서버에 보내는 후보(C-KP1). 카카오 이름·주소·좌표는 보내지 않고 다시 찾을 참조만 보낸다.
+// 분류는 서버가 식당 종류(메뉴판)를 정하는 데만 쓰고 저장하지 않는다
 interface LocationCandidateDto {
-    placeName: string
-    lat: number
-    lng: number
-    address?: string
-    // 식당·카페면 서버가 식당 종류를 정해 메뉴판·식당 고르기에 쓴다. 서버는 분류 원문을 저장하지 않는다
-    placeId?: string
-    placeUrl?: string
+    ref: PlaceRef
     categoryName?: string
     categoryGroupCode?: string
 }
@@ -43,15 +45,23 @@ interface PlaceResult {
     distance?: string
 }
 
-interface LocationOption extends LocationCandidateDto {
-    id: string
-    isSelected: boolean
-}
+type LocationOption = Candidate
 
 export function LocationSelectionPage() {
     const { socket, initialState, withSeq, locationInitial } = useSocket()
 
     const [locationOptions, setLocationOptions] = useState<LocationOption[]>([])
+    // 후보 위치는 화면이 카카오에서 다시 찾는다(지도 핀·이동에 쓴다)
+    const resolvedOptions = useResolvedPlaces(locationOptions.map(o => o.ref))
+    const pointOf = (index: number) => {
+        const ref = locationOptions[index]?.ref
+        if (isPoint(ref)) return { lat: ref.lat, lng: ref.lng }
+        return resolvedOptions[index]
+    }
+    const pointsRef = useRef<{ lat: number; lng: number }[]>([])
+    pointsRef.current = locationOptions
+        .map((_, i) => pointOf(i))
+        .filter((p): p is { lat: number; lng: number } => !!p)
     const optionsRef = useRef(locationOptions)
     optionsRef.current = locationOptions
     // KakaoMap이 생성한 kakao.maps.Map 인스턴스를 넣어 준다.
@@ -93,13 +103,8 @@ export function LocationSelectionPage() {
         let active = true
         resolveRoomMapCenter({
             placeText: locationInitial,
-            // 첫 상태의 후보는 같은 렌더에서 목록에 들어가기 전이라 직접 본다
-            candidates: () =>
-                optionsRef.current?.length
-                    ? optionsRef.current
-                    : initialState?.stage === 'location'
-                      ? (initialState.initialState.candidates ?? [])
-                      : [],
+            // 다시 찾은 후보 위치와 지도에서 고른 점
+            candidates: () => pointsRef.current,
             searchPlace: kakaoPlaceSearcher(kakao.maps?.services),
             grantedPosition: grantedBrowserPosition
         }).then(result => {
@@ -182,11 +187,24 @@ export function LocationSelectionPage() {
             return
         }
         // 약속 장소를 찾았으면 그 근처부터, 아니면 지금 보이는 지도 가운데부터 가까운 순으로.
-        const mapCenter = mapRef.current?.getCenter?.()
+        const mapCenter = mapRef.current?.getCenter?.() as
+            | { getLat?: () => number; getLng?: () => number }
+            | undefined
         const base =
             start?.source === 'place'
                 ? new kakao.maps.LatLng(start.center.lat, start.center.lng)
                 : mapCenter
+        // 고른 결과를 나중에 다시 찾을 수 있게 같은 기준점을 참조에 남긴다.
+        // 공고 장소는 그 글자로, 지도 가운데는 소수 셋째 자리로 줄인 점으로(사용자 위치가 드러나지 않게)
+        const centerLat = mapCenter?.getLat?.()
+        const centerLng = mapCenter?.getLng?.()
+        searchNearRef.current =
+            start?.source === 'place' && placeName
+                ? { query: placeName }
+                : typeof centerLat === 'number' && typeof centerLng === 'number'
+                  ? roundedPoint(centerLat, centerLng)
+                  : undefined
+        searchQueryRef.current = query
         const baseLabel =
             start?.source === 'place' && placeName
                 ? `${placeName}에서 가까운 순`
@@ -219,22 +237,23 @@ export function LocationSelectionPage() {
         )
     }
 
+    const searchQueryRef = useRef('')
+    const searchNearRef = useRef<PlaceRef | undefined>(undefined)
     const handleSelectSearchResult = (place: PlaceResult) => {
         const locationData: LocationCandidateDto = {
-            placeName: place.place_name,
-            lat: Number(place.y),
-            lng: Number(place.x),
-            address: place.road_address_name || place.address_name,
-            placeId: place.id,
-            placeUrl: place.place_url,
+            ref: refFromDoc(
+                place,
+                searchQueryRef.current || place.place_name,
+                searchNearRef.current
+            ),
             categoryName: place.category_name,
             categoryGroupCode: place.category_group_code
         }
         socket?.emit('add-location-candidate', withSeq(locationData))
         setSearchResults([])
         setSearchMessage('')
-        // 고른 곳을 지도에서 바로 보이게 옮긴다
-        panToPoint(locationData.lat, locationData.lng)
+        // 고른 곳을 지도에서 바로 보이게 옮긴다(이번 검색 결과라 저장하지 않는다)
+        panToPoint(Number(place.y), Number(place.x))
     }
     useEffect(() => {
         if (initialState && initialState.stage === 'location') {
@@ -254,6 +273,9 @@ export function LocationSelectionPage() {
         }
     }, [socket])
 
+    // 후보 순서 그대로의 위치(못 찾은 후보는 빈칸)
+    const pointsOfRef = useRef<({ lat: number; lng: number } | undefined)[]>([])
+    pointsOfRef.current = locationOptions.map((_, i) => pointOf(i))
     // 이미 있는 장소를 넣으면 그 후보로 스크롤하고 잠깐 테두리를 보인다(C-RM3)
     const [highlightId, setHighlightId] = useState<string | null>(null)
     const itemRefs = useRef(new Map<string, HTMLDivElement>())
@@ -264,7 +286,8 @@ export function LocationSelectionPage() {
             if (typeof id !== 'string') return
             setHighlightId(id)
             // 이미 있는 후보면 지도도 그 후보로 옮긴다
-            const hit = optionsRef.current.find(o => o.id === id)
+            const index = optionsRef.current.findIndex(o => o.id === id)
+            const hit = index >= 0 ? pointsOfRef.current[index] : undefined
             if (hit) panToPoint(hit.lat, hit.lng)
             itemRefs.current
                 .get(id)
@@ -282,19 +305,21 @@ export function LocationSelectionPage() {
     }, [highlightId])
 
     // 후보 마커: 목록이 바뀔 때마다 이전 마커를 지우고 다시 그린다(중복 마커 방지).
+    const pointsKey = pointsRef.current.map(p => `${p.lat},${p.lng}`).join('|')
     const markersRef = useRef<{ setMap: (map: unknown) => void }[]>([])
     useEffect(() => {
         const map = mapRef.current
         if (!isLoaded || !kakao || !map) return
         markersRef.current.forEach(marker => marker.setMap(null))
-        markersRef.current = locationOptions.map(location => {
+        markersRef.current = pointsRef.current.map(point => {
             const marker = new kakao.maps.Marker({
-                position: new kakao.maps.LatLng(location.lat, location.lng)
+                position: new kakao.maps.LatLng(point.lat, point.lng)
             })
             marker.setMap(map)
             return marker
         })
-    }, [locationOptions, isLoaded, kakao, mapReady])
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [pointsKey, isLoaded, kakao, mapReady])
     useEffect(
         () => () => {
             markersRef.current.forEach(marker => marker.setMap(null))
@@ -305,7 +330,8 @@ export function LocationSelectionPage() {
 
     // 후보를 누르면 지도를 그 후보로 옮긴다(투표는 다음 단계)
     const handleLocationSelect = (locationId: string) => {
-        const hit = locationOptions.find(o => o.id === locationId)
+        const index = locationOptions.findIndex(o => o.id === locationId)
+        const hit = index >= 0 ? pointOf(index) : undefined
         if (hit) panToPoint(hit.lat, hit.lng)
         // setLocationOptions(prev =>
         //     prev.map(location =>
@@ -320,36 +346,11 @@ export function LocationSelectionPage() {
         // })
     }
 
-    const handleMapLocationSelect = async (
-        lat: number,
-        lng: number,
-        address: string
-    ) => {
-        // 지도에서 고른 위치는 이름이 없다. 좌표 대신 주소를 이름으로 쓰고,
-        // 주소도 못 찾았으면(빈 주소) '지도에서 고른 위치'라고 쓴다(CE-08)
-        const newLocation: LocationOption = {
-            id: Date.now().toString(),
-            placeName: address || '지도에서 고른 위치',
-            address: address,
-            isSelected: true,
-            lat,
-            lng
-        }
-
-        // 서버에 위치 데이터 전송
-        try {
-            const locationData: LocationCandidateDto = {
-                lat,
-                lng,
-                placeName: newLocation.placeName,
-                address: newLocation.address
-            }
-
-            socket?.emit('add-location-candidate', withSeq(locationData))
-            // await locationApi.sendLocationSelection(locationData)
-        } catch (error) {
-            console.error('위치 데이터 전송 실패:', error)
-        }
+    // 지도에서 고른 위치는 사용자가 정한 점이라 좌표 그대로 보낸다. 이름은 서버가 '지도에서 고른 위치'로 붙이고,
+    // 주소는 화면이 그때그때 찾아 보인다(CE-08, C-KP1)
+    const handleMapLocationSelect = (lat: number, lng: number) => {
+        const locationData: LocationCandidateDto = { ref: { lat, lng } }
+        socket?.emit('add-location-candidate', withSeq(locationData))
     }
 
     return (

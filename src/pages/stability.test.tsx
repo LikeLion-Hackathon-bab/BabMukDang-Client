@@ -45,6 +45,7 @@ vi.mock('@/hooks', () => ({
         kakao: null,
         createPlaces: () => null
     }),
+    useResolvedPlaces: (refs: unknown[]) => refs.map(() => undefined),
     useHeader: () => ({ setTitle: () => {}, resetHeader: () => {} }),
     useBottomNav: () => ({ hideBottomNav: () => {}, resetBottomNav: () => {} }),
     useCarousel: () => ({
@@ -77,11 +78,9 @@ vi.mock('@/lib', () => ({ buildCommentTree: (c: unknown[]) => c }))
 vi.mock('@/components', () => ({
     KakaoMap: () => <div />,
     SearchInput: () => <div />,
-    LocationCadidateItem: ({
-        location
-    }: {
-        location: { placeName: string }
-    }) => <div>{location.placeName}</div>,
+    LocationCadidateItem: ({ location }: { location: { label: string } }) => (
+        <div>{location.label}</div>
+    ),
     RestaurantCard: ({
         restaurant
     }: {
@@ -362,7 +361,7 @@ describe('(6) 단계 화면 소켓 리스너', () => {
         view.rerender(wrap(<LocationSelectionPage />))
         act(() =>
             s.fire('location-candidate-added', [
-                { id: 'c1', placeName: '검증로 앞', lat: 37, lng: 127 }
+                { id: 'c1', label: '검증로 앞', ref: { lat: 37, lng: 127 } }
             ])
         )
         expect(screen.getByText('검증로 앞')).toBeTruthy()

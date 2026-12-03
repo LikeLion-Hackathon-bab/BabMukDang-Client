@@ -55,14 +55,10 @@ export function PostCard({
                 mealTime={post.mealTime}
                 isComment={isComment}
             />
-            {(post.restaurant?.placeName || post.restaurantName) && (
+            {post.restaurant?.placeId && (
                 <div className="w-full">
                     <PostCardFooter
-                        restaurantInfo={
-                            post.restaurant?.placeName
-                                ? post.restaurant
-                                : { placeName: post.restaurantName }
-                        }
+                        restaurantInfo={post.restaurant}
                         imageUrl={post.imageUrl}
                     />
                 </div>

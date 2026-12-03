@@ -4,6 +4,7 @@ import { useSocket } from '@/contexts/SocketContext'
 import { MenuCard, OnboardingHeader } from '@/components'
 import { ConfirmDialog } from '@/components/shared/SheetDialog'
 import { LoadingSkeleton, SkeletonBlock } from '@/components/shared/Skeleton'
+import { useResolvedPlace } from '@/hooks/useResolvedPlace'
 import { useAuthStore } from '@/store'
 import { isAiRecommended, menuPlaceOf } from '@/lib/menuRecommendation'
 
@@ -34,11 +35,11 @@ export function MenuPage() {
     const [rerollsLeft, setRerollsLeft] = useState<number | null>(null)
     // 다시 추천받는 중(새 메뉴판이 올 때까지 자리만 보인다)
     const [rerolling, setRerolling] = useState(false)
-    // 약속 장소가 식당이면 {placeName, label}. 옛 Socket·식당이 아닌 장소는 null
-    const [place, setPlace] = useState<{
-        placeName: string
-        label: string
-    } | null>(null)
+    // 약속 장소가 식당이면 {ref, placeLabel, label}. 식당이 아닌 장소는 null
+    const [place, setPlace] = useState<ReturnType<typeof menuPlaceOf>>(null)
+    // 식당 이름은 화면이 카카오에서 다시 찾는다. 못 찾으면 사용자가 친 검색어
+    const { place: placeFound } = useResolvedPlace(place?.ref)
+    const placeName = placeFound?.name || place?.placeLabel
     const [confirming, setConfirming] = useState(false)
     const { userId } = useAuthStore()
     const [menuRecommendations, setMenuRecommendations] = useState<
@@ -173,8 +174,8 @@ export function MenuPage() {
             {showPlace && (
                 // 식당 메뉴판을 아는 것이 아니라 식당 종류로 고른 것이라 '어울리는 메뉴'라고 쓴다
                 <p className="text-caption-medium text-gray-6 mb-16 break-keep">
-                    ‘{place.placeName}’({place.label})에 어울리는 메뉴를 먼저
-                    보여 드려요.
+                    ‘{placeName}’({place.label})에 어울리는 메뉴를 먼저 보여
+                    드려요.
                 </p>
             )}
             {rerolling && menuRecommendations.length === 0 && (

@@ -1,4 +1,5 @@
 // SocketContext.tsx
+import type { PlaceRef } from '@/lib/placeRef'
 import React, {
     createContext,
     useCallback,
@@ -120,13 +121,14 @@ export interface Participant {
 }
 type DateSelection = { userId: string; dates: string[] }
 type TimeSelection = { userId: string; times: string[] }
-type Candidate = {
+// 장소 후보(C-KP1). 서버는 카카오 이름·좌표를 갖고 있지 않다. 화면이 ref 로 다시 찾는다
+export type Candidate = {
     id: string
-    placeName: string
-    lat: number
-    lng: number
-    address?: string
-    isSelected: boolean
+    label: string
+    ref: PlaceRef
+    placeType?: { key?: string; label?: string }
+    selectedUsers?: string[]
+    isSelected?: boolean
 }
 type Place = {
     id: string
@@ -137,7 +139,9 @@ type Place = {
     road_address_name: string
     address_name: string
     phone: string
+    place_url?: string
     selectUsers: string[]
+    pinned?: boolean
 }
 type StageData =
     | { stage: 'date'; initialState: DateSelection[] }
@@ -166,7 +170,15 @@ type StageData =
     | {
           stage: 'restaurant'
           initialState: {
+              // 단계를 연 첫 응답에만 서버 검색 결과가 온다. 그 뒤(새로고침·재입장)는 빈 배열이고
+              // candidateIds 와 searchRef·pinnedRef 로 화면이 다시 찾는다(C-KP1)
               initialRestaurants: Place[]
+              candidateIds?: string[]
+              pinnedId?: string
+              pinnedRef?: PlaceRef
+              searchRef?: PlaceRef & { radius?: number }
+              names?: Record<string, string>
+              searchPending?: boolean
               restaurantUserList: { userId: string; restaurantId: string }[]
               // Socket 608d164: 검색 실패 표시와 안내(옛 Socket 은 없음)
               searchFailed?: boolean
@@ -176,16 +188,16 @@ type StageData =
 type FinalState = {
     date?: string
     time?: string
-    // lat·lng: 만남 장소 좌표(식당 고르기 지도의 '만남' 핀)
-    location?: {
-        address?: string
-        placeName?: string
-        lat?: number
-        lng?: number
-    }
+    // 장소·식당은 글자(label)와 다시 찾을 참조(ref)만 온다(C-KP1)
+    location?: { id?: string; label?: string; ref?: PlaceRef }
     menu?: { label: string }
     excludeMenu?: { label: string }[]
-    restaurant?: { place_name: string; name?: string }
+    restaurant?: {
+        id?: string
+        label?: string
+        ref?: PlaceRef
+        pinned?: boolean
+    }
 }
 export function SocketProvider({ children }: { children: React.ReactNode }) {
     const [connectionFailed, setConnectionFailed] = useState(false)
@@ -533,13 +545,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 const excludeMenu = data?.excludeMenu
                     ?.map(menu => menu.label)
                     .filter(Boolean)
-                // 지도에서 고른 곳의 주소를 못 찾았으면 주소가 비어 있다. 이름으로 대신한다(CE-08)
-                const location =
-                    data?.location?.address ||
-                    data?.location?.placeName ||
-                    undefined
+                // 태그·토스트는 서버가 준 글자(사용자 검색어, 사용자가 쓴 식당 이름)를 쓴다(C-KP1)
+                const location = data?.location?.label || undefined
                 const menu = data?.menu?.label || undefined
-                const restaurant = data?.restaurant?.place_name || undefined
+                const restaurant = data?.restaurant?.label || undefined
                 // 초대방에서 정한 날짜(N3). Socket 은 'YYYY-MM-DD' 또는 'YY. MM. DD'를 준다(17번 N4).
                 const date = formatRoomDate(data?.date)
                 setFinalStateMessage({

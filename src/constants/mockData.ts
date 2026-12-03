@@ -316,17 +316,9 @@ export const MockPostList: {
         postType: 'mornings',
         restaurantInfo: {
             placeId: '1234567890',
-            placeName: '더 맛있는 일식집',
-            categoryName: '일식집',
-            roadAddressName: '서울시 노원구 공릉동 30-2',
-            distance: '300m',
-            addressName: '서울시 노원구 공릉동 30-2',
-            phoneNumber: '010-1234-5678',
-            placeUrl: 'https://www.google.com',
-            categoryGroupCode: '1234567890',
-            categoryGroupName: '일식집',
-            x: 127.06112,
-            y: 37.65141
+            placeUrl: 'https://place.map.kakao.com/1234567890',
+            query: '더 맛있는 일식집',
+            label: '더 맛있는 일식집'
         },
         comments: [
             {
@@ -388,17 +380,9 @@ export const MockPostList: {
         postType: 'lunch',
         restaurantInfo: {
             placeId: '1234567890',
-            placeName: '더 맛있는 일식집',
-            categoryName: '일식집',
-            roadAddressName: '서울시 노원구 공릉동 30-2',
-            distance: '300m',
-            addressName: '서울시 노원구 공릉동 30-2',
-            phoneNumber: '010-1234-5678',
-            placeUrl: 'https://www.google.com',
-            categoryGroupCode: '1234567890',
-            categoryGroupName: '일식집',
-            x: 127.06112,
-            y: 37.65141
+            placeUrl: 'https://place.map.kakao.com/1234567890',
+            query: '더 맛있는 일식집',
+            label: '더 맛있는 일식집'
         },
         comments: [
             {
@@ -421,17 +405,9 @@ export const MockPostList: {
         postType: 'dinner',
         restaurantInfo: {
             placeId: '1234567890',
-            placeName: '더 맛있는 일식집',
-            categoryName: '일식집',
-            roadAddressName: '서울시 노원구 공릉동 30-2',
-            distance: '300m',
-            addressName: '서울시 노원구 공릉동 30-2',
-            phoneNumber: '010-1234-5678',
-            placeUrl: 'https://www.google.com',
-            categoryGroupCode: '1234567890',
-            categoryGroupName: '일식집',
-            x: 127.06112,
-            y: 37.65141
+            placeUrl: 'https://place.map.kakao.com/1234567890',
+            query: '더 맛있는 일식집',
+            label: '더 맛있는 일식집'
         },
         comments: [
             {
@@ -454,17 +430,9 @@ export const MockPostList: {
         postType: 'mornings',
         restaurantInfo: {
             placeId: '1234567890',
-            placeName: '더 맛있는 일식집',
-            categoryName: '일식집',
-            roadAddressName: '서울시 노원구 공릉동 30-2',
-            distance: '300m',
-            addressName: '서울시 노원구 공릉동 30-2',
-            phoneNumber: '010-1234-5678',
-            placeUrl: 'https://www.google.com',
-            categoryGroupCode: '1234567890',
-            categoryGroupName: '일식집',
-            x: 127.06112,
-            y: 37.65141
+            placeUrl: 'https://place.map.kakao.com/1234567890',
+            query: '더 맛있는 일식집',
+            label: '더 맛있는 일식집'
         },
         comments: [
             {

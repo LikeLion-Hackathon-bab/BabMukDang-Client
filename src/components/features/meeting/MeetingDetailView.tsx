@@ -138,7 +138,7 @@ export function MeetingDetailView({
                 {!cancelled && data.restaurant && (
                     <MeetingPlaceMap
                         restaurant={data.restaurant}
-                        place={data.restaurantPlace}
+                        place={data.place}
                         isPast={data.isCompleted}
                     />
                 )}

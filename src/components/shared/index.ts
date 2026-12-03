@@ -16,3 +16,9 @@ export { Toast } from './Toast'
 export { Avatar } from './Avatar'
 export { RelativeTime } from './RelativeTime'
 export { ProfileAvatar } from './ProfileAvatar'
+export {
+    ResolvedPlaceText,
+    PlaceLatestLink,
+    PlaceSubline,
+    placeTitle
+} from './ResolvedPlace'

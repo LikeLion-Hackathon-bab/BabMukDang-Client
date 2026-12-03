@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useKakaoMap } from '@/hooks/useKakaoMap'
 import {
-    isValidPoint,
     kakaoMapRouteUrl,
     kakaoMapSearchUrl,
     kakaoMapViewUrl,
@@ -10,14 +9,16 @@ import {
     type FoundPlace,
     type PlaceDoc
 } from '@/lib/kakaoMapLinks'
-import type { MeetingRestaurantPlace } from '@/apis/meeting'
+import type { MeetingPlace } from '@/apis/meeting'
+import { useResolvedPlace } from '@/hooks/useResolvedPlace'
+import { parsePlaceRef, placeLinkOf } from '@/lib/placeRef'
 
 type Lookup =
     | { state: 'loading' }
     | { state: 'found'; place: FoundPlace }
     | { state: 'none' }
 
-// 좌표를 저장하기 전에 확정된 밥약은 식당 이름으로 한 번 찾는다(pickExactPlace).
+// 확정 밥약은 장소 참조로 카카오에서 다시 찾는다(C-KP1). 참조가 없는 옛 밥약은 식당 이름으로 한 번 찾는다(pickExactPlace).
 // 결과는 화면을 오가도 다시 찾지 않게 기억한다.
 const nameCache = new Map<string, FoundPlace | null>()
 
@@ -29,48 +30,54 @@ export function MeetingPlaceMap({
     isPast
 }: {
     restaurant: string
-    // 확정할 때 저장한 식당 위치. 옛 밥약에는 없다
-    place?: MeetingRestaurantPlace | null
+    // 확정할 때 저장한 장소 참조. 옛 밥약에는 없다
+    place?: MeetingPlace | null
     // 지난 약속이면 길찾기를 내지 않는다
     isPast: boolean
 }) {
     const { isLoaded, error, kakao, createMap, createPlaces } = useKakaoMap()
-    const stored =
-        place && isValidPoint(place.lat, place.lng)
-            ? {
-                  name: restaurant,
-                  lat: place.lat,
-                  lng: place.lng,
-                  address: place.address || undefined
-              }
-            : null
-    const [lookup, setLookup] = useState<Lookup>(() => {
-        if (stored) return { state: 'found', place: stored }
+    const ref = parsePlaceRef(place?.restaurantRef)
+    const resolved = useResolvedPlace(ref)
+    const [byName, setByName] = useState<Lookup>(() => {
         const cached = nameCache.get(restaurant.trim())
         if (cached === undefined) return { state: 'loading' }
         return cached ? { state: 'found', place: cached } : { state: 'none' }
     })
-    const storedKey = stored ? `${stored.lat}:${stored.lng}` : ''
+    // 참조가 있으면 그 결과, 없으면(옛 밥약) 이름 검색 결과
+    const lookup: Lookup = ref
+        ? resolved.status === 'found' && resolved.place
+            ? {
+                  state: 'found',
+                  place: {
+                      name: resolved.place.name || restaurant,
+                      lat: resolved.place.lat,
+                      lng: resolved.place.lng,
+                      address: resolved.place.address
+                  }
+              }
+            : resolved.status === 'missing' || resolved.status === 'error'
+              ? { state: 'none' }
+              : { state: 'loading' }
+        : byName
+    // 못 찾았을 때 열 카카오 장소 페이지(저장해도 되는 값)
+    const latestUrl = place?.placeUrl || placeLinkOf(ref)
 
     useEffect(() => {
-        if (stored) {
-            setLookup({ state: 'found', place: stored })
-            return
-        }
+        if (ref) return
         const name = restaurant.trim()
         if (!name) {
-            setLookup({ state: 'none' })
+            setByName({ state: 'none' })
             return
         }
         const cached = nameCache.get(name)
         if (cached !== undefined) {
-            setLookup(
+            setByName(
                 cached ? { state: 'found', place: cached } : { state: 'none' }
             )
             return
         }
         if (error) {
-            setLookup({ state: 'none' })
+            setByName({ state: 'none' })
             return
         }
         if (!isLoaded || !kakao) return
@@ -88,7 +95,7 @@ export function MeetingPlaceMap({
                 // 검색이 실패(ERROR)한 경우는 기억하지 않고 다음에 다시 찾는다
                 if (status !== kakao.maps.services.Status.ERROR)
                     nameCache.set(name, found)
-                setLookup(
+                setByName(
                     found ? { state: 'found', place: found } : { state: 'none' }
                 )
             },
@@ -98,7 +105,7 @@ export function MeetingPlaceMap({
             active = false
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [restaurant, storedKey, isLoaded, kakao, error, createPlaces])
+    }, [restaurant, !!ref, isLoaded, kakao, error, createPlaces])
 
     const containerRef = useRef<HTMLDivElement>(null)
     const found = lookup.state === 'found' ? lookup.place : null
@@ -151,12 +158,16 @@ export function MeetingPlaceMap({
                 href={
                     found
                         ? kakaoMapViewUrl(found)
-                        : kakaoMapSearchUrl(restaurant)
+                        : latestUrl || kakaoMapSearchUrl(restaurant)
                 }
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded-12 bg-gray-1 text-body2-semibold text-gray-7 flex min-h-44 items-center justify-center px-16">
-                카카오맵에서 {found ? '보기' : '찾기'}
+                {found
+                    ? '카카오맵에서 보기'
+                    : latestUrl
+                      ? '카카오맵에서 최신 정보 확인'
+                      : '카카오맵에서 찾기'}
             </a>
         )
 

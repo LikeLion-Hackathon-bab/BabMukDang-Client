@@ -1,3 +1,4 @@
+import type { PlaceRef } from '@/lib/placeRef'
 import { client } from './client'
 import { BaseResponse } from './dto'
 
@@ -21,12 +22,12 @@ export type MeetingCompletion =
 export type MyAttendance = 'ATTENDED' | 'ABSENT'
 
 // 확정한 식당 위치(지도용). 좌표를 저장하기 전에 확정된 밥약과 옛 서버에는 없다(null).
-export interface MeetingRestaurantPlace {
+// 확정 밥약의 장소 참조(TimeToEat #484, C-KP1). 카카오 이름·좌표는 없다. 화면이 ref 로 다시 찾는다
+export interface MeetingPlace {
     placeId?: string | null
-    lat: number
-    lng: number
-    address?: string | null
     placeUrl?: string | null
+    locationRef?: PlaceRef | null
+    restaurantRef?: PlaceRef | null
 }
 
 export interface MeetingResponse {
@@ -53,7 +54,7 @@ export interface MeetingResponse {
     // 확인 마감(오프셋 포함 ISO 8601)
     attendanceDeadline?: string
     attendedCount?: number
-    restaurantPlace?: MeetingRestaurantPlace | null
+    place?: MeetingPlace | null
 }
 
 export interface AttendanceResult {

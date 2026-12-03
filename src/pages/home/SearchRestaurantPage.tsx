@@ -11,6 +11,7 @@ import { createLatestGuard } from '@/lib/latestRequest'
 import { useUploadArticle } from '@/query'
 import { useAuthStore } from '@/store'
 import { isUploadFileError } from '@/apis/upload'
+import { refFromDoc } from '@/lib/placeRef'
 
 interface Place {
     id: string
@@ -53,7 +54,13 @@ export function SearchRestaurantPage() {
     // 새 목록에 없는 식당은 선택을 푼다. 화면에 안 보이는 식당이 고른 채로 남아 그대로 게시되지 않게.
     // 결과는 검색을 시작한 때의 함수로 돌아오므로 지금 고른 식당은 ref 로 읽는다.
     const selectedRef = useRef<Place | null>(null)
+    // 지금 보이는 목록을 찾은 검색어(사진 위치 주변 목록이면 빈 값). 글에는 이 검색어를 남겨 다시 찾는다
+    const shownQueryRef = useRef('')
+    const pendingQueryRef = useRef('')
+    // 친구들에게 보일 식당 이름(선택). 카카오 이름을 미리 채우지 않는다(C-KP1)
+    const [label, setLabel] = useState('')
     const showResults = (list: Place[]) => {
+        shownQueryRef.current = pendingQueryRef.current
         setRestaurants(list)
         const selected = selectedRef.current
         if (selected && !list.some(place => place.id === selected.id)) {
@@ -70,6 +77,7 @@ export function SearchRestaurantPage() {
             gps.current = result
             if (!isLatest()) return
             if (result.latitude && result.longitude && isLoaded) {
+                pendingQueryRef.current = ''
                 places.current = createPlaces()
                 places.current?.categorySearch(
                     'FD6',
@@ -117,6 +125,7 @@ export function SearchRestaurantPage() {
             searchKeyword,
             (data, status) => {
                 if (!isLatest()) return
+                pendingQueryRef.current = searchKeyword.trim()
                 if (status === kakao.maps.services.Status.OK) {
                     showResults(data)
                     setSearchNotice('')
@@ -146,19 +155,20 @@ export function SearchRestaurantPage() {
     const handleSelectRestaurant = (restaurant: Place) => {
         selectedRef.current = restaurant
         setSelectedRestaurant(restaurant)
+        // 카카오 이름·주소·좌표는 보내지 않는다. 장소 ID·링크와 사용자가 친 검색어, 사용자가 쓴 이름만(TimeToEat #485)
+        const ref = refFromDoc(restaurant, shownQueryRef.current)
         setRestaurant({
-            addressName: restaurant.address_name,
-            roadAddressName: restaurant.road_address_name,
-            phoneNumber: restaurant.phone,
-            placeUrl: restaurant.place_url,
-            categoryName: restaurant.category_name,
-            categoryGroupCode: restaurant.category_group_code,
-            categoryGroupName: restaurant.category_group_name,
             placeId: restaurant.id,
-            placeName: restaurant.place_name,
-            x: Number(restaurant.x),
-            y: Number(restaurant.y)
+            placeUrl: ref.placeUrl,
+            query: ref.query || undefined,
+            label: label.trim() || undefined
         })
+    }
+    const changeLabel = (value: string) => {
+        setLabel(value)
+        const current = useArticleStore.getState().restaurant
+        if (current)
+            setRestaurant({ ...current, label: value.trim() || undefined })
     }
 
     const { showBottomNav, hideBottomNav } = useBottomNav()
@@ -214,6 +224,23 @@ export function SearchRestaurantPage() {
                     />
                 ))}
             </div>
+            {selectedRestaurant && (
+                <div className="mt-16 mb-120 flex flex-col gap-6 px-20">
+                    <label
+                        htmlFor="article-restaurant-label"
+                        className="text-body2-semibold text-black">
+                        친구들에게 보일 식당 이름 (선택)
+                    </label>
+                    <input
+                        id="article-restaurant-label"
+                        value={label}
+                        maxLength={40}
+                        onChange={e => changeLabel(e.target.value)}
+                        placeholder="예: 회사 앞 국밥집"
+                        className="rounded-8 border-gray-2 text-body2-medium min-h-44 border bg-white px-12"
+                    />
+                </div>
+            )}
             <div className="inset-x-app fixed bottom-40 px-20">
                 <UploadButton hasRestaurant={Boolean(selectedRestaurant)} />
             </div>
