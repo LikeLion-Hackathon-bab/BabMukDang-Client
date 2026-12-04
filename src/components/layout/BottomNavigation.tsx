@@ -79,8 +79,17 @@ export function BottomNavigation({ items }: BottomNavigationProps) {
                             key={item.path}
                             to={item.path}
                             // 이미 그 탭 첫 화면이면 화면에 알린다(홈은 맨 위로 + 새로고침, C-PTR1)
-                            onClick={() => {
-                                if (current) notifyTabReselect(item.path)
+                            // 새 탭으로 여는 클릭(Ctrl·Cmd·Shift·가운데 버튼)은 빼고
+                            onClick={e => {
+                                if (
+                                    current &&
+                                    e.button === 0 &&
+                                    !e.metaKey &&
+                                    !e.ctrlKey &&
+                                    !e.shiftKey &&
+                                    !e.altKey
+                                )
+                                    notifyTabReselect(item.path)
                             }}
                             aria-current={
                                 current

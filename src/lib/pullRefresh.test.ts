@@ -34,15 +34,22 @@ describe('추천 메뉴 고르기', () => {
     it('바로 앞 메뉴는 다시 고르지 않는다', () => {
         for (let i = 0; i < 50; i++) {
             const r = i / 50
-            expect(pickNextMenu(PULL_MENUS[0].id, () => r).id).not.toBe(
-                PULL_MENUS[0].id
-            )
+            const id = pickNextMenu(
+                [PULL_MENUS[0].id, PULL_MENUS[1].id],
+                () => r
+            ).id
+            expect(id).not.toBe(PULL_MENUS[0].id)
+            expect(id).not.toBe(PULL_MENUS[1].id)
         }
     })
     it('random 이 1에 가까워도 목록 밖으로 나가지 않는다', () => {
-        expect(pickNextMenu(null, () => 0.9999999)).toBe(
+        expect(pickNextMenu([], () => 0.9999999)).toBe(
             PULL_MENUS[PULL_MENUS.length - 1]
         )
+    })
+    it('모두 빼면 전체에서 고른다', () => {
+        const all = PULL_MENUS.map(m => m.id)
+        expect(pickNextMenu(all, () => 0)).toBe(PULL_MENUS[0])
     })
     it('메뉴 코드는 겹치지 않는다', () => {
         expect(new Set(PULL_MENUS.map(m => m.id)).size).toBe(PULL_MENUS.length)

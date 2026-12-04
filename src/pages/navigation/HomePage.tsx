@@ -58,8 +58,14 @@ export function HomePage() {
     const nextMenuRef = useRef<MenuPick | null>(null)
     const [meal, setMeal] = useState(() => mealLabel(new Date().getHours()))
     const [announce, setAnnounce] = useState('')
+    // 배너 메뉴. 고르는 함수가 다시 만들어지지 않게 ref 로도 들고 있는다(바꾸는 곳은 onRefresh 한 곳)
+    const menuRef = useRef(menu)
     const prepareNext = useCallback(() => {
-        const next = pickNextMenu(nextMenuRef.current?.id ?? readMenuPick()?.id)
+        // 지금 배너 메뉴와 방금 안내에 보인 메뉴는 다시 고르지 않는다
+        const next = pickNextMenu([
+            menuRef.current?.id,
+            nextMenuRef.current?.id
+        ])
         nextMenuRef.current = next
         setNextMenu(next)
         setMeal(mealLabel(new Date().getHours()))
@@ -70,6 +76,7 @@ export function HomePage() {
         setAnnounce('')
         const result = await refetch()
         if (picked) {
+            menuRef.current = picked
             setMenu(picked)
             saveMenuPick(picked)
         }
@@ -79,13 +86,19 @@ export function HomePage() {
                 : '게시물을 새로 불러왔어요.'
         )
     }, [refetch, prepareNext])
-    const { pull, phase, refresh } = usePullToRefresh(contentRef, onRefresh, {
-        onPullStart: prepareNext
-    })
+    const { pull, phase, refresh, isRefreshing } = usePullToRefresh(
+        contentRef,
+        onRefresh,
+        {
+            onPullStart: prepareNext
+        }
+    )
     // 당기기가 어려운 사람을 위한 다른 방법: 홈에서 아래 '홈' 탭을 다시 누르면 맨 위로 가서 새로고침한다(WCAG 2.5.7)
     useEffect(() => {
         const onReselect = (e: Event) => {
             if ((e as CustomEvent<string>).detail !== '/') return
+            // 이미 불러오는 중이면 안내 메뉴를 바꾸지 않는다(끝난 뒤 배너와 달라짐)
+            if (isRefreshing()) return
             const main = contentRef.current?.closest('main')
             main?.scrollTo({ top: 0 })
             prepareNext()
@@ -93,7 +106,7 @@ export function HomePage() {
         }
         window.addEventListener(TAB_RESELECT_EVENT, onReselect)
         return () => window.removeEventListener(TAB_RESELECT_EVENT, onReselect)
-    }, [prepareNext, refresh])
+    }, [prepareNext, refresh, isRefreshing])
     useEffect(() => {
         // 홈 머리에는 시안대로 글자 로고만 둔다. 화면낭독기는 로고를 "밥먹댕" 이미지로 읽는다(HD-01)
         setLeftElement(

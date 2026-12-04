@@ -52,7 +52,13 @@ export function PullRefreshIndicator({
     const photo = useMenuPhoto(menu?.id)
     const [reduced, setReduced] = useState(false)
     useEffect(() => {
-        setReduced(!!window.matchMedia?.(REDUCED).matches)
+        const mq = window.matchMedia?.(REDUCED)
+        if (!mq) return
+        const sync = () => setReduced(mq.matches)
+        sync()
+        // 쓰는 중에 기기 설정을 바꿔도 따른다
+        mq.addEventListener?.('change', sync)
+        return () => mq.removeEventListener?.('change', sync)
     }, [])
     const refreshing = phase === 'refreshing'
     const armed = refreshing || pull >= PULL_TRIGGER

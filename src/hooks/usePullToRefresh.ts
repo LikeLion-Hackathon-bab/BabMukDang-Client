@@ -1,4 +1,11 @@
-import { RefObject, useCallback, useEffect, useRef, useState } from 'react'
+import {
+    RefObject,
+    useCallback,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState
+} from 'react'
 
 import {
     PULL_HOLD,
@@ -33,8 +40,10 @@ export function usePullToRefresh(
     const phaseRef = useRef<PullPhase>('idle')
     const onRefreshRef = useRef(onRefresh)
     const onPullStartRef = useRef(options.onPullStart)
-    onRefreshRef.current = onRefresh
-    onPullStartRef.current = options.onPullStart
+    useLayoutEffect(() => {
+        onRefreshRef.current = onRefresh
+        onPullStartRef.current = options.onPullStart
+    })
 
     const setPhaseBoth = (p: PullPhase) => {
         phaseRef.current = p
@@ -82,7 +91,11 @@ export function usePullToRefresh(
         }
 
         const onStart = (e: TouchEvent) => {
-            reset()
+            // 당기는 중에 손가락이 하나 더 닿으면 당기기를 취소하고 제자리로 돌린다
+            if (active || tracking) {
+                cancel()
+                return
+            }
             if (phaseRef.current === 'refreshing') return
             if (e.touches.length !== 1 || main.scrollTop > 0) return
             tracking = true
@@ -151,5 +164,9 @@ export function usePullToRefresh(
         }
     }, [anchorRef, refresh])
 
-    return { pull, phase, refresh }
+    const isRefreshing = useCallback(
+        () => phaseRef.current === 'refreshing',
+        []
+    )
+    return { pull, phase, refresh, isRefreshing }
 }

@@ -66,13 +66,14 @@ export const PULL_MENUS: MenuPick[] = [
     { id: '10012005', name: '양념치킨' }
 ]
 
-/** 바로 앞에 보인 메뉴는 빼고 하나 고른다. */
+/** 바로 앞에 보인 메뉴(지금 배너 메뉴 포함)는 빼고 하나 고른다. */
 export function pickNextMenu(
-    prevId: string | null | undefined,
+    excludeIds: (string | null | undefined)[],
     random: () => number = Math.random,
     list: MenuPick[] = PULL_MENUS
 ): MenuPick {
-    const pool = list.length > 1 ? list.filter(m => m.id !== prevId) : list
+    const filtered = list.filter(m => !excludeIds.includes(m.id))
+    const pool = filtered.length > 0 ? filtered : list
     const i = Math.min(pool.length - 1, Math.floor(random() * pool.length))
     return pool[Math.max(0, i)]
 }
