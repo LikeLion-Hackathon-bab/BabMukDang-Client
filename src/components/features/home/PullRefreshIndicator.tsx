@@ -33,7 +33,7 @@ function useMenuPhoto(id: string | undefined) {
 
 /**
  * 당기는 동안 목록 위에 드러나는 안내. 메뉴 사진이 당긴 만큼 돌며 커지고, "오늘 점심은 ○○ 어때요?"를 보여 준다.
- * 위치·투명도·회전은 usePullToRefresh 가 부모(.ptr-content)에 쓰는 CSS 변수로 움직인다(main.css).
+ * 위치·투명도·회전·크기는 usePullToRefresh 가 요소 style 에 직접 쓴다(전환 규칙은 main.css).
  * 이 컴포넌트는 단계·메뉴가 바뀔 때만 다시 그린다(pullIndicatorStore).
  * 화면낭독기는 이 그림을 읽지 않는다(결과는 HomePage 의 알림 상자가 읽는다).
  */
@@ -41,6 +41,16 @@ export function PullRefreshIndicator() {
     const { phase, menu, meal } = usePullIndicator()
     const photo = useMenuPhoto(menu?.id)
     const refreshing = phase === 'refreshing'
+    // 다 불러온 뒤 안내가 사라지는 동안(0.45초)은 계속 돌게 둔다. 바로 떼면 사진이 0도로 툭 튄다
+    const [spinning, setSpinning] = useState(false)
+    useEffect(() => {
+        if (refreshing) {
+            setSpinning(true)
+            return
+        }
+        const t = setTimeout(() => setSpinning(false), 450)
+        return () => clearTimeout(t)
+    }, [refreshing])
 
     return (
         <div
@@ -49,7 +59,7 @@ export function PullRefreshIndicator() {
             <span className="ptr-photo bg-primary-100 flex size-40 shrink-0 overflow-hidden rounded-full">
                 <span
                     className={`flex size-full items-center justify-center ${
-                        refreshing ? 'ptr-spin' : ''
+                        spinning ? 'ptr-spin' : ''
                     }`}>
                     {photo ? (
                         <img

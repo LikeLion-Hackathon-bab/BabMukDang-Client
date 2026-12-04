@@ -54,8 +54,16 @@ export function usePullToRefresh(
     // 위치 쓰기는 effect 안에서 만든 함수를 refresh 도 쓰도록 ref 로 건넨다
     const moveRef = useRef<(y: number) => void>(() => {})
 
+    // 홈을 떠난 뒤 끝난 새로고침이 다음 홈 화면의 안내 상태를 건드리지 않게 한다
+    const mountedRef = useRef(true)
+    useEffect(() => {
+        mountedRef.current = true
+        return () => {
+            mountedRef.current = false
+        }
+    }, [])
     const setPhase = useCallback((p: PullPhase) => {
-        if (phaseRef.current === p) return
+        if (!mountedRef.current || phaseRef.current === p) return
         phaseRef.current = p
         optionsRef.current.onPhase?.(p)
     }, [])
@@ -81,7 +89,14 @@ export function usePullToRefresh(
         const content = contentRef.current
         const main = content?.closest('main')
         if (!content || !main) return
-        const reduced = () => !!window.matchMedia?.(REDUCED).matches
+        // 동작 줄이기는 한 번 읽고 설정이 바뀔 때만 다시 읽는다(프레임마다 부르지 않게)
+        const mq = window.matchMedia?.(REDUCED)
+        let reducedNow = !!mq?.matches
+        const onReducedChange = () => {
+            reducedNow = !!mq?.matches
+        }
+        mq?.addEventListener?.('change', onReducedChange)
+        const reduced = () => reducedNow
 
         let tracking = false
         let active = false
@@ -221,6 +236,7 @@ export function usePullToRefresh(
             main.removeEventListener('touchcancel', cancel)
             if (frame) cancelAnimationFrame(frame)
             window.clearTimeout(settleTimer)
+            mq?.removeEventListener?.('change', onReducedChange)
             moveRef.current = () => {}
         }
     }, [contentRef, refresh, setPhase])

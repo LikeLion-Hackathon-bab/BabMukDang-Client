@@ -107,6 +107,8 @@ export function HomePage() {
         }
     })
     useEffect(() => {
+        // 홈을 떠날 때 새로고침 중이었어도 새 화면은 처음 상태에서 시작한다
+        setPullIndicator({ phase: 'idle' })
         prepareNext()
         return () => window.clearTimeout(nextTimer.current)
     }, [prepareNext])
