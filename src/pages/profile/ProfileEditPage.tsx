@@ -483,7 +483,7 @@ export function ProfileEditPage() {
                     <FoodSection
                         id="dislikedFoodsLabel"
                         title="못 먹는 음식"
-                        hint="선택한 음식이 들어간 메뉴는 추천에서 뒤로 보내요.">
+                        hint="선택한 음식이 들어간 메뉴는 되도록 추천하지 않아요.">
                         <FoodChoiceChips
                             legendId="dislikedFoodsLabel"
                             options={DISLIKE_CHOICES}

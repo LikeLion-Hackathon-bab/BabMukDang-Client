@@ -109,7 +109,16 @@ export function useBottomSheet({
                 0,
                 Math.min(index, snapPoints.length - 1)
             )
-            const targetTranslateY = -snapPoints[clampedIndex]
+            // 끌어서 열 때·처음부터 열린 채 시작할 때(아래 adjustedSnapPoints)와 같은 위치로 연다.
+            // 예전에는 눌러서 열면 노출 높이만큼 더 올라가 시트 아래 끝이 화면 바닥에서 떠,
+            // 시트와 하단 내비 사이에 흰 빈칸이 보였다.
+            const lastIndex = snapPoints.length - 1
+            const targetTranslateY = -(
+                snapPoints[clampedIndex] -
+                (clampedIndex === lastIndex && lastIndex > 0
+                    ? initialExposure
+                    : 0)
+            )
 
             setCurrentSnapPoint(clampedIndex)
             setTranslateY(targetTranslateY)
@@ -120,7 +129,7 @@ export function useBottomSheet({
                 index: clampedIndex
             })
         },
-        [snapPoints]
+        [snapPoints, initialExposure]
     )
 
     // 열기 (가장 높은 스냅 포인트로)

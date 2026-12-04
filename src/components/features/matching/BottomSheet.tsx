@@ -185,7 +185,8 @@ function BottomSheetInner({
                     <div
                         ref={contentRef}
                         inert={!isOpen}
-                        className="min-h-full w-full">
+                        // 내용이 짧아도 아이 요소(배경색)가 내비 위까지 차도록 세로 flex로 둔다(아이가 flex-1)
+                        className="flex min-h-full w-full flex-col">
                         {children}
                     </div>
                 </div>
