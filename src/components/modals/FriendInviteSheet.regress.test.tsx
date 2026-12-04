@@ -38,6 +38,27 @@ afterEach(() => {
 })
 
 describe('친구 초대 시트: 뒤로가기로 닫기', () => {
+    it('아직 모달 기록 위에서 온 늦은 popstate 는 무시한다', () => {
+        const onClose = vi.fn()
+        const { container } = render(
+            <BaseModal
+                id="m0"
+                closeOnBack
+                onClose={onClose}>
+                <div />
+            </BaseModal>
+        )
+        const el = container.querySelector('#m0') as HTMLElement & {
+            showPopover: () => void
+        }
+        act(() => el.showPopover())
+        act(() => {
+            window.dispatchEvent(new PopStateEvent('popstate'))
+        })
+        expect(onClose).not.toHaveBeenCalled()
+        expect(el.matches(':popover-open')).toBe(true)
+    })
+
     it('열리면 기록을 하나 넣고, 뒤로가기(popstate)가 오면 모달만 닫는다', () => {
         const onClose = vi.fn()
         const push = vi.spyOn(window.history, 'pushState')
@@ -56,6 +77,8 @@ describe('친구 초대 시트: 뒤로가기로 닫기', () => {
         expect(push).toHaveBeenCalledTimes(1)
         expect(window.history.state?.modal).toBe('modal:m1')
         act(() => {
+            // 실제 뒤로가기처럼 앞 기록(모달 표시 없음)으로 돌아간 뒤 popstate 가 온다
+            window.history.replaceState({}, '')
             window.dispatchEvent(new PopStateEvent('popstate'))
         })
         expect(onClose).toHaveBeenCalledTimes(1)

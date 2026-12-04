@@ -103,8 +103,8 @@ export function useSheetDragClose({
                 timer = setTimeout(
                     () => {
                         onCloseRef.current?.()
-                        // 다음에 열 때는 제자리에서 시작한다
-                        timer = setTimeout(() => setY(0, false), 350)
+                        // 팝오버는 이미 닫혔으니 바로 제자리로. 곧바로 다시 열어도 아래에 밀려 있지 않다
+                        setY(0, false)
                     },
                     reduced() ? 0 : 200
                 )
