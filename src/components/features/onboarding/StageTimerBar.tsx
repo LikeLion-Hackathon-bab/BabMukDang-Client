@@ -2,8 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { TimeGrayIcon } from '@/assets/icons'
 import { useSocket } from '@/contexts/SocketContext'
 import { useNow } from '@/hooks/useNow'
+import { useAuthStore } from '@/store/authStore'
 import {
     formatRemaining,
+    myExtendsLeft,
     recoordinateTargets,
     remainingMs,
     spokenRemaining
@@ -12,7 +14,7 @@ import {
 // 낭독기에 남은 시간을 알려 줄 때(초). 매초 읽으면 시끄러워서 이때만 읽는다
 const ANNOUNCE_AT = [60, 10]
 
-// 조율 단계의 남은 시간, '1분 더', '다시 고르기'(앞 단계로 돌아가기).
+// 조율 단계의 남은 시간, '+30초'(연장), '다시 고르기'(앞 단계로 돌아가기).
 // 마감은 서버가 정하고, 시간이 끝나면 서버가 다음 단계로 넘긴다.
 export function StageTimerBar() {
     const {
@@ -24,8 +26,9 @@ export function StageTimerBar() {
         matchType
     } = useSocket()
     const now = useNow(1000)
+    const myId = useAuthStore(s => s.userId)
     const [announce, setAnnounce] = useState('')
-    // '1분 더'를 보낸 뒤 서버 답(stage-timer)이 올 때까지 다시 못 누르게 한다
+    // 연장을 보낸 뒤 서버 답(stage-timer)이 올 때까지 다시 못 누르게 한다
     const [extending, setExtending] = useState(false)
     const announced = useRef<Set<number>>(new Set())
     const [menuOpen, setMenuOpen] = useState(false)
@@ -80,6 +83,8 @@ export function StageTimerBar() {
 
     if (!stageTimer && targets.length === 0) return null
     const ended = left <= 0
+    const extendLabel = stageTimer ? spokenRemaining(stageTimer.extendMs) : ''
+    const extendsLeft = stageTimer ? myExtendsLeft(stageTimer, myId) : 0
     const urgent = !ended && leftSec <= 30
     return (
         <div className="rounded-12 mb-20 flex flex-col bg-white px-16 py-6">
@@ -93,9 +98,11 @@ export function StageTimerBar() {
                                 ? '시간이 끝났어요'
                                 : `남은 시간 ${spokenRemaining(left)}`
                         }
-                        className="flex flex-row items-center gap-6">
+                        className="flex shrink-0 flex-row items-center gap-6">
                         <TimeGrayIcon />
-                        <span className="text-caption-medium text-gray-7">
+                        {/* 320px 폭에서는 연장 버튼 자리를 위해 '남은 시간' 글자를 뺀다(시계 아이콘과 숫자로 충분) */}
+                        <span
+                            className={`text-caption-medium text-gray-7 whitespace-nowrap ${ended ? '' : 'max-[359px]:hidden'}`}>
                             {ended ? '시간이 끝났어요' : '남은 시간'}
                         </span>
                         {!ended && (
@@ -109,17 +116,27 @@ export function StageTimerBar() {
                     <span />
                 )}
                 <div className="flex flex-row items-center">
-                    {stageTimer && !stageTimer.extended && !ended && (
+                    {stageTimer && !ended && extendsLeft > 0 && (
                         <button
                             type="button"
                             disabled={extending}
+                            aria-label={`+${extendLabel} 늘리기, ${extendsLeft}번 남음`}
                             onClick={() => {
                                 setExtending(true)
                                 extendStage()
                             }}
-                            className="text-caption-medium text-gray-7 min-h-44 px-8 underline">
-                            1분 더
+                            className="text-caption-medium text-gray-7 min-h-44 px-8 whitespace-nowrap">
+                            <span className="underline">+{extendLabel}</span>
+                            <span className="text-gray-5 ml-2">
+                                ({extendsLeft}번 남음)
+                            </span>
                         </button>
+                    )}
+                    {stageTimer && !ended && extendsLeft <= 0 && (
+                        // 다 쓰면 숨기지 않고 왜 못 누르는지 남긴다
+                        <span className="text-caption-medium text-gray-5 px-8 whitespace-nowrap">
+                            연장 다 썼어요
+                        </span>
                     )}
                     {targets.length > 0 && (
                         <button
@@ -131,7 +148,7 @@ export function StageTimerBar() {
                                 setMenuOpen(v => !v)
                                 setConfirming(null)
                             }}
-                            className="text-caption-medium text-gray-7 min-h-44 px-8 underline">
+                            className="text-caption-medium text-gray-7 min-h-44 px-8 whitespace-nowrap underline">
                             다시 고르기
                         </button>
                     )}

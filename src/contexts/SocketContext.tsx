@@ -94,7 +94,7 @@ const SocketContext = createContext<{
     stageTimer: StageTimer | null
     // 고르기·준비 요청에 단계 번호를 붙인다. 옛 Socket(번호 0)이면 그대로 둔다
     withSeq: <T extends object>(payload: T) => T & { stageSeq?: number }
-    // 지금 단계 마감을 1분 늘린다(단계마다 한 번)
+    // 지금 단계 마감을 늘린다(한 번에 30초, 단계마다 방 3번·한 사람 2번. 횟수는 서버가 정한다)
     extendStage: () => void
     // 확정 전에 앞 단계(장소 투표·메뉴 등)로 돌아가 다시 고른다
     recoordinate: (stage: string) => void

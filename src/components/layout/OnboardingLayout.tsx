@@ -128,7 +128,7 @@ const ContentBlocker = ({ onOpenChat }: { onOpenChat: () => void }) => {
             {!(isWaiting || isFinish) && (
                 <>
                     <OnboardingHeader isSkipable={false} />
-                    {/* 단계 마감(서버 기준)과 '1분 더'. 준비한 뒤에도 누를 수 있게 막힘을 푼다 */}
+                    {/* 단계 마감(서버 기준)과 연장. 준비한 뒤에도 누를 수 있게 막힘을 푼다 */}
                     <div className="pointer-events-auto">
                         <StageTimerBar />
                         {/* 동점 다시 투표 안내. 토스트는 아래 목록을 가려서 여기에 남긴다(C-RM2) */}
