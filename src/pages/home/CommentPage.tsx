@@ -195,8 +195,7 @@ export function CommentPage() {
                     <PostCard
                         post={{
                             ...article,
-                            restaurantName:
-                                article.restaurant?.placeName ?? null,
+                            restaurantName: article.restaurant?.label ?? null,
                             taggedMemberIds: article.taggedMemberIds ?? feedTags
                         }}
                         isComment={true}

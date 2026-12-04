@@ -49,6 +49,20 @@ vi.mock('@/components/features/report/useReportFlow', () => ({
     useReportFlow: () => ({ openReport: vi.fn(), reportUi: null })
 }))
 
+// 식당 이름·주소는 화면이 카카오에서 다시 찾는다(C-KP1). 시험에서는 결과를 정해 둔다
+let resolved: {
+    status: string
+    place?: Record<string, unknown>
+} = { status: 'missing' }
+vi.mock('@/hooks/useResolvedPlace', () => ({
+    useResolvedPlace: () => resolved
+}))
+let viewer: { lat: number; lng: number } | null = null
+vi.mock('./useViewerPosition', async () => ({
+    ...(await vi.importActual<Record<string, unknown>>('./useViewerPosition')),
+    useViewerPosition: () => viewer
+}))
+
 import { PostCard } from './PostCard'
 
 const base = {
@@ -130,39 +144,55 @@ describe('PostCard 시안(1060:14145)', () => {
         expect(container.querySelector('.rounded-full.px-12.py-4')).toBeNull()
     })
 
-    it('식당 카드: 분류·주소가 있으면 보이고 거리는 근거 없으면 숨긴다', () => {
-        draw({
-            restaurant: {
-                placeName: '맛있는 무화과',
+    const ref = {
+        placeId: '777',
+        placeUrl: 'https://place.map.kakao.com/777',
+        query: '무화과'
+    }
+    it('식당 카드: 다시 찾은 이름·분류·주소를 보이고 거리는 근거 없으면 숨긴다', () => {
+        viewer = null
+        resolved = {
+            status: 'found',
+            place: {
+                lat: 37.62,
+                lng: 127.07,
+                name: '맛있는 무화과',
                 categoryName: '음식점 > 양식 > 샐러드',
-                roadAddressName: '서울 노원구 공릉동 32-2'
+                address: '서울 노원구 공릉동 32-2'
             }
-        })
+        }
+        draw({ restaurant: ref })
         const card = screen.getByRole('region', { name: '식당 맛있는 무화과' })
         expect(within(card).getByText('샐러드')).toBeTruthy()
         expect(within(card).getByText('서울 노원구 공릉동 32-2')).toBeTruthy()
         expect(within(card).queryByText(/^\d+(m|\.\dkm)$/)).toBeNull()
     })
 
-    it('식당 카드: 응답 거리(distance)가 있으면 "500m"', () => {
-        draw({
-            restaurant: {
-                placeName: '맛있는 무화과',
-                distance: '500',
-                roadAddressName: '서울 노원구 공릉동 32-2'
-            }
+    it('식당 카드: 내 위치를 알면 다시 찾은 좌표까지 거리', () => {
+        viewer = { lat: 37.6245, lng: 127.07 }
+        resolved = {
+            status: 'found',
+            place: { lat: 37.62, lng: 127.07, name: '맛있는 무화과' }
+        }
+        draw({ restaurant: ref })
+        expect(screen.getByText(/^\d+m$/)).toBeTruthy()
+    })
+
+    it('식당 카드: 카카오에서 못 찾으면 사용자가 쓴 이름과 카카오맵 링크', () => {
+        viewer = null
+        resolved = { status: 'missing' }
+        draw({ restaurant: { ...ref, label: '우리 단골' } })
+        const card = screen.getByRole('region', { name: '식당 우리 단골' })
+        const link = within(card).getByRole('link', {
+            name: '카카오맵에서 최신 정보 확인 (새 창)'
         })
-        expect(screen.getByText('500m')).toBeTruthy()
+        expect(link.getAttribute('href')).toBe(
+            'https://place.map.kakao.com/777'
+        )
     })
 
-    it('식당 카드: 피드 요약처럼 이름만 있으면 분류·위치 줄을 숨긴다', () => {
-        draw({ restaurantName: '맛있는 무화과' })
-        const card = screen.getByRole('region', { name: '식당 맛있는 무화과' })
-        expect(card.querySelectorAll('p')).toHaveLength(1)
-    })
-
-    it('식당 이름이 없으면 카드 자체가 없다', () => {
-        draw({ restaurantName: null })
+    it('식당이 없으면 카드 자체가 없다', () => {
+        draw({ restaurantName: null, restaurant: null })
         expect(screen.queryByRole('region')).toBeNull()
     })
 

@@ -115,8 +115,13 @@ describe('SearchRestaurantPage 검색 결과와 선택', () => {
         answer('김밥', ['김밥 식당'])
         fireEvent.click(screen.getByText('김밥 식당'))
         expect(submit().disabled).toBe(false)
-        expect(useArticleStore.getState().restaurant?.placeName).toBe(
-            '김밥 식당'
+        // 카카오 이름은 보내지 않고 장소 ID 와 사용자가 친 검색어만(C-KP1)
+        expect(useArticleStore.getState().restaurant).toMatchObject({
+            placeId: '김밥 식당',
+            query: '김밥'
+        })
+        expect(useArticleStore.getState().restaurant).not.toHaveProperty(
+            'placeName'
         )
 
         search('국밥')
@@ -134,9 +139,7 @@ describe('SearchRestaurantPage 검색 결과와 선택', () => {
         search('김밥 식당')
         answer('김밥 식당', ['김밥 식당', '김밥 식당 2호점'])
         expect(submit().disabled).toBe(false)
-        expect(useArticleStore.getState().restaurant?.placeName).toBe(
-            '김밥 식당'
-        )
+        expect(useArticleStore.getState().restaurant?.placeId).toBe('김밥 식당')
     })
 
     it('결과가 없으면 선택이 풀리고 안내가 나온다', () => {

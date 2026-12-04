@@ -150,19 +150,13 @@ export interface PageArticleSummaryResponse {
     empty: boolean
 }
 
+// 글에 붙인 식당(TimeToEat #485). 카카오 이름·주소·좌표는 저장하지 않는다.
+// 보낼 때와 받을 때 같은 모양: 장소 ID·링크, 사용자가 친 검색어, 사용자가 쓴 이름(선택)
 export interface RestaurantInfo {
     placeId: string
-    placeName: string
-    addressName: string
-    roadAddressName: string
-    phoneNumber: string
-    placeUrl: string
-    distance?: string
-    categoryGroupCode: string
-    categoryGroupName: string
-    categoryName: string
-    x: number
-    y: number
+    placeUrl?: string | null
+    query?: string | null
+    label?: string | null
 }
 
 export interface ArticleDetailResponse {

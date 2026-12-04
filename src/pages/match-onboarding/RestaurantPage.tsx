@@ -2,8 +2,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { RestaurantCard } from '@/components'
 import { RestaurantMap } from '@/components/features/onboarding/RestaurantMap'
+import { SkeletonBlock } from '@/components/shared/Skeleton'
 import { useSocket } from '@/contexts/SocketContext'
+import { usePlaceResolver, useResolvedPlace } from '@/hooks/useResolvedPlace'
 import { isValidPoint } from '@/lib/kakaoMapLinks'
+import type { KakaoPlaceDoc, PlaceRef, PlaceResolver } from '@/lib/placeRef'
 import { useAuthStore } from '@/store'
 
 interface Restaurant {
@@ -22,6 +25,37 @@ interface Restaurant {
     lng?: number
     x?: string
     y?: string
+    pinned?: boolean
+}
+
+/** 서버가 후보 id 만 줄 때(새로고침·재입장) 화면이 같은 조건으로 다시 찾는다(C-KP1) */
+interface RefindInput {
+    candidateIds: string[]
+    pinnedId?: string
+    pinnedRef?: PlaceRef
+    searchRef?: PlaceRef & { radius?: number }
+}
+
+export async function refindRestaurants(
+    resolver: Pick<PlaceResolver, 'resolve' | 'search'>,
+    input: RefindInput
+): Promise<KakaoPlaceDoc[]> {
+    const { candidateIds, pinnedId, pinnedRef, searchRef } = input
+    const others = candidateIds.filter(id => id !== pinnedId)
+    const [pinned, found] = await Promise.all([
+        pinnedId && pinnedRef
+            ? resolver.resolve(pinnedRef).catch(() => undefined)
+            : Promise.resolve(undefined),
+        searchRef && others.length
+            ? resolver.search(searchRef, others)
+            : Promise.resolve([] as KakaoPlaceDoc[])
+    ])
+    const byId = new Map(found.map(d => [String(d.id), d]))
+    if (pinnedId && pinned?.doc)
+        byId.set(pinnedId, { ...pinned.doc, pinned: true } as KakaoPlaceDoc)
+    return candidateIds
+        .map(id => byId.get(id))
+        .filter((d): d is KakaoPlaceDoc => !!d)
 }
 type RestaurantPickUpdatedDto = RestaurantPickUpdate[]
 
@@ -46,6 +80,73 @@ export function RestaurantPage() {
 
     const { initialState, socket, reconnect, withSeq, finalState } = useSocket()
     const { userId } = useAuthStore()
+    const { resolver } = usePlaceResolver()
+    // 후보 id 로 다시 찾는 중
+    const [refinding, setRefinding] = useState(false)
+    // 사람들이 적은 식당 이름(후보 id → 이름). 확정하면 밥약 카드·알림에 쓴다
+    const [names, setNames] = useState<Record<string, string>>({})
+    // 다시 찾는 동안 들어온 선택 갱신. 다 찾은 뒤 첫 상태의 옛 선택으로 덮지 않게 둔다
+    const picksRef = useRef<RestaurantPickUpdate[] | null>(null)
+    useEffect(() => {
+        if (initialState?.stage !== 'restaurant') return
+        const state = initialState.initialState
+        if (state?.names && typeof state.names === 'object')
+            setNames(state.names)
+        if ((state?.initialRestaurants ?? []).length > 0) return
+        const ids = Array.isArray(state?.candidateIds) ? state.candidateIds : []
+        if (ids.length === 0 || !resolver) return
+        picksRef.current = null
+        let active = true
+        setRefinding(true)
+        refindRestaurants(resolver, {
+            candidateIds: ids,
+            pinnedId: state.pinnedId,
+            pinnedRef: state.pinnedRef,
+            searchRef: state.searchRef
+        })
+            .then(docs => {
+                if (!active) return
+                const picks = picksRef.current ?? state.restaurantUserList ?? []
+                setRestaurantList(
+                    docs.map(doc => ({
+                        ...(doc as unknown as Restaurant),
+                        id: String(doc.id),
+                        lat: Number(doc.y),
+                        lng: Number(doc.x),
+                        selectUsers: picks
+                            .filter(p => p.restaurantId === String(doc.id))
+                            .map(p => p.userId)
+                    }))
+                )
+                if (docs.length === 0)
+                    setSearchFailed(
+                        '식당 정보를 다시 불러오지 못했어요. 다시 검색해 주세요.'
+                    )
+            })
+            .catch(() => {
+                if (active)
+                    setSearchFailed(
+                        '식당 정보를 다시 불러오지 못했어요. 다시 검색해 주세요.'
+                    )
+            })
+            .finally(() => {
+                if (active) setRefinding(false)
+            })
+        return () => {
+            active = false
+        }
+    }, [initialState, resolver])
+    useEffect(() => {
+        if (!socket) return
+        const onNames = (data?: { names?: Record<string, string> }) => {
+            if (data?.names && typeof data.names === 'object')
+                setNames(data.names)
+        }
+        socket.on('restaurant-names-updated', onNames)
+        return () => {
+            socket.off('restaurant-names-updated', onNames)
+        }
+    }, [socket])
     useEffect(() => {
         if (initialState && initialState.stage === 'restaurant') {
             const state = initialState.initialState
@@ -58,19 +159,19 @@ export function RestaurantPage() {
                     ? '식당을 찾지 못했어요. 다시 검색해 주세요.'
                     : null
             )
+            const fresh = initialState.initialState.initialRestaurants ?? []
+            // 비어 있고 후보 id 가 있으면 위에서 다시 찾는다
+            if (fresh.length === 0 && (state?.candidateIds ?? []).length > 0)
+                return
             setRestaurantList(
-                (initialState.initialState.initialRestaurants ?? []).map(
-                    (restaurant: Restaurant) => ({
-                        ...restaurant,
-                        selectUsers:
-                            initialState.initialState.restaurantUserList
-                                .filter(
-                                    (item: any) =>
-                                        item.restaurantId === restaurant.id
-                                )
-                                .map((item: any) => item.userId)
-                    })
-                )
+                fresh.map((restaurant: Restaurant) => ({
+                    ...restaurant,
+                    selectUsers: initialState.initialState.restaurantUserList
+                        .filter(
+                            (item: any) => item.restaurantId === restaurant.id
+                        )
+                        .map((item: any) => item.userId)
+                }))
             )
         }
     }, [initialState])
@@ -85,6 +186,7 @@ export function RestaurantPage() {
         if (!socket) return
         const handlePickUpdated = (data: RestaurantPickUpdatedDto) => {
             if (!Array.isArray(data)) return
+            picksRef.current = data
             setRestaurantList(prev =>
                 prev.map(restaurant => ({
                     ...restaurant,
@@ -111,16 +213,15 @@ export function RestaurantPage() {
             })),
         [restaurantList]
     )
-    // 만남 장소 좌표. Socket 은 들어올 때와 단계가 바뀔 때 final.location 에 lat·lng 를 함께 보낸다
-    const meetingLocation = finalState?.location
+    // 만남 장소 좌표. 서버는 참조만 주고 화면이 다시 찾는다(C-KP1)
+    const { place: meetingFound } = useResolvedPlace(finalState?.location?.ref)
     const menuLabel: string | undefined = finalState?.menu?.label
     const meetingPlace = useMemo(
         () =>
-            meetingLocation?.lat !== undefined &&
-            meetingLocation?.lng !== undefined
-                ? { lat: meetingLocation.lat, lng: meetingLocation.lng }
+            meetingFound
+                ? { lat: meetingFound.lat, lng: meetingFound.lng }
                 : null,
-        [meetingLocation?.lat, meetingLocation?.lng]
+        [meetingFound?.lat, meetingFound?.lng]
     )
     const myPickId =
         (userId &&
@@ -222,35 +323,50 @@ export function RestaurantPage() {
                         onAvailableChange={setMapAvailable}
                     />
                 )}
-                {/* 검색 실패·후보 없음은 빈 목록 대신 안내(D2). 검색 실패 토스트는 이 단계에서 띄우지 않는다(CE-06) */}
-                {restaurantList.length === 0 && (searchFailed || loaded) && (
-                    <div className="rounded-12 flex flex-col items-center gap-12 bg-white p-16">
-                        <p
-                            role={searchFailed ? 'alert' : 'status'}
-                            className="text-body2-medium text-gray-6 text-center break-keep">
-                            {searchFailed ||
-                                (menuLabel
-                                    ? `만남 장소 2km 안에서 '${menuLabel}' 파는 식당을 찾지 못했어요. 위 '다시 고르기'로 메뉴를 바꿔 보세요.`
-                                    : '만남 장소 2km 안에서 식당을 찾지 못했어요.')}
-                        </p>
-                        {/* 검색 실패는 자동으로 다시 연결하지 않는다. 누를 때만 다시 들어가 다시 검색한다(socket-followups §2) */}
-                        {searchFailed && (
-                            <button
-                                type="button"
-                                disabled={retrying}
-                                onClick={() => {
-                                    if (retrying) return
-                                    setRetrying(true)
-                                    reconnect()
-                                }}
-                                className="text-body2-semibold min-h-44 rounded-full bg-black px-16 text-white disabled:opacity-50">
-                                {retrying
-                                    ? '다시 검색하는 중…'
-                                    : '다시 검색하기'}
-                            </button>
-                        )}
+                {refinding && restaurantList.length === 0 && (
+                    <div
+                        role="status"
+                        className="flex flex-col gap-10">
+                        <span className="sr-only">식당을 불러오는 중…</span>
+                        {[0, 1, 2].map(i => (
+                            <SkeletonBlock
+                                key={i}
+                                className="h-96 w-full"
+                            />
+                        ))}
                     </div>
                 )}
+                {/* 검색 실패·후보 없음은 빈 목록 대신 안내(D2). 검색 실패 토스트는 이 단계에서 띄우지 않는다(CE-06) */}
+                {restaurantList.length === 0 &&
+                    !refinding &&
+                    (searchFailed || loaded) && (
+                        <div className="rounded-12 flex flex-col items-center gap-12 bg-white p-16">
+                            <p
+                                role={searchFailed ? 'alert' : 'status'}
+                                className="text-body2-medium text-gray-6 text-center break-keep">
+                                {searchFailed ||
+                                    (menuLabel
+                                        ? `만남 장소 2km 안에서 '${menuLabel}' 파는 식당을 찾지 못했어요. 위 '다시 고르기'로 메뉴를 바꿔 보세요.`
+                                        : '만남 장소 2km 안에서 식당을 찾지 못했어요.')}
+                            </p>
+                            {/* 검색 실패는 자동으로 다시 연결하지 않는다. 누를 때만 다시 들어가 다시 검색한다(socket-followups §2) */}
+                            {searchFailed && (
+                                <button
+                                    type="button"
+                                    disabled={retrying}
+                                    onClick={() => {
+                                        if (retrying) return
+                                        setRetrying(true)
+                                        reconnect()
+                                    }}
+                                    className="text-body2-semibold min-h-44 rounded-full bg-black px-16 text-white disabled:opacity-50">
+                                    {retrying
+                                        ? '다시 검색하는 중…'
+                                        : '다시 검색하기'}
+                                </button>
+                            )}
+                        </div>
+                    )}
                 {restaurantList.map((restaurant, index) => (
                     <RestaurantCard
                         key={restaurant.id}
@@ -270,7 +386,73 @@ export function RestaurantPage() {
                         active={activeId === restaurant.id}
                     />
                 ))}
+                {myPickId && (
+                    <RestaurantNameInput
+                        key={myPickId}
+                        saved={names[myPickId] ?? ''}
+                        onSave={name =>
+                            socket?.emit(
+                                'name-restaurant',
+                                withSeq({ restaurantId: myPickId, name })
+                            )
+                        }
+                    />
+                )}
             </div>
         </>
+    )
+}
+
+export const RESTAURANT_NAME_MAX = 40
+
+/**
+ * 친구들에게 보일 식당 이름(선택). 확정하면 밥약 카드·알림에 이 이름이 쓰인다.
+ * 카카오 이름을 미리 채우지 않는다(카카오 운영정책: 사용자가 고친 이름도 카카오 결과면 저장할 수 없다)
+ */
+function RestaurantNameInput({
+    saved,
+    onSave
+}: {
+    saved: string
+    onSave: (name: string) => void
+}) {
+    const [value, setValue] = useState(saved)
+    useEffect(() => setValue(saved), [saved])
+    const trimmed = value.trim()
+    const changed = trimmed !== saved.trim()
+    return (
+        <form
+            // 아래 고정된 '선택 완료' 버튼에 가리지 않게 아래 여백을 둔다
+            className="rounded-12 mb-120 flex flex-col gap-8 bg-white p-16"
+            onSubmit={e => {
+                e.preventDefault()
+                if (changed) onSave(trimmed)
+            }}>
+            <label
+                htmlFor="restaurant-label"
+                className="text-body2-semibold text-black">
+                친구들에게 보일 식당 이름 (선택)
+            </label>
+            <p className="text-caption-medium text-gray-5 break-keep">
+                정해지면 밥약 카드와 알림에 이 이름이 보여요. 비워 두면 메뉴
+                이름으로 보여요.
+            </p>
+            <div className="flex gap-8">
+                <input
+                    id="restaurant-label"
+                    value={value}
+                    maxLength={RESTAURANT_NAME_MAX}
+                    onChange={e => setValue(e.target.value)}
+                    placeholder="예: 회사 앞 국밥집"
+                    className="rounded-8 border-gray-2 text-body2-medium min-h-44 min-w-0 flex-1 border px-12"
+                />
+                <button
+                    type="submit"
+                    disabled={!changed}
+                    className="text-body2-semibold min-h-44 shrink-0 rounded-full bg-black px-16 text-white disabled:opacity-40">
+                    저장
+                </button>
+            </div>
+        </form>
     )
 }

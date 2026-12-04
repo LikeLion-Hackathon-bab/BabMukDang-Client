@@ -11,6 +11,9 @@ import { mealTimeMap, mealTimeTextArr, toMealTimeLabel } from '@/constants/post'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
 import { createLatestGuard } from '@/lib/latestRequest'
+import { refFromDoc, type ResolvedPlace } from '@/lib/placeRef'
+import { postRestaurantRef } from '@/components/features/home/post/PostCardFooter'
+import { useResolvedPlace } from '@/hooks/useResolvedPlace'
 import { useArticleTags, useEditArticle, useGetArticle } from '@/query'
 import { canChangePhotoAndMeal, editErrorCopy } from '@/lib/articleEdit'
 import { useFriendMeals } from '@/query/friendsQuery'
@@ -33,19 +36,15 @@ type Place = {
     distance: string
 }
 
-const toRestaurantInfo = (p: Place): RestaurantInfo => ({
-    placeId: p.id,
-    placeName: p.place_name,
-    addressName: p.address_name,
-    roadAddressName: p.road_address_name,
-    phoneNumber: p.phone,
-    placeUrl: p.place_url,
-    categoryName: p.category_name,
-    categoryGroupCode: p.category_group_code,
-    categoryGroupName: p.category_group_name,
-    x: Number(p.x),
-    y: Number(p.y)
-})
+// 카카오 이름·주소·좌표는 보내지 않는다. 장소 ID·링크와 사용자가 친 검색어만(TimeToEat #485, C-KP1)
+const toRestaurantInfo = (p: Place, query: string): RestaurantInfo => {
+    const ref = refFromDoc(p, query)
+    return {
+        placeId: p.id,
+        placeUrl: ref.placeUrl,
+        query: ref.query || undefined
+    }
+}
 
 export function EditPostPage() {
     const { postId } = useParams()
@@ -196,6 +195,8 @@ function EditForm({
         article.restaurant ?? null
     )
     const [searching, setSearching] = useState(false)
+    // 지금 식당 이름·위치는 카카오에서 다시 찾는다(보이기와 검색 기준점에만 쓴다)
+    const currentFound = useResolvedPlace(postRestaurantRef(restaurant))
 
     // 태그: 지금 걸려 있는(대기·수락) 사람
     const activeTagIds = useMemo(
@@ -235,6 +236,8 @@ function EditForm({
         mealTime !== originalMealTime ||
         (restaurant?.placeId ?? null) !==
             (article.restaurant?.placeId ?? null) ||
+        (restaurant?.label?.trim() || null) !==
+            (article.restaurant?.label?.trim() || null) ||
         !sameTags
 
     const { mutate: save, isPending } = useEditArticle()
@@ -372,13 +375,44 @@ function EditForm({
                     </button>
                 </div>
                 <p className="text-body1-semibold text-gray-8 rounded-12 bg-white px-16 py-12">
-                    {restaurant?.placeName ?? '고른 식당이 없어요'}
+                    {restaurant
+                        ? currentFound.place?.name ||
+                          restaurant.label ||
+                          (currentFound.status === 'loading'
+                              ? '식당을 불러오는 중…'
+                              : '고른 식당')
+                        : '고른 식당이 없어요'}
                 </p>
+                {restaurant && (
+                    <div className="flex flex-col gap-6">
+                        <label
+                            htmlFor="edit-restaurant-label"
+                            className="text-body2-semibold text-black">
+                            친구들에게 보일 식당 이름 (선택)
+                        </label>
+                        <input
+                            id="edit-restaurant-label"
+                            value={restaurant.label ?? ''}
+                            maxLength={40}
+                            onChange={e =>
+                                setRestaurant({
+                                    ...restaurant,
+                                    label: e.target.value || undefined
+                                })
+                            }
+                            placeholder="예: 회사 앞 국밥집"
+                            className="rounded-8 border-gray-2 text-body2-medium min-h-44 border bg-white px-12"
+                        />
+                    </div>
+                )}
                 {searching && (
                     <RestaurantSearch
-                        near={restaurant}
+                        near={currentFound.place ?? null}
                         onPick={place => {
-                            setRestaurant(place)
+                            setRestaurant({
+                                ...place,
+                                label: restaurant?.label
+                            })
                             setSearching(false)
                         }}
                     />
@@ -508,13 +542,15 @@ function RestaurantSearch({
     near,
     onPick
 }: {
-    near: RestaurantInfo | null
+    near: ResolvedPlace | null
     onPick: (r: RestaurantInfo) => void
 }) {
     const { isLoaded, error: mapError, kakao, createPlaces } = useKakaoMap()
     const [results, setResults] = useState<Place[]>([])
     const [notice, setNotice] = useState('')
     const guard = useRef(createLatestGuard())
+    // 지금 보이는 결과를 찾은 검색어. 글에 남겨 다시 찾는다
+    const shownQuery = useRef('')
     useEffect(() => () => guard.current.cancel(), [])
     const search = (keyword: string) => {
         if (!keyword.trim()) {
@@ -532,11 +568,12 @@ function RestaurantSearch({
                 o: object
             ) => void
         } | null
-        const hasNear = Boolean(near?.x && near?.y)
+        const hasNear = Boolean(near?.lat && near?.lng)
         places?.keywordSearch(
             keyword,
             (data, status) => {
                 if (!isLatest()) return
+                shownQuery.current = keyword.trim()
                 if (status === kakao.maps.services.Status.OK) {
                     setResults(data)
                     setNotice('')
@@ -554,8 +591,8 @@ function RestaurantSearch({
             },
             {
                 category_group_code: 'FD6',
-                x: hasNear ? near!.x : null,
-                y: hasNear ? near!.y : null,
+                x: hasNear ? near!.lng : null,
+                y: hasNear ? near!.lat : null,
                 sort: hasNear ? kakao.maps.services.SortBy.DISTANCE : null
             }
         )
@@ -584,7 +621,9 @@ function RestaurantSearch({
                 <RestaurantCard
                     key={place.id}
                     restaurant={{ ...place, selectUsers: [] }}
-                    onClick={() => onPick(toRestaurantInfo(place))}
+                    onClick={() =>
+                        onPick(toRestaurantInfo(place, shownQuery.current))
+                    }
                 />
             ))}
         </div>

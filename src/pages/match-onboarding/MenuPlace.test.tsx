@@ -35,6 +35,14 @@ vi.mock('@/contexts/SocketContext', () => ({
     useRoomParticipants: () => []
 }))
 
+// 카카오 다시 찾기 결과를 시험에서 정한다
+let resolved: { status: string; place?: { name?: string } } = {
+    status: 'missing'
+}
+vi.mock('@/hooks/useResolvedPlace', () => ({
+    useResolvedPlace: () => resolved
+}))
+
 import { MenuPage } from './MenuPage'
 import { PlaceTypeChip } from '@/components/features/onboarding/PlaceTypeChip'
 import { RestaurantCard } from '@/components/shared/RestaurantCard'
@@ -57,10 +65,32 @@ afterEach(() => cleanup())
 beforeEach(() => handlers.clear())
 
 describe('식당 맞춤 메뉴', () => {
-    it('약속 장소가 식당이면 식당 이름과 종류로 안내한다', () => {
-        initialState = menuState({ placeName: '장어명가', label: '장어' }, true)
+    it('약속 장소가 식당이면 다시 찾은 식당 이름과 종류로 안내한다', () => {
+        resolved = { status: 'found', place: { name: '장어명가' } }
+        initialState = menuState(
+            {
+                ref: { placeId: '777', query: '장어' },
+                placeLabel: '장어',
+                label: '장어'
+            },
+            true
+        )
         render(<MenuPage />)
         expect(screen.getByText(/‘장어명가’\(장어\)에 어울리는/)).toBeTruthy()
+    })
+
+    it('카카오에서 못 찾으면 사용자가 친 검색어로 안내한다', () => {
+        resolved = { status: 'missing' }
+        initialState = menuState(
+            {
+                ref: { placeId: '777', query: '공릉 장어' },
+                placeLabel: '공릉 장어',
+                label: '장어'
+            },
+            true
+        )
+        render(<MenuPage />)
+        expect(screen.getByText(/‘공릉 장어’\(장어\)에 어울리는/)).toBeTruthy()
     })
 
     it('식당이 아니거나 옛 서버면 안내를 보이지 않는다', () => {
@@ -69,7 +99,7 @@ describe('식당 맞춤 메뉴', () => {
         expect(screen.queryByText(/어울리는/)).toBeNull()
         // place 는 왔지만 맞춘 메뉴가 하나도 없으면(모두 제외 등) 안내하지 않는다
         initialState = menuState(
-            { placeName: '장어명가', label: '장어' },
+            { ref: { query: '장어' }, placeLabel: '장어', label: '장어' },
             false
         )
         rerender(<MenuPage />)

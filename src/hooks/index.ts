@@ -8,3 +8,8 @@ export { useUnreadNotificationCount } from './useUnreadNotificationCount'
 export { useNow } from './useNow'
 export { useDebouncedValue } from './useDebouncedValue'
 export { useRouteEnter } from './useRouteEnter'
+export {
+    useResolvedPlace,
+    useResolvedPlaces,
+    usePlaceResolver
+} from './useResolvedPlace'

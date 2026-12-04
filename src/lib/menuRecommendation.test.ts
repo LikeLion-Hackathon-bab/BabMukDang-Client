@@ -27,15 +27,35 @@ describe('메뉴 AI 추천 판단(socket-followups §11)', () => {
 })
 
 describe('메뉴판 약속 장소 식당(menuPlaceOf)', () => {
-    it('식당 이름과 종류가 모두 있을 때만 돌려준다', () => {
+    it('대체 글자와 종류가 모두 있을 때만 돌려준다(이름은 화면이 ref 로 찾는다)', () => {
         expect(
-            menuPlaceOf({ place: { placeName: ' 장어명가 ', label: '장어' } })
-        ).toEqual({ placeName: '장어명가', label: '장어' })
+            menuPlaceOf({
+                place: {
+                    ref: { placeId: '777', query: '장어' },
+                    placeLabel: ' 장어 ',
+                    label: '장어'
+                }
+            })
+        ).toEqual({
+            ref: {
+                placeId: '777',
+                placeUrl: 'https://place.map.kakao.com/777',
+                query: '장어'
+            },
+            placeLabel: '장어',
+            label: '장어'
+        })
         expect(menuPlaceOf({})).toBeNull()
         expect(menuPlaceOf(null)).toBeNull()
         expect(
-            menuPlaceOf({ place: { placeName: '', label: '장어' } })
+            menuPlaceOf({ place: { placeLabel: '', label: '장어' } })
         ).toBeNull()
-        expect(menuPlaceOf({ place: { placeName: '집', label: 3 } })).toBeNull()
+        expect(
+            menuPlaceOf({ place: { placeLabel: '집', label: 3 } })
+        ).toBeNull()
+        // 옛 모양(카카오 이름)은 받지 않는다
+        expect(
+            menuPlaceOf({ place: { placeName: '장어명가', label: '장어' } })
+        ).toBeNull()
     })
 })

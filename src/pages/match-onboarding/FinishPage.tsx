@@ -7,6 +7,7 @@ import {
 import { useNavigate } from 'react-router-dom'
 import { useState, type CSSProperties } from 'react'
 import { useSocket } from '@/contexts/SocketContext'
+import { useResolvedPlace } from '@/hooks/useResolvedPlace'
 import { useAuthStore } from '@/store'
 import { COLORS } from '@/constants/colors'
 import { Utensils } from 'lucide-react'
@@ -52,11 +53,16 @@ export function FinishPage() {
               ? finalState.time
               : meetingAtInitial
     )
-    const place = finalState?.location?.placeName?.startsWith('새로운 위치')
-        ? finalState?.location?.address
-        : finalState?.location?.placeName || finalState?.location?.address
+    // 장소·식당은 화면이 카카오에서 다시 찾아 이름을 보인다. 못 찾으면 서버가 준 글자(C-KP1)
+    const locationFound = useResolvedPlace(finalState?.location?.ref)
+    const restaurantFound = useResolvedPlace(finalState?.restaurant?.ref)
+    // 지도에서 고른 점은 이름이 없어 주소를 먼저 보인다
+    const place =
+        locationFound.place?.name ||
+        locationFound.place?.address ||
+        finalState?.location?.label
     const restaurant =
-        finalState?.restaurant?.place_name || finalState?.restaurant?.name
+        restaurantFound.place?.name || finalState?.restaurant?.label
 
     return (
         <div className="relative flex h-full w-full flex-col items-center justify-baseline pt-100">
