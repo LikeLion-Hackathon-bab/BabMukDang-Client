@@ -2,8 +2,10 @@ import { useEffect, useId, useRef, useState } from 'react'
 import { TimeGrayIcon } from '@/assets/icons'
 import { useSocket } from '@/contexts/SocketContext'
 import { useNow } from '@/hooks/useNow'
+import { useAuthStore } from '@/store/authStore'
 import {
     formatRemaining,
+    myExtendsLeft,
     recoordinateTargets,
     remainingMs,
     spokenRemaining
@@ -24,6 +26,7 @@ export function StageTimerBar() {
         matchType
     } = useSocket()
     const now = useNow(1000)
+    const myId = useAuthStore(s => s.userId)
     const [announce, setAnnounce] = useState('')
     // 연장을 보낸 뒤 서버 답(stage-timer)이 올 때까지 다시 못 누르게 한다
     const [extending, setExtending] = useState(false)
@@ -81,6 +84,7 @@ export function StageTimerBar() {
     if (!stageTimer && targets.length === 0) return null
     const ended = left <= 0
     const extendLabel = stageTimer ? spokenRemaining(stageTimer.extendMs) : ''
+    const extendsLeft = stageTimer ? myExtendsLeft(stageTimer, myId) : 0
     const urgent = !ended && leftSec <= 30
     return (
         <div className="rounded-12 mb-20 flex flex-col bg-white px-16 py-6">
@@ -112,11 +116,11 @@ export function StageTimerBar() {
                     <span />
                 )}
                 <div className="flex flex-row items-center">
-                    {stageTimer && !ended && stageTimer.extendsLeft > 0 && (
+                    {stageTimer && !ended && extendsLeft > 0 && (
                         <button
                             type="button"
                             disabled={extending}
-                            aria-label={`${extendLabel} 늘리기, ${stageTimer.extendsLeft}번 남음`}
+                            aria-label={`+${extendLabel} 늘리기, ${extendsLeft}번 남음`}
                             onClick={() => {
                                 setExtending(true)
                                 extendStage()
@@ -124,11 +128,11 @@ export function StageTimerBar() {
                             className="text-caption-medium text-gray-7 min-h-44 px-8 whitespace-nowrap">
                             <span className="underline">+{extendLabel}</span>
                             <span className="text-gray-5 ml-2">
-                                ({stageTimer.extendsLeft}번 남음)
+                                ({extendsLeft}번 남음)
                             </span>
                         </button>
                     )}
-                    {stageTimer && !ended && stageTimer.extendsLeft <= 0 && (
+                    {stageTimer && !ended && extendsLeft <= 0 && (
                         // 다 쓰면 숨기지 않고 왜 못 누르는지 남긴다
                         <span className="text-caption-medium text-gray-5 px-8 whitespace-nowrap">
                             연장 다 썼어요

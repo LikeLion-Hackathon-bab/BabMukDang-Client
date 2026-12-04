@@ -4,7 +4,8 @@ import {
     formatRemaining,
     remainingMs,
     spokenRemaining,
-    toStageTimer
+    toStageTimer,
+    myExtendsLeft
 } from './stageTimer'
 
 describe('단계 마감 표시', () => {
@@ -39,6 +40,26 @@ describe('단계 마감 표시', () => {
             toStageTimer({ deadlineAt: 10, extended: true }, 'menu')!
                 .extendsLeft
         ).toBe(0)
+    })
+
+    it('내 남은 연장은 방 남은 횟수와 내 한도 중 작은 값', () => {
+        const t = toStageTimer(
+            {
+                deadlineAt: 10,
+                extendsLeft: 2,
+                extendMax: 3,
+                extendPerUser: 2,
+                extendedByUser: { a: 1 }
+            },
+            'menu'
+        )!
+        expect(myExtendsLeft(t, 'a')).toBe(1)
+        expect(myExtendsLeft(t, 'b')).toBe(2)
+        expect(myExtendsLeft({ ...t, extendedByUser: { a: 2 } }, 'a')).toBe(0)
+        // 옛 Socket: 한 사람 한도를 모르면 방 남은 횟수
+        expect(
+            myExtendsLeft(toStageTimer({ deadlineAt: 10 }, 'menu')!, 'a')
+        ).toBe(1)
     })
 
     it('분:초와 낭독 문구', () => {

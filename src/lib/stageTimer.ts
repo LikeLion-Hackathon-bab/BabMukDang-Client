@@ -11,6 +11,10 @@ export type StageTimer = {
     extendsLeft: number
     // 이 단계에서 늘릴 수 있는 전체 횟수
     extendMax: number
+    // 한 사람이 이 단계에서 늘릴 수 있는 횟수(옛 Socket 은 없음)
+    extendPerUser: number | null
+    // 이 단계에서 사람마다 늘린 횟수
+    extendedByUser: Record<string, number>
 }
 // stage-changed·stage-timer 의 마감 정보를 화면 값으로. 마감이 없으면 null
 export const toStageTimer = (
@@ -22,6 +26,8 @@ export const toStageTimer = (
         extendMs?: unknown
         extendsLeft?: unknown
         extendMax?: unknown
+        extendPerUser?: unknown
+        extendedByUser?: unknown
     },
     fallbackStage: string,
     receivedAt = Date.now()
@@ -42,8 +48,21 @@ export const toStageTimer = (
                 : data.extended === true
                   ? 0
                   : 1,
-        extendMax: typeof data.extendMax === 'number' ? data.extendMax : 1
+        extendMax: typeof data.extendMax === 'number' ? data.extendMax : 1,
+        extendPerUser:
+            typeof data.extendPerUser === 'number' ? data.extendPerUser : null,
+        extendedByUser:
+            data.extendedByUser && typeof data.extendedByUser === 'object'
+                ? (data.extendedByUser as Record<string, number>)
+                : {}
     }
+}
+
+// 내가 더 늘릴 수 있는 횟수: 방 전체 남은 횟수와 내 한도 중 작은 값
+export const myExtendsLeft = (t: StageTimer, myId: string | null) => {
+    if (typeof t.extendPerUser !== 'number' || !myId) return t.extendsLeft
+    const used = Number(t.extendedByUser?.[myId]) || 0
+    return Math.max(0, Math.min(t.extendsLeft, t.extendPerUser - used))
 }
 
 // 남은 시간(ms). 서버 시각 기준, 0 아래로 내려가지 않는다

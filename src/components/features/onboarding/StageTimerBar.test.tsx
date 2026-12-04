@@ -21,6 +21,11 @@ vi.mock('@/contexts/SocketContext', () => ({
     })
 }))
 
+vi.mock('@/store/authStore', () => ({
+    useAuthStore: (pick: (s: { userId: string }) => unknown) =>
+        pick({ userId: '7' })
+}))
+
 import { StageTimerBar } from './StageTimerBar'
 
 beforeEach(() => {
@@ -43,10 +48,15 @@ describe('StageTimerBar', () => {
     it('+30초는 남은 횟수를 보여 주고 다 쓰면 다 썼다고 남긴다', () => {
         const { rerender } = render(<StageTimerBar />)
         const btn = screen.getByRole('button', {
-            name: '30초 늘리기, 2번 남음'
+            name: '+30초 늘리기, 2번 남음'
         })
         expect(btn.textContent).toBe('+30초(2번 남음)')
-        timer = { ...timer, extendsLeft: 0, extended: true }
+        // 방에는 남았어도 내가 한도(2번)를 다 쓰면 다 썼다고 보인다
+        timer = {
+            ...timer,
+            extendPerUser: 2,
+            extendedByUser: { '7': 2 }
+        }
         rerender(<StageTimerBar />)
         expect(screen.queryByRole('button', { name: /늘리기/ })).toBeNull()
         expect(screen.getByText('연장 다 썼어요')).toBeTruthy()
