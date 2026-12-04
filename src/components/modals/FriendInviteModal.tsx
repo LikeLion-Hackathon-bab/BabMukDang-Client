@@ -1,5 +1,6 @@
 import { parseServerTime } from '@/lib/serverTime'
 import { useRef, useState } from 'react'
+import { useSheetDragClose } from '@/hooks/useSheetDragClose'
 import { COLORS } from '@/constants/colors'
 import { DeleteIcon, KakaoIcon, ShareIcon } from '@/assets/icons'
 import { RandomCouponGraphic } from '@/assets/graphics'
@@ -34,7 +35,8 @@ export function FriendInviteModal({
                 animation: 'modalSlideIn 300ms ease-out both'
             }}
             onClose={onClose}
-            onAccept={onAccept}>
+            onAccept={onAccept}
+            closeOnBack>
             <FriendInviteModalContent />
         </BaseModal>
     )
@@ -61,6 +63,12 @@ function FriendInviteModalContent({
     // 등록을 한 번만 보내기 위한 표시. isPending 은 다음 렌더에야 바뀌어서 같은 순간 두 번 누르면
     // 둘 다 나가고, 뒤 요청의 "이미 사용된 초대 코드예요."가 성공 안내를 덮었다(G1-06).
     const redeemingRef = useRef(false)
+    // 내용이 화면보다 길면 시트 윗부분(닫기 버튼)이 화면 위로 밀려 닫을 수 없었다(카카오톡 인앱처럼 세로가 짧은 화면).
+    // 시트 높이를 화면 안으로 묶고 내용만 스크롤, 손잡이·닫기는 늘 보이게, 끌어내려 닫기를 넣는다.
+    const sheetRef = useRef<HTMLDivElement>(null)
+    const handleRef = useRef<HTMLDivElement>(null)
+    const scrollRef = useRef<HTMLDivElement>(null)
+    useSheetDragClose({ sheetRef, handleRef, scrollRef, onClose })
     const { mutate: redeem, isPending: isRedeeming } = useRedeemReferral(
         message => {
             redeemingRef.current = false
@@ -129,16 +137,33 @@ function FriendInviteModalContent({
         }
     }
     return (
-        <div className="rounded-t-16 w-full bg-white px-20 pt-20 pb-40">
-            <div className="flex w-full flex-col items-center gap-20">
-                {/* 아이콘은 16px 그대로, 누르는 영역만 44px. 음수 여백으로 보이는 위치는 그대로 둔다(A4) */}
+        <div
+            ref={sheetRef}
+            className="invite-sheet rounded-t-16 flex w-full flex-col bg-white">
+            {/* 손잡이 줄: 끌어내리면 닫힌다. 닫기 버튼은 스크롤해도 늘 보인다. 아이콘 16px, 누르는 영역 44px(A4) */}
+            <div
+                ref={handleRef}
+                data-testid="invite-sheet-handle"
+                className="relative flex h-32 flex-none touch-none items-start justify-center pt-8">
+                <span
+                    aria-hidden="true"
+                    className="bg-gray-3 h-4 w-36 rounded-full"
+                />
                 <button
                     type="button"
                     onClick={onClose}
-                    className="-m-14 flex min-h-44 min-w-44 items-center justify-center self-end"
+                    className="absolute top-2 right-6 flex min-h-44 min-w-44 items-center justify-center"
                     aria-label="닫기">
                     <DeleteIcon strokecolor={COLORS.gray5} />
                 </button>
+            </div>
+            <div
+                ref={scrollRef}
+                data-testid="invite-sheet-body"
+                className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-20 pt-4"
+                style={{
+                    paddingBottom: 'calc(40px + env(safe-area-inset-bottom))'
+                }}>
                 <div className="flex w-full flex-col items-center gap-23">
                     <span
                         id={titleId}
