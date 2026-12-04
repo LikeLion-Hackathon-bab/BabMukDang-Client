@@ -92,10 +92,12 @@ export function usePullToRefresh(
 
         const onStart = (e: TouchEvent) => {
             // 당기는 중에 손가락이 하나 더 닿으면 당기기를 취소하고 제자리로 돌린다
-            if (active || tracking) {
+            if (e.touches.length > 1 && (active || tracking)) {
                 cancel()
                 return
             }
+            // 지난 터치의 끝을 못 받았어도(대상이 화면에서 빠짐 등) 새 터치는 처음부터 센다
+            reset()
             if (phaseRef.current === 'refreshing') return
             if (e.touches.length !== 1 || main.scrollTop > 0) return
             tracking = true
