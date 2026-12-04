@@ -7,6 +7,7 @@ import {
     BOTTOM_NAV_HEIGHT_VAR,
     BOTTOM_NAV_RESIZE_EVENT
 } from './bottomNavHeight'
+import { notifyTabReselect } from './tabReselect'
 
 interface BottomNavigationProps {
     items?: Array<{
@@ -77,6 +78,10 @@ export function BottomNavigation({ items }: BottomNavigationProps) {
                             replace
                             key={item.path}
                             to={item.path}
+                            // 이미 그 탭 첫 화면이면 화면에 알린다(홈은 맨 위로 + 새로고침, C-PTR1)
+                            onClick={() => {
+                                if (current) notifyTabReselect(item.path)
+                            }}
                             aria-current={
                                 current
                                     ? 'page'
