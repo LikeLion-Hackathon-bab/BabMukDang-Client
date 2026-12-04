@@ -29,7 +29,8 @@ const api = vi.hoisted(() => ({
     getMenuRecommendation: vi.fn(),
     selectRecommendedMenu: vi.fn(),
     sendRecommendationFeedback: vi.fn(),
-    undoNotInterested: vi.fn()
+    undoNotInterested: vi.fn(),
+    removeRating: vi.fn()
 }))
 vi.mock('@/apis/recommendation', async orig => ({
     ...(await orig<typeof import('@/apis/recommendation')>()),
@@ -37,6 +38,7 @@ vi.mock('@/apis/recommendation', async orig => ({
 }))
 
 import { MenuRecommendPage } from './MenuRecommendPage'
+import { peekInviteDraft } from '@/components/features/matching/invitation/sendFlow'
 
 const reco = (over: Record<string, unknown> = {}) => ({
     recommendationId: 7,
@@ -82,6 +84,7 @@ function setup() {
 
 beforeEach(() => {
     localStorage.clear()
+    sessionStorage.clear()
 })
 afterEach(() => {
     cleanup()
@@ -115,9 +118,10 @@ describe('추천 화면', () => {
                 .getAttribute('aria-pressed')
         ).toBe('true')
         fireEvent.click(
-            screen.getByRole('button', { name: '친구에게 밥 제안하기' })
+            screen.getByRole('button', { name: '이 메뉴로 친구 초대하기' })
         )
-        expect(navigate).toHaveBeenCalledWith('/matching')
+        expect(navigate).toHaveBeenCalledWith('/matching?tab=invitation')
+        expect(peekInviteDraft()).toBe('오늘 비빔밥 어때? 같이 먹자!')
     })
 
     it('선택을 못 보내면 되돌리고 알린다', async () => {
@@ -184,7 +188,9 @@ describe('추천 화면', () => {
             new Promise(r => (finish = r))
         )
         setup()
-        const button = await screen.findByRole('button', { name: '다시 추천' })
+        const button = await screen.findByRole('button', {
+            name: '다른 메뉴 추천받기'
+        })
         fireEvent.click(button)
         fireEvent.click(button)
         const busy = await screen.findByRole('button', {
@@ -206,7 +212,9 @@ describe('추천 화면', () => {
             )
         )
         expect(await screen.findByText('냉면')).toBeTruthy()
-        expect(screen.getByRole('button', { name: '다시 추천' })).toBeTruthy()
+        expect(
+            screen.getByRole('button', { name: '다른 메뉴 추천받기' })
+        ).toBeTruthy()
     })
 
     it('최근 먹은 메뉴를 뒤로 보내기로 바꾸면 다시 요청하고 표시한다', async () => {
@@ -262,6 +270,68 @@ describe('추천 화면', () => {
             )
         )
         expect(await screen.findByText(/알려 줘서 고마워요/)).toBeTruthy()
+        expect(
+            screen
+                .getByRole('button', { name: '좋아요' })
+                .getAttribute('aria-pressed')
+        ).toBe('true')
+    })
+
+    it('메뉴를 고르기 전에는 친구 초대 버튼이 없다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(reco())
+        setup()
+        expect(await screen.findByText('김치찌개')).toBeTruthy()
+        expect(
+            screen.queryByRole('button', { name: '이 메뉴로 친구 초대하기' })
+        ).toBeNull()
+    })
+
+    it('좋아요·별로예요는 하나만, 바꿀 수 있고, 다시 누르면 취소된다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(reco())
+        api.sendRecommendationFeedback.mockResolvedValue(detail())
+        api.removeRating.mockResolvedValue(detail())
+        setup()
+        const pressed = (name: string) =>
+            screen.getByRole('button', { name }).getAttribute('aria-pressed')
+
+        fireEvent.click(await screen.findByRole('button', { name: '좋아요' }))
+        await waitFor(() =>
+            expect(api.sendRecommendationFeedback).toHaveBeenCalledWith(
+                7,
+                'GOOD'
+            )
+        )
+        expect(await screen.findByText(/알려 줘서 고마워요/)).toBeTruthy()
+
+        fireEvent.click(screen.getByRole('button', { name: '별로예요' }))
+        await waitFor(() =>
+            expect(api.sendRecommendationFeedback).toHaveBeenCalledWith(
+                7,
+                'BAD'
+            )
+        )
+        expect(pressed('별로예요')).toBe('true')
+        expect(pressed('좋아요')).toBe('false')
+        expect(api.removeRating).not.toHaveBeenCalled()
+
+        fireEvent.click(screen.getByRole('button', { name: '별로예요' }))
+        await waitFor(() =>
+            expect(api.removeRating).toHaveBeenCalledWith(7, 'BAD')
+        )
+        expect(pressed('별로예요')).toBe('false')
+        expect(pressed('좋아요')).toBe('false')
+        expect(screen.queryByText(/알려 줘서 고마워요/)).toBeNull()
+    })
+
+    it('취소를 못 보내면 원래 선택으로 되돌린다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(reco())
+        api.sendRecommendationFeedback.mockResolvedValue(detail())
+        api.removeRating.mockRejectedValue(httpError(500))
+        setup()
+        fireEvent.click(await screen.findByRole('button', { name: '좋아요' }))
+        await screen.findByText(/알려 줘서 고마워요/)
+        fireEvent.click(screen.getByRole('button', { name: '좋아요' }))
+        expect(await screen.findByText(/의견을 취소하지 못했어요/)).toBeTruthy()
         expect(
             screen
                 .getByRole('button', { name: '좋아요' })
@@ -408,7 +478,7 @@ describe('추천 실패', () => {
             .mockRejectedValueOnce(httpError(503))
         setup()
         fireEvent.click(
-            await screen.findByRole('button', { name: '다시 추천' })
+            await screen.findByRole('button', { name: '다른 메뉴 추천받기' })
         )
         await waitFor(() =>
             expect(screen.getByRole('alert').textContent).toContain(
@@ -482,7 +552,9 @@ describe('경쟁 상태', () => {
                 ]
             })
         )
-        fireEvent.click(screen.getByRole('button', { name: '다시 추천' }))
+        fireEvent.click(
+            screen.getByRole('button', { name: '다른 메뉴 추천받기' })
+        )
         expect(await screen.findByText(/냉면/)).toBeTruthy()
         await act(async () =>
             late.resolve(
@@ -515,7 +587,9 @@ describe('경쟁 상태', () => {
                 items: [{ code: 'D', label: '냉면', score: 1, reasons: [] }]
             })
         )
-        fireEvent.click(screen.getByRole('button', { name: '다시 추천' }))
+        fireEvent.click(
+            screen.getByRole('button', { name: '다른 메뉴 추천받기' })
+        )
         expect(await screen.findByText('냉면')).toBeTruthy()
         await act(async () => late.reject(httpError(500)))
         expect(screen.queryByRole('alert')).toBeNull()

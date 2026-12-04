@@ -7,6 +7,7 @@ import {
     getMenuRecommendation,
     getMyMenuRecommendation,
     recommendationFailureMessage,
+    removeRating,
     selectRecommendedMenu,
     sendRecommendationFeedback,
     undoNotInterested,
@@ -22,6 +23,10 @@ import {
     secondaryAction
 } from '@/components/features/recommend/recommendLinks'
 import { menuRecommendationBasis } from '@/lib/menuRecommendationBasis'
+import {
+    menuInviteDraft,
+    saveInviteDraft
+} from '@/components/features/matching/invitation/sendFlow'
 
 const TOP_K = 5
 const RECENT_MODE_KEY = 'reco.recentMode'
@@ -301,33 +306,44 @@ export function MenuRecommendPage() {
         })
     }
 
+    // 엄지 버튼처럼: 하나만 고르고, 다른 쪽을 누르면 바뀌고, 고른 것을 다시 누르면 취소.
     const rate = useMutation({
         mutationFn: ({
             id,
-            type
+            type,
+            cancel
         }: {
             id: number
             type: RecommendationRating
-        }) => sendRecommendationFeedback(id, type),
+            cancel: boolean
+        }) =>
+            cancel
+                ? removeRating(id, type)
+                : sendRecommendationFeedback(id, type),
         onSuccess: touchHistory
     })
     const sendRating = (type: RecommendationRating) => {
         const id = recId
         if (id == null) return
         const prev = local.rating
+        const cancel = prev === type
         once(`rate:${id}`, () => {
             setActionError('')
-            updateLocalFor(id, () => ({ rating: type }), true)
+            updateLocalFor(id, () => ({ rating: cancel ? null : type }), true)
+            if (cancel) setThanks(false)
             return rate
-                .mutateAsync({ id, type })
+                .mutateAsync({ id, type, cancel })
                 .then(() => {
-                    if (isCurrent(id)) setThanks(true)
+                    if (isCurrent(id)) setThanks(!cancel)
                 })
                 .catch(() => {
                     updateLocalFor(id, () => ({ rating: prev }))
+                    if (cancel && isCurrent(id)) setThanks(true)
                     errorFor(
                         id,
-                        '의견을 보내지 못했어요. 잠시 후 다시 시도해 주세요.'
+                        cancel
+                            ? '의견을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.'
+                            : '의견을 보내지 못했어요. 잠시 후 다시 시도해 주세요.'
                     )
                 })
         })
@@ -593,14 +609,18 @@ export function MenuRecommendPage() {
                             이 메뉴 파는 주변 식당 찾기
                         </Link>
                     )}
-                    <button
-                        type="button"
-                        className={selected ? secondaryAction : primaryAction}
-                        onClick={() => navigate('/matching')}>
-                        {selected
-                            ? '친구에게 밥 제안하기'
-                            : '이 메뉴로 친구에게 밥 제안하기'}
-                    </button>
+                    {selected && (
+                        <button
+                            type="button"
+                            className={secondaryAction}
+                            onClick={() => {
+                                // 친구를 고른 뒤 초대 문구에 이 메뉴가 들어간다.
+                                saveInviteDraft(menuInviteDraft(selected.label))
+                                navigate('/matching?tab=invitation')
+                            }}>
+                            이 메뉴로 친구 초대하기
+                        </button>
+                    )}
                 </div>
             )}
 
@@ -611,7 +631,7 @@ export function MenuRecommendPage() {
                     disabled={refreshing}
                     aria-busy={refreshing || undefined}
                     onClick={doRefresh}>
-                    {refreshing ? '새로 고르는 중…' : '다시 추천'}
+                    {refreshing ? '새로 고르는 중…' : '다른 메뉴 추천받기'}
                 </button>
             )}
 

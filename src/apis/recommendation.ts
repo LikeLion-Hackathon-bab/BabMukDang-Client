@@ -129,6 +129,18 @@ export const undoNotInterested = async (
     return res.data.data
 }
 
+// 좋아요·별로예요 취소. 지울 것이 없어도 성공.
+export const removeRating = async (
+    id: number,
+    type: RecommendationRating
+): Promise<MenuRecommendationDetail> => {
+    const res = await client.delete<BaseResponse<MenuRecommendationDetail>>(
+        `${BASE()}/${id}/feedback`,
+        { params: { type } }
+    )
+    return res.data.data
+}
+
 export const getMyRecommendationHistory = async (
     page = 0,
     size = 20
