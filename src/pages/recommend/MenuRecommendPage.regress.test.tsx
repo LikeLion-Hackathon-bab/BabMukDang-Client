@@ -217,7 +217,7 @@ describe('추천 화면', () => {
         ).toBeTruthy()
     })
 
-    it('최근 먹은 메뉴를 덜 추천하기로 바꾸면 다시 요청하고 표시한다', async () => {
+    it('최근 먹은 메뉴를 추천해도 돼요로 바꾸면 다시 요청하고 표시한다', async () => {
         api.getMyMenuRecommendation.mockImplementation(
             async (_k: number, o: { recentMode: string }) =>
                 o.recentMode === 'PENALIZE'
@@ -246,10 +246,10 @@ describe('추천 화면', () => {
         expect(api.getMyMenuRecommendation).toHaveBeenLastCalledWith(5, {
             recentMode: 'EXCLUDE'
         })
-        fireEvent.click(screen.getByRole('radio', { name: '덜 추천하기' }))
+        fireEvent.click(screen.getByRole('radio', { name: '추천해도 돼요' }))
         expect(await screen.findByText('최근에 먹었어요')).toBeTruthy()
         // 고른 방식이 무엇을 하는지 설명이 바뀐다
-        expect(screen.getByText(/다른 메뉴보다 뒤에/)).toBeTruthy()
+        expect(screen.getByText(/다른 메뉴를 먼저/)).toBeTruthy()
         expect(api.getMyMenuRecommendation).toHaveBeenLastCalledWith(5, {
             recentMode: 'PENALIZE'
         })
