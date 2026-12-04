@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { LogoTextIcon } from '@/assets/icons'
 import { useHeader } from '@/hooks'
@@ -7,6 +7,16 @@ import { useGetHomeArticles } from '@/query'
 import { HomeRecommendBanner } from '@/components/features/recommend/HomeRecommendBanner'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
+import { PullRefreshIndicator } from '@/components/features/home/PullRefreshIndicator'
+import { usePullToRefresh } from '@/hooks/usePullToRefresh'
+import {
+    mealLabel,
+    pickNextMenu,
+    readMenuPick,
+    saveMenuPick,
+    type MenuPick
+} from '@/lib/pullRefresh'
+import { TAB_RESELECT_EVENT } from '@/components/layout/tabReselect'
 
 export function HomePage() {
     const { setLeftElement, hideCenterElement, resetHeader, showRightButton } =
@@ -40,6 +50,50 @@ export function HomePage() {
         observer.observe(el)
         return () => observer.disconnect()
     }, [hasNextPage, isFetching, isFetchNextPageError, fetchNextPage])
+    // 당겨서 새로고침(C-PTR1). 당기기 시작할 때 다음 메뉴를 골라 안내에 보이고,
+    // 새로고침하면 그 메뉴가 위 배너의 "오늘 ○○ 어때요?"에 남는다.
+    const contentRef = useRef<HTMLDivElement>(null)
+    const [menu, setMenu] = useState<MenuPick | null>(() => readMenuPick())
+    const [nextMenu, setNextMenu] = useState<MenuPick | null>(null)
+    const nextMenuRef = useRef<MenuPick | null>(null)
+    const [meal, setMeal] = useState(() => mealLabel(new Date().getHours()))
+    const [announce, setAnnounce] = useState('')
+    const prepareNext = useCallback(() => {
+        const next = pickNextMenu(nextMenuRef.current?.id ?? readMenuPick()?.id)
+        nextMenuRef.current = next
+        setNextMenu(next)
+        setMeal(mealLabel(new Date().getHours()))
+    }, [])
+    const onRefresh = useCallback(async () => {
+        if (!nextMenuRef.current) prepareNext()
+        const picked = nextMenuRef.current
+        setAnnounce('')
+        const result = await refetch()
+        if (picked) {
+            setMenu(picked)
+            saveMenuPick(picked)
+        }
+        setAnnounce(
+            result.isError
+                ? '게시물을 새로 불러오지 못했어요.'
+                : '게시물을 새로 불러왔어요.'
+        )
+    }, [refetch, prepareNext])
+    const { pull, phase, refresh } = usePullToRefresh(contentRef, onRefresh, {
+        onPullStart: prepareNext
+    })
+    // 당기기가 어려운 사람을 위한 다른 방법: 홈에서 아래 '홈' 탭을 다시 누르면 맨 위로 가서 새로고침한다(WCAG 2.5.7)
+    useEffect(() => {
+        const onReselect = (e: Event) => {
+            if ((e as CustomEvent<string>).detail !== '/') return
+            const main = contentRef.current?.closest('main')
+            main?.scrollTo({ top: 0 })
+            prepareNext()
+            void refresh()
+        }
+        window.addEventListener(TAB_RESELECT_EVENT, onReselect)
+        return () => window.removeEventListener(TAB_RESELECT_EVENT, onReselect)
+    }, [prepareNext, refresh])
     useEffect(() => {
         // 홈 머리에는 시안대로 글자 로고만 둔다. 화면낭독기는 로고를 "밥먹댕" 이미지로 읽는다(HD-01)
         setLeftElement(
@@ -59,57 +113,90 @@ export function HomePage() {
         <>
             {/* 머리 영역에 로고만 있어 화면 제목은 화면낭독기용으로 둔다(A5) */}
             <h1 className="sr-only">홈</h1>
-            <HomeRecommendBanner />
-            {isLoading ? (
-                <LoadingSkeleton
-                    text="게시물을 불러오는 중…"
-                    className="flex flex-col gap-48">
-                    <PostCardSkeleton />
-                    <PostCardSkeleton />
-                </LoadingSkeleton>
-            ) : error && postList.length === 0 ? (
-                <LoadError
-                    text="게시물을 불러오지 못했어요."
-                    onRetry={() => refetch()}
+            <p
+                role="status"
+                className="sr-only">
+                {announce}
+            </p>
+            {/* 당기는 동안 이 묶음만 내려간다. 고정(fixed) 버튼은 transform 안에 두면 같이 움직여서 밖에 둔다 */}
+            <div
+                ref={contentRef}
+                className="relative"
+                style={
+                    pull > 0
+                        ? {
+                              transform: `translateY(${pull}px)`,
+                              transition:
+                                  phase === 'pulling'
+                                      ? 'none'
+                                      : 'transform var(--motion-duration-slow) var(--motion-ease-out)'
+                          }
+                        : {
+                              transition:
+                                  'transform var(--motion-duration-slow) var(--motion-ease-out)'
+                          }
+                }>
+                <PullRefreshIndicator
+                    pull={pull}
+                    phase={phase}
+                    menu={nextMenu}
+                    meal={meal}
                 />
-            ) : postList.length === 0 ? (
-                <PostEmptyView />
-            ) : (
-                <div className="flex flex-col items-center justify-center gap-48">
-                    {/* 삭제 뒤 남은 글이 지운 글의 좋아요 상태를 물려받지 않게 글 id 로(12번 D-F2) */}
-                    {postList.map(post => (
-                        <PostCard
-                            key={post.articleId}
-                            post={post}
-                            isComment={false}
-                        />
-                    ))}
-                    {hasNextPage && (
-                        <div
-                            ref={moreRef}
-                            className="w-full">
-                            {isFetchingNextPage ? (
-                                <LoadingText text="게시물을 더 불러오는 중…" />
-                            ) : isFetchNextPageError ? (
-                                <LoadError
-                                    text="게시물을 더 불러오지 못했어요."
-                                    onRetry={() => {
-                                        if (!isFetching) fetchNextPage()
-                                    }}
-                                />
-                            ) : (
-                                <button
-                                    type="button"
-                                    className="text-body2-semibold text-gray-7 min-h-44 w-full py-12 text-center"
-                                    disabled={isFetching}
-                                    onClick={() => fetchNextPage()}>
-                                    게시물 더 보기
-                                </button>
-                            )}
-                        </div>
-                    )}
-                </div>
-            )}
+                <HomeRecommendBanner
+                    menu={menu}
+                    meal={meal}
+                />
+                {isLoading ? (
+                    <LoadingSkeleton
+                        text="게시물을 불러오는 중…"
+                        className="flex flex-col gap-48">
+                        <PostCardSkeleton />
+                        <PostCardSkeleton />
+                    </LoadingSkeleton>
+                ) : error && postList.length === 0 ? (
+                    <LoadError
+                        text="게시물을 불러오지 못했어요."
+                        onRetry={() => refetch()}
+                    />
+                ) : postList.length === 0 ? (
+                    <PostEmptyView />
+                ) : (
+                    <div className="flex flex-col items-center justify-center gap-48">
+                        {/* 삭제 뒤 남은 글이 지운 글의 좋아요 상태를 물려받지 않게 글 id 로(12번 D-F2) */}
+                        {postList.map(post => (
+                            <PostCard
+                                key={post.articleId}
+                                post={post}
+                                isComment={false}
+                            />
+                        ))}
+                        {hasNextPage && (
+                            <div
+                                ref={moreRef}
+                                className="w-full">
+                                {isFetchingNextPage ? (
+                                    <LoadingText text="게시물을 더 불러오는 중…" />
+                                ) : isFetchNextPageError ? (
+                                    <LoadError
+                                        text="게시물을 더 불러오지 못했어요."
+                                        onRetry={() => {
+                                            if (!isFetching) fetchNextPage()
+                                        }}
+                                    />
+                                ) : (
+                                    <button
+                                        type="button"
+                                        className="text-body2-semibold text-gray-7 min-h-44 w-full py-12 text-center"
+                                        disabled={isFetching}
+                                        onClick={() => fetchNextPage()}>
+                                        게시물 더 보기
+                                    </button>
+                                )}
+                            </div>
+                        )}
+                    </div>
+                )}
+            </div>
             <UploadButton />
         </>
     )

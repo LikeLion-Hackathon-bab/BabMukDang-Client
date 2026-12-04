@@ -710,6 +710,18 @@ body {
  * 동작 줄이기를 켠 기기에서는 처음부터 끝 상태로 보인다(no-preference 안에서만 정의).
  * 위치용 transform 과 겹치지 않게 scale·translate·rotate 속성만 움직인다.
  */
+/* 홈 당겨서 새로고침(C-PTR1): 새로 불러오는 동안 메뉴 사진이 천천히 돈다. 동작 줄이기면 정의하지 않는다 */
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes ptrSpin {
+        to {
+            rotate: 360deg;
+        }
+    }
+    .ptr-spin {
+        animation: ptrSpin 1.2s linear infinite;
+    }
+}
+
 @media (prefers-reduced-motion: no-preference) {
     @keyframes likePop {
         0% {
