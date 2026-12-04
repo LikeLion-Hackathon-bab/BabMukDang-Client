@@ -443,15 +443,17 @@ export function MenuRecommendPage() {
                 )}
             </div>
 
-            <fieldset className="flex flex-col gap-8">
+            <fieldset
+                className="flex flex-col gap-8"
+                aria-describedby="recentModeHelp">
                 <legend className="text-body2-semibold mb-8">
                     최근 먹은 메뉴
                 </legend>
                 <div className="grid grid-cols-2 gap-8">
                     {(
                         [
-                            ['EXCLUDE', '빼기'],
-                            ['PENALIZE', '뒤로 보내기']
+                            ['EXCLUDE', '추천하지 않기'],
+                            ['PENALIZE', '아래쪽에 추천하기']
                         ] as const
                     ).map(([mode, text]) => (
                         <label
@@ -473,6 +475,14 @@ export function MenuRecommendPage() {
                         </label>
                     ))}
                 </div>
+                {/* 고른 버튼이 실제로 무엇을 하는지 한 줄로 알린다 */}
+                <p
+                    id="recentModeHelp"
+                    className="text-caption-medium text-gray-5 break-keep">
+                    {recentMode === 'EXCLUDE'
+                        ? '최근 먹은 메뉴는 추천 목록에 나오지 않아요.'
+                        : '최근 먹은 메뉴도 추천하되, 다른 메뉴보다 아래에 보여 줘요.'}
+                </p>
             </fieldset>
 
             {reco.isLoading && (
