@@ -20,7 +20,6 @@ import {
     placesPath,
     primaryAction,
     recommendationKey,
-    secondaryAction,
     secondaryLargeAction
 } from '@/components/features/recommend/recommendLinks'
 import { menuRecommendationBasis } from '@/lib/menuRecommendationBasis'
@@ -516,7 +515,7 @@ export function MenuRecommendPage() {
                     </p>
                     <Link
                         to="/recommend/menus"
-                        className={secondaryAction}>
+                        className={secondaryLargeAction}>
                         메뉴 직접 고르기
                     </Link>
                 </div>
