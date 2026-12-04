@@ -715,7 +715,25 @@ body {
         translate var(--motion-duration-base) var(--motion-ease-out);
 }
 
-/* 홈 당겨서 새로고침(C-PTR1): 새로 불러오는 동안 메뉴 사진이 천천히 돈다. 동작 줄이기면 정의하지 않는다 */
+/*
+ * 홈 당겨서 새로고침(C-PTR1·C-PTR2). usePullToRefresh 가 글 묶음(.ptr-content)의 transform 과
+ * 안내(.ptr-indicator) 투명도, 사진(.ptr-photo) 회전·크기를 style 에 직접 쓴다.
+ * 당기는 동안(drag)은 전환 없이 손가락을 따라가고, 놓으면(settle) 감속하며 제자리로 간다.
+ */
+.ptr-indicator {
+    opacity: 0;
+}
+.ptr-photo {
+    scale: 0.6;
+}
+.ptr-content[data-ptr='settle'],
+.ptr-content[data-ptr='settle'] .ptr-indicator,
+.ptr-content[data-ptr='settle'] .ptr-photo {
+    transition-property: transform, opacity, rotate, scale;
+    transition-duration: 450ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* 새로 불러오는 동안 메뉴 사진이 천천히 돈다. 동작 줄이기면 정의하지 않는다 */
 @media (prefers-reduced-motion: no-preference) {
     @keyframes ptrSpin {
         to {
