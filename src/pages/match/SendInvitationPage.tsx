@@ -27,7 +27,9 @@ import { useQueryClient } from '@tanstack/react-query'
 import {
     AFTER_SEND_PATH,
     FROM_MATCHING,
-    SENT_SECTION_ID
+    SENT_SECTION_ID,
+    clearInviteDraft,
+    peekInviteDraft
 } from '@/components/features/matching/invitation/sendFlow'
 
 // 보낸 뒤 토스트 문구
@@ -119,7 +121,11 @@ export function SendInvitationPage() {
     ]
 
     const [selectedCard, setSelectedCard] = useState<number>(0)
-    const [editText, setEditText] = useState<string>('같이 밥 먹을래?')
+    // AI 메뉴 추천에서 왔으면 '오늘 ○○ 어때? 같이 먹자!'로 시작한다.
+    const [editText, setEditText] = useState<string>(
+        () => peekInviteDraft() ?? '같이 밥 먹을래?'
+    )
+    useEffect(() => clearInviteDraft(), [])
     const [isEditing, setIsEditing] = useState<boolean>(false)
     const [notice, setNotice] = useState('')
     const [blocked, setBlocked] = useState(false)

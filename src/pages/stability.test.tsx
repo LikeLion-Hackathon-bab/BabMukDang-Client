@@ -761,6 +761,20 @@ describe('(11) 초대장 보내기 연타(F40)', () => {
             sendMocks.isPending = false
         }
     })
+    it('AI 메뉴 추천에서 오면 그 메뉴로 문구가 채워지고, 한 번 쓰면 지운다', () => {
+        sessionStorage.setItem(
+            'invite.draft',
+            JSON.stringify({
+                text: '오늘 우동 어때? 같이 먹자!',
+                at: Date.now()
+            })
+        )
+        render(page())
+        expect(
+            screen.getByRole('button', { name: '오늘 우동 어때? 같이 먹자!' })
+        ).toBeTruthy()
+        expect(sessionStorage.getItem('invite.draft')).toBeNull()
+    })
     it('디자인 네 개가 모두 보이고 고른 것이 눌린 상태다', () => {
         render(page())
         expect(
