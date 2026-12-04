@@ -1,19 +1,29 @@
 // 홈 당겨서 새로고침(C-PTR1)에 쓰는 계산과 메뉴 고르기.
 // 화면과 떨어진 순수 함수만 둔다(단위 시험 대상).
 
-/** 이만큼 당기면 놓았을 때 새로고침한다(화면에 보이는 거리, px). */
-export const PULL_TRIGGER = 64
-/** 더 당겨도 이 이상 내려가지 않는다. */
-export const PULL_MAX = 112
+/** 이만큼 당기면 놓았을 때 새로고침한다(화면에 보이는 거리, px). 손가락으로는 약 135px. */
+export const PULL_TRIGGER = 56
 /** 새로 불러오는 동안 안내를 이 높이로 붙잡아 둔다. */
-export const PULL_HOLD = 64
-/** 손가락이 움직인 거리의 절반만 내려간다(저항감, iOS·안드로이드 기본과 비슷한 느낌). */
-const RESISTANCE = 0.5
+export const PULL_HOLD = 60
+/** 고무줄 저항의 기준 거리. 당길수록 점점 덜 내려가고 이 값을 넘지 않는다. */
+export const PULL_LIMIT = 240
+const RUBBER = 0.55
 
-/** 손가락이 아래로 움직인 거리 → 화면이 내려갈 거리. */
+/**
+ * 손가락이 아래로 움직인 거리 → 화면이 내려갈 거리.
+ * iOS 스크롤 끝 고무줄과 같은 식: (1 - 1 / (x·c/d + 1))·d. 처음엔 손을 거의 따라오고,
+ * 멀리 당길수록 부드럽게 무거워진다(딱 멈추는 상한이 없다).
+ */
 export function dampPull(fingerDy: number): number {
     if (!(fingerDy > 0)) return 0
-    return Math.min(PULL_MAX, fingerDy * RESISTANCE)
+    return (1 - 1 / ((fingerDy * RUBBER) / PULL_LIMIT + 1)) * PULL_LIMIT
+}
+
+/** dampPull 의 역. 화면 거리 y 만큼 내려가려면 손가락이 얼마나 움직였어야 하는지. */
+export function undampPull(y: number): number {
+    if (!(y > 0)) return 0
+    const v = Math.min(y, PULL_LIMIT - 1)
+    return (PULL_LIMIT / RUBBER) * (v / (PULL_LIMIT - v))
 }
 
 /**
