@@ -26,6 +26,21 @@ describe('단계 마감 표시', () => {
         expect(remainingMs(t, 50)).toBe(0)
     })
 
+    it('연장 남은 횟수: 새 Socket 은 보낸 값, 옛 Socket 은 extended 로 짐작', () => {
+        const fresh = toStageTimer(
+            { deadlineAt: 10, extendsLeft: 2, extendMax: 3, extendMs: 30_000 },
+            'menu'
+        )!
+        expect([fresh.extendsLeft, fresh.extendMax, fresh.extendMs]).toEqual([
+            2, 3, 30_000
+        ])
+        expect(toStageTimer({ deadlineAt: 10 }, 'menu')!.extendsLeft).toBe(1)
+        expect(
+            toStageTimer({ deadlineAt: 10, extended: true }, 'menu')!
+                .extendsLeft
+        ).toBe(0)
+    })
+
     it('분:초와 낭독 문구', () => {
         expect(formatRemaining(125_000)).toBe('2:05')
         expect(formatRemaining(400)).toBe('0:01')

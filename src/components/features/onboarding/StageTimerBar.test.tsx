@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-// 남은 시간 줄: '1분 더' 두 번 누름 막기, '다시 고르기' 초점 이동(E2E-14·15)
+// 남은 시간 줄: 연장 두 번 누름 막기·남은 횟수, '다시 고르기' 초점 이동(E2E-14·15)
 vi.mock('@/assets/icons', async () => {
     const actual =
         await vi.importActual<Record<string, unknown>>('@/assets/icons')
@@ -32,15 +32,29 @@ beforeEach(() => {
         deadlineAt: Date.now() + 120_000,
         offset: 0,
         extended: false,
-        extendMs: 60_000
+        extendMs: 30_000,
+        extendsLeft: 2,
+        extendMax: 3
     }
 })
 afterEach(() => cleanup())
 
 describe('StageTimerBar', () => {
-    it('1분 더는 서버 답이 올 때까지 한 번만 보낸다', () => {
+    it('+30초는 남은 횟수를 보여 주고 다 쓰면 다 썼다고 남긴다', () => {
+        const { rerender } = render(<StageTimerBar />)
+        const btn = screen.getByRole('button', {
+            name: '30초 늘리기, 2번 남음'
+        })
+        expect(btn.textContent).toBe('+30초(2번 남음)')
+        timer = { ...timer, extendsLeft: 0, extended: true }
+        rerender(<StageTimerBar />)
+        expect(screen.queryByRole('button', { name: /늘리기/ })).toBeNull()
+        expect(screen.getByText('연장 다 썼어요')).toBeTruthy()
+    })
+
+    it('연장은 서버 답이 올 때까지 한 번만 보낸다', () => {
         render(<StageTimerBar />)
-        const btn = screen.getByRole('button', { name: '1분 더' })
+        const btn = screen.getByRole('button', { name: /30초 늘리기/ })
         fireEvent.click(btn)
         fireEvent.click(btn)
         expect(extendStage).toHaveBeenCalledTimes(1)

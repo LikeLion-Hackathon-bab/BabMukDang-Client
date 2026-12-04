@@ -7,6 +7,10 @@ export type StageTimer = {
     offset: number
     extended: boolean
     extendMs: number
+    // 이 단계에서 더 늘릴 수 있는 횟수(방 전체)
+    extendsLeft: number
+    // 이 단계에서 늘릴 수 있는 전체 횟수
+    extendMax: number
 }
 // stage-changed·stage-timer 의 마감 정보를 화면 값으로. 마감이 없으면 null
 export const toStageTimer = (
@@ -16,6 +20,8 @@ export const toStageTimer = (
         serverNow?: unknown
         extended?: unknown
         extendMs?: unknown
+        extendsLeft?: unknown
+        extendMax?: unknown
     },
     fallbackStage: string,
     receivedAt = Date.now()
@@ -28,7 +34,15 @@ export const toStageTimer = (
         deadlineAt: data.deadlineAt,
         offset: serverNow - receivedAt,
         extended: data.extended === true,
-        extendMs: typeof data.extendMs === 'number' ? data.extendMs : 60_000
+        extendMs: typeof data.extendMs === 'number' ? data.extendMs : 60_000,
+        // 옛 Socket 은 남은 횟수를 보내지 않는다(단계마다 한 번, extended 로만 안다)
+        extendsLeft:
+            typeof data.extendsLeft === 'number'
+                ? data.extendsLeft
+                : data.extended === true
+                  ? 0
+                  : 1,
+        extendMax: typeof data.extendMax === 'number' ? data.extendMax : 1
     }
 }
 
