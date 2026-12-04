@@ -20,7 +20,7 @@ import {
     placesPath,
     primaryAction,
     recommendationKey,
-    secondaryAction
+    secondaryLargeAction
 } from '@/components/features/recommend/recommendLinks'
 import { menuRecommendationBasis } from '@/lib/menuRecommendationBasis'
 import {
@@ -525,7 +525,7 @@ export function MenuRecommendPage() {
                     </p>
                     <Link
                         to="/recommend/menus"
-                        className={secondaryAction}>
+                        className={secondaryLargeAction}>
                         메뉴 직접 고르기
                     </Link>
                 </div>
@@ -603,26 +603,27 @@ export function MenuRecommendPage() {
                 </section>
             )}
 
-            {first && (
+            {data && (
+                // 행동 버튼은 한 묶음: 높이·글씨 크기를 같게, 주 버튼만 채운 색
                 <div className="flex flex-col gap-8">
-                    {selected && (
+                    {first && selected && (
                         <p
                             role="status"
                             className="text-body2-semibold text-gray-7 break-words">
                             '{selected.label}'(으)로 골랐어요.
                         </p>
                     )}
-                    {selected && (
+                    {first && selected && (
                         <Link
                             to={placesPath(selected.label)}
                             className={primaryAction}>
                             이 메뉴 파는 주변 식당 찾기
                         </Link>
                     )}
-                    {selected && (
+                    {first && selected && (
                         <button
                             type="button"
-                            className={secondaryAction}
+                            className={secondaryLargeAction}
                             onClick={() => {
                                 // 친구를 고른 뒤 초대 문구에 이 메뉴가 들어간다.
                                 saveInviteDraft(menuInviteDraft(selected.label))
@@ -631,18 +632,15 @@ export function MenuRecommendPage() {
                             이 메뉴로 친구 초대하기
                         </button>
                     )}
+                    <button
+                        type="button"
+                        className={secondaryLargeAction}
+                        disabled={refreshing}
+                        aria-busy={refreshing || undefined}
+                        onClick={doRefresh}>
+                        {refreshing ? '새로 고르는 중…' : '다른 메뉴 추천받기'}
+                    </button>
                 </div>
-            )}
-
-            {data && (
-                <button
-                    type="button"
-                    className={secondaryAction}
-                    disabled={refreshing}
-                    aria-busy={refreshing || undefined}
-                    onClick={doRefresh}>
-                    {refreshing ? '새로 고르는 중…' : '다른 메뉴 추천받기'}
-                </button>
             )}
 
             {canRecord && first && (
