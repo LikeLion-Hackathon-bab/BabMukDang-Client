@@ -1,25 +1,34 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-    PULL_MAX,
+    PULL_LIMIT,
     PULL_MENUS,
     PULL_TRIGGER,
     dampPull,
     mealLabel,
     pickNextMenu,
-    shouldStartPull
+    shouldStartPull,
+    undampPull
 } from './pullRefresh'
 
 describe('당겨서 새로고침 거리(C-PTR1)', () => {
-    it('손가락 거리의 절반만 내려가고 최대에서 멈춘다', () => {
+    it('당길수록 덜 내려가고 상한을 넘지 않는다', () => {
         expect(dampPull(-10)).toBe(0)
         expect(dampPull(0)).toBe(0)
-        expect(dampPull(40)).toBe(20)
-        expect(dampPull(1000)).toBe(PULL_MAX)
+        const a = dampPull(40)
+        const b = dampPull(80)
+        expect(a).toBeGreaterThan(15)
+        expect(b - a).toBeLessThan(a)
+        expect(dampPull(100000)).toBeLessThan(PULL_LIMIT)
     })
-    it('손가락으로 128px 당기면 새로고침 거리에 닿는다', () => {
-        expect(dampPull(127)).toBeLessThan(PULL_TRIGGER)
-        expect(dampPull(128)).toBeGreaterThanOrEqual(PULL_TRIGGER)
+    it('손가락으로 약 135px 당기면 새로고침 거리에 닿는다', () => {
+        expect(dampPull(125)).toBeLessThan(PULL_TRIGGER)
+        expect(dampPull(140)).toBeGreaterThanOrEqual(PULL_TRIGGER)
+    })
+    it('undampPull 은 dampPull 을 되돌린다', () => {
+        for (const x of [0, 10, 60, 135, 300]) {
+            expect(undampPull(dampPull(x))).toBeCloseTo(x, 5)
+        }
     })
     it('맨 위에서 아래로, 세로가 더 클 때만 시작한다', () => {
         expect(shouldStartPull(0, 0, 3)).toBe(true)
