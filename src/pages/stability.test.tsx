@@ -761,7 +761,7 @@ describe('(11) 초대장 보내기 연타(F40)', () => {
             sendMocks.isPending = false
         }
     })
-    it('AI 메뉴 추천에서 오면 그 메뉴로 문구가 채워지고, 한 번 쓰면 지운다', () => {
+    const saveDraft = () =>
         sessionStorage.setItem(
             'invite.draft',
             JSON.stringify({
@@ -769,11 +769,49 @@ describe('(11) 초대장 보내기 연타(F40)', () => {
                 at: Date.now()
             })
         )
-        render(page())
+    it('AI 메뉴 추천 → 초대장 탭에서 왔으면 그 메뉴로 문구가 채워지고, 보내면 지운다', () => {
+        saveDraft()
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <MemoryRouter
+                    initialEntries={[
+                        '/matching?tab=invitation',
+                        {
+                            pathname: '/send-invitation/2',
+                            state: { from: 'matching' }
+                        }
+                    ]}
+                    initialIndex={1}>
+                    <Routes>
+                        <Route
+                            path="/send-invitation/:userId"
+                            element={<SendInvitationPage />}
+                        />
+                        <Route
+                            path="/matching"
+                            element={<div>매칭 화면</div>}
+                        />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>
+        )
         expect(
             screen.getByRole('button', { name: '오늘 우동 어때? 같이 먹자!' })
         ).toBeTruthy()
+        // 뒤로 가서 다른 친구를 골라도 쓰도록 열기만 해서는 지우지 않는다.
+        expect(sessionStorage.getItem('invite.draft')).not.toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: '초대장 보내기' }))
+        act(() => sendMocks.onSuccess?.())
         expect(sessionStorage.getItem('invite.draft')).toBeNull()
+        act(() => useNoticeStore.getState().clear())
+    })
+    it('다른 길로 열면 남은 추천 문구를 쓰지 않는다', () => {
+        saveDraft()
+        render(page())
+        expect(
+            screen.getByRole('button', { name: '같이 밥 먹을래?' })
+        ).toBeTruthy()
+        sessionStorage.clear()
     })
     it('디자인 네 개가 모두 보이고 고른 것이 눌린 상태다', () => {
         render(page())

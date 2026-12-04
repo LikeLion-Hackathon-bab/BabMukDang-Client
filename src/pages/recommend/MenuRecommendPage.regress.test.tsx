@@ -312,6 +312,7 @@ describe('추천 화면', () => {
         )
         expect(pressed('별로예요')).toBe('true')
         expect(pressed('좋아요')).toBe('false')
+        expect(api.removeRating).not.toHaveBeenCalled()
 
         fireEvent.click(screen.getByRole('button', { name: '별로예요' }))
         await waitFor(() =>

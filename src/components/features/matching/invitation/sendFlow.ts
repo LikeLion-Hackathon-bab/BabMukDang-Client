@@ -5,9 +5,9 @@ export const SENT_SECTION_ID = 'sent-invitations'
 export const FROM_MATCHING = { from: 'matching' } as const
 
 // AI 메뉴 추천에서 '이 메뉴로 친구 초대하기'를 누르면 초대 문구를 미리 채운다.
-// 친구를 고르는 단계를 거치므로 sessionStorage 에 두고, 초대장 화면이 연 뒤 지운다. 10분 지나면 버린다.
+// 친구를 고르는 단계를 거치므로 sessionStorage 에 두고, 초대장을 보내면 지운다. 5분 지나면 버린다.
 const DRAFT_KEY = 'invite.draft'
-const DRAFT_TTL_MS = 10 * 60 * 1000
+const DRAFT_TTL_MS = 5 * 60 * 1000
 // Spring InvitationRequest @Size(max=100)
 const MESSAGE_MAX = 100
 
@@ -44,6 +44,6 @@ export const clearInviteDraft = () => {
     try {
         sessionStorage.removeItem(DRAFT_KEY)
     } catch {
-        // 지우지 못해도 10분 뒤엔 쓰지 않는다.
+        // 지우지 못해도 5분 뒤엔 쓰지 않는다.
     }
 }

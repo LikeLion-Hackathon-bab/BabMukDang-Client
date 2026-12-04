@@ -39,11 +39,11 @@ describe('AI 추천 메뉴로 초대 문구 미리 채우기', () => {
         expect(peekInviteDraft()).toBeNull()
     })
 
-    it('10분이 지나면 쓰지 않는다', () => {
+    it('5분이 지나면 쓰지 않는다', () => {
         vi.useFakeTimers()
         vi.setSystemTime(new Date('2026-12-05T00:00:00Z'))
         saveInviteDraft('오늘 우동 어때? 같이 먹자!')
-        vi.setSystemTime(new Date('2026-12-05T00:10:01Z'))
+        vi.setSystemTime(new Date('2026-12-05T00:05:01Z'))
         expect(peekInviteDraft()).toBeNull()
     })
 

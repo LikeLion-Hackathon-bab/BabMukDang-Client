@@ -121,11 +121,6 @@ export function SendInvitationPage() {
     ]
 
     const [selectedCard, setSelectedCard] = useState<number>(0)
-    // AI 메뉴 추천에서 왔으면 '오늘 ○○ 어때? 같이 먹자!'로 시작한다.
-    const [editText, setEditText] = useState<string>(
-        () => peekInviteDraft() ?? '같이 밥 먹을래?'
-    )
-    useEffect(() => clearInviteDraft(), [])
     const [isEditing, setIsEditing] = useState<boolean>(false)
     const [notice, setNotice] = useState('')
     const [blocked, setBlocked] = useState(false)
@@ -137,6 +132,11 @@ export function SendInvitationPage() {
     const fromMatching =
         (location.state as { from?: string } | null)?.from ===
             FROM_MATCHING.from && location.key !== 'default'
+    // AI 메뉴 추천 → 매칭 > 초대장 탭에서 친구를 골라 왔으면 '오늘 ○○ 어때? 같이 먹자!'로 시작한다.
+    // 다른 길(프로필 등)로 열면 쓰지 않는다. 친구를 바꿔 다시 열 수 있게 보낸 뒤에 지운다.
+    const [editText, setEditText] = useState<string>(
+        () => (fromMatching && peekInviteDraft()) || '같이 밥 먹을래?'
+    )
     const [params] = useSearchParams()
     const groupTargets = isGroup ? parseGroupTargets(params.get('to')) : []
     const friends = useFriendMeals()
@@ -197,7 +197,10 @@ export function SendInvitationPage() {
         else navigate(AFTER_SEND_PATH, { replace: true })
     }
     const single = useSendInvitation({
-        onSuccess: () => finish(),
+        onSuccess: () => {
+            clearInviteDraft()
+            finish()
+        },
         onError: () => undefined
     })
     const sendInvitation = single.mutate
@@ -227,7 +230,10 @@ export function SendInvitationPage() {
                     key: groupKey.current
                 },
                 {
-                    onSuccess: res => finish(res?.data?.groupId),
+                    onSuccess: res => {
+                        clearInviteDraft()
+                        finish(res?.data?.groupId)
+                    },
                     onError
                 }
             )

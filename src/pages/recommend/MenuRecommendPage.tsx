@@ -338,6 +338,7 @@ export function MenuRecommendPage() {
                 })
                 .catch(() => {
                     updateLocalFor(id, () => ({ rating: prev }))
+                    if (cancel && isCurrent(id)) setThanks(true)
                     errorFor(
                         id,
                         cancel
