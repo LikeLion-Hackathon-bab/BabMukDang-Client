@@ -452,8 +452,8 @@ export function MenuRecommendPage() {
                 <div className="grid grid-cols-2 gap-8">
                     {(
                         [
-                            ['EXCLUDE', '추천하지 않기'],
-                            ['PENALIZE', '아래쪽에 추천하기']
+                            ['EXCLUDE', '추천 안 하기'],
+                            ['PENALIZE', '덜 추천하기']
                         ] as const
                     ).map(([mode, text]) => (
                         <label
@@ -480,8 +480,8 @@ export function MenuRecommendPage() {
                     id="recentModeHelp"
                     className="text-caption-medium text-gray-5 break-keep">
                     {recentMode === 'EXCLUDE'
-                        ? '최근 먹은 메뉴는 추천 목록에 나오지 않아요.'
-                        : '최근 먹은 메뉴도 추천하되, 다른 메뉴보다 아래에 보여 줘요.'}
+                        ? '최근 먹은 메뉴는 추천에 나오지 않아요.'
+                        : '최근 먹은 메뉴도 나오지만, 다른 메뉴보다 뒤에 나와요.'}
                 </p>
             </fieldset>
 
