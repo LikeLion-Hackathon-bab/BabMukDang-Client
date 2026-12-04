@@ -16,6 +16,8 @@ interface BaseModalProps {
     onAccept?: (announcementId?: string) => void
     // 제목 요소가 없는 모달의 이름(있으면 aria-labelledby 대신 쓴다)
     ariaLabel?: string
+    // 열려 있는 동안 방문 기록을 하나 넣어, 뒤로가기(카카오톡 인앱 ‹, 안드로이드 뒤로)로 페이지 대신 모달만 닫는다
+    closeOnBack?: boolean
     children?: React.ReactElement<BaseModalChildrenProps>
 }
 export interface BaseModalChildrenProps {
@@ -35,6 +37,7 @@ export function BaseModal({
     onClose,
     onAccept,
     ariaLabel,
+    closeOnBack = false,
     children
 }: BaseModalProps) {
     const popoverRef = useRef<PopoverElement | null>(null)
@@ -70,6 +73,44 @@ export function BaseModal({
     }, [])
 
     useDialogFocus(popoverRef, shown)
+
+    // 시트가 열린 채 새로고침하면 모달 표시가 남은 기록에 서게 된다. 그 표시를 지워 뒤로가기가 헛돌지 않게 한다.
+    useEffect(() => {
+        if (closeOnBack && window.history.state?.modal) {
+            const { modal: _drop, ...rest } = window.history.state
+            void _drop
+            window.history.replaceState(rest, '')
+        }
+    }, [closeOnBack])
+
+    // 뒤로가기로 닫기. 열릴 때 같은 주소로 기록을 하나 넣고, 뒤로가기(popstate)가 오면 모달만 닫는다.
+    // 닫기 버튼·바깥 누름·Esc 로 닫히면 넣었던 기록을 되돌려 기록이 쌓이지 않게 한다.
+    useEffect(() => {
+        if (!closeOnBack || !shown) return
+        const marker = `modal:${id}`
+        let pushed = true
+        window.history.pushState(
+            { ...(window.history.state ?? {}), modal: marker },
+            ''
+        )
+        const onPop = () => {
+            // 닫은 직후 다시 열었을 때 앞서 부른 back() 이 늦게 도착한 경우: 아직 모달 기록 위면 무시
+            if (!pushed || window.history.state?.modal === marker) return
+            pushed = false
+            const el = popoverRef.current
+            if (el?.matches(':popover-open')) {
+                closingByUs.current = true
+                el.hidePopover?.()
+            }
+            onCloseRef.current?.()
+        }
+        window.addEventListener('popstate', onPop)
+        return () => {
+            window.removeEventListener('popstate', onPop)
+            if (pushed && window.history.state?.modal === marker)
+                window.history.back()
+        }
+    }, [closeOnBack, shown, id])
 
     const hide = () => {
         const el = popoverRef.current

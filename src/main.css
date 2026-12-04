@@ -462,6 +462,16 @@ body {
     animation: sheetSlideIn 300ms ease-out both;
 }
 
+/* 친구 초대 시트: 화면보다 길어지지 않게 묶고 위쪽 틈(배경)을 남긴다. 틈을 누르면 닫힌다.
+   dvh 를 모르는 브라우저는 vh. 같은 속성 두 줄은 빌드가 합쳐 버려 @supports 로 나눈다(MB-02와 같은 방식). */
+.invite-sheet {
+    max-height: calc(100vh - 56px);
+}
+@supports (height: 100dvh) {
+    .invite-sheet {
+        max-height: calc(100dvh - 56px);
+    }
+}
 @keyframes modalSlideIn {
     from {
         transform: translate(-50%, 0%);
