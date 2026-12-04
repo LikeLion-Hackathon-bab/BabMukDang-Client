@@ -84,29 +84,34 @@ export function AnnouncementBottomSheet({
         <BottomSheet
             initialExposure={75}
             initialSnapPoint={openRequests && !isAdd ? 1 : 0}>
-            <div className="relative flex min-h-full w-full flex-col items-center justify-baseline gap-35 bg-gradient-to-b from-white to-[#FED9CB] pt-12 pb-24">
-                {!isAdd && !editing && (
-                    <KebabButton
-                        className="absolute top-8 right-20"
-                        items={[
-                            { label: '수정하기', onSelect: startEdit },
-                            {
-                                label: '취소하기',
-                                onSelect: () => {
-                                    setNotice('')
-                                    setConfirmCancel(true)
+            <div className="flex w-full flex-1 flex-col items-center justify-baseline gap-27 bg-gradient-to-b from-white to-[#FED9CB] pb-24">
+                {/* 제목 줄은 위에 붙여 둔다. 내용이 길어 스크롤해도 어떤 시트인지(추가·수정·나의 공고) 보이게 한다.
+                    아래 여백 8 + gap 27 = 예전 제목과 카드 사이 35 */}
+                <div className="sticky top-0 z-10 flex w-full justify-center bg-white pt-12 pb-8">
+                    {!isAdd && !editing && (
+                        <KebabButton
+                            className="absolute top-8 right-20"
+                            items={[
+                                { label: '수정하기', onSelect: startEdit },
+                                {
+                                    label: '취소하기',
+                                    onSelect: () => {
+                                        setNotice('')
+                                        setConfirmCancel(true)
+                                    }
                                 }
-                            }
-                        ]}
-                    />
-                )}
-                <span
-                    className={`text-body1-semibold ${
-                        isAdd ? 'text-gray-5' : 'text-primary-main'
-                    }`}>
-                    {title}
-                </span>
-                <div className="flex w-280 flex-col gap-12">
+                            ]}
+                        />
+                    )}
+                    <h2
+                        className={`text-body1-semibold ${
+                            isAdd ? 'text-gray-5' : 'text-primary-main'
+                        }`}>
+                        {title}
+                    </h2>
+                </div>
+                {/* isolate: 입력 카드의 z-10000이 위에 붙은 제목 줄을 덮지 않게 이 안에서만 쌓는다 */}
+                <div className="isolate flex w-280 flex-col gap-12">
                     {isAdd ? (
                         <>
                             <AddAnnouncementCard
