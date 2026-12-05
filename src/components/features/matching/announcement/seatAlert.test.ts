@@ -4,6 +4,8 @@ import type { PostResponse } from '@/apis/dto'
 import {
     canToggleSeatAlert,
     endedPostNotice,
+    fillsLastSeat,
+    joinCompleteContent,
     isFullPost,
     isPendingResult,
     joinButtonLabel,
@@ -80,38 +82,31 @@ describe('참여 상태(E2E-12)', () => {
 })
 
 describe('빈자리 알림 토글(E2E-12)', () => {
-    it('남의 모집 중 공고이고 아직 참여·신청하지 않았을 때만 보인다', () => {
-        const base = { myId: '2', state: 'none' as const, closed: false }
-        expect(canToggleSeatAlert({ ...base, announcement: post() })).toBe(true)
-        expect(
-            canToggleSeatAlert({ ...base, myId: '1', announcement: post() })
-        ).toBe(false)
-        expect(
-            canToggleSeatAlert({ ...base, closed: true, announcement: post() })
-        ).toBe(false)
+    it('자리가 남은 모집 중 공고에는 보이지 않는다(바로 참여하면 된다, B-10)', () => {
+        const base = { myId: '2', state: 'none' as const }
+        expect(canToggleSeatAlert({ ...base, announcement: post() })).toBe(
+            false
+        )
         expect(
             canToggleSeatAlert({
                 ...base,
                 announcement: post({ status: 'CLOSED' })
             })
         ).toBe(false)
-        for (const state of ['joined', 'pending', 'rejected'] as const)
-            expect(
-                canToggleSeatAlert({ ...base, state, announcement: post() })
-            ).toBe(false)
     })
 
-    it('인원이 다 차서 마감된 공고도 켤 수 있다(다시 모집하면 알림)', () => {
-        const base = { myId: '2', state: 'none' as const, closed: true }
+    it('인원이 다 차서 마감된 남의 공고에서, 참여·신청하지 않았을 때만 켤 수 있다', () => {
+        const base = { myId: '2', state: 'none' as const }
         const full = post({ status: 'CLOSED', closeReason: 'FULL' })
         expect(isFullPost(full)).toBe(true)
         expect(canToggleSeatAlert({ ...base, announcement: full })).toBe(true)
         expect(
             canToggleSeatAlert({ ...base, myId: '1', announcement: full })
         ).toBe(false)
-        expect(
-            canToggleSeatAlert({ ...base, state: 'joined', announcement: full })
-        ).toBe(false)
+        for (const state of ['joined', 'pending', 'rejected'] as const)
+            expect(
+                canToggleSeatAlert({ ...base, state, announcement: full })
+            ).toBe(false)
         for (const closeReason of ['EXPIRED', 'MANUAL'] as const)
             expect(
                 canToggleSeatAlert({
@@ -189,5 +184,74 @@ describe('알림에서 들어온 공고(E2E-12)', () => {
         expect(endedPostNotice(undefined)).toBe(
             '공고를 찾을 수 없어요. 삭제됐을 수 있어요.'
         )
+    })
+})
+
+describe('참여 완료 대화상자(B-09)', () => {
+    const person = { name: '참여자', profileImageUrl: '' }
+    it('남은 한 자리를 채우면 모집 완료로 본다', () => {
+        expect(
+            fillsLastSeat(post({ targetCount: 3, participants: [person] }))
+        ).toBe(false)
+        expect(
+            fillsLastSeat(
+                post({ targetCount: 3, participants: [person, person] })
+            )
+        ).toBe(true)
+    })
+    it('마지막 자리를 채웠으면 대기실 입장하기', () => {
+        expect(
+            joinCompleteContent({
+                outcome: 'joined',
+                full: true,
+                canAskPush: true
+            })
+        ).toEqual({
+            title: '모집 완료!',
+            description: '대기실에서 약속을 정해요.',
+            acceptText: '대기실 입장하기',
+            action: 'enter-room'
+        })
+    })
+    it('마감을 확인하는 동안은 입장 버튼 대신 기다림', () => {
+        expect(
+            joinCompleteContent({
+                outcome: 'joined',
+                full: true,
+                checking: true,
+                canAskPush: true
+            })
+        ).toEqual({
+            title: '참여했어요!',
+            description: '모집이 끝났는지 확인하고 있어요.',
+            acceptText: '대기실 확인 중…',
+            action: 'wait'
+        })
+    })
+    it('일반 참여는 푸시 권한을 물을 수 있을 때만 푸시 알림 켜기, 아니면 확인', () => {
+        const ask = joinCompleteContent({
+            outcome: 'joined',
+            full: false,
+            canAskPush: true
+        })
+        expect(ask.title).toBe('참여했어요!')
+        expect(ask.acceptText).toBe('푸시 알림 켜기')
+        expect(ask.action).toBe('enable-push')
+        const granted = joinCompleteContent({
+            outcome: 'joined',
+            full: false,
+            canAskPush: false
+        })
+        expect(granted.acceptText).toBe('확인')
+        expect(granted.action).toBe('close')
+    })
+    it('승인제 신청은 모집 완료가 아니다', () => {
+        const c = joinCompleteContent({
+            outcome: 'pending',
+            full: true,
+            canAskPush: false
+        })
+        expect(c.title).toBe('신청했어요!')
+        expect(c.acceptText).toBe('확인')
     })
 })

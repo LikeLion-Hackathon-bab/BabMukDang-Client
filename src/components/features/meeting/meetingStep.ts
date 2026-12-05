@@ -25,3 +25,22 @@ export function meetingStep(
     }
     return 2
 }
+
+// 헤더 제목(DS-22, DW4-12): 먼 날짜에도 '곧'이라 하지 않는다.
+// 약속 날이 오늘이면 '오늘', 내일이면 '내일', 그 밖에는 '다가오는 밥약'
+export function meetingHeaderTitle(
+    meeting: { isCompleted: boolean; time?: string },
+    now: Date = new Date()
+) {
+    const target = parseMeetingTime(meeting.time ?? '')
+    if (!meeting.isCompleted && target) {
+        const same = (d: ReturnType<typeof kstParts>) =>
+            (target.year === undefined || target.year === d.year) &&
+            target.month === d.month &&
+            target.day === d.day
+        if (same(kstParts(now))) return '오늘 밥약이 있어요'
+        if (same(kstParts(new Date(now.getTime() + 24 * 60 * 60 * 1000))))
+            return '내일 밥약이 있어요'
+    }
+    return '다가오는 밥약이에요'
+}

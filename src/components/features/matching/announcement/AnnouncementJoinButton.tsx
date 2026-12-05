@@ -9,6 +9,7 @@ import { apiErrorOf, springReasonCopy } from '@/lib/serverCopy'
 import {
     type JoinState,
     canToggleSeatAlert,
+    fillsLastSeat,
     isFullPost,
     isPendingResult,
     joinButtonLabel,
@@ -105,10 +106,13 @@ export function JoinButton({
                 announcement,
                 pending ? 'pending' : 'joined'
             )
+            // 마지막 자리를 채웠으면 모집이 이미 끝났다(B-09)
             setMessage(
                 pending
                     ? '신청했어요. 작성자가 승인하면 알림을 보내드릴게요.'
-                    : '참여했어요. 모집이 끝나면 알림에서 대기실에 입장하세요.'
+                    : fillsLastSeat(announcement)
+                      ? '참여했어요. 모집이 끝나 알림함에서도 대기실에 들어갈 수 있어요.'
+                      : '참여했어요. 모집이 끝나면 알림에서 대기실에 입장하세요.'
             )
             refresh()
         },
@@ -202,7 +206,7 @@ export function JoinButton({
                           : '신청 취소하기'}
                 </button>
             )}
-            {canToggleSeatAlert({ announcement, myId, state, closed }) && (
+            {canToggleSeatAlert({ announcement, myId, state }) && (
                 <>
                     {isFullPost(announcement) && (
                         <p className="text-caption-medium text-gray-6 text-center break-keep">

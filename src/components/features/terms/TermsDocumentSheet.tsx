@@ -41,7 +41,7 @@ export function TermsDocumentSheet({
             </div>
             <div className="flex-1 overflow-y-auto px-20 py-16">
                 <p className="text-caption-medium text-gray-5 mb-12">
-                    시행일 {doc.version}
+                    버전 {doc.version}
                 </p>
                 <p className="text-body2-medium text-gray-7 break-keep whitespace-pre-line">
                     {doc.content}

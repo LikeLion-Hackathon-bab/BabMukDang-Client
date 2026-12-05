@@ -5,6 +5,7 @@ import type { ArticleTagAction } from '@/query'
 import type { ArticleTagResponse } from '@/apis/article'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { LoadError } from '@/components/shared/LoadState'
+import type { AskConfirm } from '@/components/shared/useConfirm'
 
 // 태그 수락·거절·해제(게시물 화면). 태그는 처음에 대기 상태라 태그된 사람이 수락해야 식사 기록에 들어간다.
 // 태그된 사람: 대기 중이면 수락·거절 카드. 수락한 뒤 태그 해제는 ⋯ 메뉴의 "태그에서 나 빼기"(useMyTagRemoval).
@@ -64,15 +65,7 @@ export function TagRequestPanel({
 
     const run = (tagId: number, action: ArticleTagAction) => {
         if (isPending) return
-        if (
-            action === 'remove' &&
-            !window.confirm(
-                me === authorId
-                    ? '이 친구를 태그에서 뺄까요?'
-                    : '태그를 해제할까요? 이 식사는 내 식사 기록에서 빠져요.'
-            )
-        )
-            return
+        // 이 카드는 수락·거절만 한다. 태그 빼기는 ⋯ 메뉴(useMyTagRemoval)가 확인 창과 함께 맡는다.
         setError(null)
         mutate(
             { tagId, action },
@@ -159,7 +152,9 @@ export function pendingTagCopy(names: string[]): string | null {
 export function useMyTagRemoval(
     articleId: number,
     authorId: number,
-    onError: (message: string) => void
+    onError: (message: string) => void,
+    // 앱 확인창(useConfirm 의 ask). 부르는 화면이 확인창을 그린다(DS-21)
+    ask: AskConfirm
 ): (() => void) | undefined {
     const { userId } = useAuthStore()
     const me = Number(userId)
@@ -168,14 +163,15 @@ export function useMyTagRemoval(
     const { mutate, isPending } = useArticleTagAction(articleId)
     const mine = tags?.find(t => t.memberId === me && t.status === 'ACCEPTED')
     if (!isViewerTagged || !mine) return undefined
-    return () => {
+    return async () => {
         if (isPending) return
-        if (
-            !window.confirm(
-                '태그를 해제할까요? 이 식사는 내 식사 기록에서 빠져요.'
-            )
-        )
-            return
+        const ok = await ask({
+            title: '태그에서 나를 뺄까요?',
+            description: '이 식사는 내 식사 기록에서 빠져요.',
+            confirmText: '태그 빼기',
+            danger: true
+        })
+        if (!ok) return
         mutate(
             { tagId: mine.tagId, action: 'remove' },
             // 풀리면 게시물 화면의 TagRequestPanel 이 끝난 안내 한 줄을 보인다

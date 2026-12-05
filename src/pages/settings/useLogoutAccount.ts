@@ -6,6 +6,7 @@ import { unregisterPushTokenBeforeLogout } from '@/apis/push'
 import { clearPendingReferralCode } from '@/apis/referral'
 import { useAuthStore } from '@/store'
 import { clearResumePath } from '@/lib/resumeAfterLogin'
+import { useNoticeStore } from '@/store/noticeStore'
 
 /** 이 기기에서 로그아웃한다. 프로필 화면과 설정 화면이 같이 쓴다. */
 export function useLogoutAccount() {
@@ -26,7 +27,10 @@ export function useLogoutAccount() {
             cache.clear()
             navigate('/login', { replace: true })
         },
+        // 브라우저 기본 알림창 대신 앱 안내(DS-21)
         onError: () =>
-            window.alert('로그아웃하지 못했어요. 다시 시도해 주세요.')
+            useNoticeStore
+                .getState()
+                .show('로그아웃하지 못했어요. 다시 시도해 주세요.')
     })
 }
