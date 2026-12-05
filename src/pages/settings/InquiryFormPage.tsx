@@ -21,6 +21,7 @@ import {
     type InquiryField
 } from './inquiryForm'
 import { useSubScreen } from './useSubScreen'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 export const INQUIRY_SENT_NOTICE =
     '문의를 보냈어요. 답변이 오면 내 문의 내역에서 볼 수 있어요.'
@@ -316,7 +317,7 @@ export function InquiryFormPage({
             <button
                 type="submit"
                 disabled={isPending}
-                className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${isPending ? 'bg-gray-3' : 'bg-primary-700'}`}>
+                className={buttonClass({ color: 'primary', size: 'lg' })}>
                 {isPending ? '보내는 중…' : '문의 보내기'}
             </button>
         </form>
