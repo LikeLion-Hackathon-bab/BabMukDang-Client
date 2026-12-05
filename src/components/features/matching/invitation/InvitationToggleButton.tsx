@@ -25,7 +25,7 @@ export function InvitationToggleButton() {
                 <span
                     aria-hidden="true"
                     className={`text-body2-medium whitespace-nowrap ${isOn ? 'text-primary-700' : 'text-gray-6'}`}>
-                    {data ? (isOn ? '배고파' : '안배고파') : ''}
+                    {data ? (isOn ? '배고파' : '안 배고파') : ''}
                 </span>
                 <button
                     type="button"

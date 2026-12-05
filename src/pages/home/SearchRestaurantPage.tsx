@@ -13,6 +13,7 @@ import { useUploadArticle } from '@/query'
 import { useAuthStore } from '@/store'
 import { isUploadFileError } from '@/apis/upload'
 import { refFromDoc } from '@/lib/placeRef'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 interface Place {
     id: string
@@ -313,7 +314,12 @@ function UploadButton({
                     isPending
                 }
                 onClick={submit}
-                className="w-full rounded-full bg-black p-16 text-white">
+                className={`w-full ${buttonClass({
+                    size: 'lg',
+                    off:
+                        !isPending &&
+                        (!image || !userId || !buildRequest || !hasRestaurant)
+                })}`}>
                 {isPending ? '게시 중…' : '게시물 업로드하기'}
             </button>
         </div>
