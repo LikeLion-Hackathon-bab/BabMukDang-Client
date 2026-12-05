@@ -440,6 +440,8 @@ function RestaurantNameInput({
             <div className="flex gap-8">
                 <input
                     id="restaurant-label"
+                    autoComplete="off"
+                    enterKeyHint="done"
                     value={value}
                     maxLength={RESTAURANT_NAME_MAX}
                     onChange={e => setValue(e.target.value)}

@@ -240,6 +240,8 @@ export function SearchRestaurantPage() {
                     </label>
                     <input
                         id="article-restaurant-label"
+                        autoComplete="off"
+                        enterKeyHint="done"
                         value={label}
                         maxLength={40}
                         onChange={e => changeLabel(e.target.value)}

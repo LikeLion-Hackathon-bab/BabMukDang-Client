@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from 'react'
+import { isSubmitEnter } from '@/lib/imeEnter'
 
 export function InvitationCard({
     Graphic,
@@ -26,7 +27,8 @@ export function InvitationCard({
 }) {
     const inputRef = useRef<HTMLInputElement>(null)
     const handleEnter = (e: React.KeyboardEvent<HTMLInputElement>) => {
-        if (e.key === 'Enter') {
+        // 조합 중 Enter 에 편집을 끝내면 칸이 사라지며 마지막 글자가 빠진다(AX-11)
+        if (isSubmitEnter(e)) {
             setIsEditing?.(false)
         }
     }
@@ -60,6 +62,8 @@ export function InvitationCard({
                         ref={inputRef}
                         type="text"
                         aria-label="초대장 메시지"
+                        enterKeyHint="done"
+                        autoComplete="off"
                         className="text-title1-bold w-full min-w-0 bg-transparent text-center text-white"
                         value={editText}
                         maxLength={maxLength}

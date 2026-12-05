@@ -198,6 +198,8 @@ export function InquiryFormPage({
                 </label>
                 <input
                     id="inquiry-title"
+                    autoComplete="off"
+                    enterKeyHint="next"
                     ref={refs.title}
                     value={draft.title}
                     maxLength={TITLE_MAX * 2}

@@ -398,6 +398,8 @@ function EditForm({
                         </label>
                         <input
                             id="edit-restaurant-label"
+                            autoComplete="off"
+                            enterKeyHint="done"
                             value={restaurant.label ?? ''}
                             maxLength={40}
                             onChange={e =>

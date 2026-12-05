@@ -126,6 +126,8 @@ export function AddAnnouncementCard({
                 </span>
                 <input
                     value={place}
+                    autoComplete="off"
+                    enterKeyHint="done"
                     onChange={e => {
                         const val = e.target.value
                         setPlace(val)
