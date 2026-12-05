@@ -3,7 +3,8 @@ import { useInfiniteQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
 import { useHeader } from '@/hooks'
-import { kstParts, parseServerTime } from '@/lib'
+import { formatServerDateTime } from '@/lib/serverTime'
+import { foldHistoryRows } from '@/lib/recommendHistoryGroup'
 import {
     getMyRecommendationHistory,
     type MenuRecommendationHistoryItem
@@ -12,17 +13,12 @@ import { secondaryAction } from '@/components/features/recommend/recommendLinks'
 
 const PAGE_SIZE = 20
 
-const formatWhen = (value: string) => {
-    const d = parseServerTime(value)
-    if (Number.isNaN(d.getTime())) return value
-    const p = kstParts(d)
-    const mm = String(p.minute).padStart(2, '0')
-    return `${p.year}년 ${p.month}월 ${p.day}일 ${p.hour}:${mm}`
-}
+// 앱 표준 시각 표기('YYYY년 M월 D일 오전/오후 h:mm'). 읽지 못하면 받은 글자 그대로
+const formatWhen = (value: string) => formatServerDateTime(value) || value
 
 const ratingText = { GOOD: '도움 됐어요', BAD: '별로였어요' } as const
 
-// 지난 추천 기록(최신순). 추천 한 번 = 한 줄.
+// 지난 추천 기록(최신순). 추천 한 번 = 한 줄. 10분 안에 연달아 같은 결과면 한 줄로 접는다.
 export function RecommendHistoryPage() {
     const { setTitle, showCenterElement, resetHeader } = useHeader()
     useEffect(() => {
@@ -41,6 +37,7 @@ export function RecommendHistoryPage() {
         retry: false
     })
     const rows = history.data?.pages.flatMap(p => p.content) ?? []
+    const folded = foldHistoryRows(rows)
 
     return (
         <div className="flex w-full min-w-0 flex-col gap-16 px-20 pt-16 pb-120">
@@ -88,10 +85,11 @@ export function RecommendHistoryPage() {
                 <ul
                     aria-label="추천 기록"
                     className="flex flex-col gap-8">
-                    {rows.map(row => (
+                    {folded.map(({ row, count }) => (
                         <HistoryRow
                             key={row.recommendationId}
                             row={row}
+                            count={count}
                         />
                     ))}
                 </ul>
@@ -109,14 +107,21 @@ export function RecommendHistoryPage() {
     )
 }
 
-function HistoryRow({ row }: { row: MenuRecommendationHistoryItem }) {
+function HistoryRow({
+    row,
+    count
+}: {
+    row: MenuRecommendationHistoryItem
+    count: number
+}) {
     return (
         <li className="rounded-12 shadow-drop-1 flex min-w-0 flex-col gap-4 bg-white px-16 py-12">
-            <time
-                dateTime={row.createdAt}
-                className="text-caption-medium text-gray-5">
-                {formatWhen(row.createdAt)}
-            </time>
+            <p className="text-caption-medium text-gray-5">
+                <time dateTime={row.createdAt}>
+                    {formatWhen(row.createdAt)}
+                </time>
+                {count > 1 && ` · ${count}번 받음`}
+            </p>
             <p className="text-body2-semibold min-w-0 break-words">
                 {row.topLabel
                     ? `${row.topLabel}${row.itemCount > 1 ? ` 외 ${row.itemCount - 1}개` : ''}`

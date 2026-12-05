@@ -40,6 +40,8 @@ export function MenuPage() {
     // 식당 이름은 화면이 카카오에서 다시 찾는다. 못 찾으면 사용자가 친 검색어
     const { place: placeFound } = useResolvedPlace(place?.ref)
     const placeName = placeFound?.name || place?.placeLabel
+    // 참여자 중 알레르기가 있어 메뉴를 걸렀는지(새 Socket). 옛 Socket 은 보내지 않아 안내를 숨긴다
+    const [allergyFiltered, setAllergyFiltered] = useState(false)
     const [confirming, setConfirming] = useState(false)
     const { userId } = useAuthStore()
     const [menuRecommendations, setMenuRecommendations] = useState<
@@ -59,6 +61,10 @@ export function MenuPage() {
             ).rerollsLeft
             setRerollsLeft(typeof left === 'number' ? left : null)
             setPlace(menuPlaceOf(initialState.initialState))
+            setAllergyFiltered(
+                (initialState.initialState as { allergyFiltered?: unknown })
+                    .allergyFiltered === true
+            )
             setRerolling(false)
         }
     }, [initialState])
@@ -149,10 +155,10 @@ export function MenuPage() {
         <>
             {(hasAiPick || canReroll) && (
                 <div className="mb-16 flex min-h-44 flex-row items-center justify-between gap-8">
-                    {/* 시안 1732:6260 'AI가 메뉴 추천을 했어요!' */}
+                    {/* 시안 1732:6260 자리. 실제로 하는 일(취향 순서·알레르기 거르기)대로 쓴다 */}
                     {hasAiPick ? (
                         <p className="text-body2-semibold text-primary-700">
-                            AI가 메뉴 추천을 했어요!
+                            모두의 취향과 알레르기를 반영한 메뉴판이에요
                         </p>
                     ) : (
                         <span />
@@ -176,6 +182,13 @@ export function MenuPage() {
                 <p className="text-caption-medium text-gray-6 mb-16 break-keep">
                     ‘{placeName}’({place.label})에 어울리는 메뉴를 먼저 보여
                     드려요.
+                </p>
+            )}
+            {allergyFiltered && menuRecommendations.length > 0 && (
+                // 재료표가 아니라 메뉴 이름으로 짐작한 것이라 그렇게 밝힌다. 누구 알레르기인지는 쓰지 않는다
+                <p className="text-caption-medium text-gray-6 mb-16 break-keep">
+                    참여자 알레르기를 메뉴 이름으로 짐작해 걸렀어요. 주문 전에
+                    식당에 확인해 주세요.
                 </p>
             )}
             {rerolling && menuRecommendations.length === 0 && (

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
     AUTO_DECIDE_HINT,
+    DECIDED_FALLBACK_COPY,
     TIE_BANNER_COPY,
     stageBannerOf,
     actionRejectedNotice,
@@ -156,6 +157,32 @@ describe('동점·무투표 자동 결정 안내(Socket #187)', () => {
         expect(stageRetryNotice(data)).toBeNull()
         expect(stageBannerOf({ decidedBy: 'no-vote-default' } as never)).toBe(
             '아무도 고르지 않아서 기본값으로 정했어요.'
+        )
+    })
+    it('식당 단계 마감으로 정하면 문구가 없어도 식당 기준 안내를 보인다', () => {
+        expect(
+            stageBannerOf({
+                decidedBy: 'most-available',
+                decidedStage: 'restaurant'
+            } as never)
+        ).toBe('시간이 지나 준비한 사람 기준으로 식당을 정했어요.')
+        expect(
+            stageBannerOf({
+                decidedBy: 'tie-random',
+                decidedStage: 'restaurant'
+            } as never)
+        ).toBe('시간이 지나 동점 식당 중 하나로 정했어요.')
+        // 서버 문구(정한 식당 이름)가 있으면 그것을 먼저
+        expect(
+            stageBannerOf({
+                decidedBy: 'most-available',
+                decidedStage: 'restaurant',
+                message:
+                    '시간이 지나 준비한 사람 기준으로 식당(한솥)을 정했어요.'
+            } as never)
+        ).toBe('시간이 지나 준비한 사람 기준으로 식당(한솥)을 정했어요.')
+        expect(stageBannerOf({ decidedBy: 'new-rule' } as never)).toBe(
+            DECIDED_FALLBACK_COPY
         )
     })
 })
