@@ -6,6 +6,9 @@ import {
     PULL_TRIGGER,
     dampPull,
     mealLabel,
+    menuAvoidOf,
+    menuIsAvoided,
+    menusFor,
     pickNextMenu,
     shouldStartPull,
     undampPull
@@ -46,7 +49,7 @@ describe('추천 메뉴 고르기', () => {
             const id = pickNextMenu(
                 [PULL_MENUS[0].id, PULL_MENUS[1].id],
                 () => r
-            ).id
+            )?.id
             expect(id).not.toBe(PULL_MENUS[0].id)
             expect(id).not.toBe(PULL_MENUS[1].id)
         }
@@ -62,6 +65,91 @@ describe('추천 메뉴 고르기', () => {
     })
     it('메뉴 코드는 겹치지 않는다', () => {
         expect(new Set(PULL_MENUS.map(m => m.id)).size).toBe(PULL_MENUS.length)
+    })
+})
+
+// E-02: 홈 메뉴 문구가 내 알레르기·못 먹는 것을 피한다
+describe('알레르기·못 먹는 것 빼고 고르기', () => {
+    const profile = (over: Parameters<typeof menuAvoidOf>[0] = {}) =>
+        menuAvoidOf({ allergies: [], dislikes: [], ...over })
+    const names = (list: { name: string }[]) => list.map(m => m.name)
+
+    it('갑각류 알레르기면 짬뽕·해물칼국수를 빼고, 모든 메뉴에 재료 묶음 코드가 있다', () => {
+        const left = names(
+            menusFor(profile({ allergies: [{ code: '90020005' }] }))
+        )
+        expect(left).not.toContain('짬뽕')
+        expect(left).not.toContain('해물칼국수')
+        expect(left).toContain('불고기')
+        for (const m of PULL_MENUS) expect(Array.isArray(m.avoid)).toBe(true)
+    })
+
+    it('밀가루 알레르기면 면·튀김 메뉴가 빠진다', () => {
+        const left = names(
+            menusFor(profile({ allergies: [{ code: '90020007' }] }))
+        )
+        for (const n of ['자장면', '우동', '돈가스', '토마토 스파게티'])
+            expect(left).not.toContain(n)
+    })
+
+    it('못 먹는 것(내장류)도 뺀다', () => {
+        const left = names(
+            menusFor(profile({ dislikes: [{ code: '90020008' }] }))
+        )
+        expect(left).not.toContain('순대국밥')
+    })
+
+    it('직접 입력한 알레르기는 묶음으로 바꿔 뺀다(새우 → 갑각류)', () => {
+        const left = names(menusFor(profile({ customAllergyLabels: ['새우'] })))
+        expect(left).not.toContain('짬뽕')
+    })
+
+    it('직접 입력한 못 먹는 음식은 메뉴 이름으로도 뺀다', () => {
+        const avoid = profile({ customDislikedFoods: ['돈 가스'] })
+        const katsu = PULL_MENUS.find(m => m.name === '돈가스')!
+        expect(menuIsAvoided(katsu, avoid)).toBe(true)
+    })
+
+    it('알레르기가 없으면 그대로', () => {
+        expect(menusFor(profile())).toHaveLength(PULL_MENUS.length)
+    })
+
+    it('전부 걸리면 빈 목록이고 고를 메뉴가 없다(null)', () => {
+        const all = profile({
+            allergies: [
+                '90020001',
+                '90020002',
+                '90020004',
+                '90020005',
+                '90020006',
+                '90020007'
+            ].map(code => ({ code })),
+            dislikes: [
+                '90020008',
+                '90020009',
+                '90020010',
+                '90020011',
+                '90020012'
+            ].map(code => ({ code })),
+            customDislikedFoods: ['국', '찌개', '밥', '고기', '탕', '닭', '찜']
+        })
+        const left = menusFor(all)
+        expect(names(left)).toEqual([])
+        expect(pickNextMenu([], Math.random, left)).toBeNull()
+    })
+
+    it('고른 메뉴는 늘 걸리지 않는 목록 안에서', () => {
+        const list = menusFor(profile({ allergies: [{ code: '90020001' }] }))
+        for (let i = 0; i < 20; i++) {
+            const m = pickNextMenu([], () => i / 20, list)
+            expect(
+                m &&
+                    menuIsAvoided(
+                        m,
+                        profile({ allergies: [{ code: '90020001' }] })
+                    )
+            ).toBe(false)
+        }
     })
 })
 
