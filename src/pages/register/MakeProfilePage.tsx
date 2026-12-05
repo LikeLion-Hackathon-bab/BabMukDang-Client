@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { cutText } from '@/lib/cutText'
 import { AlbumIcon } from '@/assets/icons'
 import { ActionToast, NextButton, ProfileAvatar } from '@/components'
 import { useNavigate } from 'react-router-dom'
@@ -116,7 +117,7 @@ export function MakeProfilePage() {
                             value={name}
                             onChange={e => {
                                 // 이모지처럼 두 칸짜리 글자를 반으로 자르지 않게 글자 단위로 자른다(AX-06)
-                                const next = Array.from(e.target.value).slice(0, 6).join('')
+                                const next = cutText(e.target.value, 6)
                                 setName(next)
                                 draft.setNameInput(next)
                             }}
