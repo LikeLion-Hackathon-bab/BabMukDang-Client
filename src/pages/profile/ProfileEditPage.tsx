@@ -427,7 +427,7 @@ export function ProfileEditPage() {
                         label="이름"
                         value={name}
                         max={6}
-                        onChange={v => setName(v.slice(0, 6))}
+                        onChange={v => setName(Array.from(v).slice(0, 6).join(''))}
                         placeholder="이름을 입력해 주세요."
                     />
                     <TextField

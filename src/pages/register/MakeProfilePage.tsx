@@ -115,7 +115,8 @@ export function MakeProfilePage() {
                             aria-label="이름 (6자 이내)"
                             value={name}
                             onChange={e => {
-                                const next = e.target.value.slice(0, 6)
+                                // 이모지처럼 두 칸짜리 글자를 반으로 자르지 않게 글자 단위로 자른다(AX-06)
+                                const next = Array.from(e.target.value).slice(0, 6).join('')
                                 setName(next)
                                 draft.setNameInput(next)
                             }}
