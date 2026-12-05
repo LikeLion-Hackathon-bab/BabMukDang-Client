@@ -35,9 +35,11 @@ describe('친구 카드 고르기 모드', () => {
         expect(screen.queryByRole('link')).toBeNull()
         fireEvent.click(screen.getByText('한지우'))
         expect(onPick).toHaveBeenCalledTimes(1)
+        // 초점을 받는 체크 상자에 아래 버튼만큼 스크롤 여백을 둔다
         expect(
             screen.getByRole('checkbox', { name: '한지우 그룹 초대에 넣기' })
-        ).toBeTruthy()
+                .className
+        ).toContain('scroll-mb-120')
     })
 
     it('고르기 모드가 아니면 프로필 보기와 초대장 보내기 링크가 그대로 있다', () => {

@@ -43,12 +43,13 @@ export function FriendCard({
             {/* 초대장 아이콘. 시연용 친구(memberId<=0)는 실제 계정이 아니라 초대할 수 없다(15번 검증 결함 3) */}
             {pickable ? (
                 <span className="flex min-h-44 min-w-44 items-center justify-center">
+                    {/* scroll-mb: 키보드로 옮겨 다닐 때 아래 고정 버튼에 가리지 않게 그만큼 띄워 스크롤한다. 초점을 받는 체크 상자에 둔다 */}
                     <input
                         type="checkbox"
                         checked={picked}
                         onChange={onPick}
                         aria-label={`${friend.userName} 그룹 초대에 넣기`}
-                        className="accent-primary-500 size-20"
+                        className="accent-primary-500 size-20 scroll-mb-120"
                     />
                 </span>
             ) : friend.memberId > 0 ? (
@@ -69,7 +70,6 @@ export function FriendCard({
 }
 
 // 고르기 모드에서는 줄 전체가 체크 상자의 label 이다. 어디를 눌러도 고르고, 프로필로 가지 않는다(C-03).
-// scroll-mb: 키보드로 옮겨 다닐 때 아래 고정 버튼에 가리지 않게 그만큼 띄워 스크롤한다.
 function CardRow({
     pickable,
     children
@@ -80,9 +80,7 @@ function CardRow({
     const className =
         'rounded-12 flex flex-row items-center justify-between bg-white p-12'
     return pickable ? (
-        <label className={`${className} cursor-pointer scroll-mb-120`}>
-            {children}
-        </label>
+        <label className={`${className} cursor-pointer`}>{children}</label>
     ) : (
         <div className={className}>{children}</div>
     )
