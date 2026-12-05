@@ -135,4 +135,54 @@ describe('메뉴 직접 고르기', () => {
             await screen.findByRole('list', { name: '메뉴 목록' })
         ).toBeTruthy()
     })
+
+    it('이름 대신 코드가 든 항목은 보이지 않는다', async () => {
+        load.mockResolvedValue([
+            ...sample,
+            cat('01012005', '01012005'),
+            cat('01012006', '01012006')
+        ])
+        setup()
+        const list = await screen.findByRole('list', { name: '메뉴 목록' })
+        expect(list.textContent).not.toMatch(/\d{8}/)
+        expect(list.querySelectorAll('li')).toHaveLength(3)
+    })
+
+    it('검색어가 없으면 30개만 그리고 더 보기로 30개씩 늘린다', async () => {
+        const many = Array.from({ length: 70 }, (_, i) =>
+            cat(`3${String(i).padStart(7, '0')}`, `메뉴${i}`)
+        )
+        load.mockResolvedValue(many)
+        setup()
+        const list = await screen.findByRole('list', { name: '메뉴 목록' })
+        expect(list.querySelectorAll('li')).toHaveLength(30)
+        fireEvent.click(screen.getByRole('button', { name: '더 보기' }))
+        expect(list.querySelectorAll('li')).toHaveLength(60)
+        fireEvent.click(screen.getByRole('button', { name: '더 보기' }))
+        expect(list.querySelectorAll('li')).toHaveLength(70)
+        expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull()
+    })
+
+    it('검색은 30개 밖의 메뉴도 찾고, 초성과 다른 이름도 받는다', async () => {
+        const many = Array.from({ length: 40 }, (_, i) =>
+            cat(`3${String(i).padStart(7, '0')}`, `메뉴${i}`)
+        )
+        load.mockResolvedValue([...many, ...sample, cat('02011027', '자장면')])
+        setup()
+        await screen.findByRole('list', { name: '메뉴 목록' })
+        const input = screen.getByLabelText('메뉴 이름')
+        fireEvent.change(input, { target: { value: '된장' } })
+        expect(
+            screen.getByRole('list', { name: '메뉴 목록' }).textContent
+        ).toBe('된장찌개')
+        expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull()
+        fireEvent.change(input, { target: { value: 'ㄱㅊㅉㄱ' } })
+        expect(
+            screen.getByRole('list', { name: '메뉴 목록' }).textContent
+        ).toBe('김치찌개')
+        fireEvent.change(input, { target: { value: '짜장면' } })
+        expect(
+            screen.getByRole('list', { name: '메뉴 목록' }).textContent
+        ).toBe('자장면')
+    })
 })

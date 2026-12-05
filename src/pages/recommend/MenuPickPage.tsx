@@ -5,6 +5,8 @@ import { useNavigate } from 'react-router-dom'
 import { useHeader } from '@/hooks'
 import { ThumbImg } from '@/components/features/onboarding/ThumbImg'
 import { isFoodCategory, loadMenuCategories } from '@/lib/menuCategories'
+import { EXTRA_MENUS, MENU_ALIASES } from '@/lib/menuExtras'
+import { searchMenus } from '@/lib/menuSearch'
 import {
     placesPath,
     primaryAction,
@@ -13,6 +15,9 @@ import {
 
 // 첫 줄만 바로 받고 나머지 사진은 화면에 들어올 때 받는다.
 const EAGER_COUNT = 6
+// 검색어가 없을 때 한 번에 그리는 메뉴 수. 500개 남짓을 한 번에 그리면 화면이 무거워 30개씩 더 본다.
+const PAGE_SIZE = 30
+const EXTRA_ALIASES = new Map(EXTRA_MENUS.map(m => [m.id, m.aliases]))
 
 // 추천을 못 받았거나 직접 고르고 싶을 때: 메뉴 이름 검색 + 사진 격자 → 주변 식당 찾기.
 export function MenuPickPage() {
@@ -32,18 +37,24 @@ export function MenuPickPage() {
         staleTime: Infinity,
         retry: false
     })
+    // 글쓰기 메뉴 찾기와 같은 검색(초성·다른 이름)을 쓰도록 다른 이름을 붙인다
     const foods = useMemo(
-        () => (categories.data ?? []).filter(isFoodCategory),
+        () =>
+            (categories.data ?? []).filter(isFoodCategory).map(c => ({
+                ...c,
+                aliases: MENU_ALIASES[c.id] ?? EXTRA_ALIASES.get(c.id) ?? []
+            })),
         [categories.data]
     )
     const keyword = query.trim()
-    const shown = useMemo(() => {
-        if (!keyword) return foods
-        const k = keyword.toLowerCase().replace(/\s/g, '')
-        return foods.filter(c =>
-            c.name.toLowerCase().replace(/\s/g, '').includes(k)
-        )
-    }, [foods, keyword])
+    const [limit, setLimit] = useState(PAGE_SIZE)
+    // 검색 결과는 맞는 것을 모두 보인다(이름 시작 → 중간 → 다른 이름 순)
+    const matched = useMemo(
+        () => (keyword ? searchMenus(foods, keyword, foods.length) : foods),
+        [foods, keyword]
+    )
+    const shown = keyword ? matched : matched.slice(0, limit)
+    const hasMore = !keyword && matched.length > shown.length
 
     const goPlaces = (menu: string) => navigate(placesPath(menu))
 
@@ -141,6 +152,14 @@ export function MenuPickPage() {
                         </li>
                     ))}
                 </ul>
+            )}
+            {hasMore && (
+                <button
+                    type="button"
+                    className={secondaryAction}
+                    onClick={() => setLimit(n => n + PAGE_SIZE)}>
+                    더 보기
+                </button>
             )}
         </div>
     )
