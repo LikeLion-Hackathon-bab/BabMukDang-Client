@@ -69,7 +69,7 @@ export const signupRedeemErrorMessage = (e: unknown) => {
 
 export const useRedeemReferral = (
     onSuccess: (message: string) => void,
-    onError: (message: string) => void
+    onError: (message: string, error: unknown) => void
 ) => {
     const cache = useQueryClient()
     return useMutation({
@@ -87,6 +87,6 @@ export const useRedeemReferral = (
                 cache.invalidateQueries({ queryKey })
             onSuccess(message)
         },
-        onError: e => onError(redeemErrorMessage(e))
+        onError: e => onError(redeemErrorMessage(e), e)
     })
 }

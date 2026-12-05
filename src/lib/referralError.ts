@@ -29,6 +29,13 @@ export const referralErrorMessage = (status?: number, code?: string) => {
 export const USED_INVITE_LINK_COPY =
     '이미 사용된 초대 링크예요. 가입은 그대로 됐어요. 친구에게 새 링크를 받아 열면 친구로 바로 연결돼요.'
 
+// 서버가 코드를 보고 거절했는지(4xx). 망 오류·서버 오류(5xx)면 받아 둔 링크 코드를 지우지 않고 다음에 다시 등록해 본다
+export const isDefinitiveReferralError = (e: unknown) => {
+    const status = (e as { response?: { status?: number } } | null)?.response
+        ?.status
+    return typeof status === 'number' && status >= 400 && status < 500
+}
+
 export const signupReferralErrorMessage = (status?: number, code?: string) =>
     code === 'REFERRAL_CODE_ALREADY_USED' || (!code && status === 409)
         ? USED_INVITE_LINK_COPY

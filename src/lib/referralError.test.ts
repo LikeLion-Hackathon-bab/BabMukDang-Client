@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
     USED_INVITE_LINK_COPY,
+    isDefinitiveReferralError,
     referralErrorMessage,
     signupReferralErrorMessage
 } from './referralError'
@@ -57,5 +58,23 @@ describe('가입 뒤 링크 코드 자동 등록 실패 문구', () => {
         expect(
             signupReferralErrorMessage(409, 'REFERRAL_ALREADY_REDEEMED')
         ).toBe('초대 코드는 한 번만 등록할 수 있어요.')
+    })
+})
+
+describe('받아 둔 초대 코드를 지울지', () => {
+    it('서버가 코드를 보고 거절했을 때(4xx)만 지운다', () => {
+        expect(isDefinitiveReferralError({ response: { status: 409 } })).toBe(
+            true
+        )
+        expect(isDefinitiveReferralError({ response: { status: 404 } })).toBe(
+            true
+        )
+        expect(isDefinitiveReferralError({ response: { status: 503 } })).toBe(
+            false
+        )
+        expect(isDefinitiveReferralError(new Error('Network Error'))).toBe(
+            false
+        )
+        expect(isDefinitiveReferralError(null)).toBe(false)
     })
 })

@@ -20,6 +20,7 @@ import {
     signupRedeemErrorMessage
 } from '@/query/referralQuery'
 import { isUploadFileError } from '@/apis/upload'
+import { isDefinitiveReferralError } from '@/lib/referralError'
 import { cn } from '@/lib/utils'
 import { allergyGroupNotice, allergyGroupOf } from '@/lib/allergyGroup'
 import { REGISTER_SCREEN } from './registerScreen'
@@ -51,14 +52,17 @@ export function AllergicMenuPage() {
             // 초대 링크(/invite?code=)로 들어왔으면 가입을 마친 지금 코드를 등록한다.
             const pending = readPendingReferralCode()
             let referral: string | undefined
+            let keepCode = false
             if (pending) {
                 try {
                     await redeemReferral(pending)
                     referral = await redeemSuccessMessage()
                 } catch (e) {
                     referral = signupRedeemErrorMessage(e)
+                    // 망 오류면 코드를 남겨 내 밥그릇에서 다시 등록해 본다
+                    keepCode = !isDefinitiveReferralError(e)
                 }
-                clearPendingReferralCode()
+                if (!keepCode) clearPendingReferralCode()
             }
             // replace: 뒤로 가기로 이미 저장한 마지막 입력 화면에 다시 오지 않게 한다.
             navigate('/finish-register', {
