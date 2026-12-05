@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
+    AUTO_DECIDE_HINT,
+    TIE_BANNER_COPY,
+    stageBannerOf,
     actionRejectedNotice,
     isChatPayload,
     isDeniedConnectError,
@@ -112,5 +115,37 @@ describe('채팅 값 확인(CE-07)', () => {
         expect(isChatPayload({ messageId: 1 })).toBe(false)
         expect(isChatPayload(null)).toBe(false)
         expect(isChatPayload({ user: { userId: 'u1' }, text: 'hi' })).toBe(true)
+    })
+})
+
+describe('동점·무투표 자동 결정 안내(Socket #187)', () => {
+    it('다시 고르기 안내에 자동 결정 예고를 붙인다', () => {
+        expect(
+            stageRetryNotice({
+                reason: 'no-votes',
+                autoDecideNext: true
+            } as never)
+        ).toBe(
+            `아직 아무도 고르지 않았어요. 하나 이상 골라 주세요. ${AUTO_DECIDE_HINT}`
+        )
+        expect(
+            stageBannerOf({ reason: 'tie', autoDecideNext: true } as never)
+        ).toBe(`${TIE_BANNER_COPY} ${AUTO_DECIDE_HINT}`)
+    })
+    it('예고가 없는 옛 서버는 그대로', () => {
+        expect(stageBannerOf({ reason: 'tie' })).toBe(TIE_BANNER_COPY)
+    })
+    it('자동으로 정하면 서버 문구를 배너로, 토스트는 띄우지 않는다', () => {
+        const data = {
+            decidedBy: 'tie-random',
+            message: '동점이라 동점 메뉴 중 하나(초밥)를 무작위로 골랐어요.'
+        } as never
+        expect(stageBannerOf(data)).toBe(
+            '동점이라 동점 메뉴 중 하나(초밥)를 무작위로 골랐어요.'
+        )
+        expect(stageRetryNotice(data)).toBeNull()
+        expect(stageBannerOf({ decidedBy: 'no-vote-default' } as never)).toBe(
+            '아무도 고르지 않아서 기본값으로 정했어요.'
+        )
     })
 })
