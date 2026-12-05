@@ -83,7 +83,7 @@ describe('가입 완료 화면', () => {
         renderAt()
         fireEvent.click(screen.getByRole('button', { name: '먼저 둘러볼게요' }))
         fireEvent.click(screen.getByRole('button', { name: '뒤로' }))
-        expect(screen.queryByText('맛있는 하루 되세요!')).toBeNull()
+        expect(screen.queryByText('맛있는 시간 보내세요!')).toBeNull()
         expect(screen.getByRole('button', { name: '저장' })).toBeTruthy()
     })
 })
