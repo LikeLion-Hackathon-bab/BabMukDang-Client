@@ -74,7 +74,7 @@ export function MeetingPage() {
     const [listNotice, setListNotice] = useState('')
     const userId = useAuthStore(state => state.userId)
     const detail = useQuery({
-        queryKey: ['meeting-detail', userId, selected],
+        queryKey: ['meeting-detail', userId, selected && meetingKey(selected)],
         queryFn: () => getMeetingDetail(selected!),
         enabled: Boolean(userId) && selected !== null
     })
@@ -85,7 +85,8 @@ export function MeetingPage() {
         }
     }, [])
     // 주소의 밥약이 목록에 없으면(빠졌거나 지워짐) 목록으로 돌리고 알린다
-    const missing = Boolean(detailKey) && !isLoading && !error && !selected
+    // 목록을 받은 뒤에만 판단한다(로그인 정보가 없어 쿼리가 꺼진 동안은 기다림)
+    const missing = Boolean(detailKey) && meetings !== undefined && !selected
     useEffect(() => {
         if (!missing) return
         setListNotice('이 밥약은 목록에 없어요. 취소됐거나 빠졌을 수 있어요.')
@@ -109,8 +110,9 @@ export function MeetingPage() {
                         )
                         return
                     }
-                    // 빠진 약속은 내 목록에서 사라진다. 상세 주소는 목록으로 바꾼다.
-                    closeDetail({ replace: true })
+                    // 빠진 약속은 내 목록에서 사라진다. 목록에서 들어왔으면 한 칸 뒤로(같은 목록이 두 번 쌓이지 않게),
+                    // 주소로 들어왔으면 목록으로 바꾼다.
+                    closeDetail()
                     setListNotice(
                         outcome === 'LEFT_AND_CANCELLED'
                             ? '약속에서 빠졌어요. 남은 사람이 없어 약속이 취소됐어요.'
