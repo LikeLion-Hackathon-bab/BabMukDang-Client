@@ -86,7 +86,7 @@ export function OnboardingButton() {
                 className={`relative h-full w-full overflow-hidden rounded-full border p-0 ${
                     socket?.connected
                         ? 'border-primary-300 text-gray-8'
-                        : 'border-transparent text-gray-5'
+                        : 'text-gray-5 border-transparent'
                 }`}
                 style={{
                     backgroundColor: socket?.connected

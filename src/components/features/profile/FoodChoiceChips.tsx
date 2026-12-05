@@ -187,7 +187,7 @@ export function FoodChoiceChips({
                         onClick={() => void submit()}
                         className={cn(
                             'text-body2-semibold flex size-44 shrink-0 items-center justify-center',
-                            text.trim() ? 'text-primary-500' : 'text-gray-3'
+                            text.trim() ? 'text-primary-700' : 'text-gray-3'
                         )}>
                         추가
                     </button>

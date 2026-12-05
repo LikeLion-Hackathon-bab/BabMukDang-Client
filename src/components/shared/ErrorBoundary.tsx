@@ -12,7 +12,7 @@ interface ErrorBoundaryState {
 
 /**
  * 렌더 중 예외가 나면 흰 화면 대신 복구 화면을 보여 준다.
- * BrowserRouter 밖(최상위)에 두므로 라우터 훅 없이 location API로 이동한다.
+ * 최상위(main.tsx)와 라우터 안(App.tsx) 두 곳에 둔다. 최상위에서는 라우터 훅을 쓸 수 없어 location API로 이동한다.
  * 이벤트 핸들러·비동기 오류는 잡지 않는다(React 오류 경계의 범위).
  */
 export class ErrorBoundary extends Component<
@@ -61,7 +61,7 @@ export class ErrorBoundary extends Component<
                     <button
                         type="button"
                         onClick={this.handleReload}
-                        className="rounded-12 bg-primary-500 flex w-full items-center justify-center py-14">
+                        className="rounded-12 bg-primary-700 flex w-full items-center justify-center py-14">
                         <span className="text-title2-semibold text-white">
                             새로고침하기
                         </span>
