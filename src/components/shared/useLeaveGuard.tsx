@@ -1,6 +1,8 @@
 import { useCallback, useContext, useEffect, useRef } from 'react'
 import { UNSAFE_DataRouterContext, useBlocker } from 'react-router-dom'
 
+import { leaveWarningSkipped } from '@/lib/leaveWarning'
+
 import { ConfirmDialog } from './SheetDialog'
 
 // 작성 중에 화면을 떠나면 한 번 묻는다(DS-16, 디자인 점검 DF2-4).
@@ -20,7 +22,7 @@ export function useLeaveGuard(
     useEffect(() => {
         if (!dirty) return
         const onBeforeUnload = (e: BeforeUnloadEvent) => {
-            if (released.current) return
+            if (released.current || leaveWarningSkipped()) return
             e.preventDefault()
             // 옛 브라우저는 returnValue 가 있어야 경고를 띄운다
             e.returnValue = ''
