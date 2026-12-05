@@ -52,8 +52,8 @@ export function ProfileSection({
                 </div>
 
                 <div className="flex max-w-full flex-col items-center gap-6 text-center break-words">
-                    <div className="text-title2-semibold flex items-baseline gap-6 text-black">
-                        {name}
+                    <div className="text-title2-semibold flex max-w-full flex-wrap items-baseline justify-center gap-x-6 text-black">
+                        <span className="min-w-0 break-words">{name}</span>
                         {memberId != null && <MemberTag memberId={memberId} />}
                     </div>
                     <div className="text-caption-medium text-gray-6">

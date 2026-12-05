@@ -174,10 +174,13 @@ export function FriendProfilePage() {
                         name={name}
                         className="size-60"
                     />
-                    <h1 className="text-title2-bold flex items-baseline gap-6 break-words text-black">
-                        {name}
+                    {/* 구분 번호는 제목 밖에 둔다. 제목(이름)만 읽히고, 번호는 바로 뒤에 읽힌다 */}
+                    <div className="flex max-w-full flex-wrap items-baseline justify-center gap-x-6">
+                        <h1 className="text-title2-bold min-w-0 break-words text-black">
+                            {name}
+                        </h1>
                         <MemberTag memberId={memberId} />
-                    </h1>
+                    </div>
                     {relation === 'FRIEND' ? (
                         <p className="text-body2-medium text-gray-5 text-center break-keep">
                             프로필을 볼 수 없어요.

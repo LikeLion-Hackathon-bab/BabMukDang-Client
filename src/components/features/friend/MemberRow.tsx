@@ -30,8 +30,10 @@ export function MemberRow({ member }: { member: MemberWithRelation }) {
                     name={member.nickname}
                 />
                 <span className="flex min-w-0 flex-col">
-                    <span className="text-body1-semibold flex min-w-0 items-baseline gap-4 break-words text-black">
-                        {member.nickname}
+                    <span className="text-body1-semibold flex min-w-0 flex-wrap items-baseline gap-x-4 text-black">
+                        <span className="min-w-0 break-words">
+                            {member.nickname}
+                        </span>
                         <MemberTag memberId={member.memberId} />
                     </span>
                     {mutual && (

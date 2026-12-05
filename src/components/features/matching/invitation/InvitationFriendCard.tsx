@@ -39,8 +39,10 @@ export function FriendCard({
                 linked={!pickable}>
                 {friend.hungry ? <HungryIcon /> : <NotHungryIcon />}
                 <div className="flex h-full flex-col gap-8">
-                    <span className="text-body1-bold flex items-baseline gap-4">
-                        {friend.userName}
+                    <span className="text-body1-bold flex min-w-0 flex-wrap items-baseline gap-x-4">
+                        <span className="min-w-0 break-words">
+                            {friend.userName}
+                        </span>
                         {showTag && <MemberTag memberId={friend.memberId} />}
                     </span>
                     <span
