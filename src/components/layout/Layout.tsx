@@ -34,6 +34,7 @@ import { rememberResumeFrom, takeResumePath } from '@/lib/resumeAfterLogin'
 import { useRouteEnter } from '@/hooks/useRouteEnter'
 import { hidesBottomNav, hidesHeader } from './navRules'
 import { RouteFallback } from './RouteFallback'
+import { useMainScrollRestore } from '@/hooks/useMainScrollRestore'
 import { appUpdate, shouldReloadOnNavigate } from '@/lib/appUpdate'
 import { UPDATE_NOTICE_COPY } from '@/lib/serviceWorkerRegistration'
 
@@ -100,13 +101,11 @@ export function Layout() {
             active = false
         }
     }, [])
-    // 스크롤은 창이 아니라 <main>이 하므로 화면을 옮겨도 위치가 남는다.
-    // 새 화면으로 갈 때(PUSH·REPLACE)는 맨 위에서 시작한다. 뒤로 가기(POP)는 각 화면이 정한다.
+    // 스크롤은 창이 아니라 <main>이 하므로 브라우저가 위치를 되돌려 주지 않는다.
+    // 새 화면으로 갈 때(PUSH·REPLACE)는 맨 위에서 시작하고, 뒤로 가기(POP)는 보던 위치로 되돌린다(ST-01).
     const mainRef = useRef<HTMLElement>(null)
     const navType = useNavigationType()
-    useLayoutEffect(() => {
-        if (navType !== 'POP' && mainRef.current) mainRef.current.scrollTop = 0
-    }, [location.pathname])
+    useMainScrollRestore(mainRef, location, navType)
     // 새 버전이 자리 잡은 뒤 아래 탭 첫 화면으로 옮기면 새로 불러와 새 코드로 바꾼다(C-SWUP1).
     // 주소는 이미 바뀌었으므로 새로 불러오면 가려던 화면이 열린다.
     // 이전 경로는 모듈 변수라 다른 레이아웃(조율방 등)에서 들어와 Layout 이 새로 그려질 때도 비교된다.
