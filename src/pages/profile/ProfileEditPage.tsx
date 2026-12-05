@@ -41,6 +41,7 @@ import {
     preferenceSaveErrorMessage
 } from '@/lib/customAllergy'
 import { useAllergyConsent } from '@/components/features/terms'
+import { useLeaveGuard } from '@/components/shared/useLeaveGuard'
 
 // 온보딩과 같은 선택지. 알레르기 화면의 12개를 저장되는 칸(알레르기·못 먹는 음식)에 맞게 나눈다.
 const DISLIKE_CHOICES = ALLERGY_OPTIONS.filter(o => o.kind === 'dislike')
@@ -193,8 +194,38 @@ export function ProfileEditPage() {
         if (notice) setToast(notice)
     }
     const { setTitle, resetHeader, setRightElement } = useHeader()
+    // 칸을 채운 그때 값과 다르면(사진 포함) 나가기 전에 묻는다(DS-16). 칩 순서는 따지지 않는다.
+    const snapshotOf = (v: {
+        name: string
+        bio: string
+        likes: string[]
+        dislikes: string[]
+        allergies: string[]
+    }) =>
+        JSON.stringify([
+            v.name,
+            v.bio,
+            [...v.likes].sort(),
+            [...v.dislikes].sort(),
+            [...v.allergies].sort()
+        ])
+    const filled = useRef<string | null>(null)
+    const dirty =
+        loaded &&
+        (file !== null ||
+            snapshotOf({
+                name,
+                bio,
+                likes: favoriteFoods,
+                dislikes: dislikedFoods,
+                allergies
+            }) !== filled.current)
+    const leaveGuard = useLeaveGuard(dirty)
     const { mutate: save, isPending } = useSaveMyProfile(
-        () => navigate('/profile'),
+        () => {
+            leaveGuard.release()
+            navigate('/profile')
+        },
         e => {
             // 다른 기기가 먼저 저장했다(E2E-03-E02). 덮어쓰지 않고 최신 값을 받아 칸을 다시 채운다.
             if (isStaleProfileError(e)) {
@@ -258,6 +289,13 @@ export function ProfileEditPage() {
         setDislikedFoods(dislikeLabels(me))
         // 직접 입력 알레르기도 함께 채워야 저장할 때 지워지지 않는다(F07)
         setAllergies(allergyLabels(me))
+        filled.current = snapshotOf({
+            name: me.userName ?? '',
+            bio: me.bio ?? '',
+            likes: likeLabels(me),
+            dislikes: dislikeLabels(me),
+            allergies: allergyLabels(me)
+        })
         setLoaded(true)
     }, [detail, loaded, isFetching])
 
@@ -381,6 +419,7 @@ export function ProfileEditPage() {
         // 아래 여백(하단 내비 높이)도 같이 칠해 키보드로 내비가 숨거나 끝까지 스크롤해도 회색 띠가 안 보인다.
         // 전역 배경은 다른 화면이 쓰므로 그대로 둔다.
         <div className="-mx-20 -mb-[var(--bottom-nav-height,5.625rem)] min-h-[calc(100%+var(--bottom-nav-height,5.625rem))] bg-white px-20 pb-[var(--bottom-nav-height,5.625rem)]">
+            {leaveGuard.dialog}
             <div className="flex w-full flex-col pt-20 pb-40">
                 {/* 프로필 이미지 + 수정 아이콘 */}
                 <div className="flex items-end justify-center">
