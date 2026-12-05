@@ -1,3 +1,4 @@
+import { memberTag, sameNameIds } from '@/lib/memberTag'
 import { ProgressBar } from '@/components'
 import { useSocket } from '@/contexts/SocketContext'
 import { useEffect, useState } from 'react'
@@ -35,10 +36,19 @@ export function OnboardingHeader({
     } = useSocket()
     const myId = useAuthStore(s => s.userId)
     // 진행 막대 아래 함께하는 친구 칩(시안 '@유가은'). 나는 빼고 보인다
+    // 이름이 같은 사람이 있으면(나 포함) 칩에 구분 번호를 붙인다(C-05)
+    const sameName = sameNameIds(
+        participants.map(p => ({ id: p.userId, name: p.username }))
+    )
     const friendNames = participants
         .filter(p => String(p.userId) !== String(myId))
         .filter(p => Boolean(p.username))
-        .map(p => ({ id: String(p.userId), name: p.username }))
+        .map(p => ({
+            id: String(p.userId),
+            name: sameName.has(String(p.userId))
+                ? `${p.username} ${memberTag(p.userId)}`
+                : p.username
+        }))
     const [finalTags, setFinalTags] = useState<string[]>([])
     const pathname = useLocation()
     useEffect(() => {

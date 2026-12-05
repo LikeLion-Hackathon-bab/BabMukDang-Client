@@ -1,6 +1,7 @@
 import { formatMeetingClock, formatMeetingDate } from './meetingTime'
 import { LocationGrayIcon, PeopleGrayIcon, TimeGrayIcon } from '@/assets/icons'
 import { KebabButton, TagPerson } from '@/components'
+import { MemberTag } from '@/components/shared/MemberTag'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { useBlockPicker } from '@/components/features/report/useBlockPicker'
 import { useAuthStore } from '@/store'
@@ -154,6 +155,10 @@ export function MeetingDetailView({
                                     name={person.name}
                                     orange
                                 />
+                                {/* 이름이 같은 사람이 있으면 구분 번호(D-10) */}
+                                {sameName.has(String(person.userId)) && (
+                                    <MemberTag memberId={person.userId} />
+                                )}
                                 {/* 참석을 확인한 사람만 표시한다. 확인 안 한 사람에게는 아무 표시도 하지 않는다(#345) */}
                                 {person.attended && (
                                     <span className="text-caption-medium text-primary-700">

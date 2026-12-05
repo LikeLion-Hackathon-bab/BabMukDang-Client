@@ -149,6 +149,18 @@ export function endedPostNotice(post: PostResponse | undefined | null): string {
         : base
 }
 
+// 신청 알림(?requests=)으로 들어왔는데 모집 중인 내 공고가 아닐 때(V-05). 지난 알림을 눌러도 무엇이 끝났는지 알게 한다.
+// 아직 모집 중이면(목록이 늦게 바뀐 경우) 알리지 않는다
+export function endedRequestsNotice(
+    post: PostResponse | undefined | null
+): string | null {
+    if (!post) return '공고를 찾을 수 없어요. 삭제됐을 수 있어요.'
+    if (post.status === 'OPEN') return null
+    return post.status === 'CANCELED'
+        ? '취소한 공고라 신청을 더 받을 수 없어요.'
+        : '모집이 끝난 공고라 신청을 더 받을 수 없어요.'
+}
+
 // /matching?tab=announcement&post=<id>&requests=<id> 에서 공고 id를 읽는다. 잘못된 값은 null
 export function postIdParam(value: string | null): number | null {
     if (!value || !/^\d{1,18}$/.test(value)) return null

@@ -26,6 +26,12 @@ export function StartRegisterPage() {
             (location.state as { notice?: string } | null)?.notice ??
             null
     )
+    // 탈퇴하고 막 나온 사람. 오류가 아니라 인사라서 경고로 읽지 않고, 가입 안내 대신 다시 가입하는 법을 알린다(V-08)
+    const [withdrawn] = useState(
+        () =>
+            (location.state as { withdrawn?: boolean } | null)?.withdrawn ===
+            true
+    )
     // 안내는 한 번만 보인다. 새로고침해도 history.state 에 남아 낡은 안내가 다시 뜨지 않게 지운다.
     const navigate = useNavigate()
     useEffect(() => {
@@ -71,7 +77,7 @@ export function StartRegisterPage() {
                 <div className="flex w-full flex-col items-center gap-20">
                     {loginError && (
                         <p
-                            role="alert"
+                            role={withdrawn ? 'status' : 'alert'}
                             className="text-caption-medium rounded-8 bg-[#1F1F1F]/70 px-12 py-8 text-white">
                             {loginError}
                         </p>
@@ -85,8 +91,10 @@ export function StartRegisterPage() {
                             시연 계정으로 시작
                         </button>
                     )}
-                    <span className="text-caption-medium text-primary-100">
-                        로그인 후 식사 취향 테스트를 완료해 주세요.
+                    <span className="text-caption-medium text-primary-100 text-center break-keep">
+                        {withdrawn
+                            ? '같은 카카오 계정으로 다시 시작하면 새 계정으로 가입돼요.'
+                            : '로그인 후 식사 취향 테스트를 완료해 주세요.'}
                     </span>
                     <nav
                         aria-label="약관"
