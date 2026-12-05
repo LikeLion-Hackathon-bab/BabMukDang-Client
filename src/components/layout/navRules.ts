@@ -88,8 +88,11 @@ const isRegisterOrRoom = (path: string) =>
     REGISTER_PATHS.includes(path) || ROOM_STAGE.test(path)
 
 /** 처음부터 머리줄을 그리지 않을 경로인가(PF-01) */
-export function hidesHeader(pathname: string): boolean {
+export function hidesHeader(pathname: string, search = ''): boolean {
     const path = trimSlash(pathname)
+    // 밥약 상세(/meeting?detail=…)는 다른 하위 화면처럼 공통 머리를 쓴다(DS-27)
+    if (path === '/meeting' && new URLSearchParams(search).has('detail'))
+        return false
     return isRegisterOrRoom(path) || NO_HEADER_PATHS.includes(path)
 }
 

@@ -9,6 +9,11 @@ import {
     isMeridiemDisabled,
     isMinuteDisabled,
     isPastMeetingAt,
+    isDayDisabled,
+    isTooSoonMeetingAt,
+    earliestOpenSlot,
+    meetingDayOf,
+    recruitDeadline,
     toMeetingAt
 } from './announcementMeetingTime'
 
@@ -46,63 +51,109 @@ describe('공고 시간 입력(피그마 1614:15163, 오늘 기준)', () => {
         })
         expect(fromMeetingAt('')).toBeNull()
     })
-    it('오늘 이미 지난 오전/오후·시·분은 고를 수 없다', () => {
+    it('지금부터 40분이 안 남은 오전/오후·시·분은 고를 수 없다(N-B2)', () => {
+        // 14:07 + 40분 = 14:47 → 14:50부터
         expect(isMeridiemDisabled('AM', now)).toBe(true)
         expect(isMeridiemDisabled('PM', now)).toBe(false)
         expect(isHourDisabled('PM', 1, now)).toBe(true)
-        expect(isHourDisabled('PM', 2, now)).toBe(false) // 14:10~14:55가 남음
+        expect(isHourDisabled('PM', 2, now)).toBe(false) // 14:50·14:55가 남음
         expect(isHourDisabled('PM', 12, now)).toBe(true)
         expect(
-            isMinuteDisabled({ meridiem: 'PM', hour12: 2, minute: 5 }, now)
+            isMinuteDisabled({ meridiem: 'PM', hour12: 2, minute: 45 }, now)
         ).toBe(true)
         expect(
-            isMinuteDisabled({ meridiem: 'PM', hour12: 2, minute: 10 }, now)
+            isMinuteDisabled({ meridiem: 'PM', hour12: 2, minute: 50 }, now)
         ).toBe(false)
+    })
+    it('내일은 자정 직후만 40분 규칙에 걸린다(N-B3)', () => {
+        expect(isMeridiemDisabled('AM', now, 1)).toBe(false)
+        const late = parseServerTime('2026-11-28T23:50:00').getTime()
+        expect(isDayDisabled(0, late)).toBe(true)
+        expect(isDayDisabled(1, late)).toBe(false)
+        expect(
+            isMinuteDisabled(
+                { meridiem: 'AM', hour12: 12, minute: 25 },
+                late,
+                1
+            )
+        ).toBe(true)
+        expect(
+            isMinuteDisabled(
+                { meridiem: 'AM', hour12: 12, minute: 30 },
+                late,
+                1
+            )
+        ).toBe(false)
+    })
+    it('내일 값은 내일 날짜로 보내고, 날짜로 오늘/내일을 안다', () => {
+        expect(
+            toMeetingAt({ meridiem: 'PM', hour12: 12, minute: 0 }, now, 1)
+        ).toBe('2026-11-29T12:00')
+        // 달이 바뀌어도 다음 날
+        const monthEnd = parseServerTime('2026-11-30T10:00:00').getTime()
+        expect(
+            toMeetingAt({ meridiem: 'AM', hour12: 9, minute: 0 }, monthEnd, 1)
+        ).toBe('2026-12-01T09:00')
+        expect(meetingDayOf('2026-11-28T19:00', now)).toBe(0)
+        expect(meetingDayOf('2026-11-29T19:00', now)).toBe(1)
+        expect(meetingDayOf('2026-11-30T19:00', now)).toBeNull()
+    })
+    it('날짜를 바꿔 고를 수 없는 시각이 되면 그 날 가장 이른 시각으로', () => {
+        expect(
+            earliestOpenSlot({ meridiem: 'AM', hour12: 9, minute: 0 }, now, 0)
+        ).toEqual({ meridiem: 'PM', hour12: 2, minute: 50 })
+        expect(
+            earliestOpenSlot({ meridiem: 'AM', hour12: 9, minute: 0 }, now, 1)
+        ).toEqual({ meridiem: 'AM', hour12: 9, minute: 0 })
+    })
+    it('모집 마감은 2시간 뒤와 만나기 30분 전 중 이른 쪽', () => {
+        const ms = (kst: string) => parseServerTime(kst).getTime()
+        expect(recruitDeadline('2026-11-28T15:30', now)).toBe(
+            ms('2026-11-28T15:00:00')
+        )
+        expect(recruitDeadline('2026-11-29T12:00', now)).toBe(
+            ms('2026-11-28T16:07:00')
+        )
     })
     it('지난 값(시트를 연 채 시간이 지남)은 지난 것으로 본다', () => {
         expect(isPastMeetingAt('2026-11-28T14:05', now)).toBe(true)
         expect(isPastMeetingAt('2026-11-28T14:07', now)).toBe(true)
         expect(isPastMeetingAt('2026-11-28T14:10', now)).toBe(false)
         expect(isPastMeetingAt('', now)).toBe(true)
+        expect(isTooSoonMeetingAt('2026-11-28T14:45', now)).toBe(true)
+        expect(isTooSoonMeetingAt('2026-11-28T14:50', now)).toBe(false)
     })
-    it('처음 값은 다음 30분 단위, 자정 직전이면 5분 단위, 남은 칸이 없으면 빈 값', () => {
-        expect(defaultMeetingAt(now)).toBe('2026-11-28T14:30')
+    it('처음 값은 40분 뒤 이후 30분 단위, 늦은 밤이면 내일', () => {
+        expect(defaultMeetingAt(now)).toBe('2026-11-28T15:00')
         expect(
             defaultMeetingAt(parseServerTime('2026-11-28T23:40:00').getTime())
-        ).toBe('2026-11-28T23:45')
+        ).toBe('2026-11-29T00:30')
         expect(
-            defaultMeetingAt(parseServerTime('2026-11-28T23:57:00').getTime())
-        ).toBe('')
+            defaultMeetingAt(parseServerTime('2026-11-28T23:10:00').getTime())
+        ).toBe('2026-11-29T00:00')
     })
-    it('값의 날짜가 오늘이 아니면 오늘 기본값으로 바꾼다(R1)', () => {
+    it('값의 날짜가 오늘·내일이 아니면 기본값으로 바꾼다(R1)', () => {
         // 어제 22:30을 둔 채 오늘 14:07이 됨
         expect(normalizeMeetingAt('2026-11-27T22:30', now)).toBe(
-            '2026-11-28T14:30'
-        )
-        expect(normalizeMeetingAt('', now)).toBe('2026-11-28T14:30')
-        // 오늘 값은 지났어도 그대로(지난 시간 안내가 맡는다)
-        expect(normalizeMeetingAt('2026-11-28T15:00', now)).toBe(
             '2026-11-28T15:00'
         )
+        expect(normalizeMeetingAt('', now)).toBe('2026-11-28T15:00')
+        // 오늘·내일 값은 그대로(지난 시간 안내가 맡는다)
         expect(normalizeMeetingAt('2026-11-28T09:00', now)).toBe(
             '2026-11-28T09:00'
         )
-        // 고를 칸이 없는 23:57에는 빈 값
-        expect(
-            normalizeMeetingAt(
-                '2026-11-27T22:30',
-                parseServerTime('2026-11-28T23:57:00').getTime()
-            )
-        ).toBe('')
+        expect(normalizeMeetingAt('2026-11-29T09:00', now)).toBe(
+            '2026-11-29T09:00'
+        )
     })
-    it('오전/오후·시를 바꿔 지난 분이 되면 그 시의 가장 이른 분으로(R4)', () => {
+    it('오전/오후·시를 바꿔 고를 수 없는 분이 되면 그 시의 가장 이른 분으로(R4)', () => {
         expect(
             earliestOpenMinute({ meridiem: 'PM', hour12: 2, minute: 5 }, now)
-        ).toEqual({ meridiem: 'PM', hour12: 2, minute: 10 })
+        ).toEqual({ meridiem: 'PM', hour12: 2, minute: 50 })
         expect(
             earliestOpenMinute({ meridiem: 'PM', hour12: 3, minute: 5 }, now)
         ).toEqual({ meridiem: 'PM', hour12: 3, minute: 5 })
-        // 시 전체가 지났으면 그대로
+        // 시 전체가 막혔으면 그대로
         expect(
             earliestOpenMinute({ meridiem: 'PM', hour12: 1, minute: 0 }, now)
         ).toEqual({ meridiem: 'PM', hour12: 1, minute: 0 })
