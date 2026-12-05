@@ -31,6 +31,7 @@ export default defineConfig({
             'src/components/features/meeting/MeetingCard.test.tsx',
             'src/components/features/matching/announcement/CloseAnnouncementCard.test.tsx',
             'src/components/features/matching/announcement/AddAnnouncementButton.test.tsx',
+            'src/components/features/matching/announcement/MeetingTimeSelect.test.tsx',
             'src/components/features/matching/announcement/CloseAnnouncementButton.test.tsx',
             'src/components/features/meeting/MeetingCancelActions.test.tsx',
             'src/components/features/meeting/MeetingAttendanceActions.test.tsx',
