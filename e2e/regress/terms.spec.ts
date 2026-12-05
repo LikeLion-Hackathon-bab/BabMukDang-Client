@@ -91,6 +91,58 @@ test('모두 동의하면 광고성 정보 수신 결과를 날짜와 함께 알
     await page.waitForURL(url => url.pathname === '/')
 })
 
+test('가입 때 광고성 정보 수신을 고르지 않으면 철회가 아니라 동의하지 않았다고 알린다(A-01)', async ({
+    context,
+    page
+}) => {
+    let agreed: string[] = []
+    let recorded = false
+    // 서버는 동의하지 않은 항목도 기록하고 그 시각을 changedAt 으로 준다
+    const status = () => {
+        const s = agreementStatus(agreed)
+        if (recorded)
+            s.items = s.items.map(i => ({
+                ...i,
+                changedAt: i.changedAt ?? '2026-12-05T10:00:00'
+            }))
+        return s
+    }
+    await mockBackend(context, async (route, { method, path }) => {
+        if (path === '/api/v1/members/me/agreements' && method === 'GET')
+            return json(route, ok(status()))
+        if (path === '/api/v1/members/me/agreements' && method === 'POST') {
+            agreed = route
+                .request()
+                .postDataJSON()
+                .agreements.filter((a: { agreed: boolean }) => a.agreed)
+                .map((a: { type: string }) => a.type)
+            recorded = true
+            return json(route, ok(status()))
+        }
+    })
+    await signIn(context, 'token-1')
+    await page.goto('/')
+    await page.waitForURL(url => url.pathname === '/onboarding/terms')
+    for (const name of [
+        /만 14세 이상/,
+        /서비스 이용약관/,
+        /개인정보 수집·이용/
+    ])
+        await page.getByRole('checkbox', { name }).check()
+    await page.getByRole('button', { name: '동의하고 시작하기' }).click()
+    await expect(
+        page.getByText('2026년 12월 5일 광고성 정보 수신에 동의하지 않았어요.')
+    ).toBeVisible()
+    await expect(page.getByText(/철회/)).toHaveCount(0)
+
+    // 약관·동의 화면의 상태 줄도 철회라고 쓰지 않는다
+    await page.goto('/terms')
+    await expect(
+        page.getByText('동의하지 않음 (2026년 12월 5일 기준)').first()
+    ).toBeVisible()
+    await expect(page.getByText(/\d+일 철회/)).toHaveCount(0)
+})
+
 test('로그인 전에도 약관 본문을 볼 수 있다', async ({ context, page }) => {
     await mockBackend(context)
     await page.goto('/login')
