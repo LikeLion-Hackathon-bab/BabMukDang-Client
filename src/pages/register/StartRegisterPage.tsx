@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 import { isDemoLoginEnabled, socialLoginErrorMessage } from '@/apis/auth'
+import {
+    clearPendingServerLogout,
+    flushPendingServerLogout
+} from '@/apis/client'
 import { unregisterPushTokenBeforeLogout } from '@/apis/push'
 import { startKakaoLogin } from '@/lib/kakaoLogin'
 import { useAuthStore } from '@/store'
@@ -124,8 +128,16 @@ function KakaoLoginButton({ className }: { className?: string }) {
                 leavingRef.current = true
                 // 이 브라우저에 다른 계정 로그인이 남아 있으면 지우고 넘어간다(G1-03).
                 void startKakaoLogin(href, {
-                    unregisterPush: unregisterPushTokenBeforeLogout,
-                    clearSession: () => useAuthStore.getState().logout(),
+                    // 서버에 못 알린 로그아웃이 남아 있으면 이전 refresh 쿠키부터 무효로 만든다(ST-10)
+                    unregisterPush: () =>
+                        flushPendingServerLogout().then(() =>
+                            unregisterPushTokenBeforeLogout()
+                        ),
+                    clearSession: () => {
+                        useAuthStore.getState().logout()
+                        // 다시 로그인하러 가므로 '이 기기에서만 로그아웃' 표시를 푼다(ST-10)
+                        clearPendingServerLogout()
+                    },
                     go: url => window.location.assign(url)
                 })
             }}>

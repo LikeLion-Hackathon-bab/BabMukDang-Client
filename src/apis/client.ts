@@ -3,11 +3,21 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import type { BaseResponse, TokenResponse } from './dto'
 import { skipLeaveWarning } from '@/lib/leaveWarning'
 import { rememberResumeFrom } from '@/lib/resumeAfterLogin'
+import { isTimeoutError, REQUEST_TIMEOUT_MS } from './timeouts'
 
 export const client = axios.create({
     baseURL: import.meta.env.VITE_SERVER_URL,
     withCredentials: true
 })
+
+export { REQUEST_TIMEOUT_MS, isTimeoutError }
+
+function defaultTimeoutFor(method?: string) {
+    const m = (method ?? 'get').toLowerCase()
+    return m === 'get' || m === 'head' || m === 'options'
+        ? REQUEST_TIMEOUT_MS.read
+        : REQUEST_TIMEOUT_MS.write
+}
 
 type AuthRequestConfig = InternalAxiosRequestConfig & {
     _retry?: boolean
@@ -34,8 +44,72 @@ let proactiveRefreshDisabled = false
 // 대기 중이던 요청이 토큰 없이 나가 401 → 또 갱신하던 반복을 막는다(검증 11 항목 1).
 let sessionEnded = false
 useAuthStore.subscribe(state => {
-    if (state.accessToken) sessionEnded = false
+    if (state.accessToken) {
+        sessionEnded = false
+        clearPendingServerLogout()
+    }
 })
+
+/*
+ * 망 오류로 서버 로그아웃을 못 한 채 이 기기에서만 로그아웃한 경우(ST-10).
+ * refresh 쿠키(HttpOnly)는 지울 수 없어 남는다. 표시를 남겨 다음에 앱을 열 때 조용히 다시 로그인되지 않게 하고,
+ * 연결되면 서버 로그아웃을 다시 보낸다. 다시 로그인하면(새 접근 토큰) 표시를 지운다.
+ */
+const PENDING_LOGOUT_KEY = 'bmd-pending-logout'
+const LOGOUT_PATH = '/auth/logout'
+
+export function hasPendingServerLogout(): boolean {
+    try {
+        return localStorage.getItem(PENDING_LOGOUT_KEY) === '1'
+    } catch {
+        return false
+    }
+}
+
+export function markPendingServerLogout() {
+    try {
+        localStorage.setItem(PENDING_LOGOUT_KEY, '1')
+    } catch {
+        // 저장소를 못 쓰면 표시도 못 남긴다
+    }
+}
+
+export function clearPendingServerLogout() {
+    try {
+        localStorage.removeItem(PENDING_LOGOUT_KEY)
+    } catch {
+        // 지울 것도 없다
+    }
+}
+
+let pendingLogoutFlush: Promise<void> | null = null
+
+/** 남은 서버 로그아웃을 한 번 보낸다. 서버가 받으면(2xx) 표시를 지운다. 실패하면 다음 기회에 다시 한다. */
+export function flushPendingServerLogout(): Promise<void> {
+    if (!hasPendingServerLogout()) return Promise.resolve()
+    if (!pendingLogoutFlush) {
+        pendingLogoutFlush = axios
+            .post(`${import.meta.env.VITE_BASE_API_URL}${LOGOUT_PATH}`, null, {
+                withCredentials: true,
+                timeout: REQUEST_TIMEOUT_MS.refresh
+            })
+            .then(() => {
+                if (!useAuthStore.getState().accessToken)
+                    clearPendingServerLogout()
+            })
+            .catch(() => {})
+            .finally(() => {
+                pendingLogoutFlush = null
+            })
+    }
+    return pendingLogoutFlush
+}
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => {
+        void flushPendingServerLogout()
+    })
+}
 
 function sessionEndedError() {
     return new AxiosError(
@@ -197,12 +271,19 @@ function expireSession() {
 export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
     if (sessionEnded && !refreshPromise)
         return Promise.reject(sessionEndedError())
+    if (hasPendingServerLogout() && !useAuthStore.getState().accessToken) {
+        // 이 기기에서 로그아웃했지만 서버에 아직 알리지 못했다. refresh 쿠키로 조용히 다시 로그인하지 않는다.
+        void flushPendingServerLogout()
+        return Promise.reject(sessionEndedError())
+    }
     if (!refreshPromise) {
         refreshPromise = axios
             .post<BaseResponse<TokenResponse>>(
                 `${import.meta.env.VITE_BASE_API_URL}${REFRESH_PATH}`,
                 null,
-                { withCredentials: true }
+                // 갱신이 멈추면 기다리던 요청이 모두 함께 멈춘다. 시간이 지나면 실패로 풀어
+                // 기다리던 요청도 같은 오류로 끝나게 한다. 시간 초과는 확정 실패가 아니라 토큰은 둔다.
+                { withCredentials: true, timeout: REQUEST_TIMEOUT_MS.refresh }
             )
             .then(({ data }) => {
                 // 보안 S2: 본문에 refreshToken이 와도(옛 서버) 무시한다. 쿠키만 쓴다.
@@ -244,6 +325,7 @@ export function restoreSession(): Promise<string> {
 // JWT access_token을 Authorization 헤더에 자동으로 추가하는 인터셉터
 client.interceptors.request.use(
     async (config: AuthRequestConfig) => {
+        if (!config.timeout) config.timeout = defaultTimeoutFor(config.method)
         if (isRefreshRequest(config.url)) return config
         let { accessToken } = useAuthStore.getState()
         if (refreshPromise) {

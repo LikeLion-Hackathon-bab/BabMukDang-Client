@@ -7,12 +7,16 @@ import {
 } from 'react-router-dom'
 
 import { restoreSession } from '@/apis/client'
+import { isDemoLoginEnabled } from '@/apis/auth'
 import { Header, BottomNavigation } from '@/components'
 import { GlobalNotice } from '@/components/shared/GlobalNotice'
 import { useAuthStore, useNoticeStore } from '@/store'
 import { useGetMyProfile, useOnboardingStatus } from '@/query'
 import { useMyAgreements } from '@/query/termsQuery'
-import { shouldSendToOnboarding } from '@/lib/onboardingGuard'
+import {
+    shouldLeaveSignup,
+    shouldSendToOnboarding
+} from '@/lib/onboardingGuard'
 import {
     TERMS_AGREE_PATH,
     isPublicTermsPath,
@@ -130,10 +134,27 @@ export function Layout() {
             })
             return
         }
+        // 가입을 마친 회원이 주소·뒤로 가기로 가입 단계에 오면 홈으로 보낸다(A-03). 기록을 남기지 않는다.
+        if (
+            shouldLeaveSignup(onboarded, location.pathname, {
+                loggedIn: !!accessToken,
+                allRequiredAgreed: agreements?.allRequiredAgreed,
+                demoLogin: isDemoLoginEnabled()
+            })
+        ) {
+            navigate('/', { replace: true })
+            return
+        }
         if (agreements?.allRequiredAgreed === false) return
         if (shouldSendToOnboarding(onboarded, location.pathname))
             navigate('/onboarding', { replace: true })
-    }, [agreements?.allRequiredAgreed, onboarded, location.pathname, navigate])
+    }, [
+        agreements?.allRequiredAgreed,
+        onboarded,
+        accessToken,
+        location.pathname,
+        navigate
+    ])
     const notice = useNoticeStore(s => s.message)
     // 대기실·완료 화면 바탕은 흰색(시안 1881:13900, 1983:7358). 투표 단계는 회색 그대로
     const whitePage =

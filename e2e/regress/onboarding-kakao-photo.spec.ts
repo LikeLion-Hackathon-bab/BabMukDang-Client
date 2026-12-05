@@ -90,10 +90,10 @@ test('가입 때 받은 카카오 사진이 온보딩 첫 화면에 보이고, �
     ).toBeVisible()
     await page.getByRole('button', { name: '다음' }).click()
     await expect(
-        page.getByRole('heading', { name: /알레르기나 못먹는 음식/ })
+        page.getByRole('heading', { name: /알레르기나 못 먹는 음식/ })
     ).toBeVisible()
     await page.getByRole('button', { name: '다음' }).click()
-    await expect(page.getByText('맛있는 하루 되세요!')).toBeVisible({
+    await expect(page.getByText('맛있는 시간 보내세요!')).toBeVisible({
         timeout: 10_000
     })
     expect(posts).toHaveLength(1)

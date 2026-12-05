@@ -12,6 +12,8 @@ type JoinCompleteModalProps = {
     description: string
     acceptText: string
     announcementId?: string
+    // 주 버튼을 잠시 막는다(모집이 끝났는지 확인하는 중 등)
+    busy?: boolean
 }
 
 export function JoinCompleteModal({
@@ -22,7 +24,8 @@ export function JoinCompleteModal({
     title,
     announcementId,
     description,
-    acceptText
+    acceptText,
+    busy
 }: JoinCompleteModalProps & BaseModalChildrenProps) {
     return (
         <BaseModal
@@ -36,6 +39,7 @@ export function JoinCompleteModal({
                 acceptText={acceptText}
                 announcementId={announcementId}
                 onAccept={onAccept}
+                busy={busy}
             />
         </BaseModal>
     )
@@ -48,7 +52,8 @@ function JoinCompleteModalContent({
     title,
     description,
     acceptText,
-    announcementId
+    announcementId,
+    busy
 }: BaseModalChildrenProps & JoinCompleteModalProps) {
     return (
         <div className="shadow-drop-1 rounded-16 mx-auto w-full max-w-400 bg-white px-20 py-24">
@@ -63,7 +68,10 @@ function JoinCompleteModalContent({
                     <DeleteIcon strokecolor={COLORS.gray5} />
                 </button>
 
-                <div className="flex flex-col items-center gap-8">
+                {/* 확인이 끝나 제목이 바뀌면(참여했어요 → 모집 완료) 화면 읽기 프로그램이 다시 읽는다 */}
+                <div
+                    aria-live="polite"
+                    className="flex flex-col items-center gap-8">
                     <span
                         id={titleId}
                         className="text-title2-bold text-center text-black">
@@ -81,6 +89,7 @@ function JoinCompleteModalContent({
                 {/* CTA */}
                 <MutalButtonSmall
                     text={acceptText}
+                    busy={busy}
                     onClick={() => onAccept?.(announcementId)}
                 />
             </div>

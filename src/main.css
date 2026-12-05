@@ -22,6 +22,7 @@
     --font-size-body1: 1rem;
     --font-size-body2: 0.875rem;
     --font-size-caption: 0.75rem;
+    /* 10px: 정보 글자에는 쓰지 않는다(최소 12px, DS-23). 숫자·머리글자 배지만 text-[10px] */
     --font-size-caption-10: 0.625rem;
 
     /* 피그마 자간: Title·Body -2%, Caption 0 */
@@ -653,6 +654,10 @@ body {
 /* 감싼 칸이 focus-within 으로 테두리를 그리는 입력은 겹치지 않게 뺀다. */
 [data-focus-ring='parent']:focus-visible {
     outline: none !important;
+}
+/* 진한 색 바탕(초대장 카드 등) 위에서는 흰 테두리로 보이게 한다(DS-24). */
+[data-focus-ring='light']:focus-visible {
+    outline-color: #fff !important;
 }
 
 /*
