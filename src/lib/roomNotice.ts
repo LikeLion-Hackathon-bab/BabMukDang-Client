@@ -14,8 +14,13 @@ const STAGE_RETRY_COPY: Record<string, string> = {
         '모두가 가능한 시간대가 없어요. 날짜를 다시 정할게요 다시 체크해주세요!'
 }
 
+// 메뉴 한 사람 상한(Socket menu-limit). 메뉴판 화면이 서버에 보내기 전에도 같은 문구를 쓴다
+export const MENU_PICK_LIMIT = 3
+export const MENU_LIMIT_COPY = `메뉴는 ${MENU_PICK_LIMIT}개까지 고를 수 있어요.`
+
 const ACTION_REJECTED_COPY: Record<string, string> = {
     locked: '모두 준비해서 지금은 바꿀 수 없어요.',
+    'menu-limit': MENU_LIMIT_COPY,
     'search-failed': '식당을 찾지 못했어요. 다시 검색해 주세요.',
     'server-error': '요청을 처리하지 못했어요. 잠시 후 다시 시도해 주세요.'
 }

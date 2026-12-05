@@ -7,6 +7,8 @@ import { LoadingSkeleton, SkeletonBlock } from '@/components/shared/Skeleton'
 import { useResolvedPlace } from '@/hooks/useResolvedPlace'
 import { useAuthStore } from '@/store'
 import { isAiRecommended, menuPlaceOf } from '@/lib/menuRecommendation'
+import { MENU_LIMIT_COPY, MENU_PICK_LIMIT } from '@/lib/roomNotice'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 
 export interface MenuRecommendationDto {
     code: number
@@ -108,11 +110,20 @@ export function MenuPage() {
         }
     }, [socket])
 
+    // 이미 3개 골랐으면 새 메뉴는 서버에 보내지 않고 바로 알린다. 고른 것을 다시 눌러 취소하는 것은 된다
+    const [limitNotice, setLimitNotice] = useState<string | null>(null)
     const handleSelectPeople = (index: number) => {
-        socket?.emit(
-            'pick-menu',
-            withSeq({ menuId: menuRecommendations[index].label })
-        )
+        const target = menuRecommendations[index]
+        const mine = (m: MenuRecommendation) =>
+            userId != null && (m.selectedUsers ?? []).includes(userId)
+        if (
+            !mine(target) &&
+            menuRecommendations.filter(mine).length >= MENU_PICK_LIMIT
+        ) {
+            setLimitNotice(MENU_LIMIT_COPY)
+            return
+        }
+        socket?.emit('pick-menu', withSeq({ menuId: target.label }))
     }
 
     const setMenuPerUserSelections = (data: MenuPickUpdate) => {
@@ -215,6 +226,10 @@ export function MenuPage() {
                     />
                 ))}
             </div>
+            <ActionToast
+                message={limitNotice}
+                onClose={() => setLimitNotice(null)}
+            />
         </>
     )
 }
