@@ -68,7 +68,7 @@ export function OnboardingButton() {
     }
     return (
         <>
-            {/* 대기실은 버튼 위에 준비한 인원을 늘 보인다(시안 '현재 대기중인 친구 1/3') */}
+            {/* 대기실은 버튼 위에 준비한 인원을 늘 보인다(시안 '현재 대기중인 친구 1/3', 지금은 '준비한 친구 1/3명') */}
             {routeStage === 'waiting' && participantCount > 0 && (
                 <p
                     aria-live="polite"
