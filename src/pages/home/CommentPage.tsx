@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { PostCard, CommentList, ChatInput, TagRequestPanel } from '@/components'
+import { PostCard, CommentList, TagRequestPanel } from '@/components'
+import { CommentInput } from '@/components/features/home/comment/CommentInput'
 import { useHeader, useBottomNav } from '@/hooks'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import {
@@ -26,7 +27,12 @@ export function CommentPage() {
     const { postId } = useParams()
     const { userId } = useAuthStore()
     const [newMessage, setNewMessage] = useState('')
-    const [replyCommentId, setReplyCommentId] = useState<number | null>(null)
+    // 답글 대상. 이름은 입력칸 위 "OO님에게 답글 다는 중" 표시에 쓴다(AX-02)
+    const [replyTarget, setReplyTarget] = useState<{
+        commentId: number
+        name: string
+    } | null>(null)
+    const inputRef = useRef<HTMLInputElement>(null)
     // 글 고치기에서 돌아오면 결과 안내를 띄운다
     const location = useLocation()
     const [toast, setToast] = useState<string | null>(
@@ -39,10 +45,9 @@ export function CommentPage() {
             navigate(location.pathname, { replace: true, state: null })
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [])
+    // 새 댓글이 목록에 보일 때까지 "보내는 중"을 유지한다(FL-07). onSuccess 가 돌려준 약속을 기다린다
     const { mutate: sendMessage, isPending: isSending } = useCommentArticle(
-        () => {
-            refetch()
-        },
+        () => refetch(),
         () => {
             setToast('댓글을 남기지 못했어요. 잠시 후 다시 시도해 주세요.')
         }
@@ -55,14 +60,6 @@ export function CommentPage() {
             resetBottomNav()
         }
     }, [])
-
-    const handleKeyPress = (e: React.KeyboardEvent) => {
-        // 한글 조합 중 Enter는 조합 확정용이라 보내지 않는다(마지막 글자가 한 번 더 전송되는 문제).
-        if (e.nativeEvent.isComposing || e.keyCode === 229) return
-        if (e.key === 'Enter') {
-            handleSendMessage()
-        }
-    }
 
     const {
         data: commentsData,
@@ -93,30 +90,26 @@ export function CommentPage() {
             setTotalCommentCount(commentsData.filter(c => !c.deleted).length)
         }
     }, [commentsData])
+    // 보내는 동안 글은 입력칸에 남겨 두고(잠금) 성공하면 비운다. 실패하면 글과 답글 대상이 그대로 남아
+    // 다시 보내면 된다. 그래서 보내는 중에 쓴 두 번째 댓글이 조용히 버려지는 일이 없다(FL-07).
     const handleSendMessage = () => {
         const content = newMessage.trim()
         if (!content || isSending) return
-        const draft = { text: newMessage, replyCommentId }
         sendMessage(
             {
                 articleId: Number(postId),
                 comment: {
                     content,
-                    parentCommentId: replyCommentId ?? undefined
+                    parentCommentId: replyTarget?.commentId ?? undefined
                 }
             },
             {
-                // 실패하면 쓰던 글과 답글 대상을 되돌린다. 그 사이 새로 쓰기 시작했다면 덮어쓰지 않는다.
-                onError: () => {
-                    setNewMessage(current => (current ? current : draft.text))
-                    setReplyCommentId(current =>
-                        current === null ? draft.replyCommentId : current
-                    )
+                onSuccess: () => {
+                    setNewMessage('')
+                    setReplyTarget(null)
                 }
             }
         )
-        setNewMessage('')
-        setReplyCommentId(null)
     }
 
     const { mutate: deleteComment, isPending: isDeleting } =
@@ -157,10 +150,31 @@ export function CommentPage() {
         setToast
     )
 
+    // 답글을 누르면 입력칸으로 초점을 옮겨 키보드가 바로 올라오게 한다(AX-02).
+    // iOS 는 사용자 동작 안에서 바로 focus() 해야 키보드가 열리므로 여기서 부른다.
     const handleReply = (commentId: number, authorUsername: string) => {
-        setReplyCommentId(commentId)
+        if (isSending) return
+        setReplyTarget({ commentId, name: authorUsername })
         setNewMessage(`@${authorUsername} `)
+        inputRef.current?.focus()
     }
+    const cancelReply = () => {
+        const mention = replyTarget ? `@${replyTarget.name} ` : ''
+        setReplyTarget(null)
+        // 넣어 준 '@이름 '만 남아 있으면 같이 지운다. 직접 쓴 글은 그대로 둔다
+        setNewMessage(current =>
+            mention && current.startsWith(mention)
+                ? current.slice(mention.length)
+                : current
+        )
+        inputRef.current?.focus()
+    }
+    // 답글 이름을 넣은 뒤 글자 칸 끝으로 커서를 옮긴다
+    useEffect(() => {
+        const el = inputRef.current
+        if (!replyTarget || !el || document.activeElement !== el) return
+        el.setSelectionRange(el.value.length, el.value.length)
+    }, [replyTarget])
 
     return (
         <div className="flex flex-col gap-32 pt-16">
@@ -247,11 +261,14 @@ export function CommentPage() {
                             )
                         )}
                     </section>
-                    <ChatInput
-                        newMessage={newMessage}
-                        setNewMessage={setNewMessage}
-                        handleKeyPress={handleKeyPress}
-                        handleSendMessage={handleSendMessage}
+                    <CommentInput
+                        inputRef={inputRef}
+                        value={newMessage}
+                        onChange={setNewMessage}
+                        onSubmit={handleSendMessage}
+                        sending={isSending}
+                        replyTo={replyTarget?.name ?? null}
+                        onCancelReply={cancelReply}
                     />
                 </>
             )}
