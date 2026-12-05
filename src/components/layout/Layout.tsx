@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import {
+    Suspense,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ReactNode
+} from 'react'
 import {
     Outlet,
     useLocation,
@@ -22,6 +29,7 @@ import { sessionRestoreNotice } from '@/lib/sessionNotice'
 import { takeResumePath } from '@/lib/resumeAfterLogin'
 import { useRouteEnter } from '@/hooks/useRouteEnter'
 import { hidesBottomNav, hidesHeader } from '@/lib/routeChrome'
+import { RouteFallback } from './RouteFallback'
 import { appUpdate, shouldReloadOnNavigate } from '@/lib/appUpdate'
 import { UPDATE_NOTICE_COPY } from '@/lib/serviceWorkerRegistration'
 
@@ -131,6 +139,7 @@ export function Layout() {
             navigate('/onboarding', { replace: true })
     }, [agreements?.allRequiredAgreed, onboarded, location.pathname, navigate])
     const notice = useNoticeStore(s => s.message)
+    const [contentShown, setContentShown] = useState(false)
     // 대기실·완료 화면 바탕은 흰색(시안 1881:13900, 1983:7358). 투표 단계는 회색 그대로
     const whitePage =
         /^\/(announcement|invitation)\/(waiting|finish)(\/|$)/.test(
@@ -147,13 +156,39 @@ export function Layout() {
             <main
                 ref={mainRef}
                 className="relative flex-1 overflow-x-hidden overflow-y-auto px-20 pb-[var(--bottom-nav-height,5.625rem)]">
-                <Outlet />
+                {/* 화면 코드를 받는 동안에도 머리줄과 뼈대를 먼저 그린다(PF-03) */}
+                <Suspense
+                    fallback={<RouteFallback pathname={location.pathname} />}>
+                    <ContentShown onShown={setContentShown}>
+                        <Outlet />
+                    </ContentShown>
+                </Suspense>
             </main>
             {/* Bottom Navigation */}
-            {!hidesBottomNav(location.pathname) && <BottomNavigation />}
+            {/* 화면이 그려진 뒤에 그린다. 화면 코드를 받는 동안 탭 글자를 먼저 그리면 웹 글꼴을 먼저 받기 시작해
+                느린 망에서 내용이 1초 늦어졌다(RouteFallback 참고). 그려진 화면과 같은 프레임에 나타난다. */}
+            {!hidesBottomNav(location.pathname) && contentShown && (
+                <BottomNavigation />
+            )}
             {/* 화면을 옮긴 뒤에도 보여야 하는 안내(광고성 정보 수신 결과, 홈 숨기기 되돌리기 등).
                 안내가 있을 때만 그린다. 늘 두면 화면마다 알림 상자(role=status)가 하나 더 생긴다. */}
             {notice && <GlobalNotice />}
         </div>
     )
+}
+
+// 안쪽 화면이 실제로 그려졌는지 알린다. 화면 코드를 기다리는(Suspense) 동안에는 이 효과가 돌지 않는다.
+// 그려지면 같은 프레임 안(그리기 전)에 알리므로 하단 탭이 화면과 함께 나타난다.
+function ContentShown({
+    onShown,
+    children
+}: {
+    onShown: (shown: boolean) => void
+    children: ReactNode
+}) {
+    useLayoutEffect(() => {
+        onShown(true)
+        return () => onShown(false)
+    }, [onShown])
+    return children
 }
