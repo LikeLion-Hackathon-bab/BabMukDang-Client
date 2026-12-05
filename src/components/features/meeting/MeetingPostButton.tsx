@@ -17,10 +17,12 @@ export function MeetingPostButton({ meeting }: { meeting: MeetingResponse }) {
     const { data: friendMeals, refetch } = useFriendMeals()
     const inputRef = useRef<HTMLInputElement>(null)
     const [error, setError] = useState('')
+    // 사진을 확인하고 친구 목록을 받는 동안은 다시 누르지 못하게 한다
+    const [busy, setBusy] = useState(false)
 
     const open = () => {
         const input = inputRef.current
-        if (!input) return
+        if (!input || busy) return
         // 같은 사진을 다시 골라도 change 가 일어나도록 비운다
         input.value = ''
         input.click()
@@ -28,13 +30,15 @@ export function MeetingPostButton({ meeting }: { meeting: MeetingResponse }) {
 
     const onChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
         const file = e.target.files?.[0]
-        if (!file) return
+        if (!file || busy) return
         setError('')
+        setBusy(true)
         try {
             checkPickedFile(file)
             await checkPickedImageReadable(file)
         } catch (err) {
             setError((err as Error).message)
+            setBusy(false)
             return
         }
         // 친구 목록을 아직 못 받았으면 한 번 받아 본다. 실패해도 태그만 비운 채 간다
@@ -51,6 +55,7 @@ export function MeetingPostButton({ meeting }: { meeting: MeetingResponse }) {
         )
         setMethod('ALBUM')
         setImage(file)
+        setBusy(false)
         navigate('/upload')
     }
 
@@ -59,8 +64,10 @@ export function MeetingPostButton({ meeting }: { meeting: MeetingResponse }) {
             <button
                 type="button"
                 onClick={open}
-                className="text-body1-semibold bg-primary-main min-h-48 w-full rounded-full text-white">
-                같이 먹은 밥 인증 올리기
+                disabled={busy}
+                aria-busy={busy}
+                className="text-body1-semibold bg-primary-main min-h-48 w-full rounded-full text-white disabled:opacity-60">
+                {busy ? '올릴 준비 중…' : '같이 먹은 밥 인증 올리기'}
             </button>
             <p className="text-caption-medium text-gray-6 break-keep">
                 함께한 친구 태그와 식당을 미리 채워 둘게요.

@@ -136,4 +136,16 @@ describe('밥약 완료 뒤 인증 올리기', () => {
             ).toBeNull()
         )
     })
+
+    it('사진을 고른 뒤 준비하는 동안 버튼을 막는다', async () => {
+        renderWith(done)
+        const file = new File(['x'], 'bob.jpg', { type: 'image/jpeg' })
+        fireEvent.change(screen.getByTestId('meeting-post-input'), {
+            target: { files: [file] }
+        })
+        const busy = screen.getByRole('button', { name: '올릴 준비 중…' })
+        expect((busy as HTMLButtonElement).disabled).toBe(true)
+        expect(busy.getAttribute('aria-busy')).toBe('true')
+        await screen.findByText('올리기 화면')
+    })
 })
