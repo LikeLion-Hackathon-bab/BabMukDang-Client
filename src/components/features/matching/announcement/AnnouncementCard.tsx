@@ -36,7 +36,7 @@ export function AnnouncementCard({
             ref={currentIndex === index ? cardRef : null}
             // 옆 카드는 흐리게 보이는 미리보기다. 이름은 바깥 버튼의 aria-label이 주고, 안 내용은 비활성으로 둔다
             inert={!isActive}
-            // 높이를 고정하면 메시지가 3줄 이상일 때 '함께 하는 친구' 줄이 잘린다. 최소 높이만 둔다
+            // 높이를 고정하면 메시지가 3줄 이상일 때 '함께하는 친구' 줄이 잘린다. 최소 높이만 둔다
             className={`shadow-drop-1 rounded-16 flex min-h-353 w-full flex-col items-center justify-between gap-12 bg-white px-12 py-8 transition-all duration-200 ${
                 isActive ? 'cursor-pointer hover:shadow-lg' : 'cursor-pointer'
             }`}>
@@ -125,12 +125,12 @@ export function AnnouncementCard({
             <div className="flex w-full flex-col gap-8">
                 {/* Participants */}
                 <span className="text-caption-medium text-gray-5">
-                    함께 하는 친구
+                    함께하는 친구
                 </span>
 
                 <div
                     role="group"
-                    aria-label="함께 하는 친구"
+                    aria-label="함께하는 친구"
                     className="rounded-20 border-primary-200 min-h-40 border p-8">
                     {announcement.participants.length === 0 ? (
                         // 참여자가 없으면 빈 테두리만 보여 고장 난 것처럼 보였다. 나의 공고 카드와 같은 문구로 알려 준다

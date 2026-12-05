@@ -1,6 +1,9 @@
 import { Component, type ErrorInfo, type ReactNode } from 'react'
 
-import { CardPlateGraphic } from '@/assets/graphics'
+import { DishIcon } from '@/assets/icons'
+import { COLORS } from '@/constants/colors'
+
+import { buttonClass } from './buttonStyle'
 
 interface ErrorBoundaryProps {
     children: ReactNode
@@ -43,9 +46,12 @@ export class ErrorBoundary extends Component<
             <main
                 role="alert"
                 className="bg-gray-1 flex min-h-screen w-full flex-col items-center justify-center gap-24 px-20">
-                <CardPlateGraphic
+                {/* 초대장 카드용 파란 접시 대신 앱 탭의 밥그릇을 주황 계열로(DS-20) */}
+                <DishIcon
                     aria-hidden="true"
-                    className="h-auto w-140 max-w-full"
+                    className="size-64"
+                    strokecolor={COLORS.primary300}
+                    bgcolor={COLORS.primary100}
                 />
                 <div className="flex flex-col items-center gap-8 text-center">
                     <h1 className="text-title2-semibold text-black">
@@ -61,18 +67,14 @@ export class ErrorBoundary extends Component<
                     <button
                         type="button"
                         onClick={this.handleReload}
-                        className="rounded-12 bg-primary-700 flex w-full items-center justify-center py-14">
-                        <span className="text-title2-semibold text-white">
-                            새로고침하기
-                        </span>
+                        className={`w-full ${buttonClass({ color: 'primary', size: 'lg' })}`}>
+                        <span>새로고침하기</span>
                     </button>
                     <button
                         type="button"
                         onClick={this.handleGoHome}
-                        className="rounded-12 bg-gray-2 flex w-full items-center justify-center py-14">
-                        <span className="text-title2-semibold text-gray-6">
-                            홈으로 가기
-                        </span>
+                        className={`w-full ${buttonClass({ color: 'weak', size: 'lg' })}`}>
+                        <span>홈으로 가기</span>
                     </button>
                 </div>
             </main>

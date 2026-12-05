@@ -94,7 +94,7 @@ export function RestaurantCard({
                             restaurant.place_name ? undefined : '이름 없는 식당'
                         }
                         onClick={() => onClick(restaurant)}
-                        className="text-body1-bold min-w-0 text-left break-words text-black after:absolute after:inset-0 after:rounded-lg after:content-['']">
+                        className="text-body1-bold line-clamp-2 min-w-0 text-left text-black after:absolute after:inset-0 after:rounded-lg after:content-['']">
                         {restaurant.place_name}
                     </button>
                     {restaurant.pinned && (
@@ -144,7 +144,7 @@ export function RestaurantCard({
                                     {formatDistance(restaurant.distance)}{' '}
                                 </span>
                             )}
-                        <span className="text-caption-medium text-gray-5 min-w-0 break-words">
+                        <span className="text-caption-medium text-gray-5 line-clamp-2 min-w-0">
                             {restaurant.road_address_name ||
                                 restaurant.address_name}
                         </span>

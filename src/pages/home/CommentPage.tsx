@@ -20,6 +20,7 @@ import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
 import { MealSuggestionCard } from '@/components/features/home/post/MealSuggestionCard'
 import { useMyTagRemoval } from '@/components/features/home/post/TagRequestPanel'
 import { useAuthStore } from '@/store'
+import { useConfirm } from '@/components/shared/useConfirm'
 type TreeComment = ReturnType<typeof buildCommentTree>[number]
 export function CommentPage() {
     const { resetHeader, setTitle } = useHeader()
@@ -119,9 +120,16 @@ export function CommentPage() {
             },
             () => setToast('댓글을 삭제하지 못했어요. 다시 시도해 주세요.')
         )
-    const handleDeleteComment = (commentId: number) => {
+    const { ask, dialog: confirmDialog } = useConfirm()
+    const handleDeleteComment = async (commentId: number) => {
         if (isDeleting) return
-        if (!window.confirm('댓글을 삭제할까요?')) return
+        const ok = await ask({
+            title: '댓글을 삭제할까요?',
+            description: '삭제한 댓글은 되돌릴 수 없어요.',
+            confirmText: '삭제하기',
+            danger: true
+        })
+        if (!ok) return
         deleteComment({ commentId })
     }
 
@@ -147,7 +155,8 @@ export function CommentPage() {
     const removeMyTag = useMyTagRemoval(
         article?.articleId ?? 0,
         article?.authorId ?? 0,
-        setToast
+        setToast,
+        ask
     )
 
     // 답글을 누르면 입력칸으로 초점을 옮겨 키보드가 바로 올라오게 한다(AX-02).
@@ -273,6 +282,7 @@ export function CommentPage() {
                 </>
             )}
             {reportUi}
+            {confirmDialog}
             <CommentToast
                 message={toast}
                 onClose={() => setToast(null)}
