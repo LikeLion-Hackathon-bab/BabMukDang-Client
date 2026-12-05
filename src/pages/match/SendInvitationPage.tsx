@@ -319,7 +319,8 @@ export function SendInvitationPage() {
                 editDisabled={locked}
             />
             {/* 보내기 버튼: 안내 문구가 늘어도 버튼이 화면 밖·하단 내비 뒤로 밀리지 않게 아래에 붙인다(15번 검증 결함 2) */}
-            <div className="bg-gray-1 sticky bottom-0 flex flex-col gap-8 pt-8 pb-20">
+            {/* 위쪽 16px 을 바탕색으로 흐리게 덮어, 카드가 버튼 영역 밑으로 이어진다는 걸 보인다(잘린 것처럼 보이던 DV1-14, DS-26) */}
+            <div className="bg-gray-1 before:from-gray-1 sticky bottom-0 flex flex-col gap-8 pt-8 pb-20 before:pointer-events-none before:absolute before:inset-x-0 before:-top-16 before:h-16 before:bg-gradient-to-t before:to-transparent before:content-['']">
                 {(notice || precheck || !trimmed) && (
                     <p
                         role="alert"

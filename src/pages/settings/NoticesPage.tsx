@@ -12,14 +12,14 @@ function NoticeItem({ notice }: { notice: Notice }) {
     const [open, setOpen] = useState(false)
     const bodyId = `notice-${notice.id}`
     return (
-        <li className="border-gray-2 border-b">
+        <li className="border-gray-2 border-b last:border-b-0">
             <h2>
                 <button
                     type="button"
                     aria-expanded={open}
                     aria-controls={bodyId}
                     onClick={() => setOpen(v => !v)}
-                    className="flex min-h-52 w-full items-center justify-between gap-12 px-20 py-12 text-left">
+                    className="flex min-h-52 w-full items-center justify-between gap-12 px-16 py-12 text-left">
                     <span className="flex min-w-0 flex-col gap-4">
                         <span className="text-body1-medium break-keep text-black">
                             {notice.title}
@@ -50,7 +50,7 @@ function NoticeItem({ notice }: { notice: Notice }) {
             <div
                 id={bodyId}
                 hidden={!open}
-                className="text-body2-medium text-gray-7 px-20 pb-16 break-words whitespace-pre-line">
+                className="text-body2-medium text-gray-7 px-16 pb-16 break-words whitespace-pre-line">
                 {notice.body}
             </div>
         </li>
@@ -68,7 +68,7 @@ export function NoticesPage({ notices = NOTICES }: { notices?: Notice[] }) {
             </p>
         )
     return (
-        <ul className="w-app -ml-20 bg-white">
+        <ul className="rounded-12 mt-12 mb-24 overflow-hidden bg-white">
             {notices.map(n => (
                 <NoticeItem
                     key={n.id}
