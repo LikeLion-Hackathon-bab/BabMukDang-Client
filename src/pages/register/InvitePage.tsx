@@ -27,14 +27,15 @@ export function InvitePage() {
     const navigate = useNavigate()
     const [params] = useSearchParams()
     const code = normalizeInviteCode(params.get('code'))
-    const loggedIn = Boolean(useAuthStore.getState().accessToken)
+    // 저장된 토큰이 없어도 refresh 쿠키로 로그인이 되살아날 수 있어 상태를 구독한다
+    const loggedIn = useAuthStore(s => Boolean(s.accessToken))
 
     useEffect(() => {
         if (!loggedIn) return
         if (code) savePendingReferralCode(code)
         navigate('/profile', { replace: true })
         // eslint-disable-next-line react-hooks/exhaustive-deps
-    }, [])
+    }, [loggedIn])
 
     const preview = useQuery({
         queryKey: ['referral-preview', code],

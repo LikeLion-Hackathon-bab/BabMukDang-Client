@@ -21,9 +21,13 @@ vi.mock('@/assets/icons', async () => {
 })
 const auth = vi.hoisted(() => ({ token: null as string | null }))
 vi.mock('@/store', () => ({
-    useAuthStore: Object.assign(() => ({}), {
-        getState: () => ({ accessToken: auth.token, logout: () => {} })
-    })
+    useAuthStore: Object.assign(
+        (select: (s: { accessToken: string | null }) => unknown) =>
+            select({ accessToken: auth.token }),
+        {
+            getState: () => ({ accessToken: auth.token, logout: () => {} })
+        }
+    )
 }))
 
 import { InvitePage } from './InvitePage'

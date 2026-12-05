@@ -1,8 +1,14 @@
 // 초대 링크(/invite?code=) 도착 화면 문구(A-08). 화면은 pages/register/InvitePage.
+import { isPublicTermsPath } from './termsGuard'
+
 export const INVITE_LANDING_PATH = '/invite'
 
 export const isInviteLandingPath = (pathname: string) =>
     pathname.replace(/\/+$/, '') === INVITE_LANDING_PATH
+
+/** 로그인이 풀려도 로그인 화면으로 보내지 않는 화면: 약관 보기, 초대 링크 도착 화면 */
+export const opensWithoutLogin = (pathname: string) =>
+    isPublicTermsPath(pathname) || isInviteLandingPath(pathname)
 
 /** 링크에 붙은 코드를 서버 모양(대문자·영숫자)으로. 모양이 다르면 null */
 export function normalizeInviteCode(raw: string | null): string | null {
