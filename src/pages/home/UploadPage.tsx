@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useNavigationType } from 'react-router-dom'
 
 import { useArticleStore } from '@/store'
 import { useBottomNav, useHeader } from '@/hooks'
@@ -9,6 +9,9 @@ import { mealTimeMap, mealTimeNow, mealTimeTextArr } from '@/constants/post'
 import { useFriendMeals } from '@/query/friendsQuery'
 
 export function UploadPage() {
+    // 2단계(식당 찾기)에서 뒤로 돌아온 것(POP)이면 고른 값을 그대로 둔다. 새로 들어왔을 때만 비운다(FL-05).
+    const navType = useNavigationType()
+    const [returning] = useState(() => navType === 'POP')
     const {
         image: imageFile,
         mealDate,
@@ -55,8 +58,15 @@ export function UploadPage() {
 
     type MealTime = keyof typeof mealTimeMap
 
-    // 밥약에서 이어 올리면 약속 끼니로, 아니면 지금 한국 시각 끼니로 시작한다(D-01, D-04)
+    // 2단계에서 뒤로 돌아왔으면 고른 끼니를 그대로 둔다(FL-05). 밥약에서 이어 올리면 약속 끼니로,
+    // 아니면 지금 한국 시각 끼니로 시작한다(D-01, D-04)
     const [mealTimeNumber, setMealTimeNumber] = useState<number>(() => {
+        if (returning) {
+            const i = mealTimeTextArr.findIndex(
+                t => mealTimeMap[t as MealTime] === mealTime
+            )
+            if (i >= 0) return i
+        }
         const fromDraft = mealTimeTextArr.findIndex(
             text => mealTimeMap[text as MealTime] === draft?.mealTime
         )
@@ -71,8 +81,11 @@ export function UploadPage() {
         hideBottomNav()
         setTitle('사진 업로드')
         // 이전 업로드에서 고른 태그·공개 범위가 남지 않게 비운다. 밥약에서 이어 왔으면 함께한 친구로 채운다(D-01).
-        setTaggedMemberIds(draft?.taggedMemberIds ?? [])
-        setVisibility('FRIENDS')
+        // 2단계에서 돌아온 때는 고른 값을 그대로 둔다(FL-05).
+        if (!returning) {
+            setTaggedMemberIds(draft?.taggedMemberIds ?? [])
+            setVisibility('FRIENDS')
+        }
         return () => {
             showBottomNav()
             resetHeader()
@@ -246,8 +259,8 @@ function UploadButton({ disabled }: { disabled?: boolean }) {
     }
 
     return (
+        // 기록을 바꾸지 않고 쌓는다. 2단계에서 뒤로 가면 이 화면으로 돌아온다(FL-05)
         <Link
-            replace
             to="/search-restaurant"
             className="w-full">
             <MutalButton

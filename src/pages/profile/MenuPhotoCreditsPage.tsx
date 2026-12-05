@@ -159,6 +159,8 @@ export function MenuPhotoCreditsPage() {
                 <span className="sr-only">메뉴 이름으로 찾기</span>
                 <input
                     type="search"
+                    autoComplete="off"
+                    enterKeyHint="search"
                     value={keyword}
                     onChange={e => setKeyword(e.target.value)}
                     placeholder="메뉴 이름으로 찾기"

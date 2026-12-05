@@ -1,5 +1,6 @@
 import { DeleteCircleIcon, SearchIcon } from '@/assets/icons'
 import { useRef, useState } from 'react'
+import { isSubmitEnter } from '@/lib/imeEnter'
 
 export function SearchInput({
     handleSearch,
@@ -21,9 +22,9 @@ export function SearchInput({
         inputRef.current?.focus()
     }
 
-    // Enter 키로 메시지 전송
+    // Enter 로 검색. 한글 조합 확정 Enter 는 넘겨서 같은 검색어로 두 번 요청하지 않는다(AX-11)
     const handleKeyPress = (e: React.KeyboardEvent) => {
-        if (e.key === 'Enter' && !e.shiftKey) {
+        if (isSubmitEnter(e)) {
             e.preventDefault()
             handleSearch(searchKeyword)
         }
@@ -33,10 +34,13 @@ export function SearchInput({
             className={`shadow-drop-1 z-10 flex w-full items-center justify-between rounded-full bg-white px-16 py-8 ${className}`}>
             <input
                 ref={inputRef}
-                type="text"
+                // 모바일 키보드에 '검색' 키를 띄운다(AX-10). 브라우저 자체 지우기(x)는 아래 버튼과 겹쳐 숨긴다
+                type="search"
+                enterKeyHint="search"
+                autoComplete="off"
                 placeholder={placeholder}
                 aria-label={placeholder ?? '검색어'}
-                className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 bg-transparent focus:outline-none"
+                className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 appearance-none bg-transparent focus:outline-none [&::-webkit-search-cancel-button]:hidden"
                 value={searchKeyword}
                 onChange={e => setSearchKeyword(e.target.value)}
                 onKeyDown={handleKeyPress}

@@ -467,6 +467,7 @@ export function ProfileEditPage() {
                         label="이름"
                         value={name}
                         max={6}
+                        autoComplete="nickname"
                         onChange={v => setName(cutText(v, 6))}
                         placeholder="이름을 입력해 주세요."
                     />
@@ -591,7 +592,8 @@ function TextField({
     value,
     max,
     onChange,
-    placeholder
+    placeholder,
+    autoComplete = 'off'
 }: {
     id: string
     label: string
@@ -599,6 +601,7 @@ function TextField({
     max: number
     onChange: (value: string) => void
     placeholder: string
+    autoComplete?: string
 }) {
     return (
         <div className="flex flex-col">
@@ -613,6 +616,8 @@ function TextField({
                 type="text"
                 value={value}
                 maxLength={max}
+                autoComplete={autoComplete}
+                enterKeyHint="done"
                 onChange={e => onChange(e.target.value)}
                 placeholder={placeholder}
                 aria-describedby={`${id}Count`}

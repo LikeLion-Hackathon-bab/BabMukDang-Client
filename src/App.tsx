@@ -10,18 +10,13 @@ import { HomePage } from '@/pages/navigation/HomePage'
 import { StartRegisterPage } from '@/pages/register/StartRegisterPage'
 import { Layout, RegisterLayout } from '@/components'
 import { register } from '@/lib/serviceWorkerRegistration'
-import { lazy, Suspense, useEffect, type ComponentType } from 'react'
+import { lazy, Suspense, useEffect } from 'react'
+import { lazyPage } from '@/lib/lazyPage'
+import { isRegisterPath } from '@/lib/onboardingGuard'
 import { EmptyState } from '@/components/shared/EmptyState'
 
 // 첫 화면(홈·로그인) 밖의 페이지는 경로에 처음 들어갈 때 받는다. 서비스워커가 모든 청크를 미리 캐시하므로
 // 설치 뒤에는 네트워크 없이 바로 열린다. 페이지 파일은 이름 있는 export 라 default 로 감싼다.
-function lazyPage<K extends string>(
-    load: () => Promise<Record<K, ComponentType>>,
-    name: K
-) {
-    return lazy(() => load().then(m => ({ default: m[name] })))
-}
-
 // 매칭 대기실 틀(OnboardingLayout)도 지연 로딩한다. 틀이 소켓 연결(SocketContext·socket.io)을 들고 있어
 // 첫 화면(홈·로그인) 묶음에서 빼면 첫 화면이 그만큼 가벼워진다(CQ-7).
 // 단계 페이지는 틀이 그려진 뒤에야 요청되므로, 알림·초대 링크로 대기실에 바로 들어오면 틀 → 페이지 순서로 두 번 기다린다.
@@ -298,6 +293,41 @@ const queryClient = new QueryClient({
         }
     }
 })
+// 하단 탭 화면(홈은 첫 묶음에 있다). 처음 누를 때 청크를 받느라 0.8~1초 반응이 없던 것을 막는다(PF-04).
+const TAB_PAGES = [MatchingPage, MeetingPage, ProfilePage]
+
+// 첫 화면을 다 받고 조금 뒤 한가해지면 탭 화면 코드를 미리 받는다(약 gz 40KB).
+// 바로 받으면 지금 화면의 청크·데이터·글꼴과 대역을 나눠 오히려 첫 화면이 늦어진다(측정: 내용이 1.2초 늦음).
+// 그래서 load 뒤 3초를 두고, 그다음 한가한 때(requestIdleCallback)에 받는다.
+// 로그인·가입 화면에서는 탭으로 갈 일이 없어 받지 않고, 데이터 절약 모드에서도 받지 않는다.
+const PRELOAD_DELAY_MS = 3000
+function preloadTabPagesWhenIdle() {
+    const conn = (
+        navigator as Navigator & { connection?: { saveData?: boolean } }
+    ).connection
+    if (conn?.saveData) return () => {}
+    let timer = 0
+    let idle = 0
+    const run = () => {
+        if (isRegisterPath(window.location.pathname)) return
+        TAB_PAGES.forEach(p => p.preload())
+    }
+    const schedule = () => {
+        timer = window.setTimeout(() => {
+            if (typeof window.requestIdleCallback === 'function')
+                idle = window.requestIdleCallback(run, { timeout: 3000 })
+            else run()
+        }, PRELOAD_DELAY_MS)
+    }
+    if (document.readyState === 'complete') schedule()
+    else window.addEventListener('load', schedule, { once: true })
+    return () => {
+        window.removeEventListener('load', schedule)
+        window.clearTimeout(timer)
+        if (idle) window.cancelIdleCallback(idle)
+    }
+}
+
 // 데이터 라우터로 감싼다(DS-16). 기존 <Routes> 표는 그대로 두고, 작성 중 나가기 확인(useBlocker)을
 // 쓰려면 createBrowserRouter 가 필요하다. 모든 주소를 이 한 경로가 받아 아래 표로 넘긴다.
 function AppRoutes() {
@@ -667,6 +697,7 @@ function App() {
     useEffect(() => {
         register()
     }, [])
+    useEffect(() => preloadTabPagesWhenIdle(), [])
     return (
         <QueryClientProvider client={queryClient}>
             <RouterProvider router={router} />
