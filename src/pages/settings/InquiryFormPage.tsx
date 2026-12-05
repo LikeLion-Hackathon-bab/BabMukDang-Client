@@ -21,6 +21,7 @@ import {
     type InquiryField
 } from './inquiryForm'
 import { useSubScreen } from './useSubScreen'
+import { isSubmitEnter } from '@/lib/imeEnter'
 
 export const INQUIRY_SENT_NOTICE =
     '문의를 보냈어요. 답변이 오면 내 문의 내역에서 볼 수 있어요.'
@@ -200,6 +201,12 @@ export function InquiryFormPage({
                     id="inquiry-title"
                     autoComplete="off"
                     enterKeyHint="next"
+                    onKeyDown={e => {
+                        // '다음' 키는 form 을 바로 보내지 않고 내용 칸으로 넘어간다(빈 내용 오류가 미리 뜨지 않게)
+                        if (!isSubmitEnter(e)) return
+                        e.preventDefault()
+                        refs.content.current?.focus()
+                    }}
                     ref={refs.title}
                     value={draft.title}
                     maxLength={TITLE_MAX * 2}
