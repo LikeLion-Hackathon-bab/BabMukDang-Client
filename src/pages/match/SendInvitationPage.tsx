@@ -19,6 +19,7 @@ import {
     useSendInvitation
 } from '@/query/invitationQuery'
 import { useFriendMeals } from '@/query/friendsQuery'
+import { useLeaveGuard } from '@/components/shared/useLeaveGuard'
 import { GROUP_INVITEE_MAX, GROUP_INVITEE_MIN } from '@/apis/invitation'
 import { useAuthStore } from '@/store'
 import { useNoticeStore } from '@/store/noticeStore'
@@ -31,6 +32,7 @@ import {
     clearInviteDraft,
     peekInviteDraft
 } from '@/components/features/matching/invitation/sendFlow'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 // 보낸 뒤 토스트 문구
 export function sentNotice(isGroup: boolean, count: number, name?: string) {
@@ -137,6 +139,11 @@ export function SendInvitationPage() {
     const [editText, setEditText] = useState<string>(
         () => (fromMatching && peekInviteDraft()) || '같이 밥 먹을래?'
     )
+    // 문구를 고쳤으면 나가기 전에 묻는다(DS-16). 디자인 고르기만 한 건 묻지 않는다.
+    const initialText = useRef(editText)
+    const leaveGuard = useLeaveGuard(
+        editText.trim() !== initialText.current.trim()
+    )
     const [params] = useSearchParams()
     const groupTargets = isGroup ? parseGroupTargets(params.get('to')) : []
     const friends = useFriendMeals()
@@ -192,6 +199,7 @@ export function SendInvitationPage() {
         )
         // 매칭 화면에서 왔으면 뒤로 가서 그 자리(탭·스크롤)로 돌아간다. 같은 화면이 기록에 두 번 쌓이지 않는다.
         // 주소로 바로 들어왔으면 돌아갈 곳이 없으니 이 화면을 매칭 > 초대장 탭으로 바꾼다.
+        leaveGuard.release()
         if (!mounted.current) return
         if (fromMatching) navigate(-1)
         else navigate(AFTER_SEND_PATH, { replace: true })
@@ -249,6 +257,7 @@ export function SendInvitationPage() {
     return (
         <div
             className={`flex h-full w-full flex-col justify-between gap-20 overflow-y-auto pt-20`}>
+            {leaveGuard.dialog}
             {/* 보이는 제목이 없는 화면이라 화면낭독기용 제목을 둔다(A5) */}
             <h1 className="sr-only">
                 {isGroup ? '그룹 초대장 보내기' : '초대장 보내기'}
@@ -311,12 +320,21 @@ export function SendInvitationPage() {
                         locked || Boolean(precheck) || !trimmed || blocked
                     }
                     aria-busy={locked}
-                    className="rounded-12 min-h-44 bg-black p-12 text-white disabled:opacity-50"
+                    // 보내는 중에는 색을 두고 글자만 바꾼다. 보낼 수 없을 때만 회색(DS-19)
+                    className={buttonClass({
+                        size: 'lg',
+                        off:
+                            !locked &&
+                            (Boolean(precheck) || !trimmed || blocked)
+                    })}
                     onClick={handleSendInvitation}>
                     {locked
                         ? '보내는 중…'
                         : isGroup
-                          ? `${groupTargets.length}명에게 초대장 보내기`
+                          ? // 인원이 맞지 않으면 위 안내가 이유를 말하므로 숫자를 빼고 이름만 둔다(DW4-19)
+                            precheck
+                              ? '초대장 보내기'
+                              : `${groupTargets.length}명에게 초대장 보내기`
                           : '초대장 보내기'}
                 </button>
             </div>

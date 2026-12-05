@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useLeaveGuard } from '@/components/shared/useLeaveGuard'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 
 import type { ArticleDetailResponse, RestaurantInfo } from '@/apis/dto'
@@ -18,6 +19,7 @@ import { useArticleTags, useEditArticle, useGetArticle } from '@/query'
 import { canChangePhotoAndMeal, editErrorCopy } from '@/lib/articleEdit'
 import { useFriendMeals } from '@/query/friendsQuery'
 import { useAuthStore } from '@/store'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 const CLOSED_BY_FRIEND = new Set(['DECLINED', 'REMOVED'])
 
@@ -239,6 +241,8 @@ function EditForm({
         (restaurant?.label?.trim() || null) !==
             (article.restaurant?.label?.trim() || null) ||
         !sameTags
+    // 바꾼 내용이 있으면 나가기 전에 묻는다(DS-16)
+    const leaveGuard = useLeaveGuard(changed)
 
     const { mutate: save, isPending } = useEditArticle()
     const submit = () => {
@@ -257,7 +261,8 @@ function EditForm({
                 taggedMemberIds: tagIds
             },
             {
-                onSuccess: res =>
+                onSuccess: res => {
+                    leaveGuard.release()
                     navigate(`/post/${article.articleId}`, {
                         replace: true,
                         state: {
@@ -265,7 +270,8 @@ function EditForm({
                                 ? '고쳤어요. 새 사진으로 메뉴를 다시 찾고 있어요.'
                                 : '고쳤어요.'
                         }
-                    }),
+                    })
+                },
                 onError: e => {
                     const copy = editErrorCopy(e)
                     setMessage(copy)
@@ -278,6 +284,7 @@ function EditForm({
 
     return (
         <div className="flex flex-col gap-20 pt-16 pb-40">
+            {leaveGuard.dialog}
             {/* 사진 */}
             <div className="w-app relative -ml-20 aspect-square bg-gray-200">
                 <img
@@ -521,8 +528,8 @@ function EditForm({
                     disabled={!changed || isPending}
                     aria-disabled={!changed || isPending}
                     onClick={submit}
-                    className="bg-gray-7 flex min-h-44 w-full items-center justify-center rounded-full py-14 disabled:opacity-40">
-                    <span className="text-title2-semibold text-white">
+                    className={`w-full py-14 ${buttonClass({ off: !changed && !isPending })}`}>
+                    <span className="text-title2-semibold">
                         {isPending ? '저장하는 중…' : '고친 내용 저장'}
                     </span>
                 </button>

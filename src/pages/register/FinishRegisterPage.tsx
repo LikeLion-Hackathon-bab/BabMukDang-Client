@@ -29,7 +29,7 @@ export function FinishRegisterPage() {
             <div className="flex flex-col items-center gap-28">
                 <CongratsGraphic />
                 <span className="text-title2-semibold text-gray-8">
-                    맛있는 하루 되세요!
+                    맛있는 시간 보내세요!
                 </span>
             </div>
             <div className="flex w-full flex-col items-center gap-8">

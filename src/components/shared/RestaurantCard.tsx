@@ -82,7 +82,7 @@ export function RestaurantCard({
                             className={`relative z-10 -my-10 -mr-8 -ml-10 flex size-44 shrink-0 items-center justify-center`}>
                             <span
                                 aria-hidden="true"
-                                className={`flex size-24 items-center justify-center rounded-full text-[12px] leading-none font-semibold ${selected ? 'bg-primary-main text-white' : active ? 'bg-gray-8 text-white' : 'border-gray-3 text-gray-7 border bg-white'}`}>
+                                className={`flex size-24 items-center justify-center rounded-full text-[12px] leading-none font-semibold ${selected ? 'bg-primary-700 text-white' : active ? 'bg-gray-8 text-white' : 'border-gray-3 text-gray-7 border bg-white'}`}>
                                 {order}
                             </span>
                         </button>
@@ -102,7 +102,7 @@ export function RestaurantCard({
                             약속 장소
                         </span>
                     )}
-                    <span className="text-caption-medium text-gray-3 shrink-0">
+                    <span className="text-caption-medium text-gray-5 shrink-0">
                         {restaurant.category_name?.split(' > ').pop() ||
                             restaurant.category_group_name}
                     </span>
@@ -111,7 +111,7 @@ export function RestaurantCard({
                         <span
                             aria-hidden="true"
                             data-testid="my-pick-badge"
-                            className="bg-primary-main text-caption-medium flex shrink-0 items-center gap-2 rounded-full py-2 pr-8 pl-6 leading-none text-white">
+                            className="bg-primary-700 text-caption-medium flex shrink-0 items-center gap-2 rounded-full py-2 pr-8 pl-6 leading-none text-white">
                             <svg
                                 width="12"
                                 height="12"
