@@ -163,7 +163,7 @@ export function ReportSheet({
                         type="submit"
                         aria-disabled={!canSubmit}
                         className={cn(
-                            'bg-primary-main text-body1-semibold min-h-48 flex-1 rounded-full text-white',
+                            'bg-primary-700 text-body1-semibold min-h-48 flex-1 rounded-full text-white',
                             !canSubmit && 'opacity-50'
                         )}>
                         {isPending ? '보내는 중…' : '신고하기'}

@@ -247,7 +247,7 @@ export function DataExportPage() {
                                 setMessage(null)
                                 download.mutate(latest.id)
                             }}
-                            className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${download.isPending ? 'bg-gray-3' : 'bg-primary-main'}`}>
+                            className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${download.isPending ? 'bg-gray-3' : 'bg-primary-700'}`}>
                             {download.isPending
                                 ? '내려받는 중…'
                                 : '파일 내려받기'}
@@ -299,7 +299,7 @@ export function DataExportPage() {
                             setMessage(null)
                             request.mutate()
                         }}
-                        className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${request.isPending ? 'bg-gray-3' : 'bg-primary-main'}`}>
+                        className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${request.isPending ? 'bg-gray-3' : 'bg-primary-700'}`}>
                         {request.isPending ? '준비하는 중…' : '내려받기 요청'}
                     </button>
                 ))}

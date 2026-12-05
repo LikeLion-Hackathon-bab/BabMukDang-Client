@@ -120,7 +120,7 @@ export function ChallengePage() {
 const ChallengeHeader = () => {
     return (
         <span className="text-title2-semibold">
-            <span className="text-primary-main">밥 인증 챌린지</span>
+            <span className="text-primary-700">밥 인증 챌린지</span>
             <span className="text-black">
                 를 완료하고
                 <br />
