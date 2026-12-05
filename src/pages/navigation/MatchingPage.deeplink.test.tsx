@@ -128,6 +128,34 @@ describe('알림에서 공고로 들어오기(E2E-12)', () => {
         expect(seen.openRequests).toBe(false)
     })
 
+    it('마감·만료된 내 공고의 신청 알림이면 신청을 더 받을 수 없다고 알린다(V-05)', () => {
+        useAuthStore.setState({ userId: '1' })
+        state.single = {
+            isLoading: false,
+            data: post({ status: 'CLOSED', closeReason: 'EXPIRED' })
+        }
+        open('/matching?tab=announcement&requests=7')
+        expect(seen.openRequests).toBe(false)
+        expect(state.singleId).toBe(7)
+        expect(
+            screen.getByText('모집이 끝난 공고라 신청을 더 받을 수 없어요.')
+        ).toBeTruthy()
+        cleanup()
+        state.single = { isLoading: false, data: post({ status: 'CANCELED' }) }
+        open('/matching?tab=announcement&requests=7')
+        expect(
+            screen.getByText('취소한 공고라 신청을 더 받을 수 없어요.')
+        ).toBeTruthy()
+    })
+
+    it('모집 중인 내 공고의 신청 알림이면 따로 불러오거나 알리지 않는다', () => {
+        useAuthStore.setState({ userId: '1' })
+        state.list = [post({ approvalRequired: true })]
+        open('/matching?tab=announcement&requests=7')
+        expect(state.singleId).toBeUndefined()
+        expect(screen.queryByText(/신청을 더 받을 수 없어요/)).toBeNull()
+    })
+
     it('다 차서 마감된 내 공고는 내 공고 시트로 잡지 않아 새 공고를 올릴 수 있다', () => {
         useAuthStore.setState({ userId: '1' })
         state.list = [post({ status: 'CLOSED', closeReason: 'FULL' })]
