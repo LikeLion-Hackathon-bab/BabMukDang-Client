@@ -40,7 +40,11 @@ vi.mock('@/query/meetingQuery', () => ({
     })
 }))
 vi.mock('@/hooks', () => ({
-    useHeader: () => ({ resetHeader: () => {}, hideHeader: () => {} })
+    useHeader: () => ({
+        resetHeader: () => {},
+        hideHeader: () => {},
+        updateHeader: () => {}
+    })
 }))
 vi.mock('@tanstack/react-query', () => ({
     useQuery: () => ({
