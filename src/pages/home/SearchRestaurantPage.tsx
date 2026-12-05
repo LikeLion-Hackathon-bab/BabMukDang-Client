@@ -64,6 +64,17 @@ export function SearchRestaurantPage() {
     const [meetingPlace, setMeetingPlace] = useState(draft?.restaurant ?? null)
     // 사진 위치 주변 목록에서 골랐다(검색어가 없어 나중에 이름을 다시 찾을 수 없다)
     const [pickedNearby, setPickedNearby] = useState(false)
+    // 식당 없이 올리기(D-03). 집밥·학식·편의점처럼 고를 식당이 없을 때. 서버는 식당을 선택으로 받는다
+    const [noRestaurant, setNoRestaurant] = useState(false)
+    const chooseNoRestaurant = () => {
+        const next = !noRestaurant
+        setNoRestaurant(next)
+        if (!next) return
+        setMeetingPlace(null)
+        selectedRef.current = null
+        setSelectedRestaurant(null)
+        setRestaurant(null)
+    }
     const showResults = (list: Place[]) => {
         shownQueryRef.current = pendingQueryRef.current
         setRestaurants(list)
@@ -159,6 +170,7 @@ export function SearchRestaurantPage() {
     }
     const handleSelectRestaurant = (restaurant: Place) => {
         setMeetingPlace(null)
+        setNoRestaurant(false)
         selectedRef.current = restaurant
         setSelectedRestaurant(restaurant)
         // 카카오 이름·주소·좌표는 보내지 않는다. 장소 ID·링크와 사용자가 친 검색어, 사용자가 쓴 이름만(TimeToEat #485)
@@ -238,6 +250,24 @@ export function SearchRestaurantPage() {
                         </div>
                     </div>
                 )}
+                <div className="w-full">
+                    <button
+                        type="button"
+                        aria-pressed={noRestaurant}
+                        onClick={chooseNoRestaurant}
+                        className={`rounded-12 flex min-h-56 w-full flex-col items-start justify-center gap-2 px-16 py-10 text-left ${
+                            noRestaurant
+                                ? 'bg-primary-100 border-primary-main border-1'
+                                : 'border-gray-2 border-1 bg-white'
+                        }`}>
+                        <span className="text-body1-semibold text-black">
+                            식당 없이 올리기
+                        </span>
+                        <span className="text-caption-medium text-gray-6 break-keep">
+                            집밥·학식·편의점처럼 고를 식당이 없을 때
+                        </span>
+                    </button>
+                </div>
                 {restaurants.map(restaurant => (
                     <RestaurantCard
                         key={restaurant.id}
@@ -283,7 +313,9 @@ export function SearchRestaurantPage() {
             )}
             <div className="inset-x-app fixed bottom-40 px-20">
                 <UploadButton
-                    hasRestaurant={Boolean(selectedRestaurant || meetingPlace)}
+                    hasRestaurant={
+                        Boolean(selectedRestaurant || meetingPlace) || noRestaurant
+                    }
                 />
             </div>
         </div>

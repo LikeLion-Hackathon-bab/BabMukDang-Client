@@ -63,7 +63,8 @@ export const useArticleStore = create<ArticleStore>(set => ({
             // 앱을 켠 날이 아니라 올리는 순간의 한국 날짜를 보낸다.
             mealDate: kstDate(),
             mealTime: useArticleStore.getState().mealTime,
-            restaurant: useArticleStore.getState().restaurant as RestaurantInfo,
+            // 식당 없이 올리면 null(D-03). 서버는 식당을 선택으로 받는다
+            restaurant: useArticleStore.getState().restaurant,
             taggedMemberIds:
                 useArticleStore.getState().visibility === 'PRIVATE'
                     ? []
