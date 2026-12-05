@@ -1,10 +1,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import { onlineManager } from '@tanstack/react-query'
 
 import { Toast } from './Toast'
-
-const subscribe = (cb: () => void) => onlineManager.subscribe(cb)
-const isOnline = () => onlineManager.isOnline()
+import { isBrowserOnline, subscribeBrowserOnline } from '@/lib/networkStatus'
 
 export const OFFLINE_MESSAGE =
     '인터넷 연결이 끊겼어요. 연결되면 자동으로 다시 불러올게요.'
@@ -18,7 +15,11 @@ const BACK_ONLINE_MS = 2000
  * 앱 틀(Layout) 밖에서 한 번만 그린다. 로그인·조율방처럼 Layout 을 쓰지 않는 화면에도 보인다.
  */
 export function OfflineNotice() {
-    const online = useSyncExternalStore(subscribe, isOnline, () => true)
+    const online = useSyncExternalStore(
+        subscribeBrowserOnline,
+        isBrowserOnline,
+        () => true
+    )
     const [backOnline, setBackOnline] = useState(false)
     const wasOffline = useRef(!online)
     useEffect(() => {
