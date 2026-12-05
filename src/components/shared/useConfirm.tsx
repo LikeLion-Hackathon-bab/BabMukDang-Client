@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { ConfirmDialog } from './SheetDialog'
 
@@ -28,6 +28,15 @@ export function useConfirm(): { ask: AskConfirm; dialog: ReactNode } {
             setRequest(options)
         })
     }, [])
+
+    // 창이 열린 채 화면이 사라지면 기다리던 쪽을 취소로 끝낸다
+    useEffect(
+        () => () => {
+            resolver.current?.(false)
+            resolver.current = null
+        },
+        []
+    )
 
     const finish = (ok: boolean) => {
         resolver.current?.(ok)
