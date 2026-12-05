@@ -168,6 +168,11 @@ export function MeetingPage() {
                                 ? '매칭에서 공고에 참여하거나 친구를 초대해 보세요.'
                                 : undefined
                         }
+                        action={
+                            meetingList.length === 0
+                                ? { label: '매칭 보러 가기', to: '/matching' }
+                                : undefined
+                        }
                     />
                 )}
                 {filtered.map(meeting => (

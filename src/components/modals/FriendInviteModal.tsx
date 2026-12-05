@@ -2,7 +2,8 @@ import { parseServerTime } from '@/lib/serverTime'
 import { useRef, useState } from 'react'
 import { useSheetDragClose } from '@/hooks/useSheetDragClose'
 import { COLORS } from '@/constants/colors'
-import { DeleteIcon, KakaoIcon, ShareIcon } from '@/assets/icons'
+import { Share2 } from 'lucide-react'
+import { DeleteIcon, ShareIcon } from '@/assets/icons'
 import { RandomCouponGraphic } from '@/assets/graphics'
 
 import { BaseModal, type BaseModalChildrenProps } from '@/components'
@@ -119,6 +120,8 @@ function FriendInviteModalContent({
             )
         }
     }
+    const canShare =
+        typeof navigator !== 'undefined' && typeof navigator.share === 'function'
     const share = async () => {
         if (!navigator.share) return copyLink()
         let url: string
@@ -178,14 +181,20 @@ function FriendInviteModalContent({
                     </p>
                     <div className="flex w-full flex-col items-center gap-30">
                         <RandomCouponGraphic />
-                        {/* 시안: 그림 아래 검정 "초대 링크 복사하기"와 노랑 "초대장 보내러 가기" 두 버튼 */}
+                        {/* 시안: 그림 아래 검정 "초대 링크 복사하기"와 노랑 "초대장 보내러 가기" 두 버튼.
+                            노랑 버튼은 카카오톡이 아니라 휴대폰 공유 창을 연다. 카카오 색·로고를 쓰면 카카오톡으로
+                            보내진다고 오해하고, 카카오 브랜드 규정도 카카오 기능이 아닌 곳에 로고를 쓰지 말라고 한다.
+                            그래서 보조 버튼(테두리) 모양과 하는 일 그대로의 이름으로 바꿨다(DS-9) */}
                         <div className="flex w-full flex-col gap-10">
                             <CopyLinkButton
                                 onClick={isPending ? undefined : copyLink}
                             />
-                            <ShareButton
-                                onClick={isPending ? undefined : share}
-                            />
+                            {/* 공유 창이 없는 브라우저(PC 크롬·파이어폭스 등)에서는 복사와 같은 일만 하니 숨긴다 */}
+                            {canShare && (
+                                <ShareButton
+                                    onClick={isPending ? undefined : share}
+                                />
+                            )}
                             <p role="status">{message}</p>
                             {fallbackUrl && (
                                 <p className="text-body2-medium text-gray-7 break-all select-all">
@@ -358,11 +367,17 @@ function ShareButton({
 }) {
     return (
         <button
-            className={`flex w-full cursor-pointer items-center justify-center gap-12 rounded-full bg-[#FEDC2C] py-14 pr-16 pl-17 ${className} `}
+            type="button"
+            className={`border-gray-3 flex w-full cursor-pointer items-center justify-center gap-12 rounded-full border bg-white py-13 pr-16 pl-17 ${className} `}
             onClick={onClick}>
-            <KakaoIcon aria-hidden="true" />
+            {/* 복사 버튼의 고리 아이콘과 구분되는 공유 아이콘(lucide, ISC) */}
+            <Share2
+                aria-hidden="true"
+                className="text-gray-8 size-20"
+                strokeWidth={1.8}
+            />
             <span className="text-body1-semibold text-gray-8">
-                초대장 보내러 가기
+                다른 앱으로 공유하기
             </span>
         </button>
     )
