@@ -32,6 +32,7 @@ import {
     clearInviteDraft,
     peekInviteDraft
 } from '@/components/features/matching/invitation/sendFlow'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 // 보낸 뒤 토스트 문구
 export function sentNotice(isGroup: boolean, count: number, name?: string) {
@@ -319,7 +320,13 @@ export function SendInvitationPage() {
                         locked || Boolean(precheck) || !trimmed || blocked
                     }
                     aria-busy={locked}
-                    className="rounded-12 min-h-44 bg-black p-12 text-white disabled:opacity-50"
+                    // 보내는 중에는 색을 두고 글자만 바꾼다. 보낼 수 없을 때만 회색(DS-19)
+                    className={buttonClass({
+                        size: 'lg',
+                        off:
+                            !locked &&
+                            (Boolean(precheck) || !trimmed || blocked)
+                    })}
                     onClick={handleSendInvitation}>
                     {locked
                         ? '보내는 중…'
