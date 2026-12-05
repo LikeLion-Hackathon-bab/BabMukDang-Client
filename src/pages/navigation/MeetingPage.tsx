@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { useLocation, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useHeader } from '@/hooks'
 import { FilterList, MeetingCard, MeetingHeader } from '@/components'
@@ -28,9 +28,15 @@ import {
 export function MeetingPage() {
     const { resetHeader, hideHeader } = useHeader()
     const { data: meetings, isLoading, error, refetch } = useGetMeetings()
-    const [params] = useSearchParams()
+    const [params, setParams] = useSearchParams()
+    const navigate = useNavigate()
+    const location = useLocation()
     // 다른 화면에서 넘겨준 안내(예: 끝난 대기실 알림을 눌렀을 때)
-    const notice = (useLocation().state as { notice?: string } | null)?.notice
+    const locState = location.state as {
+        notice?: string
+        fromList?: boolean
+    } | null
+    const notice = locState?.notice
     const [activeFilter, setActiveFilter] = useState<{
         key: string
         label: string
@@ -38,7 +44,31 @@ export function MeetingPage() {
         MEETING_FILTER_LIST.find(f => f.key === params.get('filter')) ??
             MEETING_FILTER_LIST[0]
     )
-    const [selected, setSelected] = useState<MeetingResponse | null>(null)
+    // 상세는 주소에 둔다(?detail=TYPE:ID, DS-15). 뒤로 가기·스와이프·브라우저 뒤로가 목록으로 돌아오고
+    // 새로고침해도 상세가 남는다.
+    const detailKey = params.get('detail')
+    const meetingList = meetings ?? []
+    const selected: MeetingResponse | null =
+        (detailKey && meetingList.find(m => meetingKey(m) === detailKey)) ||
+        null
+    const openDetail = (meeting: MeetingResponse) => {
+        setListNotice('')
+        setDetailNotice('')
+        const next = new URLSearchParams(params)
+        next.set('detail', meetingKey(meeting))
+        navigate({ search: `?${next}` }, { state: { fromList: true } })
+    }
+    // 목록으로: 목록에서 들어왔으면 한 칸 뒤로, 주소로 바로 들어왔으면 목록으로 바꾼다
+    const closeDetail = (opts?: { replace?: boolean }) => {
+        setDetailNotice('')
+        if (!opts?.replace && locState?.fromList) {
+            navigate(-1)
+            return
+        }
+        const next = new URLSearchParams(params)
+        next.delete('detail')
+        setParams(next, { replace: true })
+    }
     // 취소·빠지기 뒤 안내(#331). 상세에서 취소하면 상세에, 빠지면 목록에 보인다.
     const [detailNotice, setDetailNotice] = useState('')
     const [listNotice, setListNotice] = useState('')
@@ -48,13 +78,19 @@ export function MeetingPage() {
         queryFn: () => getMeetingDetail(selected!),
         enabled: Boolean(userId) && selected !== null
     })
-    const meetingList = meetings ?? []
     useEffect(() => {
         hideHeader()
         return () => {
             resetHeader()
         }
     }, [])
+    // 주소의 밥약이 목록에 없으면(빠졌거나 지워짐) 목록으로 돌리고 알린다
+    const missing = Boolean(detailKey) && !isLoading && !error && !selected
+    useEffect(() => {
+        if (!missing) return
+        setListNotice('이 밥약은 목록에 없어요. 취소됐거나 빠졌을 수 있어요.')
+        closeDetail({ replace: true })
+    }, [missing])
     if (selected !== null)
         return (
             <MeetingDetailView
@@ -64,10 +100,7 @@ export function MeetingPage() {
                 isError={detail.isError}
                 notFound={apiErrorOf(detail.error).status === 404}
                 onRetry={() => detail.refetch()}
-                onBack={() => {
-                    setDetailNotice('')
-                    setSelected(null)
-                }}
+                onBack={() => closeDetail()}
                 notice={detailNotice}
                 onCancelDone={outcome => {
                     if (outcome === 'CANCELLED') {
@@ -76,9 +109,8 @@ export function MeetingPage() {
                         )
                         return
                     }
-                    // 빠진 약속은 내 목록에서 사라진다
-                    setDetailNotice('')
-                    setSelected(null)
+                    // 빠진 약속은 내 목록에서 사라진다. 상세 주소는 목록으로 바꾼다.
+                    closeDetail({ replace: true })
                     setListNotice(
                         outcome === 'LEFT_AND_CANCELLED'
                             ? '약속에서 빠졌어요. 남은 사람이 없어 약속이 취소됐어요.'
@@ -123,11 +155,7 @@ export function MeetingPage() {
                     <h1 className="sr-only">내 밥약</h1>
                     <MeetingHeader
                         meeting={upcoming}
-                        onClick={() => {
-                            setListNotice('')
-                            setDetailNotice('')
-                            setSelected(upcoming)
-                        }}
+                        onClick={() => openDetail(upcoming)}
                     />
                 </>
             ) : (
@@ -179,11 +207,7 @@ export function MeetingPage() {
                     <MeetingCard
                         key={meetingKey(meeting)}
                         meeting={meeting}
-                        onClick={() => {
-                            setListNotice('')
-                            setDetailNotice('')
-                            setSelected(meeting)
-                        }}
+                        onClick={() => openDetail(meeting)}
                     />
                 ))}
             </div>
