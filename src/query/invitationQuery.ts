@@ -29,7 +29,9 @@ const noRetryOn = (codes: number[]) => (count: number, error: unknown) =>
 export const useGetInvitations = () => {
     return useQuery({
         queryKey: ['invitations'],
-        queryFn: getInvitations
+        queryFn: getInvitations,
+        // 앱으로 돌아오면 받은 초대를 새로 받는다(ST-09)
+        refetchOnWindowFocus: true
     })
 }
 
@@ -37,7 +39,8 @@ export const useGetInvitations = () => {
 export const useGetSentInvitations = () => {
     return useQuery({
         queryKey: ['invitations', 'sent'],
-        queryFn: getSentInvitations
+        queryFn: getSentInvitations,
+        refetchOnWindowFocus: true
     })
 }
 
