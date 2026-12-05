@@ -39,7 +39,7 @@ export function ProfileButtonSection({
                     onClick={() => navigate('/meeting?filter=past')}
                     className="rounded-12 flex w-full flex-col items-center gap-8 bg-white py-8">
                     <span className="text-body2-semibold text-gray-8 text-center text-nowrap">
-                        완료 밥약
+                        지난 밥약
                     </span>
                     <span className="text-body2-semibold text-gray-6">
                         {completedMeetings ?? '-'}

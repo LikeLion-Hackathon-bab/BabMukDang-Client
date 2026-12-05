@@ -31,7 +31,7 @@ export function PreferMenuPage() {
         <div className={cn(REGISTER_SCREEN, 'flex flex-col gap-120 bg-white')}>
             <div className="flex flex-col gap-12 pt-24">
                 <h1 className="text-title2-semibold text-gray-8">
-                    좋아하는 메뉴와 테마를 골라주세요.
+                    좋아하는 메뉴와 테마를 골라 주세요
                 </h1>
                 <p className="text-caption-medium text-gray-5">
                     중복 선택 가능해요.

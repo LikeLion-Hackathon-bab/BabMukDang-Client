@@ -331,7 +331,9 @@ export function SendInvitationPage() {
                     {locked
                         ? '보내는 중…'
                         : isGroup
-                          ? `${groupTargets.length}명에게 초대장 보내기`
+                          ? groupTargets.length < GROUP_INVITEE_MIN
+                              ? `친구를 ${GROUP_INVITEE_MIN}명 이상 골라 주세요`
+                              : `${groupTargets.length}명에게 초대장 보내기`
                           : '초대장 보내기'}
                 </button>
             </div>

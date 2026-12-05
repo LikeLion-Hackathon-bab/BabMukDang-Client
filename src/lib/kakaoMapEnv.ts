@@ -24,5 +24,5 @@ export type KakaoMapError = 'missing-key' | 'load-failed'
 /** 지도를 못 띄울 때 화면에 보여 줄 문구. */
 export const kakaoMapErrorMessage = (error: KakaoMapError): string =>
     error === 'missing-key'
-        ? '지도 설정이 빠져 있어 지도를 쓸 수 없어요. 관리자에게 알려 주세요.'
+        ? '지금은 지도를 불러올 수 없어요. 문제가 계속되면 설정 > 문의하기로 알려 주세요.'
         : '지도를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'

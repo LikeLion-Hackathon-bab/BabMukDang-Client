@@ -116,11 +116,22 @@ export function MenuPhotoCreditsPage() {
                     라이선스를 모두 적었어요.
                 </p>
                 {commonChanges && (
-                    <p>
-                        모든 사진에 같은 변경을 했어요. 정사각형으로 자르고
-                        480px·240px로 줄였고, 채도를 5% 올렸고, WebP·AVIF로
-                        바꿨어요({commonChanges}).
-                    </p>
+                    <div>
+                        <p>
+                            모든 사진을 정사각형으로 자르고 크기·색을 조금
+                            바꿨어요.
+                        </p>
+                        {/* 기술 세부는 접어 둔다(DS-22, DW4-15) */}
+                        <details className="mt-4">
+                            <summary className="cursor-pointer underline underline-offset-2">
+                                자세히
+                            </summary>
+                            <p className="mt-4">
+                                480px·240px로 줄였고, 채도를 5% 올렸고,
+                                WebP·AVIF로 바꿨어요({commonChanges}).
+                            </p>
+                        </details>
+                    </div>
                 )}
                 <p>
                     '결과물'은 바꾼 사진의 라이선스예요. CC BY-SA 사진을 바꾼
@@ -129,9 +140,8 @@ export function MenuPhotoCreditsPage() {
                 <p>
                     비슷한 메뉴의 사진을 빌려 쓴 경우 '대체'에 사진을 빌려 온
                     메뉴를 적었어요. 여러 메뉴가 같은 사진을 함께 쓰면 '같은
-                    사진:' 뒤에 함께 쓰는 메뉴를 적었어요. 사진이 없는
-                    9개(식별불가·숟가락·테스트 코드 등 8개와 양배추구이)는 직접
-                    그린 그림(CC0)이에요.
+                    사진:' 뒤에 함께 쓰는 메뉴를 적었어요. 맞는 사진이 없는 메뉴
+                    몇 개는 직접 그린 그림(CC0)이에요.
                 </p>
                 <p>
                     <a

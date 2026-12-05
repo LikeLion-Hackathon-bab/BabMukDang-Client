@@ -68,7 +68,7 @@ export function MakeProfilePage() {
             {/* Title */}
             <div className="flex flex-col gap-12 pt-24">
                 <h1 className="text-title2-semibold text-black">
-                    프로필을 만들어주세요!
+                    프로필을 만들어 주세요!
                 </h1>
                 <p className="text-caption-medium text-gray-5">
                     앱에서 사용될 프로필 이름을 정해 주세요.
