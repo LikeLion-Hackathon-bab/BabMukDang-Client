@@ -4,8 +4,9 @@ export const INVITATION_FILTER_LIST = [
     { key: 'full', label: '안배고파' }
 ]
 export const MEETING_FILTER_LIST = [
-    { key: 'recent', label: '예정된 약속' },
-    { key: 'past', label: '지난 약속' }
+    // 탭 이름 '밥약'과 같은 말을 쓴다(DS-8)
+    { key: 'recent', label: '예정된 밥약' },
+    { key: 'past', label: '지난 밥약' }
 ]
 export const COUPON_FILTER_LIST = [
     { key: 'unused', label: '사용 전' },
