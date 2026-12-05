@@ -11,7 +11,7 @@ const pending = vi.hoisted(() => ({
     exif: () => Promise.resolve({}) as Promise<object>
 }))
 
-vi.mock('react-router-dom', async (importOriginal) => ({
+vi.mock('react-router-dom', async importOriginal => ({
     ...(await importOriginal<typeof import('react-router-dom')>()),
     useNavigate: () => vi.fn()
 }))
@@ -21,8 +21,12 @@ vi.mock('@tanstack/react-query', () => ({
 vi.mock('exifr', () => ({ default: { parse: () => pending.exif() } }))
 vi.mock('@/lib/kakaoMapEnv', () => ({ kakaoMapErrorMessage: () => '' }))
 vi.mock('@/apis/upload', () => ({ isUploadFileError: () => false }))
+// 올리기는 바로 성공한 것으로 본다
 vi.mock('@/query', () => ({
-    useUploadArticle: () => ({ mutate: vi.fn(), isPending: false })
+    useUploadArticle: (onSuccess: () => void) => ({
+        mutate: () => onSuccess(),
+        isPending: false
+    })
 }))
 vi.mock('@/hooks', () => ({
     useBottomNav: () => ({ showBottomNav: () => {}, hideBottomNav: () => {} }),
@@ -145,5 +149,27 @@ describe('SearchRestaurantPage 밥약에서 이어 올리기(D-01)', () => {
         render(<SearchRestaurantPage />)
         expect(useArticleStore.getState().restaurant).toBeNull()
         expect(submit().disabled).toBe(true)
+    })
+
+    it('식당 없이 올리기를 켰다 끄면 밥약 식당으로 돌아간다', () => {
+        render(<SearchRestaurantPage />)
+        const toggle = screen.getByRole('button', { name: /식당 없이 올리기/ })
+        fireEvent.click(toggle)
+        expect(useArticleStore.getState().restaurant).toBeNull()
+        expect(screen.queryByText('밥약에서 고른 식당')).toBeNull()
+        fireEvent.click(toggle)
+        expect(screen.getByText('밥약에서 고른 식당')).toBeTruthy()
+        expect(useArticleStore.getState().restaurant).toEqual({
+            placeId: '777',
+            query: '국밥',
+            label: '국밥 식당'
+        })
+        expect(submit().disabled).toBe(false)
+    })
+
+    it('올리기가 끝나면 밥약 초안을 버린다', () => {
+        render(<SearchRestaurantPage />)
+        fireEvent.click(submit())
+        expect(useArticleStore.getState().draft).toBeNull()
     })
 })

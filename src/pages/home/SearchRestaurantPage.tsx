@@ -70,7 +70,17 @@ export function SearchRestaurantPage() {
     const chooseNoRestaurant = () => {
         const next = !noRestaurant
         setNoRestaurant(next)
-        if (!next) return
+        if (!next) {
+            // 다시 끄면 밥약 식당으로 돌아간다(검색해 고른 식당은 켤 때 이미 풀었다)
+            const fromMeeting = draft?.restaurant ?? null
+            setMeetingPlace(fromMeeting)
+            if (fromMeeting)
+                setRestaurant({
+                    ...fromMeeting,
+                    label: label.trim() || undefined
+                })
+            return
+        }
         setMeetingPlace(null)
         selectedRef.current = null
         setSelectedRestaurant(null)
@@ -318,7 +328,8 @@ export function SearchRestaurantPage() {
             <div className="inset-x-app fixed bottom-40 px-20">
                 <UploadButton
                     hasRestaurant={
-                        Boolean(selectedRestaurant || meetingPlace) || noRestaurant
+                        Boolean(selectedRestaurant || meetingPlace) ||
+                        noRestaurant
                     }
                     onPosted={leaveGuard.release}
                 />
@@ -342,6 +353,8 @@ function UploadButton({
     const { mutate: uploadAndPost, isPending } = useUploadArticle(
         () => {
             cache.invalidateQueries()
+            // 올린 뒤에는 밥약 초안을 버린다. 다음 글에 지난 태그·식당이 남지 않게
+            useArticleStore.getState().setDraft(null)
             onPosted()
             navigate('/', { replace: true })
         },
