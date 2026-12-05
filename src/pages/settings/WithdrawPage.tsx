@@ -23,29 +23,47 @@ export const WITHDRAW_PATH = '/settings/withdraw'
 export const WITHDRAWN_NOTICE =
     '탈퇴했어요. 그동안 밥먹댕을 써 주셔서 고마워요.'
 
-/** 탈퇴하면 생기는 일. 숫자가 0인 항목은 뺀다. */
-export function withdrawalEffects(p: WithdrawalPreview): string[] {
-    const lines: string[] = [
-        '이름·사진·소개·취향·알레르기 정보가 바로 지워지고 되돌릴 수 없어요.'
+/**
+ * 탈퇴하면 생기는 일. 서버 정리 범위(WithdrawalDataEraser·WithdrawalActivityCleanup)와 맞춘다.
+ * gone: 지워지거나 끝나는 것, kept: 다른 사람의 기록이라 남는 것. 숫자가 있는 항목은 0이면 숫자를 빼고 말한다(A-09).
+ */
+export function withdrawalScope(p: WithdrawalPreview): {
+    gone: string[]
+    kept: string[]
+} {
+    const gone: string[] = [
+        '이름·사진·소개·취향·알레르기 정보가 바로 지워지고 되돌릴 수 없어요.',
+        p.articles > 0
+            ? `내 식사 인증 글 ${p.articles}개와 거기 달린 댓글·좋아요·태그가 지워져요.`
+            : '내가 올린 식사 인증 글과 거기 달린 댓글·좋아요·태그가 지워져요.',
+        p.friends > 0
+            ? `친구 ${p.friends}명과 연결이 끊기고, 주고받은 친구 요청이 지워져요.`
+            : '주고받은 친구 요청이 지워져요.',
+        '받은 알림과, 내가 보낸 초대·좋아요·댓글 알림이 지워져요.',
+        '공고·초대장에 쓴 한마디가 지워져요.'
     ]
-    if (p.articles > 0)
-        lines.push(
-            `식사 인증 글 ${p.articles}개와 거기 달린 댓글·좋아요가 지워져요.`
-        )
     if (p.openPosts > 0)
-        lines.push(`모집 중인 공고 ${p.openPosts}개가 마감돼요.`)
+        gone.push(`모집 중인 공고 ${p.openPosts}개가 마감돼요.`)
     if (p.joinedRooms > 0)
-        lines.push(`참여 중인 대기실·초대 ${p.joinedRooms}개에서 나가요.`)
-    if (p.upcomingMeetings > 0)
-        lines.push(
-            `확정된 약속 ${p.upcomingMeetings}개는 남고, 함께하는 사람에게 '탈퇴한 회원'으로 보여요. 못 간다면 먼저 알려 주세요.`
+        gone.push(
+            `참여 중인 대기실·초대 ${p.joinedRooms}개에서 나가요. 대기실 채팅도 더는 볼 수 없어요.`
         )
-    if (p.unusedCoupons > 0)
-        lines.push(`쓰지 않은 쿠폰 ${p.unusedCoupons}장이 사라져요.`)
-    if (p.friends > 0) lines.push(`친구 ${p.friends}명과 연결이 끊겨요.`)
-    lines.push("다른 사람 글에 단 댓글은 '탈퇴한 회원' 이름으로 남아요.")
-    lines.push('같은 카카오 계정으로 다시 가입하면 새 계정으로 시작해요.')
-    return lines
+    gone.push(
+        p.unusedCoupons > 0
+            ? `쓰지 않은 쿠폰 ${p.unusedCoupons}장과 챌린지 보상 기록이 사라져요.`
+            : '쿠폰과 챌린지 보상 기록이 사라져요.'
+    )
+    const kept: string[] = []
+    if (p.upcomingMeetings > 0)
+        kept.push(
+            `확정된 약속 ${p.upcomingMeetings}개는 남고, 함께하는 사람에게 '탈퇴한 회원'으로 보여요. 못 간다면 먼저 약속에서 빠지거나 취소해 주세요.`
+        )
+    kept.push(
+        "지난 약속과 다른 사람 글에 단 댓글은 '탈퇴한 회원' 이름으로 남아요.",
+        '약관 동의 기록은 법에 따라 보관해요.',
+        '같은 카카오 계정으로 다시 가입하면 새 계정으로 시작해요.'
+    )
+    return { gone, kept }
 }
 
 export function WithdrawPage() {
@@ -126,6 +144,7 @@ export function WithdrawPage() {
         )
 
     const p = preview.data
+    const scope = withdrawalScope(p)
     const reauth = needReauth || p.reauthRequired
 
     return (
@@ -136,11 +155,14 @@ export function WithdrawPage() {
                     className="text-title2-semibold text-black">
                     탈퇴하기 전에 확인해 주세요
                 </h2>
-                <ul className="text-body2-medium text-gray-7 mt-12 flex list-disc flex-col gap-8 pl-20">
-                    {withdrawalEffects(p).map(line => (
-                        <li key={line}>{line}</li>
-                    ))}
-                </ul>
+                <ScopeList
+                    title="지워지거나 끝나는 것"
+                    lines={scope.gone}
+                />
+                <ScopeList
+                    title="남는 것"
+                    lines={scope.kept}
+                />
             </section>
 
             {p.demoAccount ? (
@@ -231,6 +253,19 @@ export function WithdrawPage() {
                 className="text-body2-medium text-gray-6 min-h-44">
                 탈퇴하지 않을래요
             </button>
+        </div>
+    )
+}
+
+function ScopeList({ title, lines }: { title: string; lines: string[] }) {
+    return (
+        <div className="rounded-12 mt-12 bg-white p-16">
+            <h3 className="text-body1-semibold text-black">{title}</h3>
+            <ul className="text-body2-medium text-gray-7 mt-8 flex list-disc flex-col gap-8 pl-20">
+                {lines.map(line => (
+                    <li key={line}>{line}</li>
+                ))}
+            </ul>
         </div>
     )
 }

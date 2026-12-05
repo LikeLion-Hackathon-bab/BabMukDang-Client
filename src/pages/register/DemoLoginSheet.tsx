@@ -91,7 +91,7 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
                                 key={a.account}
                                 className={`rounded-8 flex min-h-44 cursor-pointer items-center justify-center border px-8 text-[16px] ${
                                     account === a.account
-                                        ? 'border-primary-500 text-primary-500 font-semibold'
+                                        ? 'border-primary-500 text-primary-700 font-semibold'
                                         : 'border-[#DADADA] text-[#333]'
                                 }`}>
                                 <input

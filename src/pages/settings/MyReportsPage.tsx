@@ -32,9 +32,9 @@ export function MyReportsPage() {
         )
 
     return (
-        <div className="w-app -ml-20 flex flex-col bg-white pb-40">
+        <div className="rounded-12 mt-12 mb-24 flex flex-col bg-white">
             {list.length === 0 ? (
-                <p className="text-body1-semibold text-gray-7 px-20 py-60 text-center">
+                <p className="text-body1-semibold text-gray-7 px-16 py-60 text-center">
                     신고한 내역이 없어요.
                 </p>
             ) : (
@@ -42,7 +42,7 @@ export function MyReportsPage() {
                     {list.map(report => (
                         <li
                             key={report.reportId}
-                            className="border-gray-2 flex flex-col gap-4 border-b px-20 py-14">
+                            className="border-gray-2 flex flex-col gap-4 border-b px-16 py-14 last:border-b-0">
                             <div className="flex items-center justify-between gap-8">
                                 <span className="text-body1-semibold text-black">
                                     {REPORT_TARGET_LABEL[report.targetType]}

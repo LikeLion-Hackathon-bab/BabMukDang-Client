@@ -73,3 +73,29 @@ export const pollWhileOnline = (ms: number) => (): number | false =>
 
 /** 시험용: 연결 상태를 직접 바꾼다 */
 export const __setBrowserOnlineForTest = setBrowserOnline
+
+// 조율방 연결 띠가 화면에 있는지(C-FE14). 조율방은 띠가 연결 상태와 할 일을 보여 주므로
+// 아래쪽 오프라인 안내(OfflineNotice)를 겹쳐 띄우지 않는다. 경로가 아니라 띠가 실제로 있는지를 본다.
+let roomBands = 0
+const roomBandListeners = new Set<Listener>()
+
+/** 조율방 연결 띠가 그려져 있는지 */
+export const hasRoomConnectionBand = () => roomBands > 0
+
+/** 띠가 생기거나 없어지면 부른다 */
+export function subscribeRoomConnectionBand(listener: Listener) {
+    roomBandListeners.add(listener)
+    return () => {
+        roomBandListeners.delete(listener)
+    }
+}
+
+/** 조율방 연결 띠가 그려질 때 부른다. 돌려준 함수로 없앤다 */
+export function registerRoomConnectionBand() {
+    roomBands += 1
+    roomBandListeners.forEach(l => l())
+    return () => {
+        roomBands -= 1
+        roomBandListeners.forEach(l => l())
+    }
+}
