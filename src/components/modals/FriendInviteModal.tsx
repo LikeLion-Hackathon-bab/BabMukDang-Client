@@ -120,6 +120,8 @@ function FriendInviteModalContent({
             )
         }
     }
+    const canShare =
+        typeof navigator !== 'undefined' && typeof navigator.share === 'function'
     const share = async () => {
         if (!navigator.share) return copyLink()
         let url: string
@@ -187,9 +189,12 @@ function FriendInviteModalContent({
                             <CopyLinkButton
                                 onClick={isPending ? undefined : copyLink}
                             />
-                            <ShareButton
-                                onClick={isPending ? undefined : share}
-                            />
+                            {/* 공유 창이 없는 브라우저(PC 크롬·파이어폭스 등)에서는 복사와 같은 일만 하니 숨긴다 */}
+                            {canShare && (
+                                <ShareButton
+                                    onClick={isPending ? undefined : share}
+                                />
+                            )}
                             <p role="status">{message}</p>
                             {fallbackUrl && (
                                 <p className="text-body2-medium text-gray-7 break-all select-all">
