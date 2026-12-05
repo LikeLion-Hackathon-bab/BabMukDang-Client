@@ -7,7 +7,7 @@ import {
     BOTTOM_NAV_HEIGHT_VAR,
     BOTTOM_NAV_RESIZE_EVENT
 } from './bottomNavHeight'
-import { isTaskScreen, sectionTabOf } from './navRules'
+import { hidesBottomNav, sectionTabOf } from './navRules'
 import { notifyTabReselect } from './tabReselect'
 
 interface BottomNavigationProps {
@@ -27,10 +27,10 @@ export function BottomNavigation({ items }: BottomNavigationProps) {
     // items prop이 제공되면 우선 사용, 아니면 Zustand 스토어의 items 사용
     const finalItems = items || bottomNavConfig.items || []
 
-    // 화면이 직접 숨긴 경우(조율방·가입 등) + 입력·전송 화면(navRules) + 키보드
+    // 화면이 직접 숨긴 경우(store) + 경로 규칙(navRules: 입력·전송·가입·조율방 등) + 키보드
     const hidden =
         !bottomNavConfig.visible ||
-        isTaskScreen(location.pathname) ||
+        hidesBottomNav(location.pathname) ||
         keyboardOpen
     const sectionTab = sectionTabOf(location.pathname)
     useLayoutEffect(() => {
