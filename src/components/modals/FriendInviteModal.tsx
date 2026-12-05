@@ -378,6 +378,7 @@ function FriendInviteModalContent({
                                     placeholder="초대 코드를 입력해 주세요."
                                     className="text-body1-medium min-w-0 flex-1 border-none bg-transparent outline-none"
                                 />
+                                {/* 누르는 곳을 옆으로 10px 넓힌다. 입력칸과 간격이 10px 이라 더 넓히면 입력칸을 가린다 */}
                                 <button
                                     type="submit"
                                     disabled={isRedeeming}
