@@ -8,7 +8,9 @@ export const useGetMeetings = () => {
     const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['meetings', userId],
         enabled: Boolean(userId),
-        queryFn: getMeetings
+        queryFn: getMeetings,
+        // 카카오톡 등에서 약속을 잡고 돌아오면 새로 받는다(ST-09). 전역 기본값은 끈 상태다.
+        refetchOnWindowFocus: true
     })
     return { data: data?.data, isLoading, error, refetch }
 }

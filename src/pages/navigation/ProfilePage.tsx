@@ -1,5 +1,6 @@
 import { allergyLabels, dislikeLabels, likeLabels } from '@/apis/profile'
-import { useEffect } from 'react'
+import { readPendingReferralCode } from '@/apis/referral'
+import { useEffect, useRef } from 'react'
 
 import { useHeader } from '@/hooks'
 import {
@@ -11,7 +12,8 @@ import {
 import {
     useAllFriendMeals,
     useGetMeetings,
-    useGetMyProfileDetail
+    useGetMyProfileDetail,
+    useOnboardingStatus
 } from '@/query'
 import { useMyChallenge } from '@/query/challengeQuery'
 import { Link } from 'react-router-dom'
@@ -35,6 +37,20 @@ export function ProfilePage() {
             resetHeader()
         }
     }, [])
+    // 로그인한 채 초대 링크(/invite?code=)로 왔으면 친구 초대 시트를 열어 그 코드를 등록한다(E-03).
+    // 가입을 마친 회원일 때만, 한 번만 연다. 가입 중인 회원의 코드는 가입을 마칠 때 등록한다
+    const { data: onboarded } = useOnboardingStatus(true)
+    const autoOpened = useRef(false)
+    useEffect(() => {
+        if (onboarded !== true || autoOpened.current) return
+        if (!readPendingReferralCode()) return
+        const sheet = document.getElementById('friend-invite-notify-modal') as
+            | (HTMLElement & { showPopover?: () => void })
+            | null
+        if (!sheet) return
+        autoOpened.current = true
+        if (!sheet.matches(':popover-open')) sheet.showPopover?.()
+    }, [onboarded])
     const likes = profile ? likeLabels(profile) : []
     const dislikes = profile ? dislikeLabels(profile) : []
     const allergies = profile ? allergyLabels(profile) : []

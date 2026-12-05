@@ -56,7 +56,7 @@ export function MakeProfilePage() {
             return
         }
         draft.setProfileDraft({ userName, file, previewUrl: null })
-        navigate('/prefer-menu')
+        navigate('/prefer-menu', { state: { fromStep: true } })
     }
 
     return (
@@ -68,7 +68,7 @@ export function MakeProfilePage() {
             {/* Title */}
             <div className="flex flex-col gap-12 pt-24">
                 <h1 className="text-title2-semibold text-black">
-                    프로필을 만들어주세요!
+                    프로필을 만들어 주세요!
                 </h1>
                 <p className="text-caption-medium text-gray-5">
                     앱에서 사용될 프로필 이름을 정해 주세요.
@@ -114,6 +114,9 @@ export function MakeProfilePage() {
                         <input
                             type="text"
                             aria-label="이름 (6자 이내)"
+                            // 내 이름 칸임을 브라우저에 알린다(WCAG 1.3.5). 다른 칸 자동완성이 덮지 않는다(AX-10)
+                            autoComplete="nickname"
+                            enterKeyHint="done"
                             value={name}
                             onChange={e => {
                                 // 이모지처럼 두 칸짜리 글자를 반으로 자르지 않게 글자 단위로 자른다(AX-06)

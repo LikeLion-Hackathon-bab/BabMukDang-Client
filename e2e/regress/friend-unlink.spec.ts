@@ -56,16 +56,14 @@ test('확인하면 한 번만 끊고 친구 목록으로 가서 안내한다', a
     await page.goto('/friend-profile?memberId=2')
     await expect(page.getByText('최서연', { exact: true })).toBeVisible()
 
-    let message = ''
-    page.on('dialog', d => {
-        message = d.message()
-        void d.accept()
+    // 브라우저 기본 창 대신 앱 확인창(DS-21). 버튼 이름이 결과를 말한다
+    await page.getByRole('button', { name: '친구 끊기' }).click()
+    const dialog = page.getByRole('dialog', {
+        name: '최서연님과 친구를 끊을까요?'
     })
-    const button = page.getByRole('button', { name: '친구 끊기' })
-    await button.click()
+    await expect(dialog).toContainText('상대에게 알림은 가지 않아요')
+    await dialog.getByRole('button', { name: '친구 끊기' }).click()
     await expect(page).toHaveURL(/\/matching\?tab=invitation/)
-    expect(message).toContain('최서연님과 친구를 끊을까요?')
-    expect(message).toContain('상대에게 알림은 가지 않아요')
     expect(calls).toEqual(['/api/v1/friends/2'])
     await expect(page.getByText('친구를 끊었어요.')).toBeVisible()
 })
@@ -74,8 +72,9 @@ test('취소하면 요청이 나가지 않는다', async ({ context, page }) => 
     const calls: string[] = []
     await setup(context, 204, calls)
     await page.goto('/friend-profile?memberId=2')
-    page.on('dialog', d => void d.dismiss())
     await page.getByRole('button', { name: '친구 끊기' }).click()
+    await page.getByRole('dialog').getByRole('button', { name: '취소' }).click()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
     await page.waitForTimeout(400)
     expect(calls).toEqual([])
     await expect(page).toHaveURL(/\/friend-profile\?memberId=2/)
@@ -88,8 +87,11 @@ test('이미 친구가 아니면(404) 친구 목록으로 가서 알린다', asy
     const calls: string[] = []
     await setup(context, 404, calls)
     await page.goto('/friend-profile?memberId=2')
-    page.on('dialog', d => void d.accept())
     await page.getByRole('button', { name: '친구 끊기' }).click()
+    await page
+        .getByRole('dialog')
+        .getByRole('button', { name: '친구 끊기' })
+        .click()
     await expect(page).toHaveURL(/\/matching\?tab=invitation/)
     await expect(page.getByText('이미 친구가 아니에요.')).toBeVisible()
 })
@@ -106,14 +108,15 @@ test('서버에 API가 없을 때의 404는 실패로 안내하고 화면에 남
     })
     await signIn(context)
     await page.goto('/friend-profile?memberId=2')
-    const messages: string[] = []
-    page.on('dialog', d => {
-        messages.push(d.message())
-        void d.accept()
-    })
     await page.getByRole('button', { name: '친구 끊기' }).click()
-    await expect.poll(() => messages.length, { timeout: 5000 }).toBe(2)
-    expect(messages[1]).toBe('친구를 끊지 못했어요. 다시 시도해 주세요.')
+    await page
+        .getByRole('dialog')
+        .getByRole('button', { name: '친구 끊기' })
+        .click()
+    // 실패는 alert 대신 화면 안내(DS-21)
+    await expect(
+        page.getByText('친구를 끊지 못했어요. 다시 시도해 주세요.')
+    ).toBeVisible()
     await expect(page).toHaveURL(/\/friend-profile\?memberId=2/)
 })
 

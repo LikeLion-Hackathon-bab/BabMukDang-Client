@@ -11,7 +11,7 @@ import {
 } from '@/lib/kakaoMapLinks'
 import type { MeetingPlace } from '@/apis/meeting'
 import { useResolvedPlace } from '@/hooks/useResolvedPlace'
-import { parsePlaceRef, placeLinkOf } from '@/lib/placeRef'
+import { parsePlaceRef, placeLinkOf, safeKakaoPlaceUrl } from '@/lib/placeRef'
 
 type Lookup =
     | { state: 'loading' }
@@ -61,7 +61,8 @@ export function MeetingPlaceMap({
               : { state: 'loading' }
         : byName
     // 못 찾았을 때 열 카카오 장소 페이지(저장해도 되는 값)
-    const latestUrl = place?.placeUrl || placeLinkOf(ref)
+    // 카카오 장소 페이지 주소만 링크로 쓴다(PW-05)
+    const latestUrl = safeKakaoPlaceUrl(place?.placeUrl) ?? placeLinkOf(ref)
 
     useEffect(() => {
         if (ref) return

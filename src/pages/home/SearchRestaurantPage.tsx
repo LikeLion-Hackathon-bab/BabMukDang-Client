@@ -13,6 +13,7 @@ import { useUploadArticle } from '@/query'
 import { useAuthStore } from '@/store'
 import { isUploadFileError } from '@/apis/upload'
 import { refFromDoc } from '@/lib/placeRef'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 interface Place {
     id: string
@@ -41,7 +42,7 @@ interface PlaceSearch {
     ) => void
 }
 export function SearchRestaurantPage() {
-    const { image, setRestaurant } = useArticleStore()
+    const { image, setRestaurant, draft } = useArticleStore()
     const gps = useRef<{ longitude?: number; latitude?: number } | null>(null)
     const [restaurants, setRestaurants] = useState<Place[]>([])
     // 검색 결과가 없거나 검색이 실패하면 빈 목록 대신 이유를 보여 준다(CE-25).
@@ -59,9 +60,33 @@ export function SearchRestaurantPage() {
     const shownQueryRef = useRef('')
     const pendingQueryRef = useRef('')
     // 친구들에게 보일 식당 이름(선택). 카카오 이름을 미리 채우지 않는다(C-KP1)
-    const [label, setLabel] = useState('')
+    // 밥약에서 이어 왔으면 밥약 식당 이름으로 시작한다(D-01)
+    const [label, setLabel] = useState(draft?.restaurantLabel ?? '')
+    // 밥약에서 고른 식당. 검색해서 다른 식당을 고르면 그쪽으로 바뀐다
+    const [meetingPlace, setMeetingPlace] = useState(draft?.restaurant ?? null)
     // 사진 위치 주변 목록에서 골랐다(검색어가 없어 나중에 이름을 다시 찾을 수 없다)
     const [pickedNearby, setPickedNearby] = useState(false)
+    // 식당 없이 올리기(D-03). 집밥·학식·편의점처럼 고를 식당이 없을 때. 서버는 식당을 선택으로 받는다
+    const [noRestaurant, setNoRestaurant] = useState(false)
+    const chooseNoRestaurant = () => {
+        const next = !noRestaurant
+        setNoRestaurant(next)
+        if (!next) {
+            // 다시 끄면 밥약 식당으로 돌아간다(검색해 고른 식당은 켤 때 이미 풀었다)
+            const fromMeeting = draft?.restaurant ?? null
+            setMeetingPlace(fromMeeting)
+            if (fromMeeting)
+                setRestaurant({
+                    ...fromMeeting,
+                    label: label.trim() || undefined
+                })
+            return
+        }
+        setMeetingPlace(null)
+        selectedRef.current = null
+        setSelectedRestaurant(null)
+        setRestaurant(null)
+    }
     const showResults = (list: Place[]) => {
         shownQueryRef.current = pendingQueryRef.current
         setRestaurants(list)
@@ -156,6 +181,8 @@ export function SearchRestaurantPage() {
         )
     }
     const handleSelectRestaurant = (restaurant: Place) => {
+        setMeetingPlace(null)
+        setNoRestaurant(false)
         selectedRef.current = restaurant
         setSelectedRestaurant(restaurant)
         // 카카오 이름·주소·좌표는 보내지 않는다. 장소 ID·링크와 사용자가 친 검색어, 사용자가 쓴 이름만(TimeToEat #485)
@@ -179,6 +206,12 @@ export function SearchRestaurantPage() {
     const leaveGuard = useLeaveGuard(Boolean(image), { allowTo: ['/upload'] })
     const { showBottomNav, hideBottomNav } = useBottomNav()
     useEffect(() => {
+        // 지난 글에서 고른 식당이 남지 않게 한다. 밥약 식당이 있으면 그것으로 시작한다
+        setRestaurant(
+            meetingPlace
+                ? { ...meetingPlace, label: label.trim() || undefined }
+                : null
+        )
         hideBottomNav()
         return () => {
             showBottomNav()
@@ -217,6 +250,39 @@ export function SearchRestaurantPage() {
                         {searchNotice}
                     </p>
                 )}
+                {meetingPlace && (
+                    <div className="w-full">
+                        <div className="rounded-12 bg-primary-100 border-primary-main flex flex-col gap-4 border-1 p-16">
+                            <span className="text-caption-medium text-primary-700">
+                                밥약에서 고른 식당
+                            </span>
+                            <span className="text-body1-semibold break-keep text-black">
+                                {label.trim() || '밥약 식당'}
+                            </span>
+                            <span className="text-caption-medium text-gray-6 break-keep">
+                                다른 곳에서 먹었다면 위에서 검색해 골라 주세요.
+                            </span>
+                        </div>
+                    </div>
+                )}
+                <div className="w-full">
+                    <button
+                        type="button"
+                        aria-pressed={noRestaurant}
+                        onClick={chooseNoRestaurant}
+                        className={`rounded-12 flex min-h-56 w-full flex-col items-start justify-center gap-2 px-16 py-10 text-left ${
+                            noRestaurant
+                                ? 'bg-primary-100 border-primary-main border-1'
+                                : 'border-gray-2 border-1 bg-white'
+                        }`}>
+                        <span className="text-body1-semibold text-black">
+                            식당 없이 올리기
+                        </span>
+                        <span className="text-caption-medium text-gray-6 break-keep">
+                            집밥·학식·편의점처럼 고를 식당이 없을 때
+                        </span>
+                    </button>
+                </div>
                 {restaurants.map(restaurant => (
                     <RestaurantCard
                         key={restaurant.id}
@@ -231,7 +297,7 @@ export function SearchRestaurantPage() {
                     />
                 ))}
             </div>
-            {selectedRestaurant && (
+            {(selectedRestaurant || meetingPlace) && (
                 <div className="mt-16 mb-120 flex flex-col gap-6 px-20">
                     <label
                         htmlFor="article-restaurant-label"
@@ -240,6 +306,8 @@ export function SearchRestaurantPage() {
                     </label>
                     <input
                         id="article-restaurant-label"
+                        autoComplete="off"
+                        enterKeyHint="done"
                         value={label}
                         maxLength={40}
                         onChange={e => changeLabel(e.target.value)}
@@ -247,7 +315,7 @@ export function SearchRestaurantPage() {
                         aria-describedby={
                             pickedNearby ? 'article-label-hint' : undefined
                         }
-                        className="rounded-8 border-gray-2 text-body2-medium min-h-44 border bg-white px-12"
+                        className="rounded-8 border-gray-2 text-body1-medium min-h-44 border bg-white px-12"
                     />
                     {pickedNearby && (
                         <p
@@ -262,7 +330,10 @@ export function SearchRestaurantPage() {
             )}
             <div className="inset-x-app fixed bottom-40 px-20">
                 <UploadButton
-                    hasRestaurant={Boolean(selectedRestaurant)}
+                    hasRestaurant={
+                        Boolean(selectedRestaurant || meetingPlace) ||
+                        noRestaurant
+                    }
                     onPosted={leaveGuard.release}
                 />
             </div>
@@ -277,7 +348,7 @@ function UploadButton({
     hasRestaurant: boolean
     onPosted: () => void
 }) {
-    const { image, buildRequest } = useArticleStore()
+    const { image, buildRequest, clearImage } = useArticleStore()
     const { userId } = useAuthStore()
     const navigate = useNavigate()
     const cache = useQueryClient()
@@ -285,8 +356,12 @@ function UploadButton({
     const { mutate: uploadAndPost, isPending } = useUploadArticle(
         () => {
             cache.invalidateQueries()
+            // 올린 뒤에는 밥약 초안을 버린다. 다음 글에 지난 태그·식당이 남지 않게
+            useArticleStore.getState().setDraft(null)
             onPosted()
             navigate('/', { replace: true })
+            // 1단계 기록이 남아 있으므로 사진을 비워 둔다. 뒤로 가면 1단계가 옛 사진 대신 홈으로 보낸다(FL-05)
+            clearImage()
         },
         e =>
             setMessage(
@@ -313,7 +388,12 @@ function UploadButton({
                     isPending
                 }
                 onClick={submit}
-                className="w-full rounded-full bg-black p-16 text-white">
+                className={`w-full ${buttonClass({
+                    size: 'lg',
+                    off:
+                        !isPending &&
+                        (!image || !userId || !buildRequest || !hasRestaurant)
+                })}`}>
                 {isPending ? '게시 중…' : '게시물 업로드하기'}
             </button>
         </div>

@@ -12,6 +12,7 @@ import {
 import type { NotificationSettings } from '@/apis/notificationSettings'
 import {
     marketingNotice,
+    marketingStateLabel,
     normalizeTime,
     quietRangeLabel
 } from '@/lib/notificationSettings'
@@ -332,7 +333,7 @@ export function NotificationSettingsPage() {
                     />
                     {marketing.data.changedAt && (
                         <p className="text-caption-medium text-gray-6 pb-8">
-                            {marketingNotice(
+                            {marketingStateLabel(
                                 marketing.data.agreed,
                                 marketing.data.changedAt
                             )}

@@ -8,6 +8,7 @@ import { usePlaceResolver, useResolvedPlace } from '@/hooks/useResolvedPlace'
 import { isValidPoint } from '@/lib/kakaoMapLinks'
 import type { KakaoPlaceDoc, PlaceRef, PlaceResolver } from '@/lib/placeRef'
 import { useAuthStore } from '@/store'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 interface Restaurant {
     id: string
@@ -359,7 +360,7 @@ export function RestaurantPage() {
                                         setRetrying(true)
                                         reconnect()
                                     }}
-                                    className="text-body2-semibold min-h-44 rounded-full bg-black px-16 text-white disabled:opacity-50">
+                                    className={buttonClass({ size: 'md' })}>
                                     {retrying
                                         ? '다시 검색하는 중…'
                                         : '다시 검색하기'}
@@ -440,16 +441,18 @@ function RestaurantNameInput({
             <div className="flex gap-8">
                 <input
                     id="restaurant-label"
+                    autoComplete="off"
+                    enterKeyHint="done"
                     value={value}
                     maxLength={RESTAURANT_NAME_MAX}
                     onChange={e => setValue(e.target.value)}
                     placeholder="예: 회사 앞 국밥집"
-                    className="rounded-8 border-gray-2 text-body2-medium min-h-44 min-w-0 flex-1 border px-12"
+                    className="rounded-8 border-gray-2 text-body1-medium min-h-44 min-w-0 flex-1 border px-12"
                 />
                 <button
                     type="submit"
                     disabled={!changed}
-                    className="text-body2-semibold min-h-44 shrink-0 rounded-full bg-black px-16 text-white disabled:opacity-40">
+                    className={`shrink-0 ${buttonClass({ off: !changed })}`}>
                     저장
                 </button>
             </div>

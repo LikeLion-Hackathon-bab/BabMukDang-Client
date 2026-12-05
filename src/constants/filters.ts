@@ -1,7 +1,7 @@
 export const INVITATION_FILTER_LIST = [
     { key: 'all', label: '전체' },
     { key: 'hungry', label: '배고파' },
-    { key: 'full', label: '안배고파' }
+    { key: 'full', label: '안 배고파' }
 ]
 export const MEETING_FILTER_LIST = [
     // 탭 이름 '밥약'과 같은 말을 쓴다(DS-8)

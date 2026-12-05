@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { GoodBadChip } from '@/components'
 import { DeleteCircleIcon, SearchIcon } from '@/assets/icons'
+import { isSubmitEnter } from '@/lib/imeEnter'
 
 // 선택지에 없는 음식을 직접 입력한다(피그마 2139:11793 "알레르기 반응 음식 더 입력하기").
 // Enter 또는 추가 버튼으로 칩을 만들고, 칩을 누르면 지운다.
@@ -51,12 +52,15 @@ export function CustomFoodInput({
                     type="text"
                     value={text}
                     maxLength={20}
+                    enterKeyHint="done"
+                    autoComplete="off"
                     placeholder={placeholder}
                     aria-label={label ?? placeholder}
                     className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 bg-transparent focus:outline-none"
                     onChange={e => setText(e.target.value)}
                     onKeyDown={e => {
-                        if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+                        // 사파리 확정 Enter(keyCode 229)도 넘긴다(AX-11)
+                        if (isSubmitEnter(e)) {
                             e.preventDefault()
                             submit()
                         }

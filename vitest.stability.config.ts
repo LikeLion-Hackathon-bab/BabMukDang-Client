@@ -21,6 +21,7 @@ export default defineConfig({
             'src/contexts/SocketContext.connectOnce.test.tsx',
             'src/contexts/SocketContext.connect.test.tsx',
             'src/contexts/SocketContext.stageSeq.test.tsx',
+            'src/contexts/SocketContext.token.test.tsx',
             'src/components/features/onboarding/StageTimerBar.test.tsx',
             'src/components/features/notification/useOpenNotification.test.tsx',
             'src/components/shared/RestaurantCard.test.tsx',
