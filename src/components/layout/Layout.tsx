@@ -19,7 +19,7 @@ import {
     shouldSendToTerms
 } from '@/lib/termsGuard'
 import { sessionRestoreNotice } from '@/lib/sessionNotice'
-import { takeResumePath } from '@/lib/resumeAfterLogin'
+import { rememberResumeFrom, takeResumePath } from '@/lib/resumeAfterLogin'
 import { useRouteEnter } from '@/hooks/useRouteEnter'
 import { appUpdate, shouldReloadOnNavigate } from '@/lib/appUpdate'
 import { UPDATE_NOTICE_COPY } from '@/lib/serviceWorkerRegistration'
@@ -69,14 +69,19 @@ export function Layout() {
                 // 쿼리를 유지한다: Spring이 로그인 실패를 /?error=social_login_failed 처럼 알려 주므로(N4)
                 // 쿼리를 버리면 로그인 화면이 실패 안내를 띄우지 못한다.
                 // 연결·서버 문제면 로그인이 풀린 게 아니므로 그 이유를 함께 넘긴다(CE-34).
-                if (active)
-                    navigate(
-                        { pathname: '/login', search: location.search },
-                        {
-                            replace: true,
-                            state: { notice: sessionRestoreNotice(e) }
-                        }
-                    )
+                if (!active) return
+                // 공유·알림 링크로 바로 들어왔으면 로그인하고 와서 그 화면으로 돌아간다(FL-02)
+                rememberResumeFrom(
+                    window.location.pathname,
+                    window.location.search
+                )
+                navigate(
+                    { pathname: '/login', search: location.search },
+                    {
+                        replace: true,
+                        state: { notice: sessionRestoreNotice(e) }
+                    }
+                )
             })
         return () => {
             active = false
