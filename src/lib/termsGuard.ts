@@ -57,7 +57,7 @@ export const marketingResultNotice = (
 export const agreementStateLabel = (item: AgreementItem) => {
     if (!item.changedAt) return '동의하지 않음'
     const date = formatAgreementDate(item.changedAt)
-    return item.agreed ? `${date} 동의` : `동의 안 함 (${date} 기준)`
+    return item.agreed ? `${date} 동의` : `동의하지 않음 (${date} 기준)`
 }
 
 export const findAgreement = (

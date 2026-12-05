@@ -138,7 +138,7 @@ test('가입 때 광고성 정보 수신을 고르지 않으면 철회가 아니
     // 약관·동의 화면의 상태 줄도 철회라고 쓰지 않는다
     await page.goto('/terms')
     await expect(
-        page.getByText('동의 안 함 (2026년 12월 5일 기준)').first()
+        page.getByText('동의하지 않음 (2026년 12월 5일 기준)').first()
     ).toBeVisible()
     await expect(page.getByText(/\d+일 철회/)).toHaveCount(0)
 })

@@ -42,7 +42,7 @@ export function marketingStateLabel(agreed: boolean, changedAt: string | null) {
     const date = kstDateLabel(changedAt)
     if (agreed)
         return `밥먹댕 광고성 알림 수신을 ${date ? `${date} ` : ''}동의했어요.`
-    return `밥먹댕 광고성 알림 수신: 동의 안 함${date ? ` (${date} 기준)` : ''}`
+    return `밥먹댕 광고성 알림 수신: 동의하지 않음${date ? ` (${date} 기준)` : ''}`
 }
 
 /** "2026-11-29T21:30:00" → "2026년 11월 29일". 없거나 못 읽으면 빈 글자 */

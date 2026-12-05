@@ -80,7 +80,7 @@ describe('광고성 정보 수신 결과 안내', () => {
             '2026년 11월 29일 동의'
         )
         expect(agreementStateLabel(marketing(false))).toBe(
-            '동의 안 함 (2026년 11월 29일 기준)'
+            '동의하지 않음 (2026년 11월 29일 기준)'
         )
         expect(
             agreementStateLabel({ ...marketing(false), changedAt: null })
