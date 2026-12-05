@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const h = vi.hoisted(() => ({
     profile: undefined as unknown,
+    pending: false,
     onRefresh: null as null | (() => Promise<unknown>)
 }))
 
@@ -39,7 +40,7 @@ vi.mock('@/query', () => ({
     })
 }))
 vi.mock('@/query/profileQuery', () => ({
-    useGetMyProfileDetail: () => ({ data: h.profile })
+    useGetMyProfileDetail: () => ({ data: h.profile, isPending: h.pending })
 }))
 vi.mock('@/hooks/usePullToRefresh', () => ({
     usePullToRefresh: (_ref: unknown, onRefresh: () => Promise<unknown>) => {
@@ -60,7 +61,10 @@ const draw = () =>
 const banner = () => screen.getByRole('link').textContent ?? ''
 
 describe('홈 메뉴 배너(E-02)', () => {
-    beforeEach(() => sessionStorage.clear())
+    beforeEach(() => {
+        sessionStorage.clear()
+        h.pending = false
+    })
     afterEach(cleanup)
 
     it('갑각류·밀가루 알레르기면 새로고침해도 걸리는 메뉴를 권하지 않는다', async () => {
@@ -136,7 +140,29 @@ describe('홈 메뉴 배너(E-02)', () => {
         expect(banner()).toContain('오늘은 뭐 먹을까요?')
     })
 
-    it('프로필을 아직 못 받았으면 메뉴 없이 묻는다', () => {
+    it('프로필을 받는 동안은 배너 글을 비워 두고, 받으면 메뉴를 보인다(글이 바뀌며 튀지 않게)', () => {
+        h.profile = undefined
+        h.pending = true
+        sessionStorage.setItem(
+            'home.menuPick',
+            JSON.stringify({ id: '06012005' })
+        )
+        const view = draw()
+        const text = screen.getByRole('link').querySelector('[aria-busy]')
+        expect(text?.className).toContain('invisible')
+        expect(banner()).not.toContain('불고기')
+        h.profile = { data: { allergies: [], dislikes: [] } }
+        h.pending = false
+        view.rerender(
+            <MemoryRouter>
+                <HomePage />
+            </MemoryRouter>
+        )
+        expect(banner()).toContain('불고기')
+        expect(screen.getByRole('link').querySelector('[aria-busy]')).toBeNull()
+    })
+
+    it('프로필을 못 받았으면 메뉴 없이 묻는다', () => {
         h.profile = undefined
         sessionStorage.setItem(
             'home.menuPick',

@@ -57,8 +57,10 @@ export function HomePage() {
     // 당겨서 새로고침(C-PTR1). 당기기 시작할 때 다음 메뉴를 골라 안내에 보이고,
     // 새로고침하면 그 메뉴가 위 배너의 "오늘 ○○ 어때요?"에 남는다.
     const contentRef = useRef<HTMLDivElement>(null)
-    // 내 알레르기·못 먹는 것에 걸리는 메뉴는 권하지 않는다(E-02). 프로필을 받기 전·못 받으면 메뉴 없이 묻는다
-    const { data: profileDetail } = useGetMyProfileDetail()
+    // 내 알레르기·못 먹는 것에 걸리는 메뉴는 권하지 않는다(E-02). 못 받으면 메뉴 없이 묻는다.
+    // 받는 동안은 배너 글을 비워 둔다. "뭐 먹을까요?"를 먼저 보였다가 메뉴로 바꾸면 글이 한 번 튄다
+    const { data: profileDetail, isPending: profilePending } =
+        useGetMyProfileDetail()
     const safeMenus = useMemo(
         () =>
             profileDetail?.data
@@ -186,6 +188,7 @@ export function HomePage() {
                 <HomeRecommendBanner
                     menu={menu}
                     meal={meal}
+                    pending={profilePending}
                 />
                 {isLoading ? (
                     <LoadingSkeleton
