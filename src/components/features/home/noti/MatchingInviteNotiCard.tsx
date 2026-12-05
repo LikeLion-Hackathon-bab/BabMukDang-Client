@@ -33,7 +33,7 @@ export function MatchingInviteNotiCard({
                         {noti.title}
                     </span>
                 </div>
-                <span className="text-caption-medium text-gray-3">
+                <span className="text-caption-medium text-gray-5">
                     {noti.time}
                 </span>
             </div>
