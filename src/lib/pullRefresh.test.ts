@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import {
     PULL_LIMIT,
@@ -6,6 +6,7 @@ import {
     PULL_TRIGGER,
     dampPull,
     mealLabel,
+    defineMenu,
     menuAvoidOf,
     menuIsAvoided,
     menusFor,
@@ -166,5 +167,78 @@ describe('끼니 이름', () => {
         [0, '야식']
     ])('%i시는 %s', (h, label) => {
         expect(mealLabel(h)).toBe(label)
+    })
+})
+
+// E-02: 직접 입력한 알레르기를 메뉴 이름뿐 아니라 재료 낱말(같은 뜻 낱말 포함)과도 맞춘다
+describe('재료 낱말로 빼기', () => {
+    const left = (...words: string[]) =>
+        menusFor(menuAvoidOf({ customAllergyLabels: words })).map(m => m.name)
+
+    it.each([
+        ['돼지', ['제육덮밥', '김치찌개', '돈가스']],
+        ['돼지고기', ['제육덮밥', '자장면']],
+        ['돈', ['감자탕']],
+        ['소고기', ['불고기', '설렁탕']],
+        ['쇠고기', ['불고기', '비빔밥']],
+        ['닭', ['삼계탕', '찜닭', '양념치킨']],
+        ['닭고기', ['닭갈비']],
+        ['콩', ['된장찌개', '순두부찌개']],
+        ['대두', ['불고기']],
+        ['메밀', ['물냉면']],
+        ['오징어', ['짬뽕', '순두부찌개']],
+        ['조개', ['해물칼국수', '된장찌개']],
+        ['굴', ['짬뽕']],
+        ['새우', ['김치찌개', '순대국밥']],
+        ['게', ['김밥']],
+        ['우유', ['오므라이스', '토마토 스파게티']],
+        ['땅콩', ['양념치킨']],
+        ['잣', ['삼계탕']],
+        ['토마토', ['함박스테이크']],
+        ['멸치', ['잔치국수']]
+    ])('%s 를 입력하면 재료에 든 메뉴를 뺀다', (word, gone) => {
+        const names = left(word)
+        for (const n of gone) expect(names, `${word} → ${n}`).not.toContain(n)
+    })
+
+    it('간장·고추장·된장이 든 메뉴는 밀·대두가 든 것으로 본다', () => {
+        const wheat = menusFor(
+            menuAvoidOf({ allergies: [{ code: '90020007' }] })
+        ).map(m => m.name)
+        for (const n of ['불고기', '비빔밥', '된장찌개', '찜닭'])
+            expect(wheat).not.toContain(n)
+        const soy = left('대두')
+        for (const n of ['불고기', '제육덮밥', '된장찌개', '자장면'])
+            expect(soy).not.toContain(n)
+    })
+
+    it('짧은 낱말을 다른 낱말 안에서 찾지 않는다(소 ≠ 소면)', () => {
+        expect(left('소')).toContain('삼계탕')
+        expect(left('소')).not.toContain('불고기')
+    })
+
+    it('모든 메뉴에 재료 낱말이 있다', () => {
+        for (const m of PULL_MENUS)
+            expect(m.ingredients?.length, m.name).toBeGreaterThan(0)
+    })
+
+    it('표에 모르는 재료가 있으면 개발 중에는 바로 알리고, 배포본에서는 그 낱말만 뺀다', () => {
+        expect(() => defineMenu('1', '시험', ['없는재료'])).toThrow(
+            '모르는 재료: 없는재료'
+        )
+        expect(() => defineMenu('1', '시험', [], ['없는묶음'])).toThrow()
+        vi.stubEnv('DEV', false)
+        try {
+            const m = defineMenu(
+                '1',
+                '시험',
+                ['없는재료', '새우'],
+                ['없는묶음']
+            )
+            expect(m.ingredients).toEqual(['새우'])
+            expect(m.avoid).toEqual(['90020005'])
+        } finally {
+            vi.unstubAllEnvs()
+        }
     })
 })
