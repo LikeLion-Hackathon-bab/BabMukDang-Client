@@ -1,7 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useHeader } from '@/hooks'
+import { BackIcon } from '@/assets/icons'
+import { COLORS } from '@/constants/colors'
 import { FilterList, MeetingCard, MeetingHeader } from '@/components'
 import {
     MeetingDetailView,
@@ -27,7 +29,7 @@ import {
 } from '@/components/shared/Skeleton'
 
 export function MeetingPage() {
-    const { resetHeader, hideHeader } = useHeader()
+    const { resetHeader, hideHeader, updateHeader } = useHeader()
     const { data: meetings, isLoading, error, refetch } = useGetMeetings()
     const [params, setParams] = useSearchParams()
     const navigate = useNavigate()
@@ -79,12 +81,37 @@ export function MeetingPage() {
         queryFn: () => getMeetingDetail(selected!),
         enabled: Boolean(userId) && selected !== null
     })
+    // 목록은 머리 없이(본문의 '내 밥약' 제목), 상세는 다른 하위 화면과 같은 공통 머리(뒤로 + 가운데 제목, DS-27)
+    const closeRef = useRef(closeDetail)
+    closeRef.current = closeDetail
+    const showingDetail = selected !== null
     useEffect(() => {
-        hideHeader()
-        return () => {
-            resetHeader()
+        if (!showingDetail) {
+            hideHeader()
+            return
         }
-    }, [])
+        updateHeader({
+            visible: true,
+            title: '밥약 상세',
+            showCenterElement: true,
+            showRightButton: false,
+            left: (
+                <button
+                    type="button"
+                    aria-label="밥약 목록으로"
+                    onClick={() => closeRef.current()}
+                    className="relative flex items-center before:absolute before:-inset-10 before:content-['']">
+                    <BackIcon strokecolor={COLORS.black} />
+                </button>
+            )
+        })
+    }, [showingDetail])
+    useEffect(
+        () => () => {
+            resetHeader()
+        },
+        []
+    )
     // 주소의 밥약이 목록에 없으면(빠졌거나 지워짐) 목록으로 돌리고 알린다
     // 목록을 받은 뒤에만 판단한다(로그인 정보가 없어 쿼리가 꺼진 동안은 기다림)
     const missing = Boolean(detailKey) && meetings !== undefined && !selected

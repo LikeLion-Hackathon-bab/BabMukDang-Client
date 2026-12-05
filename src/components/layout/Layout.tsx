@@ -175,7 +175,7 @@ export function Layout() {
         <div
             className={`${whitePage ? 'bg-white' : 'bg-gray-1'} h-app-screen w-app mx-auto flex flex-col`}>
             {/* Header: 늘 숨기는 화면은 경로표로 첫 그림부터 빼서 본문이 튀지 않게 한다(PF-01) */}
-            {!hidesHeader(location.pathname) && <Header />}
+            {!hidesHeader(location.pathname, location.search) && <Header />}
             {/* Main Content */}
             {/* 아래 여백 = 실제 하단 내비 높이(BottomNavigation이 알림). 없으면 예전 값 5.625rem. */}
             <main
