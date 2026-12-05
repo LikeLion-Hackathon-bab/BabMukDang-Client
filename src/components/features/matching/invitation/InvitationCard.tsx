@@ -71,7 +71,8 @@ export function InvitationCard({
                             ref={inputRef}
                             type="text"
                             aria-label="초대장 메시지"
-                            className="text-title1-bold w-full min-w-0 bg-transparent text-center text-white focus-visible:outline-white"
+                            data-focus-ring="light"
+                            className="text-title1-bold w-full min-w-0 bg-transparent text-center text-white"
                             value={editText}
                             maxLength={maxLength}
                             onChange={e => setEditText?.(e.target.value)}
@@ -91,8 +92,9 @@ export function InvitationCard({
                     <button
                         type="button"
                         aria-pressed={isEditing}
+                        data-focus-ring="light"
                         disabled={editDisabled}
-                        className="rounded-5 w-full border-1 border-white/70 px-27 py-5 focus-visible:outline-white disabled:opacity-50"
+                        className="rounded-5 w-full border-1 border-white/70 px-27 py-5 disabled:opacity-50"
                         onClick={() => setIsEditing?.(!isEditing)}>
                         <span className="text-body2-medium text-white">
                             메시지 문구 수정하기
