@@ -106,7 +106,8 @@ export function StartRegisterPage() {
     )
 }
 
-function KakaoLoginButton({ className }: { className?: string }) {
+// 초대 도착 화면(InvitePage)도 같은 버튼을 쓴다
+export function KakaoLoginButton({ className }: { className?: string }) {
     const href = new URL(
         '/oauth2/authorization/kakao',
         import.meta.env.VITE_SERVER_URL || window.location.origin
