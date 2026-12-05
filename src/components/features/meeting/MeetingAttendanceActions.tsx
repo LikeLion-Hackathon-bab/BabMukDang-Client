@@ -8,6 +8,7 @@ import {
 } from '@/apis/meeting'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { formatAttendanceDeadline } from './meetingTime'
+import { MeetingPostButton } from './MeetingPostButton'
 
 // 서버(#345) 거절 사유는 이미 화면 문구(해요체)다. 404·409만 그대로 보인다.
 const SHOWN_STATUS = [404, 409]
@@ -84,7 +85,13 @@ export function MeetingAttendanceActions({
     const deadline = formatAttendanceDeadline(meeting.attendanceDeadline)
     const total = meeting.participants.length
     let headline = ''
-    if (completion === 'COMPLETED') headline = '함께 먹은 밥약으로 기록됐어요.'
+    // 친구들은 완료됐는데 나는 못 갔다고 남긴 경우(D-09): 내 기록처럼 읽히지 않게 나눠 말한다
+    const absentFromCompleted = completion === 'COMPLETED' && mine === 'ABSENT'
+    if (absentFromCompleted)
+        headline =
+            '친구들은 함께 먹은 밥약으로 기록됐어요. 나는 못 갔다고 남겼어요.'
+    else if (completion === 'COMPLETED')
+        headline = '함께 먹은 밥약으로 기록됐어요.'
     else if (completion === 'NOT_COMPLETED')
         headline = '참석 확인이 두 명 이상 모이지 않아 완료되지 않았어요.'
     else headline = '밥약 잘 다녀왔나요? 참석을 남겨 주세요.'
@@ -146,7 +153,7 @@ export function MeetingAttendanceActions({
                     </button>
                 </div>
             )}
-            {!canConfirm && mine && (
+            {!canConfirm && mine && !absentFromCompleted && (
                 <p className="text-caption-medium text-gray-6">
                     {mine === 'ATTENDED'
                         ? '나는 참석했다고 남겼어요.'
@@ -157,6 +164,10 @@ export function MeetingAttendanceActions({
                 <p className="text-caption-medium text-gray-5 break-keep">
                     잘못 눌렀다면 마감 전까지 다시 고를 수 있어요.
                 </p>
+            )}
+            {/* 함께 먹은 밥약은 같이 먹은 밥 인증으로 잇는다(D-01). 못 갔다고 남긴 사람에게는 내지 않는다 */}
+            {completion === 'COMPLETED' && mine !== 'ABSENT' && (
+                <MeetingPostButton meeting={meeting} />
             )}
             {error && (
                 <p

@@ -94,7 +94,8 @@ export function stageResultMessage(
                 : undefined
         case 'restaurant':
             return result.restaurant
-                ? `${result.restaurant} 식당에서 만나요!`
+                ? // 이름을 비우면 '{메뉴} 식당'으로 저장된다(Socket #188). '식당 식당'이 되지 않게
+                  `${result.restaurant}${/식당$/.test(result.restaurant.trim()) ? '' : ' 식당'}에서 만나요!`
                 : undefined
         default:
             return null

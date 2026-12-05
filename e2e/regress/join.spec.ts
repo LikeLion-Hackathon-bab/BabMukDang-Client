@@ -1,6 +1,7 @@
 // F32: 두 사람이 마지막 자리를 동시에 누르면 진 사람 화면에는 실패 안내만 나와야 한다.
 //      예전에는 성공 대화상자 문구가 미리 DOM 에 있어 진 사람에게도 '참여하기가 완료되었습니다.'가 보였다.
-// M1:  참여 완료 대화상자를 '알림 받기'로 닫은 뒤 다른 공고에 참여해도 대화상자가 다시 떠야 한다.
+// M1:  참여 완료 대화상자를 닫은 뒤 다른 공고에 참여해도 대화상자가 다시 떠야 한다.
+// B-09: 마지막 자리를 채우면 모집 완료 대화상자에서 바로 대기실에 들어간다.
 import { expect, test, type Page } from '@playwright/test'
 import { announcement, json, mockBackend, ok, signIn } from './support'
 
@@ -113,7 +114,7 @@ test('F32 응답이 오기 전에는 성공 대화상자가 없고, 두 번 눌�
     expect(calls).toBe(1)
 })
 
-test("M1 '알림 받기'로 닫은 뒤 다음 공고 참여에도 대화상자가 다시 뜬다", async ({
+test('M1 대화상자를 닫은 뒤 다음 공고 참여에도 대화상자가 다시 뜬다', async ({
     context,
     page
 }) => {
@@ -147,7 +148,11 @@ test("M1 '알림 받기'로 닫은 뒤 다음 공고 참여에도 대화상자�
     await page.getByRole('button', { name: '참여하기' }).click()
     const dialog = page.getByRole('dialog')
     await expect(dialog).toContainText(DONE)
-    await dialog.getByRole('button', { name: '알림 받기' }).click()
+    // 이 시험 환경은 웹 푸시 설정이 없어 '푸시 알림 켜기' 대신 '확인'이다(눌러도 아무 일이 없는 버튼은 숨긴다, B-09)
+    await expect(
+        dialog.getByRole('button', { name: /알림 받기|푸시 알림 켜기/ })
+    ).toHaveCount(0)
+    await dialog.getByRole('button', { name: '확인' }).click()
     await expect(dialog).toHaveCount(0)
 
     // 옆 카드(이소율)를 가운데로 옮겨 참여
@@ -155,12 +160,55 @@ test("M1 '알림 받기'로 닫은 뒤 다음 공고 참여에도 대화상자�
     await expect(page.getByRole('button', { name: '참여하기' })).toBeVisible()
     await page.getByRole('button', { name: '참여하기' }).click()
     await expect(page.getByRole('dialog')).toContainText(DONE)
-    await page
-        .getByRole('dialog')
-        .getByRole('button', { name: '알림 받기' })
-        .click()
+    await page.getByRole('dialog').getByRole('button', { name: '닫기' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
-    // 참여자에게는 매칭 완료 알림이 원래 간다. '알림 받기'는 웹 푸시만 켜고
-    // 빈자리 알림 구독(남의 공고용)은 만들지 않는다(E2E-12)
+    // 참여자에게는 매칭 완료 알림이 원래 간다. 빈자리 알림 구독(남의 공고용)은 만들지 않는다(E2E-12)
     expect(subscribed).toEqual([])
+})
+
+test('B-09 마지막 자리를 채우면 모집 완료 대화상자에서 바로 대기실에 들어간다', async ({
+    context,
+    page
+}) => {
+    const entered: string[] = []
+    await mockBackend(context, async (route, { method, path }) => {
+        if (path === '/api/v1/posts')
+            return json(
+                route,
+                ok([
+                    announcement(7, 10, '강태민', {
+                        targetCount: 2,
+                        participants: ['최서연']
+                    })
+                ])
+            )
+        if (method === 'POST' && path === '/api/v1/participate/7')
+            return json(route, ok({ status: 'JOINED' }))
+        // 참여 뒤 다시 받은 공고: 인원이 다 차서 마감
+        if (method === 'GET' && path === '/api/v1/posts/7')
+            return json(
+                route,
+                ok({
+                    ...announcement(7, 10, '강태민', {
+                        targetCount: 2,
+                        participants: ['최서연', '김민준']
+                    }),
+                    status: 'CLOSED',
+                    closeReason: 'FULL'
+                })
+            )
+        if (method === 'POST' && /\/enter$/.test(path)) {
+            entered.push(path)
+            return json(route, ok(null))
+        }
+    })
+    await signIn(context)
+    await page.goto('/matching')
+    await page.getByRole('button', { name: '참여하기' }).click()
+    const dialog = page.getByRole('dialog')
+    await expect(dialog).toContainText('모집 완료!')
+    await expect(dialog).toContainText('대기실에서 약속을 정해요.')
+    await dialog.getByRole('button', { name: '대기실 입장하기' }).click()
+    await page.waitForURL(url => url.pathname === '/announcement/waiting/7')
+    expect(entered).toHaveLength(1)
 })

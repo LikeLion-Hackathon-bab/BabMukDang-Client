@@ -1,9 +1,13 @@
 import { client, refreshTokens } from './client'
+import { REQUEST_TIMEOUT_MS } from './timeouts'
 import { BaseResponse, TokenResponse } from './dto'
 
 export const logout = async (): Promise<BaseResponse<void>> => {
+    // 로그아웃 버튼을 오래 붙잡지 않는다. 늦으면 이 기기에서만 먼저 로그아웃한다(ST-10).
     const res = await client.post(
-        `${import.meta.env.VITE_BASE_API_URL}/auth/logout`
+        `${import.meta.env.VITE_BASE_API_URL}/auth/logout`,
+        null,
+        { timeout: REQUEST_TIMEOUT_MS.refresh }
     )
     return res.data
 }

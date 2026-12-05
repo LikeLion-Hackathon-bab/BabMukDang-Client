@@ -1,5 +1,10 @@
 import { useBottomNav, useHeader } from '@/hooks'
+import { useAuthStore } from '@/store'
 import { useRegisterStore } from '@/store/registerStore'
+import { useOnboardingStatus } from '@/query'
+import { useMyAgreements } from '@/query/termsQuery'
+import { shouldLeaveSignup } from '@/lib/onboardingGuard'
+import { isDemoLoginEnabled } from '@/apis/auth'
 import { useEffect } from 'react'
 import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { BackIcon } from '@/assets/icons'
@@ -69,6 +74,15 @@ export function RegisterLayout() {
     const { pathname } = useLocation()
     const photoLost = useRegisterStore(s => s.photoLost && !s.file)
     const dismissPhotoLost = useRegisterStore(s => s.dismissPhotoLost)
+    // 가입을 마친 회원이 뒤로 가기로 가입 단계에 오면 Layout 이 홈으로 보낸다. 그동안 가입 화면을 그리지 않는다(A-03).
+    const loggedIn = useAuthStore(s => !!s.accessToken)
+    const { data: onboarded } = useOnboardingStatus(loggedIn)
+    const { data: agreements } = useMyAgreements(loggedIn)
+    const leaving = shouldLeaveSignup(onboarded, pathname, {
+        loggedIn,
+        allRequiredAgreed: agreements?.allRequiredAgreed,
+        demoLogin: isDemoLoginEnabled()
+    })
     useEffect(() => {
         hideHeader()
         hideBottomNav()
@@ -77,6 +91,7 @@ export function RegisterLayout() {
             resetBottomNav()
         }
     }, [])
+    if (leaving) return null
     return (
         <>
             <RegisterSteps pathname={pathname} />

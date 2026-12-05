@@ -104,7 +104,9 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                 </div>
             </div>
             {picking && (
-                <div className="bg-gray-1 sticky bottom-70 flex flex-col gap-6 py-8">
+                // 아래 내비 높이만큼은 <main> 아래 여백이 이미 비워 둔다. bottom-70 을 더하면 그만큼 떠서
+                // 목록 끝까지 내려도 마지막 친구가 이 막대 밑에 가렸다(C-03). 여백 바로 위(bottom-0)에 붙인다.
+                <div className="bg-gray-1 sticky bottom-0 flex flex-col gap-6 py-8">
                     <p
                         role="status"
                         className="text-caption-medium text-gray-6 text-center">
