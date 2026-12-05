@@ -788,7 +788,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             <RoomConnectionBanner
                 state={linkState}
                 onRetry={retryConnection}
-                onLeave={() => navigate('/matching', { replace: true })}
+                // 조율방 나가기 버튼(DS-10 RoomLeaveButton)과 같은 곳으로 간다. 방은 그대로 진행되고 알림함에서 다시 들어온다.
+                // 끊긴 동안에는 단계 화면이 잠겨(inert) 그 버튼을 누를 수 없어 띠가 대신 나가는 길을 맡는다.
+                onLeave={() => navigate('/noti', { replace: true })}
                 onHome={() => navigate('/', { replace: true })}
             />
             {/* 끊긴 동안 고른 값·준비·채팅은 서버에 가지 않는다. 화면은 보이되 누를 수 없게 잠근다(ST-03, FL-06).

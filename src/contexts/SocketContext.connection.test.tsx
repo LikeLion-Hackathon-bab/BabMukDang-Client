@@ -77,6 +77,10 @@ const renderRoom = () =>
                     path="/matching"
                     element={<p>매칭 화면</p>}
                 />
+                <Route
+                    path="/noti"
+                    element={<p>알림함</p>}
+                />
             </Routes>
         </MemoryRouter>
     )
@@ -158,7 +162,7 @@ describe('조율방 연결 상태(ST-03·ST-04·FL-06)', () => {
         expect(screen.queryByRole('alert')).toBeNull()
     })
 
-    it('자동 재연결을 다 쓰면 실패 안내를 보이고, 나가기는 매칭 화면으로 간다', () => {
+    it('자동 재연결을 다 쓰면 실패 안내를 보이고, 나가기는 조율방 나가기 버튼처럼 알림함으로 간다', () => {
         renderRoom()
         act(() => connectNow())
         act(() => drop('transport close', true))
@@ -170,7 +174,7 @@ describe('조율방 연결 상태(ST-03·ST-04·FL-06)', () => {
             '인터넷 연결을 확인하고'
         )
         act(() => screen.getByText('나가기').click())
-        expect(screen.getByText('매칭 화면')).toBeTruthy()
+        expect(screen.getByText('알림함')).toBeTruthy()
     })
 
     it('우리가 끊은 것(나가기·다시 검색하기)은 알리지 않는다', () => {
