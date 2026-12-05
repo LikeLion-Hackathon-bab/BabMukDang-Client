@@ -1,4 +1,5 @@
 import { LoadingText } from '@/components/shared/LoadState'
+import { cutText } from '@/lib/cutText'
 import { ModifyIcon } from '@/assets/icons'
 import { ActionToast, FoodChoiceChips, ProfileAvatar } from '@/components'
 import {
@@ -427,7 +428,7 @@ export function ProfileEditPage() {
                         label="이름"
                         value={name}
                         max={6}
-                        onChange={v => setName(Array.from(v).slice(0, 6).join(''))}
+                        onChange={v => setName(cutText(v, 6))}
                         placeholder="이름을 입력해 주세요."
                     />
                     <TextField
