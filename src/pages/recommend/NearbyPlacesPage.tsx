@@ -203,7 +203,7 @@ function NearbyPlaces({ onReloadMap }: { onReloadMap: () => void }) {
                         disabled={!input.trim()}
                         className={`min-h-48 shrink-0 ${buttonClass({
                             color: 'primary',
-                            size: 'sm',
+                            size: 'md',
                             off: !input.trim()
                         })}`}>
                         찾기

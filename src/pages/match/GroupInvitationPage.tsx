@@ -249,7 +249,10 @@ export function GroupInvitationPage() {
                             className={buttonClass({
                                 color: 'primary',
                                 size: 'lg',
-                                off: !pending && accepted === 0
+                                // 확정 중에는 색을 두고, 받은 사람이 없거나 취소가 도는 중이면 회색
+                                off:
+                                    !confirm.isPending &&
+                                    (pending || accepted === 0)
                             })}>
                             {confirm.isPending
                                 ? '확정하는 중…'
@@ -288,7 +291,11 @@ export function GroupInvitationPage() {
                         disabled={pending}
                         aria-haspopup="dialog"
                         onClick={() => setAsking(true)}
-                        className="rounded-12 bg-gray-2 text-title2-semibold text-gray-6 min-h-48 disabled:opacity-50">
+                        className={buttonClass({
+                            color: 'weak',
+                            size: 'lg',
+                            off: pending && !cancel.isPending
+                        })}>
                         {cancel.isPending
                             ? '취소하는 중…'
                             : group.status === 'CONFIRMED'
