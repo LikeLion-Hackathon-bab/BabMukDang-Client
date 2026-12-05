@@ -124,7 +124,7 @@ export function MenuPhotoCreditsPage() {
                         {/* 기술 세부는 접어 둔다(DS-22, DW4-15) */}
                         <details className="mt-4">
                             <summary className="cursor-pointer underline underline-offset-2">
-                                자세히
+                                바꾼 내용 자세히
                             </summary>
                             <p className="mt-4">
                                 480px·240px로 줄였고, 채도를 5% 올렸고,

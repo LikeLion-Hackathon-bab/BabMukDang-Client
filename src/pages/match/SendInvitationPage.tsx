@@ -331,8 +331,9 @@ export function SendInvitationPage() {
                     {locked
                         ? '보내는 중…'
                         : isGroup
-                          ? groupTargets.length < GROUP_INVITEE_MIN
-                              ? `친구를 ${GROUP_INVITEE_MIN}명 이상 골라 주세요`
+                          ? // 인원이 맞지 않으면 위 안내가 이유를 말하므로 숫자를 빼고 이름만 둔다(DW4-19)
+                            precheck
+                              ? '초대장 보내기'
                               : `${groupTargets.length}명에게 초대장 보내기`
                           : '초대장 보내기'}
                 </button>
