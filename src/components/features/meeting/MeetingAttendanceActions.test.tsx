@@ -7,6 +7,7 @@ import {
 } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError, AxiosHeaders } from 'axios'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({ confirmAttendance: vi.fn() }))
@@ -14,6 +15,15 @@ vi.mock('@/apis/meeting', async () => {
     const actual =
         await vi.importActual<Record<string, unknown>>('@/apis/meeting')
     return { ...actual, ...api }
+})
+
+vi.mock('@/apis/friends', async () => {
+    const actual =
+        await vi.importActual<Record<string, unknown>>('@/apis/friends')
+    return {
+        ...actual,
+        getFriendMeals: vi.fn().mockResolvedValue({ data: [] })
+    }
 })
 
 import { MeetingAttendanceActions } from './MeetingAttendanceActions'
@@ -49,7 +59,10 @@ function renderWith(meeting: MeetingResponse) {
     })
     render(
         <QueryClientProvider client={qc}>
-            <MeetingAttendanceActions meeting={meeting} />
+            {/* 완료된 밥약은 인증 올리기 버튼(D-01)이 화면 이동을 쓴다 */}
+            <MemoryRouter>
+                <MeetingAttendanceActions meeting={meeting} />
+            </MemoryRouter>
         </QueryClientProvider>
     )
 }

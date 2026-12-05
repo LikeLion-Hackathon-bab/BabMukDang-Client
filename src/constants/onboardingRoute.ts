@@ -43,8 +43,8 @@ export const announcementRouteDescriptionMap = {
 export const invitationRouteDescriptionMap = {
     'exclude-menu':
         '누른 메뉴는 오늘 메뉴 후보에서 빠져요.\n아무것도 안 고르면 모두 괜찮다는 뜻이에요.',
-    date: '함께 시간을 보낼 수 있는 날짜를 모두 골라주세요!',
-    time: '가능한 시간대를 모두 선택해주세요.',
+    date: '함께 시간을 보낼 수 있는 날짜를 모두 골라 주세요!',
+    time: '가능한 시간대를 모두 골라 주세요',
     location:
         '지도에 위치를 클릭하거나, 장소 검색을 통해 장소를 추가 할 수 있어요.\n장소 추가 후 투표해보아요! '
 }
@@ -77,8 +77,8 @@ export const readyButtonLabelMap: Record<string, string> = {
     time: '시간 선택 완료',
     location: '장소 추가 완료',
     'location-vote': '장소 선택 완료',
-    'exclude-menu': '선택 완료',
-    menu: '선택 완료',
-    restaurant: '선택 완료'
+    'exclude-menu': '뺄 메뉴 선택 완료',
+    menu: '메뉴 선택 완료',
+    restaurant: '식당 선택 완료'
 }
 export const DEFAULT_READY_BUTTON_LABEL = '선택을 완료할게요'

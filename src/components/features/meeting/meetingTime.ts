@@ -50,7 +50,7 @@ export function formatMeetingClock(value: string): string {
     return formatClock(parts.hour, parts.minute)
 }
 
-// 헤더의 '곧 다가오는 약속'(F67). 서버 목록은 만남 시각 내림차순(contracts/invitation-result.md §3)이라
+// 헤더의 '다가오는 밥약'(F67). 서버 목록은 만남 시각 내림차순(contracts/invitation-result.md §3)이라
 // 가장 가까운 예정 약속은 마지막 미완료 항목이다. 'M월 d일' 은 연도가 없어 클라이언트 정렬은
 // 연말→연초에 틀리므로 서버 순서를 따른다. (tsconfig lib ES2020: findLast 없음)
 export function upcomingMeeting<T extends Pick<MeetingResponse, 'isCompleted'>>(

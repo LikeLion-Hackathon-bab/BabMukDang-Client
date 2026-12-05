@@ -143,7 +143,7 @@ function BottomSheetInner({
             {isOpen && (
                 <div
                     ref={backdropRef}
-                    className={`bg-opacity-50 fixed inset-0 z-40 bg-black transition-opacity duration-300 ${
+                    className={`bg-opacity-50 fixed inset-0 z-510 bg-black transition-opacity duration-300 ${
                         isOpen ? 'opacity-30' : 'opacity-0'
                     } ${backdropClassName}`}
                     onClick={handleBackdropClick}
@@ -153,7 +153,8 @@ function BottomSheetInner({
             {/* 바텀시트 컨테이너 */}
             <div
                 ref={containerRef}
-                className={`inset-x-app fixed z-50 flex origin-top transform flex-col rounded-t-3xl bg-white shadow-2xl transition-transform duration-300 ease-out ${className}`}
+                // 열리면 탭바(z-500) 위로 올라와 화면 전체를 덮는 모달이 된다(DS-17). 엿보기 상태는 탭바 아래.
+                className={`inset-x-app fixed ${isOpen ? 'z-520' : 'z-50'} flex origin-top transform flex-col rounded-t-3xl bg-white shadow-2xl transition-transform duration-300 ease-out ${className}`}
                 style={{
                     transform: `translateY(${translateY}px)`,
                     bottom: `${-height + navHeight + initialExposure}px`,
@@ -181,7 +182,12 @@ function BottomSheetInner({
                 <div
                     data-sheet-scroll
                     className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain"
-                    style={{ marginBottom: `${navHeight}px` }}>
+                    style={{
+                        // 열린 시트는 탭바를 덮으므로 그 자리까지 내용이 내려온다(아이폰 홈 막대 자리만 비움)
+                        marginBottom: isOpen
+                            ? 'env(safe-area-inset-bottom)'
+                            : `${navHeight}px`
+                    }}>
                     <div
                         ref={contentRef}
                         inert={!isOpen}

@@ -2,8 +2,7 @@ import {
     createBrowserRouter,
     RouterProvider,
     Routes,
-    Route,
-    Link
+    Route
 } from 'react-router-dom'
 import { ErrorBoundary } from '@/components/shared/ErrorBoundary'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -12,6 +11,7 @@ import { StartRegisterPage } from '@/pages/register/StartRegisterPage'
 import { Layout, RegisterLayout } from '@/components'
 import { register } from '@/lib/serviceWorkerRegistration'
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 // 첫 화면(홈·로그인) 밖의 페이지는 경로에 처음 들어갈 때 받는다. 서비스워커가 모든 청크를 미리 캐시하므로
 // 설치 뒤에는 네트워크 없이 바로 열린다. 페이지 파일은 이름 있는 export 라 default 로 감싼다.
@@ -278,18 +278,15 @@ const TestPage = import.meta.env.DEV
     : null
 
 function NotFoundPage() {
+    // 공통 빈 화면 모양(DS-20). 밑줄 글자 대신 버튼으로 홈에 간다
     return (
-        <div className="flex h-full flex-col items-center justify-center gap-16 pt-100">
-            <p className="text-title2-semibold text-black">
-                페이지를 찾을 수 없어요.
-            </p>
-            <Link
-                to="/"
-                replace
-                className="text-body1-medium text-primary-700 underline">
-                홈으로 가기
-            </Link>
-        </div>
+        <EmptyState
+            icon="dish"
+            className="h-full justify-center"
+            title="페이지를 찾을 수 없어요."
+            description="주소가 바뀌었거나 지워진 화면이에요."
+            action={{ label: '홈으로 가기', to: '/', replace: true }}
+        />
     )
 }
 

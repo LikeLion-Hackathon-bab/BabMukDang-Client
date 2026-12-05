@@ -1,23 +1,18 @@
-import { EmptyViewNotiIcon } from '@/assets/icons'
+import { EmptyState } from '@/components/shared/EmptyState'
 
-// 시안 1232:25287(알림)·1232:25503(동네 소식) 빈 상태: 그래픽 + 두 줄 문구
+// 시안 1232:25287(알림)·1232:25503(동네 소식) 빈 상태. 공통 빈 화면 모양(DS-20)
 export function EmptyNotiView({ isMatching }: { isMatching: boolean }) {
     return (
-        <div
-            role="status"
-            className="flex h-full flex-col items-center justify-center pb-90">
-            <EmptyViewNotiIcon
-                aria-hidden
-                className="mb-17"
+        <div className="flex h-full flex-col items-center justify-center pb-90">
+            <EmptyState
+                icon="noti"
+                title={
+                    isMatching
+                        ? '도착한 알림이 없어요'
+                        : '업데이트된 동네 소식이 없어요'
+                }
+                description="다음에 좋은 소식 알려드릴게요!"
             />
-            <span className="text-body1-semibold text-gray-5 mb-6 text-center">
-                {isMatching
-                    ? '도착한 알림이 없어요'
-                    : '업데이트 된 동네 소식이 없어요'}
-            </span>
-            <span className="text-caption-medium text-gray-5 text-center">
-                다음에 좋은 소식 알려드릴게요!
-            </span>
         </div>
     )
 }
