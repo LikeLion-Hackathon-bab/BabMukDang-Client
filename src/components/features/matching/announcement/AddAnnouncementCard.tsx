@@ -82,7 +82,7 @@ export function AddAnnouncementCard({
                             })
                         }}
                         placeholder={`친구들에게 전할 메시지를 적어보세요 (${ANNOUNCEMENT_MESSAGE_MAX}자 내)`}
-                        className="text-body2-medium text-gray-8 placeholder:text-gray-5 block w-full resize-none break-keep"
+                        className="text-body1-medium text-gray-8 placeholder:text-gray-5 block w-full resize-none break-keep"
                         style={{
                             outline: 'none',
                             border: 'none',

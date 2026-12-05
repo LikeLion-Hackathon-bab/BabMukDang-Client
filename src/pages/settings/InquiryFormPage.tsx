@@ -26,7 +26,7 @@ export const INQUIRY_SENT_NOTICE =
     '문의를 보냈어요. 답변이 오면 내 문의 내역에서 볼 수 있어요.'
 
 const fieldClass =
-    'rounded-12 border-gray-2 text-body2-medium w-full min-w-0 border bg-white px-12 text-black'
+    'rounded-12 border-gray-2 text-body1-medium w-full min-w-0 border bg-white px-12 text-black'
 const labelClass = 'text-body1-semibold text-black'
 
 export function sendErrorCopy(error: unknown): string {

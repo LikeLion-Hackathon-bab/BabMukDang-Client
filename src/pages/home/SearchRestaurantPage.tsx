@@ -247,7 +247,7 @@ export function SearchRestaurantPage() {
                         aria-describedby={
                             pickedNearby ? 'article-label-hint' : undefined
                         }
-                        className="rounded-8 border-gray-2 text-body2-medium min-h-44 border bg-white px-12"
+                        className="rounded-8 border-gray-2 text-body1-medium min-h-44 border bg-white px-12"
                     />
                     {pickedNearby && (
                         <p

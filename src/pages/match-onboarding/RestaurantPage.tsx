@@ -444,7 +444,7 @@ function RestaurantNameInput({
                     maxLength={RESTAURANT_NAME_MAX}
                     onChange={e => setValue(e.target.value)}
                     placeholder="예: 회사 앞 국밥집"
-                    className="rounded-8 border-gray-2 text-body2-medium min-h-44 min-w-0 flex-1 border px-12"
+                    className="rounded-8 border-gray-2 text-body1-medium min-h-44 min-w-0 flex-1 border px-12"
                 />
                 <button
                     type="submit"
