@@ -114,6 +114,9 @@ export function MakeProfilePage() {
                         <input
                             type="text"
                             aria-label="이름 (6자 이내)"
+                            // 내 이름 칸임을 브라우저에 알린다(WCAG 1.3.5). 다른 칸 자동완성이 덮지 않는다(AX-10)
+                            autoComplete="nickname"
+                            enterKeyHint="done"
                             value={name}
                             onChange={e => {
                                 // 이모지처럼 두 칸짜리 글자를 반으로 자르지 않게 글자 단위로 자른다(AX-06)

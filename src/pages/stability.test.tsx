@@ -136,7 +136,17 @@ vi.mock('@/components', () => ({
             </div>
         )
     },
-    CommentList: () => <div />,
+    CommentList: ({
+        onClickReply
+    }: {
+        onClickReply: (id: number, name: string) => void
+    }) => (
+        <button
+            type="button"
+            onClick={() => onClickReply(7, '최서연')}>
+            최서연님에게 답글 달기
+        </button>
+    ),
     ChatInput: ({
         newMessage,
         setNewMessage,
@@ -248,7 +258,8 @@ vi.mock('@/query/invitationQuery', () => ({
 const commentMocks: {
     send: ReturnType<typeof vi.fn>
     hookOnError: (() => void) | null
-} = { send: vi.fn(), hookOnError: null }
+    pending: boolean
+} = { send: vi.fn(), hookOnError: null, pending: false }
 const NO_COMMENTS: unknown[] = []
 const refetchComments = vi.fn()
 const joinMocks: {
@@ -273,7 +284,7 @@ vi.mock('@/query', () => ({
     useWithdrawJoinRequest: () => ({ mutate: vi.fn(), isPending: false }),
     useCommentArticle: (_s: () => void, onError: () => void) => {
         commentMocks.hookOnError = onError
-        return { mutate: commentMocks.send, isPending: false }
+        return { mutate: commentMocks.send, isPending: commentMocks.pending }
     },
     useDeleteArticleComment: () => ({ mutate: vi.fn(), isPending: false }),
     useUpdateArticleComment: () => ({ mutateAsync: vi.fn() }),
@@ -524,31 +535,52 @@ describe('(8) 초대장 수락·거절 중복 방지', () => {
 
 describe('(9) 댓글 전송 실패', () => {
     const page = () => wrap(<CommentPage />, '/post/5', '/post/:postId')
+    afterEach(() => {
+        commentMocks.pending = false
+    })
 
-    it('실패하면 토스트를 띄우고 쓰던 글을 되돌린다', () => {
+    it('보내는 동안 글을 남겨 두고, 실패하면 토스트와 함께 글이 그대로 남는다(FL-07)', () => {
         render(page())
-        const input = screen.getByLabelText('댓글') as HTMLInputElement
+        const input = screen.getByLabelText('댓글 입력') as HTMLInputElement
         fireEvent.change(input, { target: { value: '맛있어 보여요' } })
-        fireEvent.click(screen.getByRole('button', { name: '보내기' }))
+        fireEvent.click(screen.getByRole('button', { name: '댓글 보내기' }))
         expect(commentMocks.send).toHaveBeenCalledTimes(1)
-        expect(input.value).toBe('')
-        const opts = commentMocks.send.mock.calls[0][1] as {
-            onError: () => void
-        }
+        expect(input.value).toBe('맛있어 보여요')
         act(() => {
             commentMocks.hookOnError!()
-            opts.onError()
         })
-        expect(screen.getByRole('status').textContent).toContain(
-            '댓글을 남기지 못했어요'
-        )
+        expect(screen.getByText(/댓글을 남기지 못했어요/)).toBeTruthy()
         expect(input.value).toBe('맛있어 보여요')
+    })
+
+    it('성공하면 입력칸을 비운다', () => {
+        render(page())
+        const input = screen.getByLabelText('댓글 입력') as HTMLInputElement
+        fireEvent.change(input, { target: { value: '맛있어 보여요' } })
+        fireEvent.keyDown(input, { key: 'Enter' })
+        const opts = commentMocks.send.mock.calls[0][1] as {
+            onSuccess: () => void
+        }
+        act(() => opts.onSuccess())
+        expect(input.value).toBe('')
+    })
+
+    it('보내는 중에는 잠그고 표시하며 두 번째 전송을 막는다(FL-07)', () => {
+        commentMocks.pending = true
+        render(page())
+        const input = screen.getByLabelText('댓글 입력') as HTMLInputElement
+        expect(input.readOnly).toBe(true)
+        const btn = screen.getByRole('button', { name: '댓글 보내는 중' })
+        expect(btn.getAttribute('aria-disabled')).toBe('true')
+        fireEvent.click(btn)
+        expect(commentMocks.send).not.toHaveBeenCalled()
     })
 
     it('빈 글과 한글 조합 중 Enter는 보내지 않는다', () => {
         render(page())
-        const input = screen.getByLabelText('댓글')
-        fireEvent.click(screen.getByRole('button', { name: '보내기' }))
+        const input = screen.getByLabelText('댓글 입력')
+        expect(input.getAttribute('enterkeyhint')).toBe('send')
+        fireEvent.click(screen.getByRole('button', { name: '댓글 보내기' }))
         fireEvent.change(input, { target: { value: '   ' } })
         fireEvent.keyDown(input, { key: 'Enter' })
         fireEvent.change(input, { target: { value: '맛있' } })
@@ -556,6 +588,50 @@ describe('(9) 댓글 전송 실패', () => {
         expect(commentMocks.send).not.toHaveBeenCalled()
         fireEvent.keyDown(input, { key: 'Enter' })
         expect(commentMocks.send).toHaveBeenCalledTimes(1)
+    })
+
+    it('답글을 누르면 대상이 보이고 초점이 옮겨 가며, 지우기로 대상이 풀린다(AX-02)', () => {
+        render(page())
+        fireEvent.click(screen.getByText('최서연님에게 답글 달기'))
+        const input = screen.getByLabelText('답글 입력') as HTMLInputElement
+        expect(document.activeElement).toBe(input)
+        expect(input.value).toBe('@최서연 ')
+        expect(screen.getByText('최서연님에게 답글 다는 중')).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: '입력 지우기' }))
+        expect(screen.queryByText('최서연님에게 답글 다는 중')).toBeNull()
+        const plain = screen.getByLabelText('댓글 입력')
+        fireEvent.change(plain, { target: { value: '그냥 새 댓글' } })
+        fireEvent.keyDown(plain, { key: 'Enter' })
+        const vars = commentMocks.send.mock.calls[0][0] as {
+            comment: { parentCommentId?: number }
+        }
+        expect(vars.comment.parentCommentId).toBeUndefined()
+    })
+
+    it('답글 취소는 넣어 준 @이름만 지우고 쓴 글은 남긴다', () => {
+        render(page())
+        fireEvent.click(screen.getByText('최서연님에게 답글 달기'))
+        const input = screen.getByLabelText('답글 입력') as HTMLInputElement
+        fireEvent.change(input, { target: { value: '@최서연 고마워요' } })
+        fireEvent.click(screen.getByRole('button', { name: '답글 취소' }))
+        expect(input.value).toBe('고마워요')
+        fireEvent.keyDown(input, { key: 'Enter' })
+        const vars = commentMocks.send.mock.calls[0][0] as {
+            comment: { parentCommentId?: number }
+        }
+        expect(vars.comment.parentCommentId).toBeUndefined()
+    })
+
+    it('500자로 막고 400자부터 남은 글자를 보여 준다(AX-07)', () => {
+        render(page())
+        const input = screen.getByLabelText('댓글 입력') as HTMLInputElement
+        expect(input.maxLength).toBe(500)
+        fireEvent.change(input, { target: { value: 'a'.repeat(399) } })
+        expect(screen.queryByText(/자 남았어요/)).toBeNull()
+        fireEvent.change(input, { target: { value: 'a'.repeat(420) } })
+        expect(screen.getByText('80자 남았어요')).toBeTruthy()
+        fireEvent.change(input, { target: { value: 'a'.repeat(500) } })
+        expect(screen.getByText('500자까지 쓸 수 있어요')).toBeTruthy()
     })
 })
 

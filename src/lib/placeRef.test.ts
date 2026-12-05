@@ -7,6 +7,7 @@ import {
     placeLinkOf,
     refFromDoc,
     roundedPoint,
+    safeKakaoPlaceUrl,
     RESOLVE_MEMO_MS,
     type KakaoLike,
     type KakaoPlaceDoc
@@ -102,6 +103,40 @@ describe('장소 참조(C-KP1)', () => {
             refFromDoc({ id: '123', place_url: 'https://evil.test/123' }, 'q')
                 .placeUrl
         ).toBe('https://place.map.kakao.com/123')
+    })
+
+    it('서버가 준 placeUrl 은 카카오 장소 페이지만 링크로 쓴다(PW-05)', () => {
+        const evil = parsePlaceRef({
+            query: 'a',
+            placeId: '77',
+            placeUrl: 'https://phishing.test/kakao'
+        })
+        expect(evil?.placeUrl).toBe('https://place.map.kakao.com/77')
+        expect(placeLinkOf(evil)).toBe('https://place.map.kakao.com/77')
+        // 번호가 다른 카카오 주소도 장소 ID 로 다시 만든다
+        expect(
+            placeLinkOf({
+                placeId: '77',
+                placeUrl: 'https://place.map.kakao.com/1'
+            })
+        ).toBe('https://place.map.kakao.com/77')
+        // 화면 안에서 만든 참조에 이상한 주소가 들어와도 같다
+        expect(
+            placeLinkOf({ placeId: '5', placeUrl: 'javascript:alert(1)' })
+        ).toBe('https://place.map.kakao.com/5')
+        expect(safeKakaoPlaceUrl('http://place.map.kakao.com/12')).toBe(
+            'https://place.map.kakao.com/12'
+        )
+        expect(safeKakaoPlaceUrl('https://m.place.map.kakao.com/12')).toBe(
+            'https://place.map.kakao.com/12'
+        )
+        expect(
+            safeKakaoPlaceUrl('https://place.map.kakao.com.evil.test/12')
+        ).toBeNull()
+        expect(
+            safeKakaoPlaceUrl('https://place.map.kakao.com/12?x=1')
+        ).toBeNull()
+        expect(safeKakaoPlaceUrl(undefined)).toBeNull()
     })
 
     it('검색어는 서버가 받는 100자까지만 남긴다', () => {

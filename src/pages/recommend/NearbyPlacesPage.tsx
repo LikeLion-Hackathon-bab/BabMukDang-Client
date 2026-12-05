@@ -191,6 +191,7 @@ function NearbyPlaces({ onReloadMap }: { onReloadMap: () => void }) {
                     <input
                         id="place-menu"
                         type="search"
+                        autoComplete="off"
                         value={input}
                         maxLength={30}
                         enterKeyHint="search"

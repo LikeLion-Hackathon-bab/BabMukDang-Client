@@ -56,10 +56,34 @@ export const isPoint = (ref: PlaceRef | null | undefined): ref is PointRef =>
 export const kakaoPlaceUrl = (placeId: string) =>
     `https://place.map.kakao.com/${placeId}`
 
+// 카카오 장소 페이지 주소만 링크로 연다(PW-05). 서버가 준 placeUrl 은 조율방 참가자가 API 로 아무 주소나
+// 넣을 수 있어, 검사하지 않으면 '카카오맵에서 최신 정보 확인' 이라는 이름으로 다른 사이트가 열린다.
+const KAKAO_PLACE_URL =
+    /^https?:\/\/(?:m\.)?place\.map\.kakao\.com\/(\d{1,20})\/?$/
+
+/**
+ * 카카오 장소 페이지 주소면 https 로 고쳐 돌려주고, 아니면 null.
+ * placeId 를 주면 주소 속 번호가 같을 때만 받는다.
+ */
+export function safeKakaoPlaceUrl(
+    url: unknown,
+    placeId?: string
+): string | null {
+    if (typeof url !== 'string') return null
+    const m = KAKAO_PLACE_URL.exec(url.trim())
+    if (!m) return null
+    if (placeId && m[1] !== placeId) return null
+    return kakaoPlaceUrl(m[1])
+}
+
 /** 카카오 장소 페이지(앱이 있으면 앱으로). ID 가 없으면 검색어로 찾는 링크 */
 export function placeLinkOf(ref: PlaceRef | null | undefined): string | null {
     if (!ref) return null
-    if (ref.placeId) return ref.placeUrl || kakaoPlaceUrl(ref.placeId)
+    if (ref.placeId)
+        return (
+            safeKakaoPlaceUrl(ref.placeUrl, ref.placeId) ??
+            kakaoPlaceUrl(ref.placeId)
+        )
     if (isPoint(ref))
         return `https://map.kakao.com/link/map/${encodeURIComponent('고른 위치')},${ref.lat},${ref.lng}`
     if (ref.query)
@@ -111,8 +135,8 @@ export function parsePlaceRef(raw: unknown, depth = 1): PlaceRef | undefined {
     const id = typeof r.placeId === 'number' ? String(r.placeId) : r.placeId
     if (typeof id === 'string' && /^\d{1,20}$/.test(id)) {
         out.placeId = id
-        out.placeUrl =
-            typeof r.placeUrl === 'string' ? r.placeUrl : kakaoPlaceUrl(id)
+        // 카카오 장소 페이지가 아니거나 번호가 다르면 버리고 장소 ID 로 다시 만든다(PW-05)
+        out.placeUrl = safeKakaoPlaceUrl(r.placeUrl, id) ?? kakaoPlaceUrl(id)
     }
     if (typeof r.group === 'string') out.group = r.group
     const near = parsePlaceRef(r.near, depth + 1)

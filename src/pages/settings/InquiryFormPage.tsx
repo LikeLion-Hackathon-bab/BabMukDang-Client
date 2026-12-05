@@ -22,12 +22,13 @@ import {
 } from './inquiryForm'
 import { useSubScreen } from './useSubScreen'
 import { buttonClass } from '@/components/shared/buttonStyle'
+import { isSubmitEnter } from '@/lib/imeEnter'
 
 export const INQUIRY_SENT_NOTICE =
     '문의를 보냈어요. 답변이 오면 내 문의 내역에서 볼 수 있어요.'
 
 const fieldClass =
-    'rounded-12 border-gray-2 text-body2-medium w-full min-w-0 border bg-white px-12 text-black'
+    'rounded-12 border-gray-2 text-body1-medium w-full min-w-0 border bg-white px-12 text-black'
 const labelClass = 'text-body1-semibold text-black'
 
 export function sendErrorCopy(error: unknown): string {
@@ -199,6 +200,14 @@ export function InquiryFormPage({
                 </label>
                 <input
                     id="inquiry-title"
+                    autoComplete="off"
+                    enterKeyHint="next"
+                    onKeyDown={e => {
+                        // '다음' 키는 form 을 바로 보내지 않고 내용 칸으로 넘어간다(빈 내용 오류가 미리 뜨지 않게)
+                        if (!isSubmitEnter(e)) return
+                        e.preventDefault()
+                        refs.content.current?.focus()
+                    }}
                     ref={refs.title}
                     value={draft.title}
                     maxLength={TITLE_MAX * 2}
