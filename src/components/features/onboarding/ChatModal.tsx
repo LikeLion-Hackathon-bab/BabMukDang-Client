@@ -128,6 +128,9 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
 
     // Enter 키로 메시지 전송
     const handleKeyPress = (e: React.KeyboardEvent) => {
+        // 한글 조합 중 Enter 는 마지막 글자를 확정하는 키다. 여기서 보내면 그 글자가 한 번 더 간다(AX-01)
+        const native = e.nativeEvent as KeyboardEvent
+        if (native.isComposing || e.keyCode === 229) return
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
             handleSendMessage()
