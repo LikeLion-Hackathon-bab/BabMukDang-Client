@@ -246,7 +246,7 @@ function RedemptionPanel({
                     aria-live="off">
                     남은 시간 {formatCountdown(left)}
                 </span>
-                <span className="text-caption-10 text-gray-5">
+                <span className="text-caption-medium text-gray-5">
                     직원이 승인하면 사용 완료돼요. 아직 사용 전이에요.
                 </span>
                 <div className="flex w-full gap-8">
@@ -303,7 +303,7 @@ function RedemptionPanel({
                 className="bg-gray-7 text-body1-semibold w-full rounded-full py-12 text-white">
                 {note ? '새 코드 받기' : '사용 코드 받기'}
             </button>
-            <span className="text-caption-10 text-gray-5">
+            <span className="text-caption-medium text-gray-5">
                 코드는 2분 동안 쓸 수 있어요. 매장에서 받아 주세요.
             </span>
             <p

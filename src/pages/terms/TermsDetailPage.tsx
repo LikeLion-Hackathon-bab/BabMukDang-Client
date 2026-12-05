@@ -40,7 +40,7 @@ export function TermsDetailPage() {
         <article className="flex flex-col gap-12 pt-16 pb-24">
             <h2 className="text-title2-semibold text-black">{doc.title}</h2>
             <p className="text-caption-medium text-gray-5">
-                시행일 {doc.version}
+                버전 {doc.version}
             </p>
             <p className="text-body2-medium text-gray-7 break-keep whitespace-pre-line">
                 {doc.content}
