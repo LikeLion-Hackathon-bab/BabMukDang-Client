@@ -44,6 +44,7 @@ vi.mock('./MeetingPlaceMap', () => ({ MeetingPlaceMap: () => null }))
 
 import { MeetingDetailView } from './MeetingDetailView'
 import type { MeetingResponse } from '@/apis/meeting'
+import { memberTag } from '@/lib/memberTag'
 
 const meeting: MeetingResponse = {
     id: 3,
@@ -58,7 +59,7 @@ const meeting: MeetingResponse = {
     restaurantType: ''
 }
 
-function draw() {
+function draw(target: MeetingResponse = meeting) {
     const qc = new QueryClient({
         defaultOptions: {
             queries: { retry: false },
@@ -69,7 +70,7 @@ function draw() {
         <QueryClientProvider client={qc}>
             <MemoryRouter>
                 <MeetingDetailView
-                    meeting={meeting}
+                    meeting={target}
                     isLoading={false}
                     isError={false}
                     onRetry={vi.fn()}
@@ -119,5 +120,27 @@ describe('밥약 상세에서 함께한 사람 신고·차단(E-06)', () => {
         expect(screen.getByText('이서연님을 차단할까요?')).toBeTruthy()
         fireEvent.click(screen.getByRole('button', { name: '차단하기' }))
         await waitFor(() => expect(api.blockMember).toHaveBeenCalledWith(2))
+    })
+
+    it('이름이 같은 사람은 메뉴와 확인 창에 구분 번호를 붙인다', async () => {
+        api.blockMember.mockResolvedValue(undefined)
+        draw({
+            ...meeting,
+            participants: [
+                { userId: 1, name: '김민준' },
+                { userId: 2, name: '이서연' },
+                { userId: 4, name: '이서연' }
+            ]
+        })
+        const tagged = `이서연 ${memberTag(4)}`
+        fireEvent.click(
+            screen.getByRole('button', { name: `${tagged}님 더보기` })
+        )
+        fireEvent.click(
+            screen.getByRole('menuitem', { name: `${tagged}님 차단하기` })
+        )
+        expect(screen.getByText(`${tagged}님을 차단할까요?`)).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: '차단하기' }))
+        await waitFor(() => expect(api.blockMember).toHaveBeenCalledWith(4))
     })
 })

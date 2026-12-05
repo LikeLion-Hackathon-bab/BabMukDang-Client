@@ -4,6 +4,7 @@ import { KebabButton, TagPerson } from '@/components'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { useBlockPicker } from '@/components/features/report/useBlockPicker'
 import { useAuthStore } from '@/store'
+import { nameWithTag, sameNameIds } from '@/lib/memberTag'
 import {
     isCancelledMeeting,
     type MeetingCancelOutcome,
@@ -44,6 +45,9 @@ export function MeetingDetailView({
     const { openReport, reportUi } = useReportFlow()
     const { openBlock, blockUi } = useBlockPicker()
     const cancelled = isCancelledMeeting(data)
+    const sameName = sameNameIds(
+        data.participants.map(p => ({ id: p.userId, name: p.name }))
+    )
     return (
         <div className="flex flex-col gap-20 py-16">
             {/* 머리(뒤로·'밥약 상세')는 다른 하위 화면과 같은 공통 Header 가 그린다(DS-27, DV1-5·DM5-10).
@@ -158,7 +162,7 @@ export function MeetingDetailView({
                                 )}
                                 {person.userId !== Number(userId) && (
                                     <KebabButton
-                                        label={`${person.name}님 더보기`}
+                                        label={`${nameWithTag(person.name, person.userId, sameName)}님 더보기`}
                                         items={[
                                             {
                                                 label: '신고하기',
@@ -170,11 +174,15 @@ export function MeetingDetailView({
                                                     })
                                             },
                                             {
-                                                label: `${person.name}님 차단하기`,
+                                                label: `${nameWithTag(person.name, person.userId, sameName)}님 차단하기`,
                                                 onSelect: () =>
                                                     openBlock({
                                                         memberId: person.userId,
-                                                        name: person.name
+                                                        name: nameWithTag(
+                                                            person.name,
+                                                            person.userId,
+                                                            sameName
+                                                        )
                                                     }),
                                                 danger: true
                                             }
