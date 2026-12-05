@@ -336,7 +336,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         // 미들웨어 거절은 socket.io 가 스스로 다시 붙지 않으므로 1·2·4·5·5초 간격으로 5번까지 다시 연결한다(§3, FU-7).
         let restoreRetries = 0
         let restoreTimer: ReturnType<typeof setTimeout> | undefined
-        offs.push(() => clearTimeout(restoreTimer))
+        // 정리된 뒤(방을 나감 등)에는 갱신이 늦게 끝나도 닫힌 소켓을 다시 열지 않는다
+        let disposed = false
+        offs.push(() => {
+            disposed = true
+            clearTimeout(restoreTimer)
+        })
         on('connect_error', (err?: Error & { data?: { reason?: string } }) => {
             if (
                 err?.data?.reason === 'restore-pending' &&
@@ -345,7 +350,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 const delay = restoreRetryDelay(restoreRetries)
                 restoreRetries += 1
                 clearTimeout(restoreTimer)
-                restoreTimer = setTimeout(() => socket.connect(), delay)
+                restoreTimer = setTimeout(() => {
+                    if (!disposed) socket.connect()
+                }, delay)
                 return
             }
             // 끝난 방(재시작 뒤 finish 화면 재접속 등): 결과는 Spring 에 있으므로 내 밥약으로 보낸다
@@ -368,6 +375,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             if (token && expiring)
                 refresh()
                     .then(() => {
+                        if (disposed) return
                         if (!socket.connected && !socket.active)
                             socket.connect()
                     })

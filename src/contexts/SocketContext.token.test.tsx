@@ -134,4 +134,27 @@ describe('토큰 갱신과 조율방 소켓(ST-02)', () => {
         expect(socketObj.connect).toHaveBeenCalledTimes(1)
         expect(ioCalls).toHaveLength(1)
     })
+
+    it('갱신 도중 방을 나가면 갱신이 끝나도 닫힌 소켓을 다시 열지 않는다', async () => {
+        let finish: () => void = () => {}
+        refresh.mockImplementation(
+            () => new Promise<undefined>(r => (finish = () => r(undefined)))
+        )
+        let view: ReturnType<typeof renderRoom> | undefined
+        await act(async () => {
+            view = renderRoom()
+        })
+        expiring.add('token-1')
+        socketObj.connect.mockClear()
+        await act(async () => {
+            fire('connect_error', new Error('Unauthorized: invalid token'))
+        })
+        await act(async () => {
+            view?.unmount()
+        })
+        await act(async () => {
+            finish()
+        })
+        expect(socketObj.connect).not.toHaveBeenCalled()
+    })
 })
