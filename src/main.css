@@ -655,6 +655,10 @@ body {
 [data-focus-ring='parent']:focus-visible {
     outline: none !important;
 }
+/* 진한 색 바탕(초대장 카드 등) 위에서는 흰 테두리로 보이게 한다(DS-24). */
+[data-focus-ring='light']:focus-visible {
+    outline-color: #fff !important;
+}
 
 /*
  * 누름 반응. 손가락을 대는 순간 버튼이 살짝 작아져 눌렸다는 걸 바로 알 수 있다.
