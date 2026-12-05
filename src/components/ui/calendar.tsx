@@ -21,6 +21,7 @@ function Calendar({
     buttonVariant = 'ghost',
     formatters,
     components,
+    labels,
     ...props
 }: React.ComponentProps<typeof DayPicker> & {
     buttonVariant?: React.ComponentProps<typeof Button>['variant']
@@ -37,8 +38,8 @@ function Calendar({
                 labelPrevious: () => '이전 달',
                 labelNext: () => '다음 달',
                 labelDayButton: (date, modifiers) =>
-                    `${date.getMonth() + 1}월 ${date.getDate()}일${modifiers.today ? ', 오늘' : ''}${modifiers.selected ? ', 내가 고름' : ''}${modifiers.server ? ', 다른 사람이 고름' : ''}`,
-                ...props.labels
+                    `${date.getMonth() + 1}월 ${date.getDate()}일 ${'일월화수목금토'[date.getDay()]}요일${modifiers.today ? ', 오늘' : ''}${modifiers.selected ? ', 내가 고름' : ''}${modifiers.server ? ', 다른 사람이 고름' : ''}`,
+                ...labels
             }}
             // navLayout="around"
             className={cn(
