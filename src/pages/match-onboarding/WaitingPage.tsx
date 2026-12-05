@@ -19,6 +19,7 @@ import {
     leaveInvitationGroup
 } from '@/apis/invitation'
 import { springReasonCopy } from '@/lib/serverCopy'
+import { LoadingText } from '@/components/shared/LoadState'
 
 export function WaitingPage() {
     const { matchType, participants, locationInitial, meetingAtInitial } =
@@ -36,6 +37,15 @@ export function WaitingPage() {
         }),
         [locationInitial, meetingAtInitial, participants.length]
     )
+    // 첫 방 상태를 받기 전(연결 중·연결 실패)에는 '모집 완료! 0명'처럼 틀린 내용을 보이지 않는다(FL-06).
+    // 나가는 길(매칭 취소하기)은 그대로 둔다
+    if (participants.length === 0)
+        return (
+            <div className="relative flex h-full w-full flex-col items-center justify-baseline pt-100">
+                <LoadingText text="대기실 정보를 불러오는 중…" />
+                <CancelMatching />
+            </div>
+        )
     return (
         <div className="relative flex h-full w-full flex-col items-center justify-baseline pt-100">
             {/* 메인 컨텐츠 */}

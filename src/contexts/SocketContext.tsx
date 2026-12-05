@@ -30,6 +30,11 @@ import {
     stageBannerOf
 } from '@/lib/roomNotice'
 import { toStageTimer, type StageTimer } from '@/lib/stageTimer'
+import {
+    BANNER_DELAY_MS,
+    RoomConnectionBanner,
+    type RoomLinkState
+} from '@/components/features/onboarding/RoomConnectionBanner'
 
 interface ChatMessageDto {
     messageId: string
@@ -44,6 +49,13 @@ interface ChatMessageDto {
 }
 type Category = MenuCategory
 const RESTORE_RETRY_MAX = 5
+// 서버가 끊은 연결(io server disconnect)은 socket.io 가 다시 붙지 않는다. 우리가 붙되, 안정되기 전 이만큼 넘게
+// 다시 끊기면(중복 접속 정리 등) 그만두고 '연결하지 못했어요'를 보인다(ST-03)
+const SERVER_DROP_RETRY_MAX = 2
+// 다시 붙은 뒤 이만큼 붙어 있으면 위 횟수를 처음부터 센다
+const STABLE_CONNECTION_MS = 10_000
+// 자동 재연결 횟수(약 1·2·4·5·5…초 간격, 합쳐 40초 안팎). 넘기면 '다시 시도'를 보인다(ST-04)
+const RECONNECT_ATTEMPTS = 10
 // 1초에서 시작해 두 배씩, 5초를 넘지 않게
 // 리스너 effect 가 처음 connect() 를 부른 소켓(#78 리뷰 minor)
 const firstConnected = new WeakSet<Socket>()
@@ -229,6 +241,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         stageRef.current = stage
     }, [stage])
     const [isSelfReady, setIsSelfReady] = useState(false)
+    // 연결 상태(ST-03·ST-04). online 이 아니면 단계 화면·채팅을 잠그고 위쪽 띠로 알린다
+    const [online, setOnline] = useState(false)
+    const [retrying, setRetrying] = useState(false)
+    const [backOnline, setBackOnline] = useState(false)
+    // 한 번이라도 붙었는지. 처음 붙는 중이면 '끊겼어요' 대신 '연결하는 중'이라고 말한다
+    const [everOnline, setEverOnline] = useState(false)
     // 단계 번호와 마감. 리스너는 소켓마다 한 번 붙으므로 번호는 ref 로도 둔다
     const [stageSeq, setStageSeq] = useState(0)
     const stageSeqRef = useRef(0)
@@ -294,6 +312,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         setStageTimer(null)
         const s = io(`${import.meta.env.VITE_WEBSOCKET_URL}/${matchType}`, {
             query: { roomId: roomId || '' },
+            reconnectionAttempts: RECONNECT_ATTEMPTS,
             // Socket 은 연결되자마자 첫 상태(initial-state-response·chat-messages)를 보낸다.
             // 리스너를 붙이기 전에 연결되면 그 상태를 놓쳐 대기실이 '0명'으로 남는다.
             // 그래서 바로 연결하지 않고, 아래 effect 가 리스너를 다 붙인 뒤 connect() 한다.
@@ -324,6 +343,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     }, [hasToken, roomId, matchType]) // 로그인 여부·방이 바뀔 때만 새로 만든다(토큰 갱신은 그대로 둔다)
     useEffect(() => {
         if (!socket) return
+        // 새 소켓은 아직 붙지 않았다(토큰·방이 바뀌어 새로 만든 경우)
+        setOnline(Boolean(socket.connected))
         // 이 effect가 붙인 핸들러만 뗀다. removeAllListeners는 같은 소켓에서 matchType만 바뀌어도
         // 페이지(OnboardingLayout·각 단계)가 붙인 리스너까지 지웠다(client-stability 제안 3).
         const offs: (() => void)[] = []
@@ -336,6 +357,8 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         // 미들웨어 거절은 socket.io 가 스스로 다시 붙지 않으므로 1·2·4·5·5초 간격으로 5번까지 다시 연결한다(§3, FU-7).
         let restoreRetries = 0
         let restoreTimer: ReturnType<typeof setTimeout> | undefined
+        // 이번 거절 뒤 우리가 다시 붙기로 했는지(restore-pending). 아래 연결 상태 리스너가 읽는다
+        let restoreScheduled = false
         // 정리된 뒤(방을 나감 등)에는 갱신이 늦게 끝나도 닫힌 소켓을 다시 열지 않는다
         let disposed = false
         offs.push(() => {
@@ -343,12 +366,14 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             clearTimeout(restoreTimer)
         })
         on('connect_error', (err?: Error & { data?: { reason?: string } }) => {
+            restoreScheduled = false
             if (
                 err?.data?.reason === 'restore-pending' &&
                 restoreRetries < RESTORE_RETRY_MAX
             ) {
                 const delay = restoreRetryDelay(restoreRetries)
                 restoreRetries += 1
+                restoreScheduled = true
                 clearTimeout(restoreTimer)
                 restoreTimer = setTimeout(() => {
                     if (!disposed) socket.connect()
@@ -387,6 +412,90 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             setConnectionFailed(false)
             setConnectionDenied(false)
         })
+        // 연결 상태(ST-03·ST-04). 위 connect·connect_error 처리 뒤에 돈다
+        let everConnected = false
+        let hadOutage = false
+        // 끊긴 시각. 띠가 뜨기 전(0.8초 안)에 다시 붙었으면 '다시 연결됐어요'도 보이지 않는다
+        let outageAt = 0
+        let serverDrops = 0
+        let stableTimer: ReturnType<typeof setTimeout> | undefined
+        let backTimer: ReturnType<typeof setTimeout> | undefined
+        let alive = true
+        offs.push(() => {
+            alive = false
+            clearTimeout(stableTimer)
+            clearTimeout(backTimer)
+        })
+        on('connect', () => {
+            setOnline(true)
+            setEverOnline(true)
+            setRetrying(false)
+            if (hadOutage && Date.now() - outageAt >= BANNER_DELAY_MS) {
+                // 서버는 연결되자마자 방 상태(단계·선택·참가자·채팅)를 다시 보낸다. 화면은 그 값으로 맞춘다
+                setBackOnline(true)
+                clearTimeout(backTimer)
+                backTimer = setTimeout(() => setBackOnline(false), 2000)
+            }
+            everConnected = true
+            hadOutage = false
+            clearTimeout(stableTimer)
+            stableTimer = setTimeout(() => {
+                serverDrops = 0
+            }, STABLE_CONNECTION_MS)
+        })
+        on('disconnect', (reason?: string) => {
+            setOnline(false)
+            setBackOnline(false)
+            clearTimeout(stableTimer)
+            // 우리가 끊은 것(나가기·다시 검색하기)은 알리지 않는다
+            if (reason === 'io client disconnect') return
+            hadOutage = true
+            outageAt = Date.now()
+            // 망 끊김·서버 재시작은 socket.io 가 스스로 다시 붙는다
+            if (reason !== 'io server disconnect') {
+                setRetrying(true)
+                return
+            }
+            // 서버가 끊은 연결은 아무도 다시 붙지 않아, 고른 값이 버퍼에만 쌓였다(ST-03). 우리가 붙는다
+            serverDrops += 1
+            if (serverDrops > SERVER_DROP_RETRY_MAX) {
+                setRetrying(false)
+                setConnectionFailed(true)
+                return
+            }
+            setRetrying(true)
+            const token = useAuthStore.getState().accessToken
+            const ready =
+                token && isTokenExpiring(token)
+                    ? refresh().catch(() => undefined)
+                    : Promise.resolve()
+            void ready.then(() => {
+                if (alive && socket.disconnected) socket.connect()
+            })
+        })
+        on('connect_error', () => {
+            setOnline(false)
+            if (everConnected && !hadOutage) {
+                hadOutage = true
+                outageAt = Date.now()
+            }
+            // socket.io 가 다시 시도할 예정(active)이거나, restore-pending·만료 토큰 갱신 뒤 우리가 다시 붙을 예정이면
+            // '다시 연결하는 중'. 그 밖의 거절만 '연결하지 못했어요'
+            const token = useAuthStore.getState().accessToken
+            setRetrying(
+                Boolean(socket.active) ||
+                    restoreScheduled ||
+                    Boolean(token && isTokenExpiring(token))
+            )
+        })
+        // 자동 재연결 횟수를 다 썼다
+        const manager = socket.io as Socket['io'] | undefined
+        const onGiveUp = () => {
+            setRetrying(false)
+            setConnectionFailed(true)
+        }
+        manager?.on?.('reconnect_failed', onGiveUp)
+        offs.push(() => manager?.off?.('reconnect_failed', onGiveUp))
         // F46 (contracts/room-leave-events.md): 나간 본인(다른 탭 포함)과 해산된 방. 서버가 소켓을 끊는다.
         const leaveTo = (toast: string) => {
             socket.disconnect()
@@ -622,6 +731,30 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     //     }
     // }, [finalState])
 
+    const linkState: RoomLinkState =
+        connectionFailed && connectionDenied
+            ? 'denied'
+            : online
+              ? backOnline
+                  ? 'back'
+                  : 'online'
+              : retrying
+                ? everOnline
+                    ? 'retrying'
+                    : 'connecting'
+                : connectionFailed
+                  ? 'lost'
+                  : socket
+                    ? 'connecting'
+                    : 'online'
+    const locked = Boolean(socket) && !online && stage !== 'finish'
+    // '다시 시도': 자동 재연결을 다 쓴 뒤나 서버가 거절한 뒤 한 번 더 붙는다
+    const retryConnection = () => {
+        if (!socket) return
+        setConnectionFailed(false)
+        setRetrying(true)
+        socket.connect()
+    }
     const reconnect = () => {
         if (!socket) return
         socket.disconnect()
@@ -682,27 +815,22 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 recoordinate,
                 rerollMenu
             }}>
-            {connectionFailed &&
-                (connectionDenied ? (
-                    <p role="alert">
-                        이 대기실에 들어갈 수 없어요.{' '}
-                        <button
-                            type="button"
-                            onClick={() => navigate('/', { replace: true })}>
-                            홈으로 가기
-                        </button>
-                    </p>
-                ) : (
-                    <p role="alert">
-                        대기실에 연결하지 못했어요.{' '}
-                        <button
-                            type="button"
-                            onClick={() => socket?.connect()}>
-                            다시 연결하기
-                        </button>
-                    </p>
-                ))}
-            {children}
+            <RoomConnectionBanner
+                state={linkState}
+                onRetry={retryConnection}
+                // 조율방 나가기 버튼(DS-10 RoomLeaveButton)과 같은 곳으로 간다. 방은 그대로 진행되고 알림함에서 다시 들어온다.
+                // 끊긴 동안에는 단계 화면이 잠겨(inert) 그 버튼을 누를 수 없어 띠가 대신 나가는 길을 맡는다.
+                onLeave={() => navigate('/noti', { replace: true })}
+                onHome={() => navigate('/', { replace: true })}
+            />
+            {/* 끊긴 동안 고른 값·준비·채팅은 서버에 가지 않는다. 화면은 보이되 누를 수 없게 잠근다(ST-03, FL-06).
+                완료 화면은 더 보낼 것이 없어 잠그지 않는다. 띠는 이 바깥에 있어 다시 시도·나가기를 누를 수 있다 */}
+            <div
+                className="contents"
+                inert={locked}
+                aria-busy={locked || undefined}>
+                {children}
+            </div>
             <ActionToast
                 message={notice}
                 onClose={() => setNotice(null)}
