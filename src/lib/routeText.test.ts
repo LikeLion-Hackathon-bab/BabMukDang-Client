@@ -65,6 +65,6 @@ describe('routeTextByMatchType', () => {
                 {},
                 invitationRouteVoteLimitMap
             )
-        ).toBe('1인 1투표')
+        ).toBe('여러 칸 고를 수 있어요')
     })
 })

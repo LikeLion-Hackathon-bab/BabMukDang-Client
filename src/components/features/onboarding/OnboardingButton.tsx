@@ -68,20 +68,31 @@ export function OnboardingButton() {
     }
     return (
         <>
-            {/* 대기실은 버튼 위에 준비한 인원을 늘 보인다(시안 '현재 대기중인 친구 1/3') */}
+            {/* 대기실은 버튼 위에 준비한 인원을 늘 보인다(시안 '현재 대기중인 친구 1/3', 지금은 '준비한 친구 1/3명') */}
             {routeStage === 'waiting' && participantCount > 0 && (
                 <p
                     aria-live="polite"
                     aria-atomic="true"
                     className="text-body2-semibold text-primary-700 absolute -top-30 left-0 w-full text-center">
-                    현재 대기중인 친구 {readyCount}/{participantCount}
+                    {/* 버튼 이름 '준비 완료'와 같은 말로 센다(DS-5) */}
+                    준비한 친구 {readyCount}/{participantCount}명
                 </p>
             )}
             <button
                 disabled={!socket?.connected}
                 onClick={onClickReady}
-                className="relative h-full w-full overflow-hidden rounded-full border-0 p-0"
-                style={{ backgroundColor: COLORS.gray2 }}>
+                // 누를 수 있는 동안은 주색 계열 바탕과 테두리로 둔다. 예전에는 늘 회색이라 꺼진 버튼처럼 보였다.
+                // 회색은 소켓이 끊겨 정말 못 누를 때만 쓴다(DS-5)
+                className={`relative h-full w-full overflow-hidden rounded-full border p-0 ${
+                    socket?.connected
+                        ? 'border-primary-300 text-gray-8'
+                        : 'border-transparent text-gray-5'
+                }`}
+                style={{
+                    backgroundColor: socket?.connected
+                        ? COLORS.primary100
+                        : COLORS.gray2
+                }}>
                 <span
                     className="absolute top-0 left-0 h-full rounded-full transition-all duration-300"
                     style={{

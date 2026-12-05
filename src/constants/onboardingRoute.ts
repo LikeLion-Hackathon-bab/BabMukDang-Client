@@ -59,7 +59,8 @@ export const announcementRouteVoteLimitMap = {
 
 export const invitationRouteVoteLimitMap = {
     date: '중복 투표',
-    time: '1인 1투표',
+    // 시간은 칸을 끌어 여러 개 고른다(TimePage aria-multiselectable). '1인 1투표'는 실제와 달랐다(DS-6)
+    time: '여러 칸 고를 수 있어요',
     location: '1인 최대 2개 추가',
     'location-vote': '1인 1투표',
     'exclude-menu': '여러 개 고를 수 있어요',
@@ -68,8 +69,10 @@ export const invitationRouteVoteLimitMap = {
 }
 
 // 하단 준비 버튼 이름(시안 1881:13900, 1983:72xx, 1878:65xx). 모르는 단계는 예전 이름을 쓴다
+// 대기실 버튼은 채팅방에 들어가지 않고 준비 신호만 보낸다. 채팅은 옆 동그라미 버튼이라 시안의 '채팅방 입장하기'
+// 대신 하는 일을 그대로 적는다(DS-5)
 export const readyButtonLabelMap: Record<string, string> = {
-    waiting: '채팅방 입장하기',
+    waiting: '준비 완료',
     date: '날짜 선택 완료',
     time: '시간 선택 완료',
     location: '장소 추가 완료',
