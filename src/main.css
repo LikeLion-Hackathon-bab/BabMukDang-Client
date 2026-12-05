@@ -39,7 +39,9 @@
     --font-weight-medium: 500;
     --font-weight-regular: normal;
 
-    /* Primary Colors */
+    /* Primary Colors
+     * 주황 쓰는 규칙(DS-26, DV1-8·10): 20px 미만 글자와 흰 글자가 얹히는 작은 면(칩·작은 버튼)은 primary-700(흰 바탕 5.0:1).
+     * primary-main 은 큰 글자·아이콘·밑줄·테두리·FAB 처럼 크거나 글자가 아닌 곳만. 400·500 은 글자에 쓰지 않는다. */
     --color-primary-100: #fff1ec;
     --color-primary-200: #ffe2d9;
     --color-primary-300: #ffbda7;

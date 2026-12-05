@@ -14,6 +14,7 @@ import {
 import { useGetAnnouncement, useGetAnnouncements } from '@/query'
 import {
     endedPostNotice,
+    endedRequestsNotice,
     postIdParam
 } from '@/components/features/matching/announcement/seatAlert'
 import { useAuthStore } from '@/store'
@@ -125,13 +126,27 @@ function AnnouncementTab({
         !error &&
         focusPostId !== null &&
         !announcements.some(a => a.postId === focusPostId)
-    const single = useGetAnnouncement(missing ? focusPostId : undefined)
+    // 신청 알림으로 왔는데 모집 중인 내 공고가 아니면(마감·만료·취소 뒤 남은 알림, V-05) 그 공고를 불러와 왜 볼 게 없는지 알린다
+    const staleRequests =
+        !isLoading &&
+        !error &&
+        !missing &&
+        requestsPostId !== null &&
+        requestsPostId !== myAnnouncements?.postId
+    const lookupId = missing
+        ? focusPostId
+        : staleRequests
+          ? requestsPostId
+          : null
+    const single = useGetAnnouncement(lookupId ?? undefined)
     const [dismissed, setDismissed] = useState<number | null>(null)
     const endedNotice =
-        missing && dismissed !== focusPostId && !single.isLoading
-            ? single.data && single.data.status === 'OPEN'
-                ? null
-                : endedPostNotice(single.data)
+        lookupId !== null && dismissed !== lookupId && !single.isLoading
+            ? staleRequests
+                ? endedRequestsNotice(single.data)
+                : single.data && single.data.status === 'OPEN'
+                  ? null
+                  : endedPostNotice(single.data)
             : null
     if (isLoading)
         return (
@@ -163,7 +178,7 @@ function AnnouncementTab({
                 </div>
                 <ActionToast
                     message={endedNotice}
-                    onClose={() => setDismissed(focusPostId)}
+                    onClose={() => setDismissed(lookupId)}
                     durationMs={5000}
                 />
                 <AnnouncementCarousel
