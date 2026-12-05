@@ -20,6 +20,8 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     // E2E-11: 참여한 공고의 시간·장소가 바뀌어 다시 참여해야 함 / 공고가 취소됨
     ANNOUNCEMENT_UPDATED: { icon: 'matching', action: '바뀐 공고 보기' },
     ANNOUNCEMENT_CANCELED: { icon: 'matching', action: '다른 공고 보기' },
+    // 참여자 없이 모집 시간이 끝난 내 공고(TimeToEat #506). 서버 주소는 매칭 공고 탭
+    ANNOUNCEMENT_EXPIRED: { icon: 'matching', action: '공고 보러 가기' },
     // E2E-12: 빈자리 알림 / 승인제 신청·결과
     SEAT_OPENED: { icon: 'matching', action: '공고 보러 가기' },
     JOIN_REQUESTED: { icon: 'people', action: '신청 확인하기' },
@@ -36,7 +38,7 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     MEETING_LEFT: { icon: 'people', action: '밥약 보기' },
     REFERRAL_ACTIVITY: { icon: 'people', action: '내 밥그릇 보기' },
     CHALLENGE_ACHIEVED: { icon: 'challenge', action: '챌린지 보기' },
-    COUPON_ISSUED: { icon: 'coupon', action: '쿠폰함 보기' },
+    COUPON_ISSUED: { icon: 'coupon', action: '쿠폰 보관함 보기' },
     // 친구 요청(Spring #352): 받으면 /friends/requests, 수락되면 /friend-profile?memberId=
     FRIEND_REQUEST_RECEIVED: { icon: 'people', action: '친구 요청 보기' },
     FRIEND_REQUEST_ACCEPTED: { icon: 'people', action: '친구 프로필 보기' }
