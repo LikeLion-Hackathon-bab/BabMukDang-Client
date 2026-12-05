@@ -78,6 +78,27 @@ describe('초대 링크 도착 화면', () => {
         expect(screen.getByText('카카오톡으로 시작하기')).toBeTruthy()
     })
 
+    it('분홍 배경이 하단 탭 영역까지 이어진다', async () => {
+        api.getReferralPreview.mockResolvedValue({
+            data: { inviterName: '김서윤', status: 'VALID' }
+        })
+        const { container } = renderAt('?code=abcd2345ef')
+        await screen.findByRole('heading', {
+            name: '김서윤님이 밥먹댕에 초대했어요'
+        })
+        const root = container.firstElementChild as HTMLElement
+        expect(root.className).toContain(
+            'min-h-[calc(100%+var(--bottom-nav-height,5.625rem))]'
+        )
+        expect(root.className).toContain(
+            '-mb-[var(--bottom-nav-height,5.625rem)]'
+        )
+        expect(root.className).not.toContain('min-h-full')
+        expect(root.className).toContain(
+            'pb-[calc(var(--bottom-nav-height,5.625rem)+2.5rem)]'
+        )
+    })
+
     it('없는 코드는 안내만 하고 보관하지 않는다', async () => {
         localStorage.setItem('pendingReferralCode', 'OLD1234567')
         api.getReferralPreview.mockRejectedValue(

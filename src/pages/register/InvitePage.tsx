@@ -75,7 +75,7 @@ export function InvitePage() {
         <div
             className={cn(
                 REGISTER_SCREEN,
-                'bg-primary-200 flex min-h-full flex-col items-center justify-between gap-24 pt-48 pb-40'
+                'bg-primary-200 flex flex-col items-center justify-between gap-24 pt-48 pb-[calc(var(--bottom-nav-height,5.625rem)+2.5rem)]'
             )}>
             <div className="flex w-full flex-col items-center gap-20">
                 <AppLogo
