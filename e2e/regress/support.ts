@@ -152,13 +152,19 @@ export async function mockBackend(context: BrowserContext, handler?: Handler) {
                     allergies: []
                 })
             )
-        // 가입을 마친 회원으로 답한다. 가입 전 회원 시험은 handler 에서 바꾼다.
+        // PEOPLE 에 있는 회원은 가입을 마친 회원으로 답한다. 그 밖의 토큰(token-9 등)은 가입 전 새 회원이다.
+        // 가입을 마친 회원은 가입 화면에 들어가면 홈으로 돌아간다(A-03).
         if (path === '/api/v1/preferences/me/meta')
-            return json(route, {
-                onboardedAt: kstAfter(-60 * 24),
-                lastUpdatedAt: kstAfter(-60 * 24),
-                revision: 1
-            })
+            return json(
+                route,
+                token && !PEOPLE[token]
+                    ? { onboardedAt: null, lastUpdatedAt: null, revision: 0 }
+                    : {
+                          onboardedAt: kstAfter(-60 * 24),
+                          lastUpdatedAt: kstAfter(-60 * 24),
+                          revision: 1
+                      }
+            )
         // 약관에 모두 동의한 회원으로 답한다. 미동의 시험은 handler 에서 바꾼다.
         if (path === '/api/v1/members/me/agreements')
             return json(route, ok(agreementStatus(true)))
