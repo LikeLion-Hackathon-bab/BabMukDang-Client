@@ -103,7 +103,7 @@ export function WithdrawPage() {
         cache.clear()
         navigate('/login', {
             replace: true,
-            state: { notice: WITHDRAWN_NOTICE }
+            state: { notice: WITHDRAWN_NOTICE, withdrawn: true }
         })
     }
 
