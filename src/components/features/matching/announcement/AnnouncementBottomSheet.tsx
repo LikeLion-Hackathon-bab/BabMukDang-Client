@@ -105,7 +105,7 @@ export function AnnouncementBottomSheet({
                     )}
                     <h2
                         className={`text-body1-semibold ${
-                            isAdd ? 'text-gray-5' : 'text-primary-main'
+                            isAdd ? 'text-gray-5' : 'text-primary-700'
                         }`}>
                         {title}
                     </h2>

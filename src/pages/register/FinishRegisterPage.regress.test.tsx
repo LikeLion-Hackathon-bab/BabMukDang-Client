@@ -87,3 +87,45 @@ describe('가입 완료 화면', () => {
         expect(screen.getByRole('button', { name: '저장' })).toBeTruthy()
     })
 })
+
+// V-01: 결과 안내가 토스트로 떠 아래 버튼을 덮고 3초 뒤 사라졌다.
+describe('가입 완료 화면 결과 안내', () => {
+    const renderWith = (state: Record<string, unknown>) =>
+        render(
+            <MemoryRouter
+                initialEntries={[{ pathname: '/finish-register', state }]}>
+                <Routes>
+                    <Route
+                        path="/finish-register"
+                        element={<FinishRegisterPage />}
+                    />
+                </Routes>
+            </MemoryRouter>
+        )
+
+    it('초대 코드 등록 결과는 사라지지 않는 글로 남는다', () => {
+        vi.useFakeTimers()
+        try {
+            renderWith({ referral: '초대한 친구와 친구가 됐어요.' })
+            vi.advanceTimersByTime(10000)
+            expect(screen.getByRole('status').textContent).toBe(
+                '초대한 친구와 친구가 됐어요.'
+            )
+        } finally {
+            vi.useRealTimers()
+        }
+    })
+
+    it('알릴 것이 없으면 안내 글을 그리지 않는다', () => {
+        renderWith({})
+        expect(screen.queryByRole('status')).toBeNull()
+    })
+
+    it('다른 화면에서 넘어온 토스트를 아래 버튼 위로 올리고, 떠나면 되돌린다', () => {
+        const root = document.documentElement
+        const { unmount } = renderWith({})
+        expect(root.style.getPropertyValue('--toast-bottom')).toBe('152px')
+        unmount()
+        expect(root.style.getPropertyValue('--toast-bottom')).toBe('')
+    })
+})

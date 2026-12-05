@@ -286,7 +286,7 @@ function EditForm({
         <div className="flex flex-col gap-20 pt-16 pb-40">
             {leaveGuard.dialog}
             {/* 사진 */}
-            <div className="w-app relative -ml-20 aspect-square bg-gray-200">
+            <div className="w-app bg-gray-2 relative -ml-20 aspect-square">
                 <img
                     src={preview ?? article.imageUrl}
                     alt={preview ? '바꿀 새 사진' : '지금 사진'}

@@ -194,7 +194,7 @@ export function TermsAgreePage() {
                                     type="button"
                                     onClick={() => setViewing(t)}
                                     aria-label={`${t.title} 보기`}
-                                    className="text-caption-medium text-gray-5 min-h-44 shrink-0 px-8 underline">
+                                    className="text-caption-medium text-gray-5 min-h-44 min-w-44 shrink-0 px-12 underline">
                                     보기
                                 </button>
                             </li>
