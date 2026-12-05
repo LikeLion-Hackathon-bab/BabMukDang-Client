@@ -91,7 +91,7 @@ export function MeetingDetailView({
                 className="rounded-16 shadow-drop-1 flex flex-col gap-16 bg-white p-20 break-words">
                 <div className="flex flex-col gap-4">
                     {data.restaurantType && (
-                        <span className="text-caption-medium text-primary-main">
+                        <span className="text-caption-medium text-primary-700">
                             {data.restaurantType}
                         </span>
                     )}
