@@ -25,6 +25,25 @@ export function UploadButton() {
     const albumInputRef = useRef<HTMLInputElement>(null)
     const cameraInputRef = useRef<HTMLInputElement>(null)
     const firstItemRef = useRef<HTMLButtonElement>(null)
+    // 아래로 굴리면 숨기고 위로 굴리면 다시 보인다(DS-27, DM5-11). 늘 떠 있으면 피드 카드 오른쪽을 덮었다.
+    // 메뉴가 열렸거나 키보드 초점이 안에 있으면 숨기지 않는다.
+    const [hidden, setHidden] = useState(false)
+    useEffect(() => {
+        const main =
+            rootRef.current?.closest('main') ?? document.querySelector('main')
+        if (!main) return
+        let last = main.scrollTop
+        const onScroll = () => {
+            const y = main.scrollTop
+            if (Math.abs(y - last) < 8) return
+            const focused = rootRef.current?.contains(document.activeElement)
+            setHidden(y > last && y > 80 && !focused)
+            last = y
+        }
+        main.addEventListener('scroll', onScroll, { passive: true })
+        return () => main.removeEventListener('scroll', onScroll)
+    }, [])
+    const tucked = hidden && !open
 
     // 이 버튼(bottom-110, 높이 60)이 있는 동안 토스트를 그 위로 올린다.
     // 겹치면 "되돌리기" 같은 토스트 버튼을 이 버튼이 덮어 누를 수 없었다.
@@ -108,7 +127,12 @@ export function UploadButton() {
     return (
         <div
             ref={rootRef}
-            className="right-app-20 fixed bottom-110 z-51 flex flex-col items-end gap-8">
+            onFocusCapture={() => setHidden(false)}
+            className={`right-app-20 fixed bottom-110 z-51 flex flex-col items-end gap-8 transition-[translate,opacity] duration-200 motion-reduce:transition-none ${
+                tucked
+                    ? 'pointer-events-none translate-y-[200px] opacity-0'
+                    : ''
+            }`}>
             {open && (
                 <div
                     id={menuId}

@@ -106,8 +106,9 @@ export function CalendarWithMultiple({
                 <li className="flex items-center gap-4">
                     <span
                         aria-hidden="true"
-                        className="bg-primary-200 size-10 rounded-full"
-                    />
+                        className="bg-primary-100 ring-primary-main relative size-10 rounded-full ring-2">
+                        <span className="bg-primary-700 absolute top-1/2 left-1/2 size-4 -translate-1/2 rounded-full" />
+                    </span>
                     다른 사람이 고른 날
                 </li>
             </ul>

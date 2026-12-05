@@ -668,7 +668,7 @@ export function MenuRecommendPage() {
                                 onClick={() => sendRating(type)}
                                 className={`rounded-12 text-body2-semibold flex min-h-44 items-center justify-center border px-12 py-10 disabled:opacity-50 ${
                                     local.rating === type
-                                        ? 'border-primary-main bg-primary-100 text-primary-main'
+                                        ? 'border-primary-main bg-primary-100 text-primary-700'
                                         : 'border-gray-2 text-gray-7 bg-white'
                                 }`}>
                                 {text}

@@ -1,15 +1,9 @@
 import { formatMeetingClock, formatMeetingDate } from './meetingTime'
-import {
-    BackIcon,
-    LocationGrayIcon,
-    PeopleGrayIcon,
-    TimeGrayIcon
-} from '@/assets/icons'
+import { LocationGrayIcon, PeopleGrayIcon, TimeGrayIcon } from '@/assets/icons'
 import { KebabButton, TagPerson } from '@/components'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { useBlockPicker } from '@/components/features/report/useBlockPicker'
 import { useAuthStore } from '@/store'
-import { COLORS } from '@/constants/colors'
 import {
     isCancelledMeeting,
     type MeetingCancelOutcome,
@@ -28,7 +22,6 @@ export function MeetingDetailView({
     isError,
     notFound = false,
     onRetry,
-    onBack,
     onCancelDone,
     notice
 }: {
@@ -39,7 +32,6 @@ export function MeetingDetailView({
     // 지워진 밥약(404)은 다시 불러와도 안 되므로 다시 불러오기를 내지 않는다(CE-36)
     notFound?: boolean
     onRetry: () => void
-    onBack: () => void
     // 약속 취소·빠지기가 끝났을 때(#331)
     onCancelDone?: (outcome: MeetingCancelOutcome) => void
     // 화면 위에 잠깐 보일 안내(예: 약속을 취소했어요.)
@@ -54,16 +46,8 @@ export function MeetingDetailView({
     const cancelled = isCancelledMeeting(data)
     return (
         <div className="flex flex-col gap-20 py-16">
-            <div className="flex items-center gap-8">
-                <button
-                    type="button"
-                    aria-label="밥약 목록으로"
-                    onClick={onBack}
-                    className="-ml-10 flex min-h-44 min-w-44 items-center justify-center">
-                    <BackIcon strokecolor={COLORS.black} />
-                </button>
-                <h1 className="text-title2-semibold text-black">밥약 상세</h1>
-            </div>
+            {/* 머리(뒤로·'밥약 상세')는 다른 하위 화면과 같은 공통 Header 가 그린다(DS-27, DV1-5·DM5-10).
+                뒤로 버튼은 MeetingPage 가 머리 왼쪽에 건다 */}
             {notice && (
                 <p
                     role="status"
