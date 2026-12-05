@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate } from 'react-router-dom'
+import { Link, Navigate, useNavigationType } from 'react-router-dom'
 
 import { useArticleStore } from '@/store'
 import { useBottomNav, useHeader } from '@/hooks'
@@ -9,6 +9,9 @@ import { mealTimeMap, mealTimeTextArr } from '@/constants/post'
 import { useFriendMeals } from '@/query/friendsQuery'
 
 export function UploadPage() {
+    // 2단계(식당 찾기)에서 뒤로 돌아온 것(POP)이면 고른 값을 그대로 둔다. 새로 들어왔을 때만 비운다(FL-05).
+    const navType = useNavigationType()
+    const [returning] = useState(() => navType === 'POP')
     const {
         image: imageFile,
         mealDate,
@@ -54,7 +57,16 @@ export function UploadPage() {
 
     type MealTime = keyof typeof mealTimeMap
 
-    const [mealTimeNumber, setMealTimeNumber] = useState<number>(0)
+    const [mealTimeNumber, setMealTimeNumber] = useState<number>(() =>
+        returning
+            ? Math.max(
+                  0,
+                  mealTimeTextArr.findIndex(
+                      t => mealTimeMap[t as MealTime] === mealTime
+                  )
+              )
+            : 0
+    )
 
     const handleMealTimeText = () => {
         setMealTimeNumber(prev => (prev + 1) % mealTimeTextArr.length)
@@ -66,9 +78,11 @@ export function UploadPage() {
     useEffect(() => {
         hideBottomNav()
         setTitle('사진 업로드')
-        // 이전 업로드에서 고른 태그·공개 범위가 남지 않게 비운다.
-        setTaggedMemberIds([])
-        setVisibility('FRIENDS')
+        // 이전 업로드에서 고른 태그·공개 범위가 남지 않게 비운다. 2단계에서 돌아온 때는 그대로 둔다.
+        if (!returning) {
+            setTaggedMemberIds([])
+            setVisibility('FRIENDS')
+        }
         return () => {
             showBottomNav()
             resetHeader()
@@ -217,8 +231,8 @@ function UploadButton({ disabled }: { disabled?: boolean }) {
     }
 
     return (
+        // 기록을 바꾸지 않고 쌓는다. 2단계에서 뒤로 가면 이 화면으로 돌아온다(FL-05)
         <Link
-            replace
             to="/search-restaurant"
             className="w-full">
             <MutalButton
