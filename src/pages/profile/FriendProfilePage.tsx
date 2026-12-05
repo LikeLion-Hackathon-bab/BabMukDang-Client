@@ -32,6 +32,8 @@ import {
     LoadingSkeleton,
     ProfileSectionSkeleton
 } from '@/components/shared/Skeleton'
+import { useConfirm } from '@/components/shared/useConfirm'
+import { useNoticeStore } from '@/store/noticeStore'
 
 // /friend-profile?memberId=… (친구 목록·회원 검색·친구 요청함·알림에서 진입)
 // 친구가 아니어도 열린다. 관계(GET /friends/relation/{id})에 따라 친구 요청·요청 취소·수락·거절 버튼을 보이고,
@@ -104,6 +106,9 @@ export function FriendProfilePage() {
             replace: true,
             state: { toast }
         })
+    // 브라우저 기본 창 대신 앱 확인창·앱 안내(DS-21)
+    const { ask, dialog: confirmDialog } = useConfirm()
+    const notifyFail = useNoticeStore(state => state.show)
     const unlink = useRemoveFriend(
         () => goToFriendList('친구를 끊었어요.'),
         e =>
@@ -113,16 +118,20 @@ export function FriendProfilePage() {
             e.response?.status === 404 &&
             e.response.data?.code === 'FRIEND_NOT_FOUND'
                 ? goToFriendList('이미 친구가 아니에요.')
-                : window.alert('친구를 끊지 못했어요. 다시 시도해 주세요.')
+                : notifyFail('친구를 끊지 못했어요. 다시 시도해 주세요.')
     )
     // 확인 창이 닫힌 직후 같은 프레임의 두 번째 누름은 isPending 전에 들어오므로 ref로 막는다
     const submittingRef = useRef(false)
-    const handleUnlink = () => {
+    const handleUnlink = async () => {
         if (submittingRef.current || unlink.isPending || !profile) return
         submittingRef.current = true
-        const ok = window.confirm(
-            `${name}님과 친구를 끊을까요?\n서로의 밥 인증이 홈에 보이지 않고 밥약 초대도 할 수 없어요. 상대에게 알림은 가지 않아요.`
-        )
+        const ok = await ask({
+            title: `${name}님과 친구를 끊을까요?`,
+            description:
+                '서로의 밥 인증이 홈에 보이지 않고 밥약 초대도 할 수 없어요. 상대에게 알림은 가지 않아요.',
+            confirmText: '친구 끊기',
+            danger: true
+        })
         if (!ok) {
             submittingRef.current = false
             return
@@ -225,6 +234,7 @@ export function FriendProfilePage() {
     const allergies = allergyLabels(profile)
     return (
         <div className="relative h-full min-h-full">
+            {confirmDialog}
             {/* 프로필 섹션 */}
             <ProfileSection
                 profileImgUrl={profile.profileImageUrl}

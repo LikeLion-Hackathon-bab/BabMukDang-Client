@@ -14,6 +14,7 @@ import { useNoticeStore } from '@/store/noticeStore'
 import { useQueryClient } from '@tanstack/react-query'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { useNavigate } from 'react-router-dom'
+import { useConfirm } from '@/components/shared/useConfirm'
 
 export const PostCardHeader = ({
     postId,
@@ -60,7 +61,11 @@ export const PostCardHeader = ({
             cache.invalidateQueries({ queryKey: ['homeArticles'] })
             cache.invalidateQueries({ queryKey: ['myArticles'] })
         },
-        () => window.alert('게시물을 삭제하지 못했어요. 다시 시도해 주세요.')
+        // 브라우저 기본 알림창 대신 앱 안내(DS-21)
+        () =>
+            useNoticeStore
+                .getState()
+                .show('밥 인증을 삭제하지 못했어요. 다시 시도해 주세요.')
     )
     const { openReport, reportUi } = useReportFlow()
     const isPrivate = visibility === 'PRIVATE'
@@ -112,9 +117,16 @@ export const PostCardHeader = ({
                         : '숨기기를 취소하지 못했어요. 다시 시도해 주세요.'
                 )
             )
-    const handleDelete = () => {
+    const { ask, dialog: confirmDialog } = useConfirm()
+    const handleDelete = async () => {
         if (isDeleting) return
-        if (!window.confirm('게시물을 삭제할까요?')) return
+        const ok = await ask({
+            title: '밥 인증을 삭제할까요?',
+            description: '삭제한 글은 되돌릴 수 없어요.',
+            confirmText: '삭제하기',
+            danger: true
+        })
+        if (!ok) return
         deletePost({ articleId: postId })
     }
     return (
@@ -212,6 +224,7 @@ export const PostCardHeader = ({
                 )}
             </div>
             {reportUi}
+            {confirmDialog}
         </div>
     )
 }
