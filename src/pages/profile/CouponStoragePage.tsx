@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 
-import { BarcodeIcon, ChallengeFillIcon, EmptyViewIcon } from '@/assets/icons'
+import { BarcodeIcon, ChallengeFillIcon } from '@/assets/icons'
 
 import { useHeader } from '@/hooks'
 import {
@@ -21,6 +20,7 @@ import {
     CouponCardSkeleton,
     LoadingSkeleton
 } from '@/components/shared/Skeleton'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 // 승인 안내를 보여 주는 시간(이 뒤에 쿠폰이 '사용 완료' 탭으로 옮겨 감)
 const APPROVED_NOTICE_MS = 2500
@@ -121,26 +121,14 @@ export function CouponStoragePage() {
     )
 }
 
-// 피그마 2329:9647 쿠폰 보관함 빈 상태
+// 피그마 2329:9647 쿠폰 보관함 빈 상태. 공통 빈 화면 모양(DS-20)
 const CouponEmptyView = () => (
-    <div className="flex flex-col items-center gap-53 pt-150">
-        <div className="flex flex-col items-center gap-17">
-            <EmptyViewIcon />
-            <div className="flex flex-col items-center gap-6">
-                <span className="text-body1-semibold text-gray-8">
-                    쿠폰 보관함이 비어있어요.
-                </span>
-                <span className="text-caption-medium text-gray-5">
-                    밥 인증 챌린지를 통해 쿠폰 혜택을 받아봐요!
-                </span>
-            </div>
-        </div>
-        <Link
-            to="/challenge"
-            className="bg-gray-7 text-body1-semibold flex w-280 items-center justify-center rounded-full py-12 text-white">
-            챌린지로 바로 가기
-        </Link>
-    </div>
+    <EmptyState
+        className="pt-150"
+        title="아직 받은 쿠폰이 없어요"
+        description="밥 인증 7일 챌린지를 채우면 쿠폰을 받아요."
+        action={{ label: '챌린지 보러 가기', to: '/challenge' }}
+    />
 )
 
 const CouponCard = ({
@@ -165,14 +153,16 @@ const CouponCard = ({
             {/* 카드 내용 */}
             <div className="rounded-12 flex h-full w-full items-stretch justify-between">
                 {/* 왼쪽: 쿠폰 정보 */}
+                {/* min-w-0: 긴 가게 이름이 카드를 밀어 '사용하기'가 화면 밖으로 나가지 않게(DS-23) */}
                 <div
-                    className={`rounded-12 shadow-drop-1 flex h-full w-full items-center justify-between ${
+                    className={`rounded-12 shadow-drop-1 flex h-full w-full min-w-0 items-center justify-between gap-8 ${
                         isOff ? 'bg-gray-2' : 'bg-white'
                     } py-12 pr-10 pl-16`}>
-                    <div className="flex w-full flex-col justify-between gap-8">
+                    <div className="flex w-full min-w-0 flex-col justify-between gap-8">
                         <div className="flex flex-col gap-2">
                             {/* 음식점 정보 */}
-                            <div className="flex gap-7">
+                            {/* 좁은 폭(320px)에서 칩은 통째로 다음 줄로, 이름은 낱말 단위로 줄바꿈(DS-23, DA3-10) */}
+                            <div className="flex flex-wrap items-start gap-x-7 gap-y-4">
                                 {/* 굵은 줄은 쿠폰 이름, 아래 줄은 쓸 수 있는 가게(19번 V5) */}
                                 <span className="text-body2-semibold min-w-0 break-words text-black">
                                     {coupon.title}
@@ -182,11 +172,11 @@ const CouponCard = ({
                                     isGood={true}
                                 />
                             </div>
-                            <span className="text-caption-medium text-gray-5">
+                            <span className="text-caption-medium text-gray-5 [overflow-wrap:anywhere]">
                                 {restaurantName}
                             </span>
                         </div>
-                        <span className="text-caption-10 text-gray-5">
+                        <span className="text-caption-medium text-gray-5">
                             사용기한: {expirationDate}
                         </span>
                     </div>
@@ -195,7 +185,7 @@ const CouponCard = ({
                     <img
                         loading="lazy"
                         decoding="async"
-                        className="rounded-5 bg-gray-2 size-62 flex-none"
+                        className="rounded-5 bg-gray-2 size-62 flex-none max-[359px]:size-48"
                         src={coupon.thumbnailUrl}
                         alt=""
                     />

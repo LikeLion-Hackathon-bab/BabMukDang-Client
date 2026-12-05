@@ -16,7 +16,7 @@ import {
 } from './announcementMeetingTime'
 
 const SELECT_CLASS =
-    'text-body2-medium text-gray-8 h-32 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent text-center [text-align-last:center] disabled:cursor-default'
+    'text-body1-medium text-gray-8 h-32 min-w-0 flex-1 cursor-pointer appearance-none bg-transparent text-center [text-align-last:center] disabled:cursor-default'
 
 // 피그마 1614:15163 '시간' 한 줄: 오전/오후 · 시 · 분. 날짜는 오늘(한국 시각)로 정한다.
 // 휴대폰에서는 기본 select가 휠·목록 선택기로 열려 손으로 고르기 쉽다. 오늘 이미 지난 칸은 막는다.

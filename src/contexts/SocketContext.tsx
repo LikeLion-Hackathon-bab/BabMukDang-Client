@@ -219,7 +219,10 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const [notice, setNotice] = useState<string | null>(null)
     const [stageBanner, setStageBanner] = useState<string | null>(null)
     const [socket, setSocket] = useState<Socket | null>(null)
-    const accessToken = useAuthStore(state => state.accessToken)
+    // 토큰 값이 아니라 '있는가'만 본다. 갱신할 때마다 소켓을 새로 만들면 방에서 나갔다 들어온 것이 되어
+    // 서버가 모두의 준비를 풀었다(ST-02). 새 토큰은 다음 (재)연결 때 auth 함수가 읽는다.
+    // 다른 계정 토큰으로 바뀌면 client.ts 가 페이지를 다시 불러오므로 같은 소켓을 다른 사람이 쓰지 않는다.
+    const hasToken = useAuthStore(state => Boolean(state.accessToken))
     const navigate = useNavigate()
     const { roomId } = useParams<{ roomId: string }>()
     const { matchType } = useParams<{
@@ -292,7 +295,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
 
     // token이 설정된 후에 socket 생성
     useEffect(() => {
-        if (!accessToken) {
+        if (!hasToken) {
             // 보안 S2: refresh 토큰은 쿠키에만 있어 Client가 유무를 알 수 없다. 먼저 갱신해 보고
             // 실제로 실패했을 때만 나간다. 성공하면 client.ts가 새 접근 토큰을 넣고 이 effect가 다시 돈다.
             let active = true
@@ -314,8 +317,20 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             // 리스너를 붙이기 전에 연결되면 그 상태를 놓쳐 대기실이 '0명'으로 남는다.
             // 그래서 바로 연결하지 않고, 아래 effect 가 리스너를 다 붙인 뒤 connect() 한다.
             autoConnect: false,
-            auth: {
-                token: accessToken
+            // 연결·재연결할 때마다 불린다. 그래서 늘 최신 토큰을 보낸다(ST-02).
+            // 곧 만료될 토큰이면 먼저 갱신한다(갱신은 client.ts 에서 한 번만 나간다). 서버는 토큰이 만료되면
+            // 연결을 닫으므로, 이렇게 하면 다시 붙을 때 만료 토큰으로 거절당하는 한 바퀴를 줄인다.
+            auth: cb => {
+                const token = useAuthStore.getState().accessToken
+                if (!token || !isTokenExpiring(token)) {
+                    cb({ token })
+                    return
+                }
+                refresh()
+                    .catch(() => undefined)
+                    .then(() =>
+                        cb({ token: useAuthStore.getState().accessToken })
+                    )
             }
         })
 
@@ -325,7 +340,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
             s.removeAllListeners()
             s.close()
         }
-    }, [accessToken, roomId, matchType]) // token과 roomId가 변경될 때마다 재생성
+    }, [hasToken, roomId, matchType]) // 로그인 여부·방이 바뀔 때만 새로 만든다(토큰 갱신은 그대로 둔다)
     useEffect(() => {
         if (!socket) return
         // 새 소켓은 아직 붙지 않았다(토큰·방이 바뀌어 새로 만든 경우)
@@ -344,7 +359,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         let restoreTimer: ReturnType<typeof setTimeout> | undefined
         // 이번 거절 뒤 우리가 다시 붙기로 했는지(restore-pending). 아래 연결 상태 리스너가 읽는다
         let restoreScheduled = false
-        offs.push(() => clearTimeout(restoreTimer))
+        // 정리된 뒤(방을 나감 등)에는 갱신이 늦게 끝나도 닫힌 소켓을 다시 열지 않는다
+        let disposed = false
+        offs.push(() => {
+            disposed = true
+            clearTimeout(restoreTimer)
+        })
         on('connect_error', (err?: Error & { data?: { reason?: string } }) => {
             restoreScheduled = false
             if (
@@ -355,7 +375,9 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 restoreRetries += 1
                 restoreScheduled = true
                 clearTimeout(restoreTimer)
-                restoreTimer = setTimeout(() => socket.connect(), delay)
+                restoreTimer = setTimeout(() => {
+                    if (!disposed) socket.connect()
+                }, delay)
                 return
             }
             // 끝난 방(재시작 뒤 finish 화면 재접속 등): 결과는 Spring 에 있으므로 내 밥약으로 보낸다
@@ -370,11 +392,19 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 return
             }
             setConnectionFailed(true)
-            // 만료된 토큰으로 재연결을 반복하지 않도록 갱신한다. 새 토큰이 들어오면 소켓이 다시 만들어진다.
+            // 만료된 토큰으로 거절됐으면 갱신한 뒤 한 번 다시 붙는다. 소켓은 새로 만들지 않고,
+            // auth 함수가 새 토큰을 읽는다(ST-02). 미들웨어 거절은 socket.io 가 스스로 다시 붙지 않는다.
             const token = useAuthStore.getState().accessToken
             const expiring = Boolean(token && isTokenExpiring(token))
             setConnectionDenied(isDeniedConnectError(err?.message, expiring))
-            if (token && expiring) refresh().catch(() => {})
+            if (token && expiring)
+                refresh()
+                    .then(() => {
+                        if (disposed) return
+                        if (!socket.connected && !socket.active)
+                            socket.connect()
+                    })
+                    .catch(() => {})
         })
         on('connect', () => {
             freshConnectRef.current = true

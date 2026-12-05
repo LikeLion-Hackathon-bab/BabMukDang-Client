@@ -56,8 +56,8 @@ export function WaitingPage() {
                         friends.length > 0 ? 'mb-24' : 'mb-32'
                     }`}>
                     {matchType === 'announcement'
-                        ? '오늘의 한끼 멤버'
-                        : '한끼 제안,'}
+                        ? '오늘의 한 끼 멤버'
+                        : '한 끼 제안,'}
                     <br />
                     {matchType === 'announcement'
                         ? '모집 완료!🎉'

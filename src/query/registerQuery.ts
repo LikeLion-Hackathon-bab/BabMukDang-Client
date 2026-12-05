@@ -89,8 +89,8 @@ export const useSubmitOnboarding = (
             })
             cache.invalidateQueries({ queryKey: ['myProfile'] })
             cache.invalidateQueries({ queryKey: ['myProfileDetail'] })
-            // 방금 가입을 마쳤다. 다시 묻지 않고 바로 반영해야 완료 화면 뒤 홈에서 되돌려 보내지 않는다.
-            cache.setQueryData(ONBOARDING_STATUS_KEY, true)
+            // 가입 완료 표시(ONBOARDING_STATUS_KEY)는 알레르기 화면이 내려갈 때 남긴다(A-03).
+            // 여기서 바로 바꾸면 완료 화면 조각을 받는 동안 남아 있는 알레르기 화면에서 가입 단계 가드가 홈으로 보낸다.
             onSuccess({ prefsSkipped: saved.prefsSkipped })
         },
         onError
