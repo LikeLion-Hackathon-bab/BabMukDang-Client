@@ -7,6 +7,7 @@ import {
     primaryAction,
     secondaryAction
 } from '@/components/features/recommend/recommendLinks'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 interface Place {
     id: string
@@ -201,7 +202,11 @@ function NearbyPlaces({ onReloadMap }: { onReloadMap: () => void }) {
                     <button
                         type="submit"
                         disabled={!input.trim()}
-                        className="rounded-12 bg-primary-main text-body2-semibold min-h-48 shrink-0 px-16 text-white disabled:opacity-50">
+                        className={`min-h-48 shrink-0 ${buttonClass({
+                            color: 'primary',
+                            size: 'md',
+                            off: !input.trim()
+                        })}`}>
                         찾기
                     </button>
                 </div>

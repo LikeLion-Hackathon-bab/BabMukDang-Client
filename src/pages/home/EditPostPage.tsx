@@ -19,6 +19,7 @@ import { useArticleTags, useEditArticle, useGetArticle } from '@/query'
 import { canChangePhotoAndMeal, editErrorCopy } from '@/lib/articleEdit'
 import { useFriendMeals } from '@/query/friendsQuery'
 import { useAuthStore } from '@/store'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 const CLOSED_BY_FRIEND = new Set(['DECLINED', 'REMOVED'])
 
@@ -529,8 +530,8 @@ function EditForm({
                     disabled={!changed || isPending}
                     aria-disabled={!changed || isPending}
                     onClick={submit}
-                    className="bg-gray-7 flex min-h-44 w-full items-center justify-center rounded-full py-14 disabled:opacity-40">
-                    <span className="text-title2-semibold text-white">
+                    className={`w-full py-14 ${buttonClass({ off: !changed && !isPending })}`}>
+                    <span className="text-title2-semibold">
                         {isPending ? '저장하는 중…' : '고친 내용 저장'}
                     </span>
                 </button>
