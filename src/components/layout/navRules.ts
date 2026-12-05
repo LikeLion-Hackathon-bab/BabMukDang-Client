@@ -84,11 +84,6 @@ const SELF_HIDDEN_SCREENS: RegExp[] = [
     /^\/search-restaurant$/
 ]
 
-/** 조율방 단계 화면인가. 조율방은 자체 연결 띠(C-FE12)를 둔다 */
-export function isRoomStagePath(pathname: string): boolean {
-    return ROOM_STAGE.test(trimSlash(pathname))
-}
-
 const isRegisterOrRoom = (path: string) =>
     REGISTER_PATHS.includes(path) || ROOM_STAGE.test(path)
 
