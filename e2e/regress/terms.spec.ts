@@ -203,6 +203,13 @@ test('약관 본문을 못 받으면 알레르기를 고르지 않고 안내한�
             )
         if (path === '/api/v1/terms')
             return json(route, { code: 'ERR', message: '오류' }, 500)
+        // 가입 중인 회원(가입을 마친 회원은 알레르기 화면에서 홈으로 돌아간다)
+        if (method === 'GET' && path === '/api/v1/preferences/me/meta')
+            return json(route, {
+                onboardedAt: null,
+                lastUpdatedAt: null,
+                revision: 0
+            })
     })
     await signIn(context, 'token-1')
     await page.goto('/allergic-menu')
