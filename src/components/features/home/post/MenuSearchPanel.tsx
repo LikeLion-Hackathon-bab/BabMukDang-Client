@@ -87,7 +87,7 @@ export function MenuSearchPanel({
                 aria-controls={resultId}
                 aria-describedby={statusId}
                 onChange={e => setQuery(e.target.value)}
-                className="rounded-12 border-gray-2 text-body2-medium text-gray-8 placeholder:text-gray-4 focus:border-primary-main min-h-44 w-full border bg-white px-12 outline-none disabled:opacity-60"
+                className="rounded-12 border-gray-2 text-body1-medium text-gray-8 placeholder:text-gray-4 focus:border-primary-main min-h-44 w-full border bg-white px-12 outline-none disabled:opacity-60"
             />
             {/* 불러오는 중·결과 없음은 보이는 문구로, 결과 개수는 화면 읽기 프로그램에만 알린다 */}
             <p

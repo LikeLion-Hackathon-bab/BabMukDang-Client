@@ -8,7 +8,7 @@ import {
 } from '@/lib/statsPeriod'
 
 const inputClass =
-    'rounded-12 border-gray-2 text-body2-medium min-h-44 w-full min-w-0 border bg-white px-12 text-black'
+    'rounded-12 border-gray-2 text-body1-medium min-h-44 w-full min-w-0 border bg-white px-12 text-black'
 
 // 기간 칩(최근 7일·30일·3개월·직접 선택). 직접 선택이 틀리면 입력 아래에 이유를 보이고, 화면은 요청을 보내지 않는다.
 export function PeriodFilter({
