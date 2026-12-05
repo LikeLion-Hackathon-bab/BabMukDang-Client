@@ -1,4 +1,4 @@
-// 요청 시간 제한(FL-01) 회귀 시험. 실행: npm run test:auth
+// 요청 시간 제한(FL-01)과 이 기기에서만 로그아웃(ST-10) 회귀 시험. 실행: npm run test:auth
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { AxiosAdapter, InternalAxiosRequestConfig } from 'axios'
 
@@ -119,5 +119,39 @@ describe('요청 시간 제한(FL-01)', () => {
         expect(expired()).toBe(0)
         // 기다리던 요청은 서버로 나가지 않고 같은 오류로 끝난다(각 화면의 다시 시도 안내)
         expect(seen.some(s => s.url === '/articles/home')).toBe(false)
+    })
+})
+
+describe('이 기기에서만 로그아웃(ST-10)', () => {
+    it('표시가 남아 있으면 refresh 쿠키로 다시 로그인하지 않고 서버 로그아웃을 다시 보낸다', async () => {
+        const seen: Seen[] = []
+        const { mod } = await load(fakeServer(seen, {}), null)
+        mod.markPendingServerLogout()
+        await expect(mod.restoreSession()).rejects.toMatchObject({
+            code: 'ERR_SESSION_ENDED'
+        })
+        await mod.flushPendingServerLogout()
+        expect(seen.some(s => s.url.endsWith('/auth/refresh'))).toBe(false)
+        expect(seen.some(s => s.url.endsWith('/auth/logout'))).toBe(true)
+        expect(mod.hasPendingServerLogout()).toBe(false)
+    })
+
+    it('서버 로그아웃이 또 실패하면 표시를 남긴다', async () => {
+        const seen: Seen[] = []
+        const { mod } = await load(
+            fakeServer(seen, { status: () => 503 }),
+            null
+        )
+        mod.markPendingServerLogout()
+        await expect(mod.restoreSession()).rejects.toBeTruthy()
+        await mod.flushPendingServerLogout()
+        expect(mod.hasPendingServerLogout()).toBe(true)
+    })
+
+    it('다시 로그인해 새 토큰이 들어오면 표시를 지운다', async () => {
+        const { mod, store } = await load(fakeServer([], {}), null)
+        mod.markPendingServerLogout()
+        store.setState({ accessToken: 'n.e.w' } as never)
+        expect(mod.hasPendingServerLogout()).toBe(false)
     })
 })

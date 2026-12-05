@@ -43,8 +43,72 @@ let proactiveRefreshDisabled = false
 // 대기 중이던 요청이 토큰 없이 나가 401 → 또 갱신하던 반복을 막는다(검증 11 항목 1).
 let sessionEnded = false
 useAuthStore.subscribe(state => {
-    if (state.accessToken) sessionEnded = false
+    if (state.accessToken) {
+        sessionEnded = false
+        clearPendingServerLogout()
+    }
 })
+
+/*
+ * 망 오류로 서버 로그아웃을 못 한 채 이 기기에서만 로그아웃한 경우(ST-10).
+ * refresh 쿠키(HttpOnly)는 지울 수 없어 남는다. 표시를 남겨 다음에 앱을 열 때 조용히 다시 로그인되지 않게 하고,
+ * 연결되면 서버 로그아웃을 다시 보낸다. 다시 로그인하면(새 접근 토큰) 표시를 지운다.
+ */
+const PENDING_LOGOUT_KEY = 'bmd-pending-logout'
+const LOGOUT_PATH = '/auth/logout'
+
+export function hasPendingServerLogout(): boolean {
+    try {
+        return localStorage.getItem(PENDING_LOGOUT_KEY) === '1'
+    } catch {
+        return false
+    }
+}
+
+export function markPendingServerLogout() {
+    try {
+        localStorage.setItem(PENDING_LOGOUT_KEY, '1')
+    } catch {
+        // 저장소를 못 쓰면 표시도 못 남긴다
+    }
+}
+
+export function clearPendingServerLogout() {
+    try {
+        localStorage.removeItem(PENDING_LOGOUT_KEY)
+    } catch {
+        // 지울 것도 없다
+    }
+}
+
+let pendingLogoutFlush: Promise<void> | null = null
+
+/** 남은 서버 로그아웃을 한 번 보낸다. 서버가 받으면(2xx) 표시를 지운다. 실패하면 다음 기회에 다시 한다. */
+export function flushPendingServerLogout(): Promise<void> {
+    if (!hasPendingServerLogout()) return Promise.resolve()
+    if (!pendingLogoutFlush) {
+        pendingLogoutFlush = axios
+            .post(`${import.meta.env.VITE_BASE_API_URL}${LOGOUT_PATH}`, null, {
+                withCredentials: true,
+                timeout: REQUEST_TIMEOUT_MS.refresh
+            })
+            .then(() => {
+                if (!useAuthStore.getState().accessToken)
+                    clearPendingServerLogout()
+            })
+            .catch(() => {})
+            .finally(() => {
+                pendingLogoutFlush = null
+            })
+    }
+    return pendingLogoutFlush
+}
+
+if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => {
+        void flushPendingServerLogout()
+    })
+}
 
 function sessionEndedError() {
     return new AxiosError(
@@ -205,6 +269,11 @@ function expireSession() {
 export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
     if (sessionEnded && !refreshPromise)
         return Promise.reject(sessionEndedError())
+    if (hasPendingServerLogout() && !useAuthStore.getState().accessToken) {
+        // 이 기기에서 로그아웃했지만 서버에 아직 알리지 못했다. refresh 쿠키로 조용히 다시 로그인하지 않는다.
+        void flushPendingServerLogout()
+        return Promise.reject(sessionEndedError())
+    }
     if (!refreshPromise) {
         refreshPromise = axios
             .post<BaseResponse<TokenResponse>>(
