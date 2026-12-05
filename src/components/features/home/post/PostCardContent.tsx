@@ -64,7 +64,7 @@ export const PostCardContent = ({
         navigate(`/post/${postId}`)
     }
     return (
-        <div className="w-app relative -ml-20 aspect-square bg-gray-200">
+        <div className="w-app bg-gray-2 relative -ml-20 aspect-square">
             {isComment ? (
                 <img
                     loading={priority ? 'eager' : 'lazy'}
@@ -157,7 +157,7 @@ const PostTypeChip = ({
     return (
         <div
             className={`flex items-center justify-center rounded-full bg-white/90 px-12 py-4 ${className}`}>
-            <span className="text-caption-medium text-gray-700">{label}</span>
+            <span className="text-caption-medium text-gray-7">{label}</span>
         </div>
     )
 }

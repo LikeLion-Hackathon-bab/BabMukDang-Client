@@ -53,7 +53,7 @@ function RegisterSteps({ pathname }: { pathname: string }) {
                 aria-valuemax={STEPS.length}
                 aria-valuenow={current}
                 aria-valuetext={`${STEPS.length}단계 중 ${current}단계`}
-                className="relative h-6 flex-1 overflow-hidden rounded-full bg-gray-200">
+                className="bg-gray-2 relative h-6 flex-1 overflow-hidden rounded-full">
                 <div
                     className="bg-primary-500 absolute inset-y-0 left-0 rounded-full transition-[width] duration-300"
                     style={{ width: `${(current / STEPS.length) * 100}%` }}
