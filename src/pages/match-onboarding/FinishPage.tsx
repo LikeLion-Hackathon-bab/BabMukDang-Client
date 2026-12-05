@@ -20,8 +20,14 @@ import {
 
 export function FinishPage() {
     const navigate = useNavigate()
-    const { socket, matchType, participants, finalState, meetingAtInitial } =
-        useSocket()
+    const {
+        socket,
+        matchType,
+        participants,
+        finalState,
+        meetingAtInitial,
+        stageBanner
+    } = useSocket()
     const myId = useAuthStore(s => s.userId)
     // 함께할 친구만 사진·이름으로 보인다(시안 1983:7358 '유가은')
     const friends = participants.filter(p => String(p.userId) !== String(myId))
@@ -160,6 +166,16 @@ export function FinishPage() {
                         )}
                     </div>
                 </div>
+                {/* 마지막 단계를 서버가 정했으면(마감·동점) 왜 이 식당인지 남긴다(C-02).
+                    단계 화면의 배너는 완료 화면에 없어 여기서 보인다 */}
+                {stageBanner && (
+                    <p
+                        role="status"
+                        style={{ '--motion-delay': '460ms' } as CSSProperties}
+                        className="rounded-12 text-body2-medium text-gray-8 motion-rise-in mt-12 max-w-full bg-[#FFF4ED] px-16 py-12 text-center break-keep">
+                        {stageBanner}
+                    </p>
+                )}
             </div>
 
             {/* 하단 주황 버튼(시안 '확인'). 누르면 내 밥약으로 가므로 행선지를 글자로 밝힌다(F61) */}

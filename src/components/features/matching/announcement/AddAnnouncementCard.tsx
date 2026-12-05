@@ -98,7 +98,7 @@ export function AddAnnouncementCard({
                 </span>
             </div>
 
-            {/* 시간: 오늘(한국 시각) 오전/오후·시·분(피그마 1614:15163) */}
+            {/* 시간: 오늘/내일 + 오전/오후·시·분(피그마 1614:15163, N-B3) */}
             <div className="mb-16 flex w-full flex-col gap-6">
                 <span
                     id="announcement-time-label"

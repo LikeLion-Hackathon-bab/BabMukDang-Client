@@ -5,38 +5,14 @@ import { BaseModal, type BaseModalChildrenProps } from '@/components/modals'
 import {
     cancelMeeting,
     leaveMeeting,
+    MEETING_CANCEL_NOTES,
+    type MeetingCancelNote,
     type MeetingCancelOutcome,
     type MeetingResponse
 } from '@/apis/meeting'
 import { apiErrorOf } from '@/lib/serverCopy'
 
-type Action = 'cancel' | 'leave'
-
-const COPY: Record<
-    Action,
-    {
-        button: string
-        title: string
-        body: string
-        keep: string
-        pending: string
-    }
-> = {
-    cancel: {
-        button: '약속 취소하기',
-        title: '약속을 취소할까요?',
-        body: '함께하는 친구에게 취소 알림이 가요. 취소한 약속은 되돌릴 수 없어요.',
-        keep: '그대로 두기',
-        pending: '취소하는 중…'
-    },
-    leave: {
-        button: '약속에서 빠지기',
-        title: '약속에서 빠질까요?',
-        body: '남은 친구에게 알림이 가요. 빠지면 이 약속에 다시 들어올 수 없어요. 모두 빠지면 약속이 취소돼요.',
-        keep: '그대로 두기',
-        pending: '빠지는 중…'
-    }
-}
+import { cancelCopy, type Action, type Copy } from './meetingCancelCopy'
 
 // 서버(#331) 거절 사유는 이미 화면 문구(해요체)다. 403·404·409만 그대로 보이고 나머지는 기본 문구.
 const SHOWN_STATUS = [403, 404, 409]
@@ -52,6 +28,8 @@ export function MeetingCancelActions({
     const queryClient = useQueryClient()
     const [open, setOpen] = useState<Action | null>(null)
     const [error, setError] = useState('')
+    // 취소 이유(선택). 알림에 함께 간다
+    const [note, setNote] = useState<MeetingCancelNote | null>(null)
     // 확인 창을 닫아도 마지막 동작의 문구가 남아 닫히는 동안 글자가 바뀌지 않게 한다
     const last = useRef<Action>('cancel')
     // 응답 전에 뒤로 가면(화면이 내려가면) 결과 안내를 다른 밥약 화면에 보이지 않는다
@@ -67,7 +45,7 @@ export function MeetingCancelActions({
     const mutation = useMutation({
         mutationFn: (action: Action) =>
             action === 'cancel'
-                ? cancelMeeting(meeting)
+                ? cancelMeeting(meeting, note ?? undefined)
                 : leaveMeeting(meeting),
         onSettled: () => {
             sending.current = false
@@ -125,10 +103,11 @@ export function MeetingCancelActions({
                     onClick={() => {
                         last.current = action
                         setError('')
+                        setNote(null)
                         setOpen(action)
                     }}
                     className="text-body1-medium text-gray-6 min-h-44 px-12 underline-offset-4 hover:underline disabled:opacity-60">
-                    {COPY[action].button}
+                    {cancelCopy(action, meeting.participants.length).button}
                 </button>
             ))}
             {error && (
@@ -143,7 +122,9 @@ export function MeetingCancelActions({
                 id="meeting-cancel-modal"
                 onClose={() => setOpen(null)}>
                 <ConfirmContent
-                    copy={COPY[shown]}
+                    copy={cancelCopy(shown, meeting.participants.length)}
+                    note={shown === 'cancel' ? note : undefined}
+                    onNote={setNote}
                     pending={mutation.isPending}
                     onConfirm={() => {
                         if (sending.current) return
@@ -161,11 +142,16 @@ function ConfirmContent({
     onClose,
     onConfirm,
     pending,
-    copy
+    copy,
+    note,
+    onNote
 }: BaseModalChildrenProps & {
     onConfirm: () => void
     pending: boolean
-    copy: (typeof COPY)[Action]
+    copy: Copy
+    // 취소일 때만 이유 고르기를 보인다(undefined 면 숨김)
+    note?: MeetingCancelNote | null
+    onNote: (note: MeetingCancelNote | null) => void
 }) {
     return (
         <div className="shadow-drop-1 rounded-16 mx-auto flex w-full max-w-400 flex-col items-center gap-20 bg-white px-20 py-24">
@@ -179,6 +165,31 @@ function ConfirmContent({
                     {copy.body}
                 </span>
             </div>
+            {note !== undefined && (
+                <fieldset className="flex w-full flex-col gap-8">
+                    <legend className="text-caption-medium text-gray-6 mb-8 text-center">
+                        이유를 고르면 알림에 함께 보여요 (선택)
+                    </legend>
+                    <div className="flex flex-wrap justify-center gap-6">
+                        {MEETING_CANCEL_NOTES.map(n => (
+                            <button
+                                key={n.code}
+                                type="button"
+                                aria-pressed={note === n.code}
+                                onClick={() =>
+                                    onNote(note === n.code ? null : n.code)
+                                }
+                                className={`text-caption-semibold rounded-full border px-12 py-8 ${
+                                    note === n.code
+                                        ? 'border-primary-500 bg-primary-100 text-primary-700'
+                                        : 'border-gray-3 text-gray-7 bg-white'
+                                }`}>
+                                {n.label}
+                            </button>
+                        ))}
+                    </div>
+                </fieldset>
+            )}
             <div className="flex w-full gap-10">
                 <button
                     type="button"
