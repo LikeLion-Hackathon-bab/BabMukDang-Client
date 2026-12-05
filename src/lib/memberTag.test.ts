@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { memberTag, sameNameIds } from './memberTag'
+import { memberTag, nameWithTag, sameNameIds } from './memberTag'
 
 describe('같은 닉네임 구분 번호', () => {
     it('같은 회원은 늘 같은 번호, 다른 회원은 다른 번호', () => {
@@ -29,5 +29,11 @@ describe('같은 닉네임 구분 번호', () => {
             { id: 3, name: '김서윤' }
         ])
         expect([...ids].sort()).toEqual(['1', '2'])
+    })
+
+    it('겹치는 사람만 이름 뒤에 번호를 붙인다', () => {
+        const same = new Set(['2'])
+        expect(nameWithTag('이서연', 2, same)).toBe(`이서연 ${memberTag(2)}`)
+        expect(nameWithTag('김민준', 1, same)).toBe('김민준')
     })
 })

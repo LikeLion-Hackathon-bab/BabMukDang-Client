@@ -9,6 +9,7 @@ import {
 } from '@/assets/icons'
 import { useMemo, useRef, useState } from 'react'
 import { useAuthStore } from '@/store'
+import { nameWithTag, sameNameIds } from '@/lib/memberTag'
 import { isAxiosError } from 'axios'
 import { BaseModal, type BaseModalChildrenProps } from '@/components'
 import { cancelAnnouncement, cancelParticipation } from '@/apis/announcement'
@@ -27,6 +28,10 @@ export function WaitingPage() {
     const myId = useAuthStore(s => s.userId)
     // 사진·이름은 함께할 친구만 보인다(시안 '유가은, 최강'). 인원 수는 나를 포함한다
     const friends = participants.filter(p => String(p.userId) !== String(myId))
+    // 이름이 같은 사람이 있으면(나 포함) 이름 뒤에 구분 번호를 붙인다(C-05)
+    const sameName = sameNameIds(
+        participants.map(p => ({ id: p.userId, name: p.username }))
+    )
 
     // 참가자는 소켓 입장 뒤에 들어오므로 participants.length 도 의존성에 둔다(13번 검증 결함 1, F24)
     const meetingInfo = useMemo(
@@ -83,7 +88,13 @@ export function WaitingPage() {
                         </ul>
                         <h2 className="text-title1-semibold mb-32 px-20 text-center break-keep text-black">
                             {friends
-                                .map(participant => participant.username)
+                                .map(participant =>
+                                    nameWithTag(
+                                        participant.username,
+                                        participant.userId,
+                                        sameName
+                                    )
+                                )
                                 .join(', ')}
                         </h2>
                     </>

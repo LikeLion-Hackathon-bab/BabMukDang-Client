@@ -9,6 +9,7 @@ import { useState, type CSSProperties } from 'react'
 import { useSocket } from '@/contexts/SocketContext'
 import { useResolvedPlace } from '@/hooks/useResolvedPlace'
 import { useAuthStore } from '@/store'
+import { nameWithTag, sameNameIds } from '@/lib/memberTag'
 import { COLORS } from '@/constants/colors'
 import { Utensils } from 'lucide-react'
 import {
@@ -24,6 +25,10 @@ export function FinishPage() {
     const myId = useAuthStore(s => s.userId)
     // 함께할 친구만 사진·이름으로 보인다(시안 1983:7358 '유가은')
     const friends = participants.filter(p => String(p.userId) !== String(myId))
+    // 이름이 같은 사람이 있으면(나 포함) 이름 뒤에 구분 번호를 붙인다(C-05)
+    const sameName = sameNameIds(
+        participants.map(p => ({ id: p.userId, name: p.username }))
+    )
     // 완료 화면에는 준비 버튼이 없으므로, 나갈 때 준비 신호를 보내
     // Socket이 모두 준비된 방을 정리할 수 있게 한다.
     const handleConfirm = () => {
@@ -103,7 +108,15 @@ export function FinishPage() {
                                 } as CSSProperties
                             }
                             className="text-title1-semibold motion-rise-in mb-32 text-center break-keep text-black">
-                            {friends.map(friend => friend.username).join(', ')}
+                            {friends
+                                .map(friend =>
+                                    nameWithTag(
+                                        friend.username,
+                                        friend.userId,
+                                        sameName
+                                    )
+                                )
+                                .join(', ')}
                         </h2>
                     </>
                 )}

@@ -30,3 +30,14 @@ export function sameNameIds(
         if (ids.length > 1) ids.forEach(id => out.add(id))
     return out
 }
+
+/** 이름이 겹치는 사람(sameNameIds 에 든 id)이면 이름 뒤에 구분 번호를 붙인다 */
+export function nameWithTag(
+    name: string,
+    memberId: number | string,
+    sameName: Set<string>
+): string {
+    return sameName.has(String(memberId))
+        ? `${name} ${memberTag(memberId)}`
+        : name
+}
