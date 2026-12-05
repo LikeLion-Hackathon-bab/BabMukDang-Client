@@ -69,6 +69,10 @@ export interface JoinRequest {
     name: string
     profileImageUrl?: string | null
     requestedAt: string
+    // 작성자가 고를 수 있게 주는 공개 프로필 정보(TimeToEat N-B7). 옛 서버는 주지 않는다
+    bio?: string | null
+    meetingCount?: number
+    friend?: boolean
 }
 
 export interface TokenResponse {
