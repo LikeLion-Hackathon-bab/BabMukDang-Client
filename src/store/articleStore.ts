@@ -5,8 +5,21 @@ import {
 } from '@/apis/dto'
 import { create } from 'zustand'
 
+// 밥약에서 이어 올릴 때 미리 채울 값(D-01). + 버튼으로 사진을 새로 고르면 비운다
+export interface ArticleDraft {
+    taggedMemberIds: number[]
+    // '12:00:00' 같은 끼니 대표 시각(mealTimeMap 값)
+    mealTime: string
+    // 밥약 식당(장소 ID 가 있을 때만)
+    restaurant: RestaurantInfo | null
+    // 밥약 식당 이름(사용자 검색어·'{메뉴} 식당'). 식당 이름 칸에 미리 넣는다
+    restaurantLabel?: string
+}
+
 interface ArticleStore {
     image: File | null
+    draft: ArticleDraft | null
+    setDraft: (draft: ArticleDraft | null) => void
     mealDate: string
     mealTime: string
     restaurant: RestaurantInfo | null
@@ -36,6 +49,7 @@ export const kstDate = (d: Date = new Date()): string =>
 
 export const useArticleStore = create<ArticleStore>(set => ({
     image: null,
+    draft: null,
     mealDate: kstDate(),
     mealTime: '',
     restaurant: null,
@@ -59,6 +73,7 @@ export const useArticleStore = create<ArticleStore>(set => ({
         } as ArticlePostRequest
     },
     setImage: image => set({ image }),
+    setDraft: draft => set({ draft }),
     // setMealDate: mealDate => set({ mealDate }),
     setMealTime: mealTime => set({ mealTime }),
     setRestaurant: restaurant => set({ restaurant }),

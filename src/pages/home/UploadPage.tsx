@@ -17,7 +17,8 @@ export function UploadPage() {
         taggedMemberIds,
         setTaggedMemberIds,
         visibility,
-        setVisibility
+        setVisibility,
+        draft
     } = useArticleStore()
     const isPrivate = visibility === 'PRIVATE'
     // 사진을 고른 뒤 다음 단계(식당 고르기) 말고 다른 곳으로 나가면 묻는다(DS-16)
@@ -54,10 +55,14 @@ export function UploadPage() {
 
     type MealTime = keyof typeof mealTimeMap
 
-    // 기본 끼니는 지금 한국 시각으로 고른다(D-04). 늘 '아침'으로 시작해 점심·저녁 글이 아침으로 올라갔다
-    const [mealTimeNumber, setMealTimeNumber] = useState<number>(() =>
-        Math.max(0, mealTimeTextArr.indexOf(mealTimeNow()))
-    )
+    // 밥약에서 이어 올리면 약속 끼니로, 아니면 지금 한국 시각 끼니로 시작한다(D-01, D-04)
+    const [mealTimeNumber, setMealTimeNumber] = useState<number>(() => {
+        const fromDraft = mealTimeTextArr.findIndex(
+            text => mealTimeMap[text as MealTime] === draft?.mealTime
+        )
+        if (draft?.mealTime && fromDraft >= 0) return fromDraft
+        return Math.max(0, mealTimeTextArr.indexOf(mealTimeNow()))
+    })
     useEffect(() => {
         setMealTime(mealTimeMap[mealTimeTextArr[mealTimeNumber] as MealTime])
     }, [mealTimeNumber])
@@ -65,8 +70,8 @@ export function UploadPage() {
     useEffect(() => {
         hideBottomNav()
         setTitle('사진 업로드')
-        // 이전 업로드에서 고른 태그·공개 범위가 남지 않게 비운다.
-        setTaggedMemberIds([])
+        // 이전 업로드에서 고른 태그·공개 범위가 남지 않게 비운다. 밥약에서 이어 왔으면 함께한 친구로 채운다(D-01).
+        setTaggedMemberIds(draft?.taggedMemberIds ?? [])
         setVisibility('FRIENDS')
         return () => {
             showBottomNav()
@@ -118,6 +123,13 @@ export function UploadPage() {
                             onClick={() => setIsTagPickerOpen(open => !open)}
                         />
                     </div>
+                )}
+                {draft && !isPrivate && (
+                    <p className="text-caption-medium text-gray-6 px-20 break-keep">
+                        {draft.taggedMemberIds.length > 0
+                            ? '함께 먹은 밥약의 친구와 끼니를 미리 채웠어요. 바꿔도 돼요.'
+                            : '함께 먹은 밥약의 끼니를 미리 채웠어요. 바꿔도 돼요.'}
+                    </p>
                 )}
                 {isTagPickerOpen && !isPrivate && (
                     <div className="w-full px-20">
