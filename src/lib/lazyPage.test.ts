@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { ComponentType } from 'react'
-import { pageLoader } from './lazyPage'
+import { pageLoader, lazyPage, isPreloadingPages } from './lazyPage'
 
 const Page: ComponentType = () => null
 const tick = () => new Promise(r => setTimeout(r, 0))
@@ -39,5 +39,24 @@ describe('지연 로딩 페이지(PW-02·PF-04)', () => {
         expect(a).toBe(b)
         await expect(a).resolves.toEqual({ default: Page })
         expect(load).toHaveBeenCalledTimes(2)
+    })
+})
+
+describe('lazyPage preload 중 표시', () => {
+    it('미리 받는 동안만 isPreloadingPages 가 참이고, 실패해도 다시 거짓으로 돌아온다', async () => {
+        let reject: (e: unknown) => void = () => {}
+        const P = lazyPage(
+            () =>
+                new Promise<Record<'X', ComponentType>>((_, r) => {
+                    reject = r
+                }),
+            'X'
+        )
+        expect(isPreloadingPages()).toBe(false)
+        P.preload()
+        expect(isPreloadingPages()).toBe(true)
+        reject(new Error('chunk 404'))
+        await new Promise(r => setTimeout(r, 0))
+        expect(isPreloadingPages()).toBe(false)
     })
 })
