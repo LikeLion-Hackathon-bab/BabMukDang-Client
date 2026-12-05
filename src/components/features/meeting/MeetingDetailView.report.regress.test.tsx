@@ -73,7 +73,6 @@ function draw() {
                     isLoading={false}
                     isError={false}
                     onRetry={vi.fn()}
-                    onBack={vi.fn()}
                 />
             </MemoryRouter>
         </QueryClientProvider>
