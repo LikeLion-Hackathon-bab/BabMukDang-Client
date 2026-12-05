@@ -271,7 +271,9 @@ describe('추천 화면', () => {
                 'GOOD'
             )
         )
-        expect(await screen.findByText(/알려 줘서 고마워요/)).toBeTruthy()
+        // 평가를 순위에 쓰지 않으므로 지킬 수 없는 약속은 하지 않는다(AI2-04)
+        expect(await screen.findByText('알려 줘서 고마워요.')).toBeTruthy()
+        expect(screen.queryByText(/다음 추천에 참고/)).toBeNull()
         expect(
             screen
                 .getByRole('button', { name: '좋아요' })
@@ -413,6 +415,45 @@ describe('추천 근거 안내(RC-1)', () => {
         expect(
             screen.queryByRole('button', { name: '음식 취향 등록하기' })
         ).toBeNull()
+    })
+})
+
+describe('기본 추천·같은 결과 안내(AI4-03, AI2-05)', () => {
+    it('서버가 기본 추천을 주면 목록 위에 한 줄로 알린다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(reco({ degraded: true }))
+        setup()
+        expect(
+            await screen.findByText('지금은 기본 추천을 보여 드려요.')
+        ).toBeTruthy()
+        expect(screen.getByText('김치찌개')).toBeTruthy()
+    })
+
+    it('degraded·exhausted 가 없으면(옛 서버) 안내가 없다', async () => {
+        api.getMyMenuRecommendation.mockResolvedValue(reco())
+        setup()
+        await screen.findByText('김치찌개')
+        expect(screen.queryByText('지금은 기본 추천을 보여 드려요.')).toBeNull()
+        expect(screen.queryByText(/더 보여 드릴 메뉴가 없어요/)).toBeNull()
+    })
+
+    it('더 보여 줄 메뉴가 없으면 다시 추천 버튼 아래 알리고 취향·알레르기 수정으로 보낸다', async () => {
+        api.getMyMenuRecommendation
+            .mockResolvedValueOnce(reco())
+            .mockResolvedValueOnce(reco({ exhausted: true }))
+        setup()
+        fireEvent.click(
+            await screen.findByRole('button', { name: '다른 메뉴 추천받기' })
+        )
+        expect(
+            await screen.findByText(
+                '지금 조건으로는 더 보여 드릴 메뉴가 없어요.'
+            )
+        ).toBeTruthy()
+        expect(
+            screen
+                .getByRole('link', { name: '취향·알레르기 수정하기' })
+                .getAttribute('href')
+        ).toBe('/profile-edit')
     })
 })
 

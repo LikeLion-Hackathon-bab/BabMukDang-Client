@@ -424,6 +424,12 @@ export function MenuRecommendPage() {
                         지난 추천 보기
                     </Link>
                 </div>
+                {first && data?.degraded && (
+                    // 추천 서버 대신 기본 후보에서 고른 결과. 고정 안내라 토스트가 아니라 목록 위 작은 글씨로 둔다
+                    <p className="text-caption-medium text-gray-5">
+                        지금은 기본 추천을 보여 드려요.
+                    </p>
+                )}
                 {first && data?.allergyFiltered && (
                     <p
                         role="note"
@@ -640,6 +646,20 @@ export function MenuRecommendPage() {
                         onClick={doRefresh}>
                         {refreshing ? '새로 고르는 중…' : '다른 메뉴 추천받기'}
                     </button>
+                    {data.exhausted && !refreshing && (
+                        <div className="flex flex-wrap items-center gap-x-8">
+                            <p
+                                role="status"
+                                className="text-caption-medium text-gray-5">
+                                지금 조건으로는 더 보여 드릴 메뉴가 없어요.
+                            </p>
+                            <Link
+                                to="/profile-edit"
+                                className="text-caption-medium text-gray-6 flex min-h-44 items-center underline">
+                                취향·알레르기 수정하기
+                            </Link>
+                        </div>
+                    )}
                 </div>
             )}
 
@@ -679,7 +699,7 @@ export function MenuRecommendPage() {
                         <p
                             role="status"
                             className="text-caption-medium text-gray-5">
-                            알려 줘서 고마워요. 다음 추천에 참고할게요.
+                            알려 줘서 고마워요.
                         </p>
                     )}
                 </section>
