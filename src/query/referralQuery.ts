@@ -10,6 +10,7 @@ import {
     redeemReferral,
     referralErrorMessage
 } from '@/apis/referral'
+import { signupReferralErrorMessage } from '@/lib/referralError'
 
 export const useMyReferrals = () =>
     useQuery({ queryKey: ['myReferrals'], queryFn: getMyReferrals })
@@ -57,6 +58,13 @@ export const redeemErrorMessage = (e: unknown) => {
     if (!isAxiosError(e)) return referralErrorMessage()
     const data = e.response?.data as { code?: string } | undefined
     return referralErrorMessage(e.response?.status, data?.code)
+}
+
+// 가입을 마치고 링크 코드를 자동 등록할 때(가입 완료 안내)
+export const signupRedeemErrorMessage = (e: unknown) => {
+    if (!isAxiosError(e)) return referralErrorMessage()
+    const data = e.response?.data as { code?: string } | undefined
+    return signupReferralErrorMessage(e.response?.status, data?.code)
 }
 
 export const useRedeemReferral = (

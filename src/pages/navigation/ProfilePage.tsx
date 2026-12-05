@@ -1,4 +1,5 @@
 import { allergyLabels, dislikeLabels, likeLabels } from '@/apis/profile'
+import { readPendingReferralCode } from '@/apis/referral'
 import { useEffect } from 'react'
 
 import { useHeader } from '@/hooks'
@@ -34,6 +35,14 @@ export function ProfilePage() {
         return () => {
             resetHeader()
         }
+    }, [])
+    // 로그인한 채 초대 링크(/invite?code=)로 왔으면 친구 초대 시트를 열어 그 코드를 등록한다(E-03)
+    useEffect(() => {
+        if (!readPendingReferralCode()) return
+        const sheet = document.getElementById('friend-invite-notify-modal') as
+            | (HTMLElement & { showPopover?: () => void })
+            | null
+        if (sheet && !sheet.matches(':popover-open')) sheet.showPopover?.()
     }, [])
     const likes = profile ? likeLabels(profile) : []
     const dislikes = profile ? dislikeLabels(profile) : []

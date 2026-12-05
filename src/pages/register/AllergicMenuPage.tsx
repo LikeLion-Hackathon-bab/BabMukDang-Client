@@ -15,7 +15,10 @@ import {
     readPendingReferralCode,
     redeemReferral
 } from '@/apis/referral'
-import { redeemSuccessMessage, redeemErrorMessage } from '@/query/referralQuery'
+import {
+    redeemSuccessMessage,
+    signupRedeemErrorMessage
+} from '@/query/referralQuery'
 import { isUploadFileError } from '@/apis/upload'
 import { cn } from '@/lib/utils'
 import { allergyGroupNotice, allergyGroupOf } from '@/lib/allergyGroup'
@@ -53,7 +56,7 @@ export function AllergicMenuPage() {
                     await redeemReferral(pending)
                     referral = await redeemSuccessMessage()
                 } catch (e) {
-                    referral = redeemErrorMessage(e)
+                    referral = signupRedeemErrorMessage(e)
                 }
                 clearPendingReferralCode()
             }
