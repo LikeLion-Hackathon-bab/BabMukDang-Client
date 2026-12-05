@@ -19,6 +19,9 @@ describe('stageResultMessage', () => {
         expect(
             stageResultMessage('restaurant', { restaurant: '확정 초밥집' })
         ).toBe('확정 초밥집 식당에서 만나요!')
+        expect(
+            stageResultMessage('restaurant', { restaurant: '연어초밥 식당' })
+        ).toBe('연어초밥 식당에서 만나요!')
     })
     it('메뉴 제외는 고른 것이 없어도 결과다', () => {
         expect(stageResultMessage('exclude-menu', {})).toBe(
