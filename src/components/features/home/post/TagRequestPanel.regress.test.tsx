@@ -74,18 +74,27 @@ describe('태그된 사람', () => {
         expect(mutate.mock.calls[1][0]).toEqual({ tagId: 30, action: 'reject' })
     })
 
-    it('수락했으면 카드 없이 ⋯ 메뉴로 풀고, 확인 창에서 취소하면 보내지 않는다', () => {
+    it('수락했으면 카드 없이 ⋯ 메뉴로 풀고, 확인 창에서 취소하면 보내지 않는다', async () => {
         me = '3'
         tags = [tag(3, 'ACCEPTED')]
         const { container } = panel()
         expect(container.textContent).toBe('')
         cleanup()
-        const { result } = renderHook(() => useMyTagRemoval(1, 2, vi.fn()))
+        // 앱 확인창(useConfirm 의 ask)에서 취소하면 보내지 않고, 태그 빼기를 누르면 보낸다(DS-21)
+        const ask = vi
+            .fn()
+            .mockResolvedValueOnce(false)
+            .mockResolvedValueOnce(true)
+        const { result } = renderHook(() => useMyTagRemoval(1, 2, vi.fn(), ask))
         expect(result.current).toBeTypeOf('function')
-        vi.spyOn(window, 'confirm').mockReturnValueOnce(false)
-        act(() => result.current!())
+        await act(async () => {
+            await result.current!()
+        })
         expect(mutate).not.toHaveBeenCalled()
-        act(() => result.current!())
+        expect(ask.mock.calls[0][0].confirmText).toBe('태그 빼기')
+        await act(async () => {
+            await result.current!()
+        })
         expect(mutate.mock.calls[0][0]).toEqual({ tagId: 30, action: 'remove' })
     })
 
@@ -93,12 +102,14 @@ describe('태그된 사람', () => {
         me = '3'
         tags = [tag(3, 'PENDING')]
         expect(
-            renderHook(() => useMyTagRemoval(1, 2, vi.fn())).result.current
+            renderHook(() => useMyTagRemoval(1, 2, vi.fn(), vi.fn())).result
+                .current
         ).toBeUndefined()
         me = '2'
         tags = [tag(3, 'ACCEPTED')]
         expect(
-            renderHook(() => useMyTagRemoval(1, 2, vi.fn())).result.current
+            renderHook(() => useMyTagRemoval(1, 2, vi.fn(), vi.fn())).result
+                .current
         ).toBeUndefined()
     })
 
