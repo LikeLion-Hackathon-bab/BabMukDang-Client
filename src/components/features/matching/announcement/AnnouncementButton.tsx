@@ -13,6 +13,7 @@ import { apiErrorOf, springReasonCopy } from '@/lib/serverCopy'
 
 import { announcementFormProblem } from './announcementForm'
 import { useNow } from '@/hooks/useNow'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 // TimeToEat#461: 모집 중인 공고는 한 사람당 1개
 const ALREADY_OPEN = '모집 중인 공고가 이미 있습니다.'
@@ -63,7 +64,7 @@ export function AddAnnouncementButton({
             {/* 시안 1614:15163: 카드 폭의 넓은 둥근 버튼 */}
             <button
                 type="button"
-                className="bg-gray-7 text-body1-semibold min-h-44 w-full rounded-full px-16 py-10 text-white disabled:opacity-50"
+                className={`w-full py-10 ${buttonClass({ off: Boolean(problem) && !isPending })}`}
                 disabled={Boolean(problem) || isPending}
                 aria-describedby={
                     problem ? 'announcement-form-problem' : undefined
@@ -134,7 +135,7 @@ export function CloseAnnouncementButton({
         <>
             <button
                 type="button"
-                className="bg-gray-7 text-body1-semibold min-h-44 w-full rounded-full px-16 py-10 text-white disabled:opacity-50"
+                className={`w-full py-10 ${buttonClass({ off: !canClose && !isPending })}`}
                 disabled={!canClose || isPending}
                 aria-describedby={
                     canClose ? undefined : 'close-announcement-hint'

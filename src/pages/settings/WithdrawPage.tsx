@@ -16,6 +16,7 @@ import {
 import { forgetPushToken } from '@/apis/push'
 import { clearPendingReferralCode } from '@/apis/referral'
 import { kakaoLoginUrl } from './kakaoLoginUrl'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 export const WITHDRAW_PATH = '/settings/withdraw'
 export const WITHDRAWN_NOTICE =
@@ -219,8 +220,12 @@ export function WithdrawPage() {
                                 setError(null)
                                 mutate()
                             }}
-                            // bg-gray-3 은 main.css 의 일반 클래스라 disabled: 변형이 만들어지지 않는다
-                            className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${!agreed || isPending ? 'bg-gray-3' : 'bg-primary-main'}`}>
+                            // 동의 전에는 고정 회색, 처리 중에는 색을 둔다(DS-19)
+                            className={buttonClass({
+                                color: 'primary',
+                                size: 'lg',
+                                off: !agreed
+                            })}>
                             {isPending ? '탈퇴하는 중…' : '탈퇴하기'}
                         </button>
                     )}
