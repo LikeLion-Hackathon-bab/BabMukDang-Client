@@ -103,7 +103,8 @@ export interface ArticleSummaryResponse {
     imageUrl: string
     mealDate: string
     mealTime: LocalTime
-    restaurantName: string
+    // 사용자가 쓴 식당 이름. 식당 없이 올렸거나 이름을 안 썼으면 null
+    restaurantName: string | null
     likeCount: number
     commentCount: number
     likedByMe: boolean
@@ -208,7 +209,8 @@ export interface ArticlePostRequest {
     method: 'ALBUM' | 'CAMERA'
     mealDate: string
     mealTime: string
-    restaurant: RestaurantInfo
+    // 식당 없이 올리면 null(집밥·학식 등)
+    restaurant: RestaurantInfo | null
     taggedMemberIds: number[]
     camera: boolean
     album: boolean
