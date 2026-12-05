@@ -57,7 +57,7 @@ export function InvitationCard({
                 }
             </div>
             {/* 초대장 텍스트 + 수정 버튼. 뒤에 같은 계열의 진한 색을 깔아 밝은 바탕에서도 흰 글자가 읽히게 한다(DS-24) */}
-            <div className="relative flex w-full min-w-0 flex-col items-center gap-16">
+            <div className="relative flex w-full min-w-0 flex-col items-center gap-30">
                 <div
                     aria-hidden="true"
                     className="pointer-events-none absolute -inset-x-16 -top-32 -bottom-16 -z-10"
@@ -71,7 +71,7 @@ export function InvitationCard({
                             ref={inputRef}
                             type="text"
                             aria-label="초대장 메시지"
-                            className="text-title1-bold w-full min-w-0 bg-transparent text-center text-white"
+                            className="text-title1-bold w-full min-w-0 bg-transparent text-center text-white focus-visible:outline-white"
                             value={editText}
                             maxLength={maxLength}
                             onChange={e => setEditText?.(e.target.value)}
@@ -92,7 +92,7 @@ export function InvitationCard({
                         type="button"
                         aria-pressed={isEditing}
                         disabled={editDisabled}
-                        className="rounded-5 w-full border-1 border-white/70 px-27 py-5 disabled:opacity-50"
+                        className="rounded-5 w-full border-1 border-white/70 px-27 py-5 focus-visible:outline-white disabled:opacity-50"
                         onClick={() => setIsEditing?.(!isEditing)}>
                         <span className="text-body2-medium text-white">
                             메시지 문구 수정하기
