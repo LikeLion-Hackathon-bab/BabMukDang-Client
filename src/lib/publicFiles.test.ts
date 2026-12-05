@@ -18,4 +18,15 @@ describe('배포되는 public 파일', () => {
         ) as { msw?: { workerDirectory?: unknown } }
         expect(pkg.msw?.workerDirectory).toBeUndefined()
     })
+    it('검색 로봇 안내 파일 이름이 robots.txt 다(PW-07)', () => {
+        expect(existsSync(path.join(root, 'public', 'robot.txt'))).toBe(false)
+        const robots = readFileSync(
+            path.join(root, 'public', 'robots.txt'),
+            'utf8'
+        )
+        expect(robots).toMatch(/^User-agent: \*/m)
+    })
+    it('개발용 목업 사진(public/test)이 배포 파일에 없다(PW-07)', () => {
+        expect(existsSync(path.join(root, 'public', 'test'))).toBe(false)
+    })
 })
