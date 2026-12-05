@@ -3,9 +3,16 @@ import { PostResponse } from '@/apis/dto'
 import { AnnouncementCard, EmptyAnnouncementCard } from './AnnouncementCard'
 import { JoinButton, type JoinOutcome } from './AnnouncementJoinButton'
 import { useAuthStore } from '@/store'
-import React, { useEffect, useState } from 'react'
+import React, { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { JoinCompleteModal } from '@/components'
-import { enableWebPushFromUserGesture } from '@/lib/webPushOptIn'
+import { canAskWebPush, enableWebPushFromUserGesture } from '@/lib/webPushOptIn'
+import { getAnnouncement } from '@/apis/announcement'
+import {
+    FINISHED_ROOM_NOTICE,
+    enterWaitingRoomResult
+} from '@/components/features/notification/useOpenNotification'
+import { fillsLastSeat, isFullPost, joinCompleteContent } from './seatAlert'
 import { ActionToast } from '@/components/features/profile/ActionToast'
 import { appWidth } from '@/lib/appFrame'
 
@@ -52,12 +59,70 @@ export function AnnouncementCarousel({
     const [joinOutcome, setJoinOutcome] = useState<JoinOutcome>('joined')
     // 참여 완료 대화상자는 2xx 응답 뒤에만 DOM 에 넣고 연다. 미리 숨겨 둔 성공 문구가
     // 경합에서 진 사람 화면(409)에 읽히지 않게 한다(후보 E2E F32 회귀).
+    // 이 참여로 마지막 자리가 찼는지(B-09). 참여 전 인원으로 먼저 정하고, 서버 공고를 다시 받아 맞춘다
+    // (그사이 다른 사람이 들어오거나 나갔을 수 있다).
+    // 마지막 자리로 보이면 서버 공고로 마감(FULL)을 확인할 때까지 입장 버튼을 막는다(checking).
+    // 확인을 못 받으면(망 오류) 참여 전 인원으로 정한 값을 쓰고, 입장 API 가 404 면 아직 모집 중이라고 알린다.
+    const [full, setFull] = useState(false)
+    const [checking, setChecking] = useState(false)
+    const joinedPostRef = useRef<number | null>(null)
     const handleJoined = (
         announcement: PostResponse,
         outcome: JoinOutcome = 'joined'
     ) => {
         setJoinOutcome(outcome)
         setSelectedAnnouncement(announcement)
+        const joined = outcome === 'joined'
+        const guess = joined && fillsLastSeat(announcement)
+        setFull(guess)
+        setChecking(guess)
+        joinedPostRef.current = announcement.postId
+        if (!joined) return
+        const isSame = () => joinedPostRef.current === announcement.postId
+        getAnnouncement(announcement.postId)
+            .then(res => {
+                const fresh = res?.data
+                if (isSame() && fresh?.postId === announcement.postId)
+                    setFull(isFullPost(fresh))
+            })
+            .catch(() => {})
+            .finally(() => {
+                if (isSame()) setChecking(false)
+            })
+    }
+    // 대기실 입장은 알림함 입장 버튼과 같은 순서: 입장 API → 대기실 화면. 끝난 대기실이면 내 밥약으로
+    const navigate = useNavigate()
+    const enteringRef = useRef(false)
+    const [entering, setEntering] = useState(false)
+    const enterRoom = async (postId: number) => {
+        if (enteringRef.current) return
+        enteringRef.current = true
+        setEntering(true)
+        try {
+            const result = await enterWaitingRoomResult(
+                'announcement',
+                String(postId)
+            )
+            setSelectedAnnouncement(null)
+            if (result.entered) navigate(`/announcement/waiting/${postId}`)
+            // 대기실이 아직 없다: 그사이 누가 나가 모집이 다시 열렸다. 끝난 대기실이 아니다
+            else if (result.status === 404)
+                setJoinNotice(
+                    '아직 모집 중이에요. 자리가 다 차면 알림으로 알려 드릴게요.'
+                )
+            else
+                navigate('/meeting', {
+                    state: { notice: FINISHED_ROOM_NOTICE }
+                })
+        } catch {
+            setSelectedAnnouncement(null)
+            setJoinNotice(
+                '대기실에 들어가지 못했어요. 알림함에서 다시 입장해 주세요.'
+            )
+        } finally {
+            enteringRef.current = false
+            setEntering(false)
+        }
     }
     // 카드 폭은 첫 그리기 뒤에야 잴 수 있다. 한 번 더 그린 뒤 알림의 공고 카드로 옮긴다(E2E-12)
     const [measured, setMeasured] = useState(false)
@@ -75,6 +140,12 @@ export function AnnouncementCarousel({
     // 참여 실패 안내. 경합에서 지면 목록을 다시 불러와 그 카드가 빠지므로,
     // 카드 안이 아니라 캐러셀이 들고 있다가 토스트로 보여 준다(C-F32).
     const [joinNotice, setJoinNotice] = useState<string | null>(null)
+    const complete = joinCompleteContent({
+        outcome: joinOutcome,
+        full,
+        checking,
+        canAskPush: canAskWebPush()
+    })
     return (
         <div
             className="flex w-full flex-row overflow-hidden select-none"
@@ -173,26 +244,25 @@ export function AnnouncementCarousel({
                     onClose={() => setSelectedAnnouncement(null)}
                     announcementId={selectedAnnouncement.postId.toString()}
                     onAccept={() => {
+                        if (complete.action === 'wait') return
+                        if (complete.action === 'enter-room') {
+                            void enterRoom(selectedAnnouncement.postId)
+                            return
+                        }
                         // 참여자에게는 매칭 완료 알림이 원래 간다. 여기서는 웹 푸시만 켠다(E2E-12:
                         // 예전에는 공고 구독도 만들었는데, 구독은 이제 남의 공고 빈자리 알림이다).
-                        // 사용자 동작(알림 받기) 안에서만 웹 푸시 권한을 묻는다(F87)
-                        void enableWebPushFromUserGesture()
-                        // BaseModal 은 알림 받기로 닫을 때 onClose 를 부르지 않는다. 여기서 비워야
+                        // 사용자 동작(푸시 알림 켜기) 안에서만 웹 푸시 권한을 묻는다(F87)
+                        if (complete.action === 'enable-push')
+                            void enableWebPushFromUserGesture()
+                        // BaseModal 은 주 버튼으로 닫을 때 onClose 를 부르지 않는다. 여기서 비워야
                         // 다음 참여 성공 때 대화상자를 새로 띄운다(3차 리뷰 M1).
                         setSelectedAnnouncement(null)
                     }}
                     id={JOIN_COMPLETE_MODAL_ID}
-                    title={
-                        joinOutcome === 'pending'
-                            ? '신청했어요!'
-                            : '참여했어요!'
-                    }
-                    description={
-                        joinOutcome === 'pending'
-                            ? '작성자가 승인하면 알림을 보내드릴게요.'
-                            : '최종 매칭이 완료되면 알림을 보내드릴게요.'
-                    }
-                    acceptText="알림 받기"
+                    title={complete.title}
+                    description={complete.description}
+                    acceptText={complete.acceptText}
+                    busy={complete.action === 'wait' || entering}
                 />
             )}
         </div>
