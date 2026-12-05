@@ -17,6 +17,7 @@ import { forgetPushToken } from '@/apis/push'
 import { clearPendingReferralCode } from '@/apis/referral'
 import { kakaoLoginUrl } from './kakaoLoginUrl'
 import { buttonClass } from '@/components/shared/buttonStyle'
+import { LoadError } from '@/components/shared/LoadState'
 
 export const WITHDRAW_PATH = '/settings/withdraw'
 export const WITHDRAWN_NOTICE =
@@ -118,17 +119,10 @@ export function WithdrawPage() {
         )
     if (preview.isError || !preview.data)
         return (
-            <div className="flex flex-col items-center gap-12 py-40">
-                <p className="text-body2-medium text-gray-6">
-                    탈퇴 안내를 불러오지 못했어요.
-                </p>
-                <button
-                    type="button"
-                    className="text-body2-medium text-primary-700 min-h-44 px-12 underline"
-                    onClick={() => preview.refetch()}>
-                    다시 불러오기
-                </button>
-            </div>
+            <LoadError
+                text="탈퇴 안내를 불러오지 못했어요."
+                onRetry={() => preview.refetch()}
+            />
         )
 
     const p = preview.data
