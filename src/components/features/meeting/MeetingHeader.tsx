@@ -1,9 +1,9 @@
 import type { MeetingResponse } from '@/apis/meeting'
 import { CardBobGraphic } from '@/assets/graphics'
 import { MeetingSummary } from './MeetingCard'
-import { MEETING_STEPS, meetingStep } from './meetingStep'
+import { MEETING_STEPS, meetingHeaderTitle, meetingStep } from './meetingStep'
 
-// 곧 다가오는 약속 헤더(F67, 시안 1881:12892·header_meeting 3840:31351).
+// 다가오는 밥약 헤더(F67, 시안 1881:12892·header_meeting 3840:31351).
 // 주황 바탕 안에 제목·그래픽, 다가오는 약속 카드(누르면 상세 F66), 진행 상태 막대(F67 확정 범위).
 export function MeetingHeader({
     meeting,
@@ -13,16 +13,17 @@ export function MeetingHeader({
     onClick: () => void
 }) {
     const step = meetingStep(meeting)
+    const title = meetingHeaderTitle(meeting)
     return (
         <section
-            aria-label="곧 다가오는 약속"
+            aria-label={title}
             className="-mx-20 flex flex-col gap-16 self-stretch bg-gradient-to-b from-[#FFAE93] to-[#FF7546] px-20 pt-48 pb-20">
             {/* 제목 + 밥그릇 그래픽. 360px 미만에서는 제목 자리를 위해 그래픽을 숨긴다 */}
             <div className="flex w-full items-center justify-between gap-8">
                 <span className="text-title2-semibold min-w-0 break-keep text-white">
-                    곧 다가오는 약속이에요.
+                    {title}
                     <br />
-                    잊지 말고 참여해 주세요!
+                    잊지 말고 만나요!
                 </span>
                 <CardBobGraphic
                     aria-hidden="true"
@@ -61,7 +62,7 @@ export function MeetingHeader({
                     {MEETING_STEPS.map((label, i) => (
                         <span
                             key={label}
-                            className={`text-caption-10 ${
+                            className={`text-caption-medium ${
                                 i < step
                                     ? 'text-gray-8 font-semibold'
                                     : 'text-primary-900'
