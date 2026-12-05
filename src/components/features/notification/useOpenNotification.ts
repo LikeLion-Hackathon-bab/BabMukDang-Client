@@ -51,23 +51,54 @@ function useMarkReadLocally() {
                   ? 0
                   : Math.max(0, count - changed)
         )
+        return changed
     }
 }
+
+// 읽음 요청이 실패하면 낙관적으로 바꾼 한 건을 조용히 안 읽음으로 되돌린다(FL-03).
+function useRevertReadLocally() {
+    const queryClient = useQueryClient()
+    return (id: number, changed: number) => {
+        let reverted = 0
+        queryClient.setQueryData<NotificationItem[]>(ALARM_KEY, list =>
+            list?.map(n => {
+                if (n.id !== id || !n.read) return n
+                reverted += 1
+                return { ...n, read: false }
+            })
+        )
+        if (reverted && changed)
+            queryClient.setQueryData<number>(UNREAD_KEY, count =>
+                count === undefined ? count : count + 1
+            )
+    }
+}
+
+type OpenContext = { readDone: Promise<unknown> | null }
 
 export function useOpenNotification() {
     const navigate = useNavigate()
     const queryClient = useQueryClient()
     const markLocally = useMarkReadLocally()
-    return useMutation({
+    const revertLocally = useRevertReadLocally()
+    const refreshList = () =>
+        queryClient.invalidateQueries({ queryKey: ['notifications'] })
+    return useMutation<OpenResult, Error, NotificationItem, OpenContext>({
+        // 읽음 처리는 기다리지 않는다(FL-03). 화면은 바로 읽음으로 바꾸고 요청은 뒤에서 보낸다.
+        // 예전에는 읽음 응답이 올 때까지 이동하지 않아 응답이 늦거나 멈추면 화면이 열리지 않았다.
+        onMutate: async noti => {
+            if (noti.read) return { readDone: null }
+            const changed = await markLocally([noti.id])
+            const readDone = markNotificationRead(noti.id).catch(() =>
+                revertLocally(noti.id, changed)
+            )
+            return { readDone }
+        },
         mutationFn: async (noti: NotificationItem): Promise<OpenResult> => {
-            if (!noti.read) {
-                await markLocally([noti.id])
-                // 읽음 실패로 이동까지 막지 않는다. 다음 목록 갱신 때 서버 상태로 돌아온다.
-                await markNotificationRead(noti.id).catch(() => undefined)
-            }
             const url = isInternalPath(noti.url) ? noti.url : null
             const match = url?.match(WAITING)
             if (match) {
+                // 대기실은 입장(enter)이 끝나야 열리므로 이것만 기다린다
                 const [, kind, id] = match
                 const enterPath = enterRoomPath(
                     kind as 'announcement' | 'invitation',
@@ -86,8 +117,11 @@ export function useOpenNotification() {
             }
             return { url }
         },
-        onSettled: () =>
-            queryClient.invalidateQueries({ queryKey: ['notifications'] }),
+        // 읽음 요청이 끝난 뒤에 목록을 다시 받는다. 먼저 받으면 아직 안 읽은 값으로 잠깐 되돌아간다.
+        onSettled: (_data, _error, _noti, context) => {
+            if (context?.readDone) void context.readDone.finally(refreshList)
+            else void refreshList()
+        },
         onSuccess: (result: OpenResult) => {
             if (result.finished) {
                 // 오류 문구 대신 내 밥약으로 보내고 이유를 알려 준다
