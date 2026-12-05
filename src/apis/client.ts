@@ -2,6 +2,7 @@ import { useAuthStore } from '@/store'
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import type { BaseResponse, TokenResponse } from './dto'
 import { skipLeaveWarning } from '@/lib/leaveWarning'
+import { rememberResumeFrom } from '@/lib/resumeAfterLogin'
 import { isTimeoutError, REQUEST_TIMEOUT_MS } from './timeouts'
 
 export const client = axios.create({
@@ -123,6 +124,7 @@ function defaultSessionExpiredHandler() {
     // 약관 보기(/terms, /terms/SERVICE)는 로그인 없이 연다. 공유 링크로 들어와도 로그인으로 보내지 않는다.
     if (/^\/terms(\/|$)/.test(window.location.pathname)) return
     skipLeaveWarning()
+    rememberResumeFrom(window.location.pathname, window.location.search) // FL-02
     window.location.replace('/login')
 }
 
