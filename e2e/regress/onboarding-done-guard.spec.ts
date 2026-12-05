@@ -87,7 +87,7 @@ test('다른 곳에서 먼저 가입을 마쳐 저장이 409로 막히면 홈으
     ).toBeVisible()
     await page.getByRole('button', { name: '다음' }).click()
     await expect(
-        page.getByRole('heading', { name: /알레르기나 못먹는 음식/ })
+        page.getByRole('heading', { name: /알레르기나 못 먹는 음식/ })
     ).toBeVisible()
     await page.getByRole('button', { name: '다음' }).click()
     await page.waitForURL(url => url.pathname === '/')
