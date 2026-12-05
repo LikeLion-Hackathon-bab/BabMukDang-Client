@@ -114,3 +114,11 @@ describe('탭바 규칙(DF2-3)', () => {
             expect(hidesBottomNav(p), p).toBe(true)
     })
 })
+
+describe('밥약 상세 머리(DS-27)', () => {
+    it('/meeting 목록은 머리를 숨기고 ?detail 상세는 보인다', () => {
+        expect(hidesHeader('/meeting')).toBe(true)
+        expect(hidesHeader('/meeting', '?detail=ANNOUNCEMENT%3A3')).toBe(false)
+        expect(hidesHeader('/meeting', '?filter=past')).toBe(true)
+    })
+})
