@@ -605,11 +605,16 @@ describe('(10) 공고 마지막 자리 경합(F32)', () => {
         ).toContain('모집이 끝났거나 자리가 다 찼어요.')
     })
 
-    it('2xx 응답 뒤에만 성공 대화상자를 띄운다. 마지막 자리면 모집 완료(B-09)', () => {
+    it('2xx 응답 뒤에만 성공 대화상자를 띄운다. 마지막 자리면 모집 완료(B-09)', async () => {
         render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
         fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
         expect(screen.queryByRole('dialog')).toBeNull()
         act(() => joinMocks.onSuccess?.())
+        // 서버 공고로 마감을 확인하는 동안은 입장 버튼을 막아 둔다
+        expect(screen.getByRole('dialog').textContent).toContain(
+            '대기실 확인 중…'
+        )
+        await act(async () => {})
         expect(screen.getByRole('dialog').textContent).toContain('모집 완료!')
     })
 
