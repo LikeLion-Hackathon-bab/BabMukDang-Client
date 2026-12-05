@@ -4,7 +4,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { useArticleStore } from '@/store'
 import { useBottomNav, useHeader } from '@/hooks'
 import { MutalButton } from '@/components'
-import { mealTimeMap, mealTimeTextArr } from '@/constants/post'
+import { mealTimeMap, mealTimeNow, mealTimeTextArr } from '@/constants/post'
 import { useFriendMeals } from '@/query/friendsQuery'
 
 export function UploadPage() {
@@ -49,11 +49,10 @@ export function UploadPage() {
 
     type MealTime = keyof typeof mealTimeMap
 
-    const [mealTimeNumber, setMealTimeNumber] = useState<number>(0)
-
-    const handleMealTimeText = () => {
-        setMealTimeNumber(prev => (prev + 1) % mealTimeTextArr.length)
-    }
+    // 기본 끼니는 지금 한국 시각으로 고른다(D-04). 늘 '아침'으로 시작해 점심·저녁 글이 아침으로 올라갔다
+    const [mealTimeNumber, setMealTimeNumber] = useState<number>(() =>
+        Math.max(0, mealTimeTextArr.indexOf(mealTimeNow()))
+    )
     useEffect(() => {
         setMealTime(mealTimeMap[mealTimeTextArr[mealTimeNumber] as MealTime])
     }, [mealTimeNumber])
@@ -172,21 +171,39 @@ export function UploadPage() {
                 )}
             </div>
             <div className="flex w-full flex-col items-start justify-center px-20">
+                {/* 끼니 6개를 다 보이게 한다(D-04). 누를 때마다 바뀌는 숨은 순환 버튼은 다른 값이 있는지 몰랐다 */}
+                <fieldset className="mb-12 w-full">
+                    <legend className="text-body2-semibold mb-8 text-black">
+                        끼니
+                    </legend>
+                    <div className="grid grid-cols-6 gap-6">
+                        {mealTimeTextArr.map((text, i) => (
+                            <label
+                                key={text}
+                                className={`text-body2-semibold has-focus-visible:outline-primary-700 flex min-h-44 cursor-pointer items-center justify-center rounded-full has-focus-visible:outline-2 has-focus-visible:outline-offset-2 ${
+                                    i === mealTimeNumber
+                                        ? 'bg-primary-main text-white'
+                                        : 'bg-gray-2 text-gray-7'
+                                }`}>
+                                <input
+                                    type="radio"
+                                    name="meal-time"
+                                    value={text}
+                                    checked={i === mealTimeNumber}
+                                    onChange={() => setMealTimeNumber(i)}
+                                    className="sr-only"
+                                />
+                                {text}
+                            </label>
+                        ))}
+                    </div>
+                </fieldset>
                 <div className="mb-15 flex w-full gap-16">
                     <div className="rounded-12 bg-gray-2 flex w-full items-center justify-center py-8">
                         <span className="text-body1-semibold text-gray-7">
                             {mealDate}
                         </span>
                     </div>
-                    <button
-                        type="button"
-                        aria-label={`식사 시간 ${mealTimeTextArr[mealTimeNumber]}, 눌러서 바꾸기`}
-                        className="rounded-12 bg-gray-2 flex min-h-44 w-full items-center justify-center py-8"
-                        onClick={handleMealTimeText}>
-                        <span className="text-body1-semibold text-gray-7">
-                            {mealTimeTextArr[mealTimeNumber]}
-                        </span>
-                    </button>
                     <button
                         type="button"
                         aria-label={`공개 범위 ${isPrivate ? '나만 보기' : '친구 공개'}, 눌러서 바꾸기`}
