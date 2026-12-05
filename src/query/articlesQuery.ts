@@ -1,6 +1,12 @@
 import { useMemo } from 'react'
 import { isAxiosError } from 'axios'
-import { useInfiniteQuery, useMutation, useQuery } from '@tanstack/react-query'
+import {
+    useInfiniteQuery,
+    useMutation,
+    useQuery,
+    useQueryClient
+} from '@tanstack/react-query'
+import { ARTICLE_LIST_ROOTS, patchArticleLike } from '@/lib/articleCachePatch'
 import { compressImage } from '@/lib/compressImage'
 import { IDEMPOTENT_RETRY } from '@/lib/transientError'
 import { mergeHomePages, nextHomePage } from '@/lib/homeFeed'
@@ -181,6 +187,7 @@ export const useLikeArticle = (
     onSuccess: (data: LikePostResponse) => void,
     onError: (e: Error) => void
 ) => {
+    const cache = useQueryClient()
     const { mutate, isPending, error } = useMutation({
         mutationFn: ({
             articleId,
@@ -191,7 +198,25 @@ export const useLikeArticle = (
         }) => likeArticle(articleId, like),
         // 좋아요는 PUT/DELETE 라 다시 보내도 결과가 같다. 배포 중 잠깐 502 가 나도 사용자가 다시 누르지 않게 한다(TM-2).
         ...IDEMPOTENT_RETRY,
-        onSuccess,
+        onSuccess: (data, { articleId }) => {
+            // 서버가 준 결과를 다른 화면 캐시(홈·상세·내 글 등)에도 바로 넣는다(ST-08).
+            // 그래야 상세에서 누르고 돌아왔을 때 홈 카드가 옛 수를 잠깐 보이지 않는다.
+            if (data && typeof data.likeCount === 'number')
+                cache.setQueriesData<unknown>(
+                    {
+                        predicate: q =>
+                            ARTICLE_LIST_ROOTS.has(String(q.queryKey[0]))
+                    },
+                    (old: unknown) =>
+                        old === undefined
+                            ? old
+                            : patchArticleLike(old, articleId, {
+                                  liked: data.liked,
+                                  likeCount: data.likeCount
+                              })
+                )
+            onSuccess(data)
+        },
         onError
     })
     return { mutate, isPending, error }
