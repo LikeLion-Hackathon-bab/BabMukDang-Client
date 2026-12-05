@@ -24,8 +24,9 @@ export function EmptyState({
     title: ReactNode
     description?: ReactNode
     // 링크로 가는 다음 할 일(to) 또는 버튼 동작(onClick)
+    // replace: 지금 화면을 기록에서 바꾼다(없는 페이지에서 홈으로 갈 때 뒤로 가기로 다시 오지 않게)
     action?:
-        | { label: string; to: string }
+        | { label: string; to: string; replace?: boolean }
         | { label: string; onClick: () => void }
     role?: 'status' | 'alert'
     className?: string
