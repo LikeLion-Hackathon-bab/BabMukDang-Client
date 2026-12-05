@@ -14,7 +14,7 @@ export function LocalNewsNotiCard({ noti }: { noti: LocalNewsNoti }) {
                 <span className="text-body2-semibold text-gray-7">
                     {noti.title}
                 </span>
-                <span className="text-caption-medium text-gray-3">
+                <span className="text-caption-medium text-gray-5">
                     {noti.time}
                 </span>
             </div>

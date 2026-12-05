@@ -333,7 +333,7 @@ function ConfirmCancel({
                     type="button"
                     disabled={pending}
                     onClick={onConfirm}
-                    className="rounded-12 bg-primary-500 text-body1-semibold min-h-48 flex-1 text-white disabled:opacity-60">
+                    className="rounded-12 bg-primary-700 text-body1-semibold min-h-48 flex-1 text-white disabled:opacity-60">
                     초대 취소하기
                 </button>
             </div>

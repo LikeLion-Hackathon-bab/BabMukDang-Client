@@ -36,7 +36,7 @@ export function FriendDiscoverySection() {
                     className="rounded-12 text-body2-semibold text-gray-8 flex min-h-44 flex-1 items-center justify-center gap-6 bg-white px-12">
                     받은 요청
                     {received > 0 && (
-                        <span className="bg-primary-main text-caption-medium flex h-20 min-w-20 items-center justify-center rounded-full px-6 leading-none text-white">
+                        <span className="bg-primary-700 text-caption-medium flex h-20 min-w-20 items-center justify-center rounded-full px-6 leading-none text-white">
                             {received > 99 ? '99+' : received}
                         </span>
                     )}
