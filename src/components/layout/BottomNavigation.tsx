@@ -7,6 +7,7 @@ import {
     BOTTOM_NAV_HEIGHT_VAR,
     BOTTOM_NAV_RESIZE_EVENT
 } from './bottomNavHeight'
+import { isTaskScreen, sectionTabOf } from './navRules'
 import { notifyTabReselect } from './tabReselect'
 
 interface BottomNavigationProps {
@@ -14,7 +15,6 @@ interface BottomNavigationProps {
         path: string
         label: string
         icon: React.ElementType
-        sectionPaths?: string[]
     }>
 }
 export function BottomNavigation({ items }: BottomNavigationProps) {
@@ -27,7 +27,12 @@ export function BottomNavigation({ items }: BottomNavigationProps) {
     // items prop이 제공되면 우선 사용, 아니면 Zustand 스토어의 items 사용
     const finalItems = items || bottomNavConfig.items || []
 
-    const hidden = !bottomNavConfig.visible || keyboardOpen
+    // 화면이 직접 숨긴 경우(조율방·가입 등) + 입력·전송 화면(navRules) + 키보드
+    const hidden =
+        !bottomNavConfig.visible ||
+        isTaskScreen(location.pathname) ||
+        keyboardOpen
+    const sectionTab = sectionTabOf(location.pathname)
     useLayoutEffect(() => {
         const nav = navRef.current
         if (hidden || !nav) return
@@ -68,10 +73,8 @@ export function BottomNavigation({ items }: BottomNavigationProps) {
             <div className="flex">
                 {finalItems.map(item => {
                     const current = location.pathname === item.path
-                    // 탭의 하위 화면(예: 내 밥그릇 > 쿠폰 보관함)에서도 탭을 강조한다. 그 화면 자체는 아니므로 aria-current 는 'true'.
-                    const inSection =
-                        !current &&
-                        !!item.sectionPaths?.includes(location.pathname)
+                    // 탭의 하위 화면(예: 내 밥그릇 > 설정)에서도 탭을 강조한다(navRules). 그 화면 자체는 아니므로 aria-current 는 'true'.
+                    const inSection = !current && sectionTab === item.path
                     const active = current || inSection
                     return (
                         <Link

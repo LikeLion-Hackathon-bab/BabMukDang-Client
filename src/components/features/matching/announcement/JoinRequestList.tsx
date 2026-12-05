@@ -118,7 +118,7 @@ export function JoinRequestList({
                                     onClick={() =>
                                         decide(r.requestId, 'approve', r.name)
                                     }
-                                    className="rounded-6 text-caption-medium bg-primary-main min-h-32 px-10 text-white disabled:opacity-40">
+                                    className="rounded-6 text-caption-medium bg-primary-700 min-h-32 px-10 text-white disabled:opacity-40">
                                     {busy ? '처리 중…' : '승인'}
                                 </button>
                             </li>
