@@ -53,7 +53,7 @@ test('다른 곳에서 먼저 가입을 마쳐 저장이 409로 막히면 홈으
             posts++
             return json(
                 route,
-                { code: 'ALREADY_ONBOARDED', message: '이미 가입했어요' },
+                { code: 'ONBOARDING_ALREADY_DONE', message: '이미 가입했어요' },
                 409
             )
         }

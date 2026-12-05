@@ -76,6 +76,15 @@ export const shouldLeaveSignup = (
     return SIGNUP_STEP_PATHS.includes(p)
 }
 
-/** 서버가 이미 가입한 회원의 가입 저장을 409로 막았다(A-03) */
-export const isAlreadyOnboardedError = (e: unknown) =>
-    (e as { response?: { status?: number } } | null)?.response?.status === 409
+/**
+ * 서버가 이미 가입한 회원의 가입 저장을 막았다(A-03).
+ * 409 는 다른 이유(이름 중복 등)로도 오므로 서버 code 까지 본다.
+ */
+export const isAlreadyOnboardedError = (e: unknown) => {
+    const res = (
+        e as {
+            response?: { status?: number; data?: { code?: string } | null }
+        } | null
+    )?.response
+    return res?.status === 409 && res.data?.code === 'ONBOARDING_ALREADY_DONE'
+}

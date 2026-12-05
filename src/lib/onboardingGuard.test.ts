@@ -105,10 +105,24 @@ describe('가입을 마친 회원은 가입 단계에 다시 들어오지 않는
             shouldLeaveSignup(true, '/onboarding', { ...on, demoLogin: true })
         ).toBe(true)
     })
-    it('서버가 409로 막으면 이미 가입한 것으로 본다', () => {
+    it('서버가 409 ONBOARDING_ALREADY_DONE 으로 막으면 이미 가입한 것으로 본다', () => {
+        expect(
+            isAlreadyOnboardedError({
+                response: {
+                    status: 409,
+                    data: { code: 'ONBOARDING_ALREADY_DONE' }
+                }
+            })
+        ).toBe(true)
+        // 다른 이유의 409 는 가입 완료로 보지 않는다
         expect(isAlreadyOnboardedError({ response: { status: 409 } })).toBe(
-            true
+            false
         )
+        expect(
+            isAlreadyOnboardedError({
+                response: { status: 409, data: { code: 'HTTP_409' } }
+            })
+        ).toBe(false)
         expect(isAlreadyOnboardedError({ response: { status: 500 } })).toBe(
             false
         )
