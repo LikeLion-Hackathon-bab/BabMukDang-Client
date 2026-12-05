@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
     hidesBottomNav,
     hidesHeader,
+    isRoomStagePath,
     isTaskScreen,
     sectionTabOf
 } from './navRules'
@@ -112,5 +113,14 @@ describe('탭바 규칙(DF2-3)', () => {
             '/invitation/waiting/2'
         ])
             expect(hidesBottomNav(p), p).toBe(true)
+    })
+})
+
+describe('isRoomStagePath(C-FE14)', () => {
+    it('조율방 단계 화면만 참이다', () => {
+        expect(isRoomStagePath('/announcement/date/31')).toBe(true)
+        expect(isRoomStagePath('/invitation/waiting/')).toBe(true)
+        expect(isRoomStagePath('/settings/notices')).toBe(false)
+        expect(isRoomStagePath('/matching')).toBe(false)
     })
 })
