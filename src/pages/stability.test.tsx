@@ -72,7 +72,13 @@ vi.mock('@/assets/icons', async () => {
     )
 })
 vi.mock('@/lib/webPushOptIn', () => ({
-    enableWebPushFromUserGesture: vi.fn(async () => undefined)
+    enableWebPushFromUserGesture: vi.fn(async () => undefined),
+    canAskWebPush: () => true
+}))
+// 참여 뒤 공고를 다시 받아 모집 완료인지 맞춘다(B-09). 시험에서는 받지 못한 것으로 두고 참여 전 인원으로 정한다
+vi.mock('@/apis/announcement', async importOriginal => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    getAnnouncement: vi.fn(() => Promise.reject(new Error('offline')))
 }))
 vi.mock('@/lib', () => ({ buildCommentTree: (c: unknown[]) => c }))
 vi.mock('@/components', () => ({
@@ -104,7 +110,7 @@ vi.mock('@/components', () => ({
         </button>
     ),
     PostCard: () => <div />,
-    // BaseModal 처럼 '알림 받기'(onAccept)로 닫으면 onClose 없이 스스로 숨는다.
+    // BaseModal 처럼 주 버튼(onAccept)으로 닫으면 onClose 없이 스스로 숨는다.
     // 다시 보이려면 새로 마운트돼야 한다.
     JoinCompleteModal: function MockJoinCompleteModal({
         title,
@@ -599,19 +605,20 @@ describe('(10) 공고 마지막 자리 경합(F32)', () => {
         ).toContain('모집이 끝났거나 자리가 다 찼어요.')
     })
 
-    it('2xx 응답 뒤에만 성공 대화상자를 띄운다', () => {
+    it('2xx 응답 뒤에만 성공 대화상자를 띄운다. 마지막 자리면 모집 완료(B-09)', () => {
         render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
         fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
         expect(screen.queryByRole('dialog')).toBeNull()
         act(() => joinMocks.onSuccess?.())
-        expect(screen.getByRole('dialog').textContent).toContain('참여했어요!')
+        expect(screen.getByRole('dialog').textContent).toContain('모집 완료!')
     })
 
-    it("'알림 받기'로 닫은 뒤 다음 참여 성공에도 대화상자를 다시 띄운다(M1)", () => {
-        render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
+    it("'푸시 알림 켜기'로 닫은 뒤 다음 참여 성공에도 대화상자를 다시 띄운다(M1)", () => {
+        const seatsLeft = { ...lastSeat(), targetCount: 3 }
+        render(wrap(<AnnouncementCarousel announcements={[seatsLeft]} />))
         fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
         act(() => joinMocks.onSuccess?.())
-        fireEvent.click(screen.getByRole('button', { name: '알림 받기' }))
+        fireEvent.click(screen.getByRole('button', { name: '푸시 알림 켜기' }))
         expect(screen.queryByRole('dialog')).toBeNull()
         act(() => joinMocks.onSuccess?.())
         expect(screen.getByRole('dialog').textContent).toContain('참여했어요!')

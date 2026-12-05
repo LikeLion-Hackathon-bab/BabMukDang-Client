@@ -24,6 +24,26 @@ export const FINISHED_ROOM_NOTICE =
 
 type OpenResult = { url: string | null; finished?: boolean }
 
+/**
+ * 대기실 입장 API 를 부른다. 이미 끝난 대기실이면 false(확정 409, 사라짐 404·410).
+ * 알림함과 참여 완료 대화상자(B-09)가 같이 쓴다.
+ */
+export async function enterWaitingRoom(
+    kind: 'announcement' | 'invitation',
+    id: string
+): Promise<boolean> {
+    try {
+        await client.post(
+            `${import.meta.env.VITE_BASE_API_URL}/${enterRoomPath(kind, id)}`
+        )
+        return true
+    } catch (err) {
+        const status = (err as AxiosError)?.response?.status
+        if (status && FINISHED_ROOM_STATUS.includes(status)) return false
+        throw err
+    }
+}
+
 const ALARM_KEY = ['notifications', 'ALARM'] as const
 const UNREAD_KEY = ['notifications', 'unread-count'] as const
 
@@ -69,20 +89,11 @@ export function useOpenNotification() {
             const match = url?.match(WAITING)
             if (match) {
                 const [, kind, id] = match
-                const enterPath = enterRoomPath(
+                const entered = await enterWaitingRoom(
                     kind as 'announcement' | 'invitation',
                     id
                 )
-                try {
-                    await client.post(
-                        `${import.meta.env.VITE_BASE_API_URL}/${enterPath}`
-                    )
-                } catch (err) {
-                    const status = (err as AxiosError)?.response?.status
-                    if (status && FINISHED_ROOM_STATUS.includes(status))
-                        return { url, finished: true }
-                    throw err
-                }
+                if (!entered) return { url, finished: true }
             }
             return { url }
         },

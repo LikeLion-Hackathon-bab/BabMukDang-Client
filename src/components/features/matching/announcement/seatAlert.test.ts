@@ -4,6 +4,8 @@ import type { PostResponse } from '@/apis/dto'
 import {
     canToggleSeatAlert,
     endedPostNotice,
+    fillsLastSeat,
+    joinCompleteContent,
     isFullPost,
     isPendingResult,
     joinButtonLabel,
@@ -182,5 +184,59 @@ describe('알림에서 들어온 공고(E2E-12)', () => {
         expect(endedPostNotice(undefined)).toBe(
             '공고를 찾을 수 없어요. 삭제됐을 수 있어요.'
         )
+    })
+})
+
+describe('참여 완료 대화상자(B-09)', () => {
+    const person = { name: '참여자', profileImageUrl: '' }
+    it('남은 한 자리를 채우면 모집 완료로 본다', () => {
+        expect(
+            fillsLastSeat(post({ targetCount: 3, participants: [person] }))
+        ).toBe(false)
+        expect(
+            fillsLastSeat(
+                post({ targetCount: 3, participants: [person, person] })
+            )
+        ).toBe(true)
+    })
+    it('마지막 자리를 채웠으면 대기실 입장하기', () => {
+        expect(
+            joinCompleteContent({
+                outcome: 'joined',
+                full: true,
+                canAskPush: true
+            })
+        ).toEqual({
+            title: '모집 완료!',
+            description: '대기실에서 약속을 정해요.',
+            acceptText: '대기실 입장하기',
+            action: 'enter-room'
+        })
+    })
+    it('일반 참여는 푸시 권한을 물을 수 있을 때만 푸시 알림 켜기, 아니면 확인', () => {
+        const ask = joinCompleteContent({
+            outcome: 'joined',
+            full: false,
+            canAskPush: true
+        })
+        expect(ask.title).toBe('참여했어요!')
+        expect(ask.acceptText).toBe('푸시 알림 켜기')
+        expect(ask.action).toBe('enable-push')
+        const granted = joinCompleteContent({
+            outcome: 'joined',
+            full: false,
+            canAskPush: false
+        })
+        expect(granted.acceptText).toBe('확인')
+        expect(granted.action).toBe('close')
+    })
+    it('승인제 신청은 모집 완료가 아니다', () => {
+        const c = joinCompleteContent({
+            outcome: 'pending',
+            full: true,
+            canAskPush: false
+        })
+        expect(c.title).toBe('신청했어요!')
+        expect(c.acceptText).toBe('확인')
     })
 })

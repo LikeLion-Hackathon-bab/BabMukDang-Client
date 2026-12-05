@@ -69,6 +69,55 @@ export function canToggleSeatAlert({
     return isFullPost(announcement) && state === 'none'
 }
 
+// 이 참여로 마지막 자리가 찼는지(참여 전 목록 기준). 작성자는 participants 에 들지 않는다(서버 Participation.isFull)
+export function fillsLastSeat(
+    announcement: Pick<PostResponse, 'participants' | 'targetCount'>
+): boolean {
+    return announcement.participants.length + 1 >= announcement.targetCount
+}
+
+export type JoinCompleteAction = 'enter-room' | 'enable-push' | 'close'
+
+// 참여 완료 대화상자 문구와 주 버튼(B-09).
+// - 마지막 자리를 채워 모집이 끝났으면 대기실로 바로 들어가게 한다(알림함 대기실 입장과 같은 경로)
+// - 아니면 푸시 권한을 아직 묻지 않았을 때만 '푸시 알림 켜기'. 이미 허용·거부했거나 푸시를 못 쓰면 '확인'(닫기)
+export function joinCompleteContent({
+    outcome,
+    full,
+    canAskPush
+}: {
+    outcome: 'joined' | 'pending'
+    full: boolean
+    canAskPush: boolean
+}): {
+    title: string
+    description: string
+    acceptText: string
+    action: JoinCompleteAction
+} {
+    if (outcome === 'joined' && full)
+        return {
+            title: '모집 완료!',
+            description: '대기실에서 약속을 정해요.',
+            acceptText: '대기실 입장하기',
+            action: 'enter-room'
+        }
+    const push = canAskPush
+        ? { acceptText: '푸시 알림 켜기', action: 'enable-push' as const }
+        : { acceptText: '확인', action: 'close' as const }
+    return outcome === 'pending'
+        ? {
+              title: '신청했어요!',
+              description: '작성자가 승인하면 알림을 보내드릴게요.',
+              ...push
+          }
+        : {
+              title: '참여했어요!',
+              description: '최종 매칭이 완료되면 알림을 보내드릴게요.',
+              ...push
+          }
+}
+
 // 토글 요청이 실패했을 때 최종 상태. 켜기에서 '이미 구독' 409 는 켜진 것으로 본다.
 // 끄기는 서버가 없어도 204 라 실패면 원래(켜짐)로 되돌린다.
 export function seatAlertAfterError(error: unknown, wantOn: boolean): boolean {

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { AxiosError, type AxiosResponse } from 'axios'
 import type { ReactNode } from 'react'
 import type { PostResponse } from '@/apis/dto'
@@ -23,18 +23,38 @@ vi.mock('@/components', () => ({
     JoinCompleteModal: (p: {
         title: string
         description: string
-        acceptText: string
+        acceptText: string | null
         onAccept?: () => void
     }) => (
         <div role="dialog">
             <p>{p.title}</p>
             <p>{p.description}</p>
-            <button onClick={() => p.onAccept?.()}>{p.acceptText}</button>
+            {p.acceptText && (
+                <button onClick={() => p.onAccept?.()}>{p.acceptText}</button>
+            )}
         </div>
     )
 }))
+const push = vi.hoisted(() => ({ canAsk: true }))
 vi.mock('@/lib/webPushOptIn', () => ({
-    enableWebPushFromUserGesture: vi.fn(async () => undefined)
+    enableWebPushFromUserGesture: vi.fn(async () => undefined),
+    canAskWebPush: () => push.canAsk
+}))
+const room = vi.hoisted(() => ({
+    enter: vi.fn(async (kind: string, id: string) => Boolean(kind && id)),
+    refetched: null as unknown
+}))
+vi.mock('@/components/features/notification/useOpenNotification', () => ({
+    FINISHED_ROOM_NOTICE: '이미 끝난 대기실이에요.',
+    enterWaitingRoom: (kind: string, id: string) => room.enter(kind, id)
+}))
+vi.mock('@/apis/announcement', async importOriginal => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    getAnnouncement: vi.fn(() =>
+        room.refetched
+            ? Promise.resolve({ data: room.refetched })
+            : Promise.reject(new Error('offline'))
+    )
 }))
 
 type Cb = ((...args: never[]) => void) | null
@@ -122,6 +142,8 @@ const httpError = (status: number, message?: string) =>
 beforeEach(() => {
     vi.clearAllMocks()
     useAuthStore.setState({ userId: '2' })
+    push.canAsk = true
+    room.refetched = null
 })
 afterEach(cleanup)
 
@@ -220,7 +242,7 @@ describe('승인제 참여(E2E-12)', () => {
         expect(
             screen.getByText('작성자가 승인하면 알림을 보내드릴게요.')
         ).toBeTruthy()
-        fireEvent.click(screen.getByRole('button', { name: '알림 받기' }))
+        fireEvent.click(screen.getByRole('button', { name: '푸시 알림 켜기' }))
         expect(m.subscribe).not.toHaveBeenCalled()
         // 대기 중에는 빈자리 알림 토글 대신 신청 취소가 보인다
         expect(
@@ -432,5 +454,83 @@ describe('참가 신청 목록(작성자, E2E-12)', () => {
                 }) as HTMLButtonElement
             ).disabled
         ).toBe(true)
+    })
+})
+
+describe('참여 완료 다음 할 일(B-09)', () => {
+    const person = { name: '최서연', profileImageUrl: '' }
+    const renderJoin = (announcement: PostResponse) =>
+        render(
+            <QueryClientProvider client={new QueryClient()}>
+                <MemoryRouter initialEntries={['/matching']}>
+                    <Routes>
+                        <Route
+                            path="/matching"
+                            element={
+                                <AnnouncementCarousel
+                                    announcements={[announcement]}
+                                />
+                            }
+                        />
+                        <Route
+                            path="/announcement/waiting/:id"
+                            element={<p>대기실 화면</p>}
+                        />
+                    </Routes>
+                </MemoryRouter>
+            </QueryClientProvider>
+        )
+    const joinNow = () => {
+        fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
+        act(() =>
+            (m.joinOk as (r: unknown) => void)({ data: { status: 'JOINED' } })
+        )
+    }
+
+    it('마지막 자리를 채우면 모집 완료와 대기실 입장하기. 누르면 알림함과 같이 입장 API 뒤 대기실로 간다', async () => {
+        renderJoin(post({ targetCount: 2, participants: [person] }))
+        joinNow()
+        expect(screen.getByText('모집 완료!')).toBeTruthy()
+        expect(screen.getByText('대기실에서 약속을 정해요.')).toBeTruthy()
+        await act(async () => {
+            fireEvent.click(
+                screen.getByRole('button', { name: '대기실 입장하기' })
+            )
+        })
+        expect(room.enter).toHaveBeenCalledWith('announcement', '7')
+        expect(screen.getByText('대기실 화면')).toBeTruthy()
+    })
+
+    it('참여 전 목록이 낡았어도 다시 받은 공고가 마감(FULL)이면 모집 완료로 바꾼다', async () => {
+        room.refetched = post({
+            status: 'CLOSED',
+            closeReason: 'FULL',
+            participants: [person, person, person]
+        })
+        renderJoin(post({ targetCount: 4, participants: [person] }))
+        await act(async () => joinNow())
+        expect(screen.getByText('모집 완료!')).toBeTruthy()
+    })
+
+    it('자리가 남으면 참여했어요. 푸시 권한을 물을 수 있을 때만 푸시 알림 켜기', () => {
+        renderJoin(post({ targetCount: 4, participants: [person] }))
+        joinNow()
+        expect(screen.getByText('참여했어요!')).toBeTruthy()
+        expect(
+            screen.getByRole('button', { name: '푸시 알림 켜기' })
+        ).toBeTruthy()
+        expect(screen.queryByRole('button', { name: '알림 받기' })).toBeNull()
+    })
+
+    it('이미 푸시를 허용했으면(물을 수 없으면) 푸시 버튼 대신 확인으로 닫는다', () => {
+        push.canAsk = false
+        renderJoin(post({ targetCount: 4, participants: [person] }))
+        joinNow()
+        expect(screen.getByText('참여했어요!')).toBeTruthy()
+        expect(
+            screen.queryByRole('button', { name: '푸시 알림 켜기' })
+        ).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: '확인' }))
+        expect(screen.queryByText('참여했어요!')).toBeNull()
     })
 })
