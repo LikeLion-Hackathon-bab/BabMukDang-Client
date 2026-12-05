@@ -12,7 +12,8 @@ describe('탭바 규칙(DF2-3)', () => {
             '/send-group-invitation',
             '/settings/inquiries/new',
             '/settings/withdraw',
-            '/settings/data-export/'
+            '/settings/data-export/',
+            '/merchant'
         ])
             expect(isTaskScreen(p), p).toBe(true)
     })

@@ -11,7 +11,9 @@ const TASK_SCREENS: RegExp[] = [
     /^\/send-group-invitation$/,
     /^\/settings\/inquiries\/new$/,
     /^\/settings\/withdraw$/,
-    /^\/settings\/data-export$/
+    /^\/settings\/data-export$/,
+    // 가게 직원이 쿠폰 번호를 넣고 승인하는 화면
+    /^\/merchant$/
 ]
 
 /** 입력·전송 과업 화면이면 true(탭바 숨김) */
@@ -36,8 +38,7 @@ const SECTIONS: Array<{ tab: string; prefixes: string[] }> = [
             '/credits',
             '/friend-profile',
             '/members',
-            '/friends',
-            '/merchant'
+            '/friends'
         ]
     }
 ]
