@@ -115,11 +115,25 @@ export function SendInvitationPage() {
     const cardList = [
         {
             graphic: <CardBobGraphic />,
-            bgColor: 'bg-gradient-to-b to-[#FF5E27] from-[#FFA484]'
+            bgColor: 'bg-gradient-to-b to-[#FF5E27] from-[#FFA484]',
+            shade: '#cc3a08'
         },
-        { graphic: <CardPlateGraphic />, bgColor: 'bg-[#458DFF]' },
-        { graphic: <CardGiftboxGraphic />, bgColor: 'bg-[#FFBF48]' },
-        { graphic: <CardMailGraphic />, bgColor: 'bg-[#AD50FF]' }
+        // shade: 글자 뒤 진한 색. 흰 글자 대비 #cc3a08 5.0, #2F6FD6 4.8, #A35F00 5.0, #8A2BD9 6.1 (DS-24)
+        {
+            graphic: <CardPlateGraphic />,
+            bgColor: 'bg-[#458DFF]',
+            shade: '#2F6FD6'
+        },
+        {
+            graphic: <CardGiftboxGraphic />,
+            bgColor: 'bg-[#FFBF48]',
+            shade: '#A35F00'
+        },
+        {
+            graphic: <CardMailGraphic />,
+            bgColor: 'bg-[#AD50FF]',
+            shade: '#8A2BD9'
+        }
     ]
 
     const [selectedCard, setSelectedCard] = useState<number>(0)
@@ -294,6 +308,7 @@ export function SendInvitationPage() {
             <InvitationCard
                 Graphic={cardList[selectedCard].graphic}
                 bgColor={cardList[selectedCard].bgColor}
+                shade={cardList[selectedCard].shade}
                 from={myName || '나'}
                 showEditButton={true}
                 isEditing={isEditing}
