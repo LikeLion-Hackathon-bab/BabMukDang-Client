@@ -282,11 +282,10 @@ function NotFoundPage() {
     return (
         <EmptyState
             icon="dish"
-            role="alert"
-            className="pt-100"
+            className="h-full justify-center"
             title="페이지를 찾을 수 없어요."
             description="주소가 바뀌었거나 지워진 화면이에요."
-            action={{ label: '홈으로 가기', to: '/' }}
+            action={{ label: '홈으로 가기', to: '/', replace: true }}
         />
     )
 }

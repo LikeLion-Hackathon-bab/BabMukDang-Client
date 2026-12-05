@@ -61,6 +61,7 @@ export function EmptyState({
                 ('to' in action ? (
                     <Link
                         to={action.to}
+                        replace={action.replace}
                         className={`mt-20 w-280 ${buttonClass()}`}>
                         {action.label}
                     </Link>
