@@ -1,6 +1,8 @@
 import { formatMeetingClock, formatMeetingDate } from './meetingTime'
 import { LocationGrayIcon, PeopleGrayIcon, TimeGrayIcon } from '@/assets/icons'
 import { TagPerson } from '@/components'
+import { MemberTag } from '@/components/shared/MemberTag'
+import { sameNameIds } from '@/lib/memberTag'
 import {
     isCancelledMeeting,
     type MeetingCancelOutcome,
@@ -37,6 +39,9 @@ export function MeetingDetailView({
     // 상세가 오기 전에는 목록에서 받은 값을 먼저 보인다
     const data = detail ?? meeting
     const cancelled = isCancelledMeeting(data)
+    const sameName = sameNameIds(
+        data.participants.map(p => ({ id: p.userId, name: p.name }))
+    )
     return (
         <div className="flex flex-col gap-20 py-16">
             {/* 머리(뒤로·'밥약 상세')는 다른 하위 화면과 같은 공통 Header 가 그린다(DS-27, DV1-5·DM5-10).
@@ -139,6 +144,10 @@ export function MeetingDetailView({
                                     name={person.name}
                                     orange
                                 />
+                                {/* 이름이 같은 사람이 있으면 구분 번호(D-10) */}
+                                {sameName.has(String(person.userId)) && (
+                                    <MemberTag memberId={person.userId} />
+                                )}
                                 {/* 참석을 확인한 사람만 표시한다. 확인 안 한 사람에게는 아무 표시도 하지 않는다(#345) */}
                                 {person.attended && (
                                     <span className="text-caption-medium text-primary-700">
