@@ -52,25 +52,21 @@ export function isFullPost(
     )
 }
 
-// 빈자리 알림 토글을 보여 줄지: 남의 공고, 아직 참여·신청 안 함, 모집 중.
+// 빈자리 알림 토글을 보여 줄지: 남의 공고, 아직 참여·신청 안 함, 인원이 다 차서 마감(FULL).
+// 자리가 남은 공고는 바로 참여하면 되므로 빈자리 알림을 보이지 않는다(B-10).
 export function canToggleSeatAlert({
     announcement,
     myId,
-    state,
-    closed
+    state
 }: {
     announcement: PostResponse
     myId: string | null
     state: JoinState
-    closed: boolean
 }): boolean {
     if (myId && String(announcement.author.authorId) === String(myId))
         return false
-    // 인원이 다 차서 마감된 공고도 켤 수 있다(참여자가 모두 나가면 다시 모집한다)
-    if (isFullPost(announcement)) return state === 'none'
-    if (closed) return false
-    if (announcement.status && announcement.status !== 'OPEN') return false
-    return state === 'none'
+    // 인원이 다 차서 마감된 공고만 켤 수 있다(참여자가 나가면 다시 모집하고 알린다)
+    return isFullPost(announcement) && state === 'none'
 }
 
 // 토글 요청이 실패했을 때 최종 상태. 켜기에서 '이미 구독' 409 는 켜진 것으로 본다.

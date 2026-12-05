@@ -80,38 +80,31 @@ describe('참여 상태(E2E-12)', () => {
 })
 
 describe('빈자리 알림 토글(E2E-12)', () => {
-    it('남의 모집 중 공고이고 아직 참여·신청하지 않았을 때만 보인다', () => {
-        const base = { myId: '2', state: 'none' as const, closed: false }
-        expect(canToggleSeatAlert({ ...base, announcement: post() })).toBe(true)
-        expect(
-            canToggleSeatAlert({ ...base, myId: '1', announcement: post() })
-        ).toBe(false)
-        expect(
-            canToggleSeatAlert({ ...base, closed: true, announcement: post() })
-        ).toBe(false)
+    it('자리가 남은 모집 중 공고에는 보이지 않는다(바로 참여하면 된다, B-10)', () => {
+        const base = { myId: '2', state: 'none' as const }
+        expect(canToggleSeatAlert({ ...base, announcement: post() })).toBe(
+            false
+        )
         expect(
             canToggleSeatAlert({
                 ...base,
                 announcement: post({ status: 'CLOSED' })
             })
         ).toBe(false)
-        for (const state of ['joined', 'pending', 'rejected'] as const)
-            expect(
-                canToggleSeatAlert({ ...base, state, announcement: post() })
-            ).toBe(false)
     })
 
-    it('인원이 다 차서 마감된 공고도 켤 수 있다(다시 모집하면 알림)', () => {
-        const base = { myId: '2', state: 'none' as const, closed: true }
+    it('인원이 다 차서 마감된 남의 공고에서, 참여·신청하지 않았을 때만 켤 수 있다', () => {
+        const base = { myId: '2', state: 'none' as const }
         const full = post({ status: 'CLOSED', closeReason: 'FULL' })
         expect(isFullPost(full)).toBe(true)
         expect(canToggleSeatAlert({ ...base, announcement: full })).toBe(true)
         expect(
             canToggleSeatAlert({ ...base, myId: '1', announcement: full })
         ).toBe(false)
-        expect(
-            canToggleSeatAlert({ ...base, state: 'joined', announcement: full })
-        ).toBe(false)
+        for (const state of ['joined', 'pending', 'rejected'] as const)
+            expect(
+                canToggleSeatAlert({ ...base, state, announcement: full })
+            ).toBe(false)
         for (const closeReason of ['EXPIRED', 'MANUAL'] as const)
             expect(
                 canToggleSeatAlert({

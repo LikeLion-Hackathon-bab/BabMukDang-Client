@@ -202,7 +202,7 @@ export function JoinButton({
                           : '신청 취소하기'}
                 </button>
             )}
-            {canToggleSeatAlert({ announcement, myId, state, closed }) && (
+            {canToggleSeatAlert({ announcement, myId, state }) && (
                 <>
                     {isFullPost(announcement) && (
                         <p className="text-caption-medium text-gray-6 text-center break-keep">

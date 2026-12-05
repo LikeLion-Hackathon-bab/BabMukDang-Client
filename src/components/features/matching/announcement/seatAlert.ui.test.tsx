@@ -125,9 +125,20 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+// 빈자리 알림은 인원이 다 차서 마감된 공고에만 있다(B-10)
+const fullPost = (over: Partial<PostResponse> = {}) =>
+    post({ status: 'CLOSED', closeReason: 'FULL', ...over })
+
 describe('빈자리 알림 토글(E2E-12)', () => {
-    it('누르면 바로 켜진 모양이 되고 구독을 보낸다', () => {
+    it('자리가 남은 공고에는 토글이 없다(B-10)', () => {
         render(wrap(<AnnouncementCarousel announcements={[post()]} />))
+        expect(
+            screen.queryByRole('button', { name: '빈자리 알림 받기' })
+        ).toBeNull()
+    })
+
+    it('누르면 바로 켜진 모양이 되고 구독을 보낸다', () => {
+        render(wrap(<AnnouncementCarousel announcements={[fullPost()]} />))
         const toggle = screen.getByRole('button', { name: '빈자리 알림 받기' })
         expect(toggle.getAttribute('aria-pressed')).toBe('false')
         fireEvent.click(toggle)
@@ -138,7 +149,7 @@ describe('빈자리 알림 토글(E2E-12)', () => {
     })
 
     it('실패하면 되돌리고 이유를 보여 준다. "이미 구독" 409 는 켜진 채로 둔다', () => {
-        render(wrap(<AnnouncementCarousel announcements={[post()]} />))
+        render(wrap(<AnnouncementCarousel announcements={[fullPost()]} />))
         const toggle = screen.getByRole('button', { name: '빈자리 알림 받기' })
         fireEvent.click(toggle)
         act(() =>
@@ -163,7 +174,7 @@ describe('빈자리 알림 토글(E2E-12)', () => {
         render(
             wrap(
                 <AnnouncementCarousel
-                    announcements={[post({ subscribedByMe: true })]}
+                    announcements={[fullPost({ subscribedByMe: true })]}
                 />
             )
         )
@@ -177,7 +188,7 @@ describe('빈자리 알림 토글(E2E-12)', () => {
         render(
             wrap(
                 <AnnouncementCarousel
-                    announcements={[post({ joinedByMe: true })]}
+                    announcements={[fullPost({ joinedByMe: true })]}
                 />
             )
         )
