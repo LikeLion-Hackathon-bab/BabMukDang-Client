@@ -117,6 +117,10 @@ export function NotificationFeed() {
                             <NotificationCard
                                 noti={noti}
                                 disabled={open.isPending}
+                                opening={
+                                    open.isPending &&
+                                    open.variables?.id === noti.id
+                                }
                                 onClick={() => open.mutate(noti)}
                             />
                         </SwipeableCard>
@@ -130,10 +134,13 @@ export function NotificationFeed() {
 function NotificationCard({
     noti,
     disabled,
+    opening,
     onClick
 }: {
     noti: NotificationItem
     disabled: boolean
+    /** 대기실 입장처럼 기다려야 열리는 알림을 여는 중 */
+    opening: boolean
     onClick: () => void
 }) {
     // SwipeableCard 는 같은 카드 위에서 mousedown→mouseup 으로 끝나므로, 밀어서 삭제하는 동작이
@@ -155,6 +162,7 @@ function NotificationCard({
                 if (start !== null && Math.abs(e.clientX - start) > 8) return
                 onClick()
             }}
+            aria-busy={opening || undefined}
             aria-label={`${noti.read ? '' : '읽지 않음, '}${noti.title}, ${noti.body}${noti.url ? `, ${action}` : ''}`}
             // 시안 1232:25612: 안 읽은 알림은 Primary/200 바탕, 읽은 알림은 화면 바탕(Gray/1)과 같은 색. 카드 사이 선 없음.
             className={`flex w-full flex-col gap-10 px-20 py-16 text-left disabled:opacity-60 ${
@@ -179,9 +187,10 @@ function NotificationCard({
             </span>
             {noti.url && (
                 <span
-                    aria-hidden
+                    aria-hidden={!opening}
+                    role={opening ? 'status' : undefined}
                     className={`text-caption-medium ${link}`}>
-                    {action} ›
+                    {opening ? '여는 중…' : `${action} ›`}
                 </span>
             )}
         </button>

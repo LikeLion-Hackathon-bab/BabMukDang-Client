@@ -348,7 +348,7 @@ function UploadButton({
     hasRestaurant: boolean
     onPosted: () => void
 }) {
-    const { image, buildRequest } = useArticleStore()
+    const { image, buildRequest, clearImage } = useArticleStore()
     const { userId } = useAuthStore()
     const navigate = useNavigate()
     const cache = useQueryClient()
@@ -360,6 +360,8 @@ function UploadButton({
             useArticleStore.getState().setDraft(null)
             onPosted()
             navigate('/', { replace: true })
+            // 1단계 기록이 남아 있으므로 사진을 비워 둔다. 뒤로 가면 1단계가 옛 사진 대신 홈으로 보낸다(FL-05)
+            clearImage()
         },
         e =>
             setMessage(
