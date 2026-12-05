@@ -25,7 +25,7 @@ export const ProgressBar = () => {
                         ? `${step.total}단계 중 ${step.current}단계`
                         : undefined
                 }>
-                <div className="w-full border-5 border-gray-200"></div>
+                <div className="border-gray-2 w-full border-5"></div>
                 <div
                     className="border-primary-500 absolute top-0 left-0 rounded-r-full border-5 duration-300"
                     style={{
