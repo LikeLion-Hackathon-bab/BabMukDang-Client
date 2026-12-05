@@ -23,7 +23,7 @@ export function FinishRegisterPage() {
         <div
             className={cn(
                 REGISTER_SCREEN,
-                'bg-primary-200 flex flex-col items-center justify-between pb-40'
+                'bg-primary-200 flex flex-col items-center justify-between pb-24'
             )}>
             <div></div>
             <div className="flex flex-col items-center gap-28">
@@ -32,14 +32,23 @@ export function FinishRegisterPage() {
                     맛있는 하루 되세요!
                 </span>
             </div>
-            <MutalButton
-                text="친구 추가하러 가기"
-                onClick={() => {
-                    // 시안 2139:11809 "친구 추가하러 가기": 친구 목록은 매칭 > 초대장 탭에 있다.
-                    navigate('/matching?tab=invitation', { replace: true })
-                }}
-                hasArrow={true}
-            />
+            <div className="flex w-full flex-col items-center gap-8">
+                <MutalButton
+                    text="친구 추가하러 가기"
+                    onClick={() => {
+                        // 시안 2139:11809 "친구 추가하러 가기": 친구 목록은 매칭 > 초대장 탭에 있다.
+                        navigate('/matching?tab=invitation', { replace: true })
+                    }}
+                    hasArrow={true}
+                />
+                {/* 친구 없이 먼저 써 보려는 사람의 길(A-06). 주 버튼보다 약하게, 뒤로 가기로 완료 화면에 오지 않게 replace */}
+                <button
+                    type="button"
+                    onClick={() => navigate('/', { replace: true })}
+                    className="text-body1-medium text-gray-7 min-h-44 px-16 underline-offset-4 hover:underline">
+                    먼저 둘러볼게요
+                </button>
+            </div>
             <ActionToast
                 message={toast}
                 onClose={() => setToast(null)}
