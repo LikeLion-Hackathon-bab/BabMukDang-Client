@@ -21,6 +21,7 @@ import {
 import { sessionRestoreNotice } from '@/lib/sessionNotice'
 import { takeResumePath } from '@/lib/resumeAfterLogin'
 import { useRouteEnter } from '@/hooks/useRouteEnter'
+import { hidesBottomNav, hidesHeader } from '@/lib/routeChrome'
 import { appUpdate, shouldReloadOnNavigate } from '@/lib/appUpdate'
 import { UPDATE_NOTICE_COPY } from '@/lib/serviceWorkerRegistration'
 
@@ -139,8 +140,8 @@ export function Layout() {
         // 높이는 실제 보이는 화면(dvh), 폭은 휴대폰 폭까지만(태블릿·PC에서는 가운데). main.css 앱 틀 참고(MB-02·MB-05)
         <div
             className={`${whitePage ? 'bg-white' : 'bg-gray-1'} h-app-screen w-app mx-auto flex flex-col`}>
-            {/* Header */}
-            <Header />
+            {/* Header: 늘 숨기는 화면은 경로표로 첫 그림부터 빼서 본문이 튀지 않게 한다(PF-01) */}
+            {!hidesHeader(location.pathname) && <Header />}
             {/* Main Content */}
             {/* 아래 여백 = 실제 하단 내비 높이(BottomNavigation이 알림). 없으면 예전 값 5.625rem. */}
             <main
@@ -149,7 +150,7 @@ export function Layout() {
                 <Outlet />
             </main>
             {/* Bottom Navigation */}
-            <BottomNavigation />
+            {!hidesBottomNav(location.pathname) && <BottomNavigation />}
             {/* 화면을 옮긴 뒤에도 보여야 하는 안내(광고성 정보 수신 결과, 홈 숨기기 되돌리기 등).
                 안내가 있을 때만 그린다. 늘 두면 화면마다 알림 상자(role=status)가 하나 더 생긴다. */}
             {notice && <GlobalNotice />}
