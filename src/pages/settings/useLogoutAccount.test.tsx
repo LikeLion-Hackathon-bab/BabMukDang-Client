@@ -17,6 +17,7 @@ vi.mock('@/store', () => ({
 }))
 
 import { useLogoutAccount } from './useLogoutAccount'
+import { useNoticeStore } from '@/store/noticeStore'
 
 function wrapper({ children }: { children: ReactNode }) {
     const qc = new QueryClient()
@@ -46,10 +47,14 @@ describe('로그아웃', () => {
     it('로그아웃이 실패하면 초대 코드를 남긴다', async () => {
         localStorage.setItem('pendingReferralCode', 'ABC123')
         logoutAccount.mockRejectedValue(new Error('500'))
-        vi.spyOn(window, 'alert').mockImplementation(() => {})
         const { result } = renderHook(() => useLogoutAccount(), { wrapper })
         result.current.mutate()
-        await waitFor(() => expect(window.alert).toHaveBeenCalled())
+        // 실패는 브라우저 알림창 대신 앱 안내로 알린다(DS-21)
+        await waitFor(() =>
+            expect(useNoticeStore.getState().message).toBe(
+                '로그아웃하지 못했어요. 다시 시도해 주세요.'
+            )
+        )
         expect(localStorage.getItem('pendingReferralCode')).toBe('ABC123')
     })
 })
