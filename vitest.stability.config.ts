@@ -45,6 +45,7 @@ export default defineConfig({
             'src/components/features/matching/announcement/seatAlert.ui.test.tsx',
             'src/pages/navigation/MatchingPage.deeplink.test.tsx',
             'src/components/features/onboarding/ChatModal.ack.test.tsx',
+            'src/components/shared/ChatInput.test.tsx',
             'src/components/features/onboarding/RoomPeople.test.tsx',
             // 설정 화면과 그 아래 화면(탈퇴·알림 설정·약관·차단 목록),
             'src/pages/settings/**/*.test.tsx',

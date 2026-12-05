@@ -1,4 +1,6 @@
 import { KakaoIcon, LogoTextIcon } from '@/assets/icons'
+// public 폴더의 같은 파일(앱 아이콘·파비콘·매니페스트가 쓰는 것)을 컴포넌트로 넣는다
+import AppLogo from '../../../public/app_logo.svg?react'
 import SplashImg from '@/assets/images/SplashImg.webp'
 import { useEffect, useRef, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
@@ -47,10 +49,11 @@ export function StartRegisterPage() {
             <div className="absolute flex h-full w-full flex-col items-center justify-between px-20 pb-123">
                 <div></div>
                 <div className="flex flex-col items-center gap-12">
-                    {/* 앱 아이콘·파비콘과 같은 로고 파일을 쓴다(BR-01). 바로 아래 글자 로고가 이름을 읽어 주므로 장식으로 둔다 */}
-                    <img
-                        src="/app_logo.svg"
-                        alt=""
+                    {/* 앱 아이콘·파비콘과 같은 로고 파일을 쓴다(BR-01). 바로 아래 글자 로고가 이름을 읽어 주므로 장식으로 둔다.
+                        파일을 따로 받지 않고 코드에 넣어 첫 그림과 함께 보인다(PF-02: 글꼴 요청과 대역을 나눠 1초 늦던 LCP) */}
+                    <AppLogo
+                        aria-hidden="true"
+                        focusable="false"
                         width={100}
                         height={100}
                         className="h-100 w-100"

@@ -1,4 +1,11 @@
-import { useEffect, useLayoutEffect, useRef } from 'react'
+import {
+    Suspense,
+    useEffect,
+    useLayoutEffect,
+    useRef,
+    useState,
+    type ReactNode
+} from 'react'
 import {
     Outlet,
     useLocation,
@@ -23,8 +30,10 @@ import {
     shouldSendToTerms
 } from '@/lib/termsGuard'
 import { sessionRestoreNotice } from '@/lib/sessionNotice'
-import { takeResumePath } from '@/lib/resumeAfterLogin'
+import { rememberResumeFrom, takeResumePath } from '@/lib/resumeAfterLogin'
 import { useRouteEnter } from '@/hooks/useRouteEnter'
+import { hidesBottomNav, hidesHeader } from './navRules'
+import { RouteFallback } from './RouteFallback'
 import { appUpdate, shouldReloadOnNavigate } from '@/lib/appUpdate'
 import { UPDATE_NOTICE_COPY } from '@/lib/serviceWorkerRegistration'
 
@@ -73,14 +82,19 @@ export function Layout() {
                 // 쿼리를 유지한다: Spring이 로그인 실패를 /?error=social_login_failed 처럼 알려 주므로(N4)
                 // 쿼리를 버리면 로그인 화면이 실패 안내를 띄우지 못한다.
                 // 연결·서버 문제면 로그인이 풀린 게 아니므로 그 이유를 함께 넘긴다(CE-34).
-                if (active)
-                    navigate(
-                        { pathname: '/login', search: location.search },
-                        {
-                            replace: true,
-                            state: { notice: sessionRestoreNotice(e) }
-                        }
-                    )
+                if (!active) return
+                // 공유·알림 링크로 바로 들어왔으면 로그인하고 와서 그 화면으로 돌아간다(FL-02)
+                rememberResumeFrom(
+                    window.location.pathname,
+                    window.location.search
+                )
+                navigate(
+                    { pathname: '/login', search: location.search },
+                    {
+                        replace: true,
+                        state: { notice: sessionRestoreNotice(e) }
+                    }
+                )
             })
         return () => {
             active = false
@@ -151,6 +165,7 @@ export function Layout() {
         navigate
     ])
     const notice = useNoticeStore(s => s.message)
+    const [contentShown, setContentShown] = useState(false)
     // 대기실·완료 화면 바탕은 흰색(시안 1881:13900, 1983:7358). 투표 단계는 회색 그대로
     const whitePage =
         /^\/(announcement|invitation)\/(waiting|finish)(\/|$)/.test(
@@ -160,20 +175,46 @@ export function Layout() {
         // 높이는 실제 보이는 화면(dvh), 폭은 휴대폰 폭까지만(태블릿·PC에서는 가운데). main.css 앱 틀 참고(MB-02·MB-05)
         <div
             className={`${whitePage ? 'bg-white' : 'bg-gray-1'} h-app-screen w-app mx-auto flex flex-col`}>
-            {/* Header */}
-            <Header />
+            {/* Header: 늘 숨기는 화면은 경로표로 첫 그림부터 빼서 본문이 튀지 않게 한다(PF-01) */}
+            {!hidesHeader(location.pathname) && <Header />}
             {/* Main Content */}
             {/* 아래 여백 = 실제 하단 내비 높이(BottomNavigation이 알림). 없으면 예전 값 5.625rem. */}
             <main
                 ref={mainRef}
                 className="relative flex-1 overflow-x-hidden overflow-y-auto px-20 pb-[var(--bottom-nav-height,5.625rem)]">
-                <Outlet />
+                {/* 화면 코드를 받는 동안에도 머리줄과 뼈대를 먼저 그린다(PF-03) */}
+                <Suspense
+                    fallback={<RouteFallback pathname={location.pathname} />}>
+                    <ContentShown onShown={setContentShown}>
+                        <Outlet />
+                    </ContentShown>
+                </Suspense>
             </main>
             {/* Bottom Navigation */}
-            <BottomNavigation />
+            {/* 화면이 그려진 뒤에 그린다. 화면 코드를 받는 동안 탭 글자를 먼저 그리면 웹 글꼴을 먼저 받기 시작해
+                느린 망에서 내용이 1초 늦어졌다(RouteFallback 참고). 그려진 화면과 같은 프레임에 나타난다. */}
+            {!hidesBottomNav(location.pathname) && contentShown && (
+                <BottomNavigation />
+            )}
             {/* 화면을 옮긴 뒤에도 보여야 하는 안내(광고성 정보 수신 결과, 홈 숨기기 되돌리기 등).
                 안내가 있을 때만 그린다. 늘 두면 화면마다 알림 상자(role=status)가 하나 더 생긴다. */}
             {notice && <GlobalNotice />}
         </div>
     )
+}
+
+// 안쪽 화면이 실제로 그려졌는지 알린다. 화면 코드를 기다리는(Suspense) 동안에는 이 효과가 돌지 않는다.
+// 그려지면 같은 프레임 안(그리기 전)에 알리므로 하단 탭이 화면과 함께 나타난다.
+function ContentShown({
+    onShown,
+    children
+}: {
+    onShown: (shown: boolean) => void
+    children: ReactNode
+}) {
+    useLayoutEffect(() => {
+        onShown(true)
+        return () => onShown(false)
+    }, [onShown])
+    return children
 }

@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest'
 
-import { isTaskScreen, sectionTabOf } from './navRules'
+import {
+    hidesBottomNav,
+    hidesHeader,
+    isTaskScreen,
+    sectionTabOf
+} from './navRules'
 
 describe('탭바 규칙(DF2-3)', () => {
     it('입력·전송 화면은 숨긴다', () => {
@@ -48,5 +53,64 @@ describe('탭바 규칙(DF2-3)', () => {
         expect(sectionTabOf('/profile')).toBeNull()
         expect(sectionTabOf('/settingsx')).toBeNull()
         expect(sectionTabOf('/noti')).toBeNull()
+    })
+
+    it('가입·조율방·내 밥그릇·밥약은 첫 그림부터 머리줄이 없다(PF-01)', () => {
+        for (const p of [
+            '/login',
+            '/onboarding',
+            '/onboarding/terms',
+            '/finish-register',
+            '/profile',
+            '/meeting/',
+            '/announcement/waiting/21',
+            '/invitation/date',
+            '/announcement/location-vote/3'
+        ])
+            expect(hidesHeader(p), p).toBe(true)
+    })
+
+    it('머리줄을 쓰는 화면은 그대로 둔다(PF-01)', () => {
+        for (const p of [
+            '/',
+            '/matching',
+            '/settings',
+            '/settings/notices',
+            '/post/1',
+            '/recommend/menus',
+            '/terms/SERVICE',
+            '/announcement/unknown/1'
+        ])
+            expect(hidesHeader(p), p).toBe(false)
+    })
+
+    it('첫 그림 탭바: 보는 하위 화면은 두고, 입력·가입·조율방·알림·게시물은 숨긴다(PF-01)', () => {
+        for (const p of [
+            '/',
+            '/matching',
+            '/meeting',
+            '/profile',
+            '/settings',
+            '/settings/notices',
+            '/settings/version',
+            '/settings/inquiries',
+            '/settings/inquiries/7',
+            '/coupon'
+        ])
+            expect(hidesBottomNav(p), p).toBe(false)
+        for (const p of [
+            '/login',
+            '/upload',
+            '/search-restaurant',
+            '/post/1',
+            '/post/1/edit',
+            '/noti',
+            '/profile-edit',
+            '/settings/inquiries/new',
+            '/settings/withdraw',
+            '/merchant',
+            '/invitation/waiting/2'
+        ])
+            expect(hidesBottomNav(p), p).toBe(true)
     })
 })
