@@ -304,7 +304,7 @@ export function InquiryFormPage({
             <button
                 type="submit"
                 disabled={isPending}
-                className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${isPending ? 'bg-gray-3' : 'bg-primary-main'}`}>
+                className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${isPending ? 'bg-gray-3' : 'bg-primary-700'}`}>
                 {isPending ? '보내는 중…' : '문의 보내기'}
             </button>
         </form>

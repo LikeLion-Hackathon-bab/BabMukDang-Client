@@ -381,7 +381,7 @@ export function LocationSelectionPage() {
                             aria-label="장소 검색 결과"
                             className="rounded-12 shadow-drop-1 mt-6 max-h-200 overflow-y-auto bg-white">
                             {searchBase && (
-                                <li className="text-caption-10 px-16 pt-8 text-gray-500">
+                                <li className="text-caption-10 px-16 pt-8 text-gray-6">
                                     {searchBase}
                                 </li>
                             )}
@@ -401,7 +401,7 @@ export function LocationSelectionPage() {
                                                 formatDistance(
                                                     Number(place.distance)
                                                 ) && (
-                                                    <span className="text-caption-10 shrink-0 text-gray-500">
+                                                    <span className="text-caption-10 shrink-0 text-gray-6">
                                                         {formatDistance(
                                                             Number(
                                                                 place.distance
@@ -410,7 +410,7 @@ export function LocationSelectionPage() {
                                                     </span>
                                                 )}
                                         </span>
-                                        <span className="text-caption-10 text-gray-500">
+                                        <span className="text-caption-10 text-gray-6">
                                             {place.road_address_name ||
                                                 place.address_name}
                                         </span>

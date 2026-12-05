@@ -252,7 +252,7 @@ const AcceptButton = ({
             disabled={disabled}
             className={`rounded-12 bg-primary-100 flex w-full items-center justify-center py-14 disabled:cursor-not-allowed disabled:opacity-50`}
             onClick={onClick}>
-            <span className="text-title2-semibold text-primary-500">
+            <span className="text-title2-semibold text-primary-700">
                 {text}
             </span>
         </button>

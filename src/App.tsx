@@ -279,7 +279,7 @@ function NotFoundPage() {
             <Link
                 to="/"
                 replace
-                className="text-body1-medium text-primary-main underline">
+                className="text-body1-medium text-primary-700 underline">
                 홈으로 가기
             </Link>
         </div>
