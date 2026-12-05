@@ -6,6 +6,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useArticleStore } from '@/store'
 import { RestaurantCard, SearchInput } from '@/components'
 import { useBottomNav, useKakaoMap } from '@/hooks'
+import { useLeaveGuard } from '@/components/shared/useLeaveGuard'
 import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
 import { createLatestGuard } from '@/lib/latestRequest'
 import { useUploadArticle } from '@/query'
@@ -190,6 +191,8 @@ export function SearchRestaurantPage() {
             setRestaurant({ ...current, label: value.trim() || undefined })
     }
 
+    // 사진을 고른 뒤 올리기 전에 나가면 묻는다(DS-16). 사진 단계로 돌아가는 건 묻지 않는다.
+    const leaveGuard = useLeaveGuard(Boolean(image), { allowTo: ['/upload'] })
     const { showBottomNav, hideBottomNav } = useBottomNav()
     useEffect(() => {
         // 지난 글에서 고른 식당이 남지 않게 한다. 밥약 식당이 있으면 그것으로 시작한다
@@ -213,6 +216,7 @@ export function SearchRestaurantPage() {
         )
     return (
         <div className="relative flex h-full w-full flex-col overflow-y-auto pt-16">
+            {leaveGuard.dialog}
             <div className="inset-x-app fixed top-66 px-20">
                 <SearchInput
                     handleSearch={handleSearch}
@@ -316,13 +320,20 @@ export function SearchRestaurantPage() {
                     hasRestaurant={
                         Boolean(selectedRestaurant || meetingPlace) || noRestaurant
                     }
+                    onPosted={leaveGuard.release}
                 />
             </div>
         </div>
     )
 }
 
-function UploadButton({ hasRestaurant }: { hasRestaurant: boolean }) {
+function UploadButton({
+    hasRestaurant,
+    onPosted
+}: {
+    hasRestaurant: boolean
+    onPosted: () => void
+}) {
     const { image, buildRequest } = useArticleStore()
     const { userId } = useAuthStore()
     const navigate = useNavigate()
@@ -331,6 +342,7 @@ function UploadButton({ hasRestaurant }: { hasRestaurant: boolean }) {
     const { mutate: uploadAndPost, isPending } = useUploadArticle(
         () => {
             cache.invalidateQueries()
+            onPosted()
             navigate('/', { replace: true })
         },
         e =>

@@ -4,6 +4,7 @@ import { Link, Navigate } from 'react-router-dom'
 import { useArticleStore } from '@/store'
 import { useBottomNav, useHeader } from '@/hooks'
 import { MutalButton } from '@/components'
+import { useLeaveGuard } from '@/components/shared/useLeaveGuard'
 import { mealTimeMap, mealTimeNow, mealTimeTextArr } from '@/constants/post'
 import { useFriendMeals } from '@/query/friendsQuery'
 
@@ -20,6 +21,10 @@ export function UploadPage() {
         draft
     } = useArticleStore()
     const isPrivate = visibility === 'PRIVATE'
+    // 사진을 고른 뒤 다음 단계(식당 고르기) 말고 다른 곳으로 나가면 묻는다(DS-16)
+    const leaveGuard = useLeaveGuard(Boolean(imageFile), {
+        allowTo: ['/search-restaurant']
+    })
     const [image, setImage] = useState<string | null>(null)
     const { showBottomNav, hideBottomNav } = useBottomNav()
     const { setTitle, resetHeader } = useHeader()
@@ -83,6 +88,7 @@ export function UploadPage() {
         )
     return (
         <div className="w-app absolute top-0 left-0 flex h-full flex-col items-start justify-between pt-55 pb-40">
+            {leaveGuard.dialog}
             <div className="flex w-full flex-col gap-20">
                 {image && (
                     <>
