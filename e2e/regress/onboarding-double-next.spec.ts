@@ -50,7 +50,7 @@ async function fillUntilAllergy(page: Page) {
     await page.getByRole('button', { name: '다음' }).click()
     await page.waitForURL(url => url.pathname === '/allergic-menu')
     await expect(
-        page.getByRole('heading', { name: /알레르기나 못먹는 음식/ })
+        page.getByRole('heading', { name: /알레르기나 못 먹는 음식/ })
     ).toBeVisible()
 }
 
@@ -102,11 +102,11 @@ test('저장이 끝난 뒤 완료 화면을 기다리는 동안 다시 눌러도
     await page.waitForURL(url => url.pathname === '/finish-register')
     // 주소는 바뀌었지만 완료 화면 조각을 받는 중이라 알레르기 화면이 남아 있다
     await expect(
-        page.getByText('알레르기나 못먹는 음식이 있다면')
+        page.getByText('알레르기나 못 먹는 음식이 있다면')
     ).toBeVisible()
     await tap(page, '다음')
 
-    await expect(page.getByText('맛있는 하루 되세요!')).toBeVisible({
+    await expect(page.getByText('맛있는 시간 보내세요!')).toBeVisible({
         timeout: 10_000
     })
     await page.waitForTimeout(500)
@@ -132,7 +132,7 @@ test('저장 중에 두 번 눌러도 저장 요청은 한 번만 간다', async
     await page.waitForTimeout(400)
     await tap(page, '다음')
 
-    await expect(page.getByText('맛있는 하루 되세요!')).toBeVisible({
+    await expect(page.getByText('맛있는 시간 보내세요!')).toBeVisible({
         timeout: 10_000
     })
     expect(new URL(page.url()).pathname).toBe('/finish-register')
@@ -171,7 +171,7 @@ test('저장이 실패하면 버튼이 다시 열려 한 번 더 보낼 수 있�
     await expect.poll(() => calls).toBe(1)
     await expect(page.getByRole('button', { name: '다음' })).toBeEnabled()
     await page.getByRole('button', { name: '다음' }).click()
-    await expect(page.getByText('맛있는 하루 되세요!')).toBeVisible()
+    await expect(page.getByText('맛있는 시간 보내세요!')).toBeVisible()
     expect(calls).toBe(2)
 })
 
@@ -180,7 +180,7 @@ test('가입을 마친 뒤 뒤로 와서 다음을 누르면 처음이 아니라
 }) => {
     await setup(page, { saveDelayMs: 0 })
     await tap(page, '다음')
-    await expect(page.getByText('맛있는 하루 되세요!')).toBeVisible({
+    await expect(page.getByText('맛있는 시간 보내세요!')).toBeVisible({
         timeout: 10_000
     })
     // 완료 화면은 replace 로 열려서 뒤로 가면 선호 화면이 나온다. 입력값은 비어 있다.
@@ -189,11 +189,11 @@ test('가입을 마친 뒤 뒤로 와서 다음을 누르면 처음이 아니라
     await page.getByRole('button', { name: '다음' }).click()
     await page.waitForURL(url => url.pathname === '/allergic-menu')
     await expect(
-        page.getByRole('heading', { name: /알레르기나 못먹는 음식/ })
+        page.getByRole('heading', { name: /알레르기나 못 먹는 음식/ })
     ).toBeVisible()
     await page.getByRole('button', { name: '다음' }).click()
     await page.waitForURL(url => url.pathname === '/finish-register')
-    await expect(page.getByText('맛있는 하루 되세요!')).toBeVisible()
+    await expect(page.getByText('맛있는 시간 보내세요!')).toBeVisible()
 })
 
 test('가입 전 계정에 이름이 있어도, 새로고침으로 입력이 사라졌으면 처음 화면으로 간다', async ({
@@ -222,7 +222,7 @@ test('가입 전 계정에 이름이 있어도, 새로고침으로 입력이 사
     })
     await page.goto('/allergic-menu')
     await expect(
-        page.getByRole('heading', { name: /알레르기나 못먹는 음식/ })
+        page.getByRole('heading', { name: /알레르기나 못 먹는 음식/ })
     ).toBeVisible()
     await page.getByRole('button', { name: '다음' }).click()
     await page.waitForURL(url => url.pathname === '/onboarding')

@@ -4,6 +4,7 @@ import { AxiosError } from 'axios'
 import { DEMO_ACCOUNTS, demoLogin, demoLoginErrorMessage } from '@/apis/auth'
 import { unregisterPushTokenBeforeLogout } from '@/apis/push'
 import { useAuthStore } from '@/store'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 /** 카카오 계정 없이 시연 회원으로 들어가는 시트. VITE_DEMO_LOGIN=true 빌드에서만 보인다. */
 export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
@@ -116,7 +117,11 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
                 <button
                     type="submit"
                     disabled={!secret.trim() || pending}
-                    className="bg-primary-500 text-body1-semibold min-h-48 rounded-full py-14 text-white disabled:opacity-50">
+                    className={buttonClass({
+                        color: 'primary',
+                        size: 'lg',
+                        off: !pending && !secret.trim()
+                    })}>
                     {pending ? '들어가는 중…' : '시작하기'}
                 </button>
             </form>
