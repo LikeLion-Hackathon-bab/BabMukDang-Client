@@ -81,11 +81,14 @@ export const stageBannerOf = (data: StagePayload): string | null =>
         ? withHint(TIE_BANNER_COPY, data)
         : stageDecidedBanner(data)
 
-// stage-changed: 다시 고르기(reason)일 때만 안내. 보통 전환은 null
-export const stageRetryNotice = (data: StagePayload): string | null =>
-    typeof data?.decidedBy === 'string'
-        ? null
-        : withHint(pick(STAGE_RETRY_COPY, data), data)
+// stage-changed: 다시 고르기(reason)일 때만 안내. 보통 전환은 null.
+// 자동 결정 예고는 Client 문구에만 덧붙인다. 표에 없는 reason 이라 서버 문구를 쓸 때는 그대로 둔다
+export const stageRetryNotice = (data: StagePayload): string | null => {
+    if (typeof data?.decidedBy === 'string') return null
+    const copy =
+        typeof data?.reason === 'string' ? STAGE_RETRY_COPY[data.reason] : ''
+    return copy ? withHint(copy, data) : text(data?.message)
+}
 
 // action-rejected. 식당 검색 실패는 식당 화면이 안내와 '다시 검색하기'를 보여 주므로
 // 그 단계에서는 토스트를 띄우지 않는다(CE-06). 소켓 처리 오류는 채팅이면 채팅 문구.

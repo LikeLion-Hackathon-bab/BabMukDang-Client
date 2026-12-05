@@ -132,6 +132,16 @@ describe('동점·무투표 자동 결정 안내(Socket #187)', () => {
             stageBannerOf({ reason: 'tie', autoDecideNext: true } as never)
         ).toBe(`${TIE_BANNER_COPY} ${AUTO_DECIDE_HINT}`)
     })
+    it('표에 없는 reason 이라 서버 문구를 쓸 때는 예고를 덧붙이지 않는다', () => {
+        expect(
+            stageRetryNotice({
+                reason: 'new',
+                message:
+                    '다시 골라 주세요. 이번에도 못 정하면 자동으로 정해요.',
+                autoDecideNext: true
+            } as never)
+        ).toBe('다시 골라 주세요. 이번에도 못 정하면 자동으로 정해요.')
+    })
     it('예고가 없는 옛 서버는 그대로', () => {
         expect(stageBannerOf({ reason: 'tie' })).toBe(TIE_BANNER_COPY)
     })
