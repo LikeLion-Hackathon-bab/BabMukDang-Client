@@ -50,7 +50,7 @@ export function BlockedMembersPage() {
         )
 
     return (
-        <div className="rounded-12 mt-12 mb-24 flex flex-col overflow-hidden bg-white">
+        <div className="rounded-12 mt-12 mb-24 flex flex-col bg-white">
             {list.length === 0 ? (
                 <div className="flex flex-col items-center gap-8 px-16 py-60 text-center">
                     <p className="text-body1-semibold text-gray-7">

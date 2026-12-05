@@ -32,7 +32,7 @@ export function MyReportsPage() {
         )
 
     return (
-        <div className="rounded-12 mt-12 mb-24 flex flex-col overflow-hidden bg-white">
+        <div className="rounded-12 mt-12 mb-24 flex flex-col bg-white">
             {list.length === 0 ? (
                 <p className="text-body1-semibold text-gray-7 px-16 py-60 text-center">
                     신고한 내역이 없어요.

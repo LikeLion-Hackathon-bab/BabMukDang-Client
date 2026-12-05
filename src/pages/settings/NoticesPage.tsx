@@ -68,7 +68,7 @@ export function NoticesPage({ notices = NOTICES }: { notices?: Notice[] }) {
             </p>
         )
     return (
-        <ul className="rounded-12 mt-12 mb-24 overflow-hidden bg-white">
+        <ul className="rounded-12 mt-12 mb-24 bg-white">
             {notices.map(n => (
                 <NoticeItem
                     key={n.id}
