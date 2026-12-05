@@ -74,17 +74,23 @@ export function ActiveRoomBar() {
     const text = activeRoomBarText(active)
     if (!text) return null
     const many = active.length > 1
+    // 두 줄까지 보이고, 오른쪽 안내는 화살표만 둔다(뜻은 aria-label 로 읽힌다)
     return (
         <button
             type="button"
             disabled={enter.isPending}
-            onClick={() => (many ? navigate('/noti') : enter.mutate(active[0]))}
+            onClick={() =>
+                many ? navigate('/noti?rooms=1') : enter.mutate(active[0])
+            }
             aria-label={`${text}. ${many ? '알림함에서 대기실 고르기' : '대기실로 돌아가기'}`}
             className="bg-primary-100 text-primary-800 rounded-12 mx-20 mb-12 flex min-h-44 w-[calc(100%-40px)] flex-row items-center justify-between gap-8 px-16 py-10 text-left disabled:opacity-60">
-            <span className="text-body2-semibold min-w-0 truncate">{text}</span>
-            <span className="text-caption-medium shrink-0">
-                {many ? '골라서 들어가기' : '대기실로 돌아가기'}
-                <span aria-hidden="true"> ›</span>
+            <span className="text-body2-semibold line-clamp-2 min-w-0 break-keep">
+                {text}
+            </span>
+            <span
+                aria-hidden="true"
+                className="text-body1-semibold shrink-0">
+                ›
             </span>
         </button>
     )

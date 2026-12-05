@@ -23,13 +23,13 @@ export function activeRoomsOf(
     ]
 }
 
-// 홈 띠 문구. 하나면 그 방으로, 여럿이면 알림함 목록으로 보낸다
+// 홈 띠 문구. 하나면 그 방으로, 여럿이면 알림함 목록으로 보낸다.
+// 좁은 화면(320px)에서도 개수·동네가 잘리지 않게 짧게 쓴다
 export function activeRoomBarText(rooms: WaitingRoom[]): string | null {
     if (rooms.length === 0) return null
-    if (rooms.length > 1)
-        return `약속을 정하는 중인 대기실이 ${rooms.length}개 있어요`
+    if (rooms.length > 1) return `대기실 ${rooms.length}곳에서 약속 정하는 중`
     const [room] = rooms
     if (room.kind === 'announcement' && room.location)
-        return `${room.location} 밥약 약속을 정하는 중이에요`
-    return '약속을 정하는 중인 대기실이 있어요'
+        return `${room.location} 약속 정하는 중`
+    return '대기실에서 약속 정하는 중'
 }

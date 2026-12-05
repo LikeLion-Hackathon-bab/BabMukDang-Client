@@ -2,7 +2,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { client } from '@/apis/client'
 import type { BaseResponse } from '@/apis/dto'
 import { useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { pollWhileOnline } from '@/lib/networkStatus'
 
 import { useBottomNav, useHeader } from '@/hooks'
@@ -33,6 +33,10 @@ const isFinishedRoom = (e: unknown) =>
 export function NotiStoragePage() {
     const navigate = useNavigate()
     const queryClient = useQueryClient()
+    // 홈 띠에서 여러 대기실을 고르러 오면(?rooms=1) 진행 중인 대기실을 알림보다 먼저,
+    // 알림 카드와 겹치는 방도 빼지 않고 모두 보인다
+    const [searchParams] = useSearchParams()
+    const focusRooms = searchParams.get('rooms') === '1'
 
     // 헤더 관련
     const { resetHeader, setTitle, showCenterElement } = useHeader()
@@ -137,6 +141,41 @@ export function NotiStoragePage() {
         label: string
     }>(LOCAL_NEWS_FILTER_LIST[0])
 
+    const roomsSection = (
+        <div className="flex flex-col">
+            {(invitations.isError || rooms.isError) && (
+                <button
+                    type="button"
+                    className="min-h-44 px-20 text-left"
+                    onClick={() => {
+                        invitations.refetch()
+                        rooms.refetch()
+                    }}>
+                    대기실 목록을 불러오지 못했어요. 다시 불러오기
+                </button>
+            )}
+            {enter.isError && !isFinishedRoom(enter.error) && (
+                <p
+                    role="alert"
+                    className="px-20 py-8">
+                    대기실을 열지 못했어요. 잠시 후 다시 눌러 주세요.
+                </p>
+            )}
+            <WaitingRoomList
+                rooms={
+                    focusRooms
+                        ? waitingRooms
+                        : roomsWithoutNotification(
+                              waitingRooms,
+                              alarms.data ?? []
+                          )
+                }
+                disabled={enter.isPending}
+                onEnter={room => enter.mutate(room)}
+            />
+        </div>
+    )
+
     return (
         <div className="w-app absolute top-0 left-0 flex h-full flex-col">
             <TabHeader
@@ -155,39 +194,11 @@ export function NotiStoragePage() {
                     </Link>
                 </div>
             )}
+            {tab === 'noti' && !allEmpty && focusRooms && roomsSection}
             {tab === 'noti' && <PushOptInCard />}
             {tab === 'noti' && allEmpty && <NotiEmptyState />}
             {tab === 'noti' && !allEmpty && !noAlarms && <NotificationFeed />}
-            {tab === 'noti' && !allEmpty && (
-                <div className="flex flex-col">
-                    {(invitations.isError || rooms.isError) && (
-                        <button
-                            type="button"
-                            className="min-h-44 px-20 text-left"
-                            onClick={() => {
-                                invitations.refetch()
-                                rooms.refetch()
-                            }}>
-                            대기실 목록을 불러오지 못했어요. 다시 불러오기
-                        </button>
-                    )}
-                    {enter.isError && !isFinishedRoom(enter.error) && (
-                        <p
-                            role="alert"
-                            className="px-20 py-8">
-                            대기실을 열지 못했어요. 잠시 후 다시 눌러 주세요.
-                        </p>
-                    )}
-                    <WaitingRoomList
-                        rooms={roomsWithoutNotification(
-                            waitingRooms,
-                            alarms.data ?? []
-                        )}
-                        disabled={enter.isPending}
-                        onEnter={room => enter.mutate(room)}
-                    />
-                </div>
-            )}
+            {tab === 'noti' && !allEmpty && !focusRooms && roomsSection}
             {tab === 'local' && noLocalNews && (
                 <NotiEmptyState variant="local" />
             )}

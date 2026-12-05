@@ -44,6 +44,7 @@ function Where() {
     return (
         <p data-testid="where">
             {loc.pathname}
+            {loc.search}
             {notice ? `|${notice}` : ''}
         </p>
     )
@@ -90,7 +91,7 @@ describe('진행 중인 대기실 띠(B-04)', () => {
         h.data = { '/meetings/rooms': [{ id: 11, location: '성수동' }] }
         draw()
         const bar = await screen.findByRole('button', {
-            name: /성수동 밥약 약속을 정하는 중이에요\. 대기실로 돌아가기/
+            name: /성수동 약속 정하는 중\. 대기실로 돌아가기/
         })
         fireEvent.click(bar)
         await waitFor(() =>
@@ -131,11 +132,17 @@ describe('진행 중인 대기실 띠(B-04)', () => {
         }
         draw()
         const bar = await screen.findByRole('button', {
-            name: /대기실이 2개 있어요\. 알림함에서 대기실 고르기/
+            name: /대기실 2곳에서 약속 정하는 중\. 알림함에서 대기실 고르기/
         })
+        // 좁은 화면에서도 개수가 잘리지 않게 두 줄까지 보인다
+        const label = screen.getByText('대기실 2곳에서 약속 정하는 중')
+        expect(label.className).toContain('line-clamp-2')
+        expect(label.className).not.toContain('truncate')
         fireEvent.click(bar)
         await waitFor(() =>
-            expect(screen.getByTestId('where').textContent).toBe('/noti')
+            expect(screen.getByTestId('where').textContent).toBe(
+                '/noti?rooms=1'
+            )
         )
         expect(h.enter).not.toHaveBeenCalled()
     })

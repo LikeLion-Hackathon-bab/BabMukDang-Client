@@ -19,15 +19,15 @@ describe('진행 중인 대기실(B-04)', () => {
             activeRoomBarText([
                 { kind: 'announcement', id: 1, location: '성수동' }
             ])
-        ).toBe('성수동 밥약 약속을 정하는 중이에요')
+        ).toBe('성수동 약속 정하는 중')
         expect(activeRoomBarText([{ kind: 'invitation', id: 2 }])).toBe(
-            '약속을 정하는 중인 대기실이 있어요'
+            '대기실에서 약속 정하는 중'
         )
         expect(
             activeRoomBarText([
                 { kind: 'invitation', id: 2 },
                 { kind: 'invitation', id: 'g3' }
             ])
-        ).toBe('약속을 정하는 중인 대기실이 2개 있어요')
+        ).toBe('대기실 2곳에서 약속 정하는 중')
     })
 })
