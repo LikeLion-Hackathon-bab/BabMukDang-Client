@@ -224,7 +224,7 @@ export function GroupInvitationPage() {
                 {!sender && open && mine?.shown === 'PENDING' && (
                     <Link
                         to={`/read-invitation/${mine.invitationId}`}
-                        className="rounded-12 bg-primary-100 text-title2-semibold text-primary-500 flex min-h-48 items-center justify-center">
+                        className="rounded-12 bg-primary-100 text-title2-semibold text-primary-700 flex min-h-48 items-center justify-center">
                         초대장 열고 답하기
                     </Link>
                 )}

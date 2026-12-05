@@ -12,7 +12,12 @@ const pending = vi.hoisted(() => ({
     exif: () => Promise.resolve({}) as Promise<object>
 }))
 
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
+// 나가기 확인(useLeaveGuard)은 데이터 라우터 밖이면 그리지 않는다
+vi.mock('react-router-dom', async () => ({
+    useNavigate: () => vi.fn(),
+    UNSAFE_DataRouterContext: (await import('react')).createContext(null),
+    useBlocker: () => ({ state: 'unblocked' })
+}))
 vi.mock('@tanstack/react-query', () => ({
     useQueryClient: () => ({ invalidateQueries: vi.fn() })
 }))

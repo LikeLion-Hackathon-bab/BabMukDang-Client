@@ -12,7 +12,8 @@ function getRegion(): HTMLElement | null {
         region = document.createElement('div')
         region.id = REGION_ID
         region.className =
-            'pointer-events-none w-app fixed left-1/2 z-50 flex -translate-x-1/2 flex-col px-20'
+            // 열린 공고 시트(z-520)·탭바(z-500) 위, 확인 창(z-2000~3000) 아래(DS-17)
+            'pointer-events-none w-app fixed left-1/2 z-600 flex -translate-x-1/2 flex-col px-20'
         // 기본 114px. 글쓰기 버튼이 떠 있는 화면은 그 버튼이 --toast-bottom 으로 위로 올린다.
         region.style.bottom = 'var(--toast-bottom, 114px)'
         document.body.appendChild(region)
