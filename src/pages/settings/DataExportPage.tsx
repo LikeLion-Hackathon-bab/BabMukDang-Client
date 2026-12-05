@@ -13,13 +13,14 @@ import { rememberResumePath } from '@/lib/resumeAfterLogin'
 import { formatServerMeetingTime, parseServerTime } from '@/lib/serverTime'
 import { kakaoLoginUrl } from './kakaoLoginUrl'
 import { useSubScreen } from './useSubScreen'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 export const DATA_EXPORT_PATH = '/settings/data-export'
 const KEY = ['data-export']
 
 export const EXPORT_CONTENTS = [
     '내 정보: 닉네임·메일·소개·가입한 날',
-    '취향: 좋아하는 음식·싫어하는 음식·알레르기',
+    '취향: 좋아하는 음식·못 먹는 음식·알레르기',
     '내가 올린 식사 인증 글(사진 주소·식당·메뉴·태그한 친구 닉네임)과 내가 단 댓글',
     '내가 태그된 글(날짜와 작성자 닉네임)',
     '공고·참여·초대·확정된 밥약',
@@ -207,9 +208,9 @@ export function DataExportPage() {
                 </ul>
                 <p className="text-caption-regular text-gray-6 mt-12 break-keep">
                     다른 회원의 메일·알레르기·사진 주소는 담기지 않아요. 파일은
-                    JSON 형식이고, 요청한 뒤 24시간 동안 이 화면에서 내려받을 수
-                    있어요. 내려받은 파일에는 개인정보가 있으니 다른 사람과
-                    나누지 마세요.
+                    컴퓨터에서 열 수 있는 데이터 파일(JSON)이고, 요청한 뒤
+                    24시간 동안 이 화면에서 내려받을 수 있어요. 내려받은
+                    파일에는 개인정보가 있으니 다른 사람과 나누지 마세요.
                 </p>
             </section>
 
@@ -247,7 +248,10 @@ export function DataExportPage() {
                                 setMessage(null)
                                 download.mutate(latest.id)
                             }}
-                            className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${download.isPending ? 'bg-gray-3' : 'bg-primary-700'}`}>
+                            className={buttonClass({
+                                color: 'primary',
+                                size: 'lg'
+                            })}>
                             {download.isPending
                                 ? '내려받는 중…'
                                 : '파일 내려받기'}
@@ -299,7 +303,10 @@ export function DataExportPage() {
                             setMessage(null)
                             request.mutate()
                         }}
-                        className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${request.isPending ? 'bg-gray-3' : 'bg-primary-700'}`}>
+                        className={buttonClass({
+                            color: 'primary',
+                            size: 'lg'
+                        })}>
                         {request.isPending ? '준비하는 중…' : '내려받기 요청'}
                     </button>
                 ))}

@@ -26,7 +26,9 @@ describe('kakaoMapSdkUrlFromEnv', () => {
 
 describe('kakaoMapErrorMessage', () => {
     it('키 누락과 불러오기 실패를 다른 문구로 알린다', () => {
-        expect(kakaoMapErrorMessage('missing-key')).toContain('지도 설정')
+        expect(kakaoMapErrorMessage('missing-key')).toContain(
+            '지금은 지도를 불러올 수 없어요'
+        )
         expect(kakaoMapErrorMessage('load-failed')).toContain(
             '불러오지 못했어요'
         )

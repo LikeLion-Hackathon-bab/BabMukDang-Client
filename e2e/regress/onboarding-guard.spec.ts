@@ -23,7 +23,7 @@ test('가입 입력을 마치지 않은 회원이 홈·매칭·내 밥그릇을 
     for (const path of ['/', '/matching', '/profile']) {
         await page.goto(path)
         await page.waitForURL(url => url.pathname === '/onboarding')
-        await expect(page.getByText('프로필을 만들어주세요!')).toBeVisible()
+        await expect(page.getByText('프로필을 만들어 주세요!')).toBeVisible()
     }
 })
 
