@@ -52,7 +52,7 @@ test('필수 약관 미동의 회원은 약관 화면으로 가고, 필수만 �
     await page.getByRole('checkbox', { name: /개인정보 수집·이용/ }).check()
     await next.click()
     await page.waitForURL(url => url.pathname === '/onboarding')
-    await expect(page.getByText('프로필을 만들어주세요!')).toBeVisible()
+    await expect(page.getByText('프로필을 만들어 주세요!')).toBeVisible()
     expect(Object.fromEntries(posted.map(p => [p.type, p.agreed]))).toEqual({
         AGE_14: true,
         SERVICE: true,
@@ -89,6 +89,58 @@ test('모두 동의하면 광고성 정보 수신 결과를 날짜와 함께 알
     ).toBeVisible()
     // 이미 가입한 회원은 원래 가려던 화면(/)으로 돌아간다
     await page.waitForURL(url => url.pathname === '/')
+})
+
+test('가입 때 광고성 정보 수신을 고르지 않으면 철회가 아니라 동의하지 않았다고 알린다(A-01)', async ({
+    context,
+    page
+}) => {
+    let agreed: string[] = []
+    let recorded = false
+    // 서버는 동의하지 않은 항목도 기록하고 그 시각을 changedAt 으로 준다
+    const status = () => {
+        const s = agreementStatus(agreed)
+        if (recorded)
+            s.items = s.items.map(i => ({
+                ...i,
+                changedAt: i.changedAt ?? '2026-12-05T10:00:00'
+            }))
+        return s
+    }
+    await mockBackend(context, async (route, { method, path }) => {
+        if (path === '/api/v1/members/me/agreements' && method === 'GET')
+            return json(route, ok(status()))
+        if (path === '/api/v1/members/me/agreements' && method === 'POST') {
+            agreed = route
+                .request()
+                .postDataJSON()
+                .agreements.filter((a: { agreed: boolean }) => a.agreed)
+                .map((a: { type: string }) => a.type)
+            recorded = true
+            return json(route, ok(status()))
+        }
+    })
+    await signIn(context, 'token-1')
+    await page.goto('/')
+    await page.waitForURL(url => url.pathname === '/onboarding/terms')
+    for (const name of [
+        /만 14세 이상/,
+        /서비스 이용약관/,
+        /개인정보 수집·이용/
+    ])
+        await page.getByRole('checkbox', { name }).check()
+    await page.getByRole('button', { name: '동의하고 시작하기' }).click()
+    await expect(
+        page.getByText('2026년 12월 5일 광고성 정보 수신에 동의하지 않았어요.')
+    ).toBeVisible()
+    await expect(page.getByText(/철회/)).toHaveCount(0)
+
+    // 약관·동의 화면의 상태 줄도 철회라고 쓰지 않는다
+    await page.goto('/terms')
+    await expect(
+        page.getByText('동의하지 않음 (2026년 12월 5일 기준)').first()
+    ).toBeVisible()
+    await expect(page.getByText(/\d+일 철회/)).toHaveCount(0)
 })
 
 test('로그인 전에도 약관 본문을 볼 수 있다', async ({ context, page }) => {
@@ -203,6 +255,13 @@ test('약관 본문을 못 받으면 알레르기를 고르지 않고 안내한�
             )
         if (path === '/api/v1/terms')
             return json(route, { code: 'ERR', message: '오류' }, 500)
+        // 가입 중인 회원(가입을 마친 회원은 알레르기 화면에서 홈으로 돌아간다)
+        if (method === 'GET' && path === '/api/v1/preferences/me/meta')
+            return json(route, {
+                onboardedAt: null,
+                lastUpdatedAt: null,
+                revision: 0
+            })
     })
     await signIn(context, 'token-1')
     await page.goto('/allergic-menu')
