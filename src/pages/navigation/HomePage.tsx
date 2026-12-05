@@ -175,11 +175,12 @@ export function HomePage() {
                 ) : (
                     <div className="flex flex-col items-center justify-center gap-48">
                         {/* 삭제 뒤 남은 글이 지운 글의 좋아요 상태를 물려받지 않게 글 id 로(12번 D-F2) */}
-                        {postList.map(post => (
+                        {postList.map((post, i) => (
                             <PostCard
                                 key={post.articleId}
                                 post={post}
                                 isComment={false}
+                                priority={i === 0}
                             />
                         ))}
                         {hasNextPage && (

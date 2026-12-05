@@ -27,10 +27,12 @@ type Post = {
 export function PostCard({
     post,
     isComment = false,
-    onRemoveMyTag
+    onRemoveMyTag,
+    priority = false
 }: {
     post: Post
     isComment?: boolean
+    priority?: boolean
     onRemoveMyTag?: () => void
 }) {
     return (
@@ -54,6 +56,7 @@ export function PostCard({
                 commentCount={post.commentCount}
                 mealTime={post.mealTime}
                 isComment={isComment}
+                priority={priority || isComment}
             />
             {post.restaurant?.placeId && (
                 <div className="w-full">

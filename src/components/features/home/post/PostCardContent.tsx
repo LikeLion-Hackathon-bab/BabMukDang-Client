@@ -13,7 +13,8 @@ export const PostCardContent = ({
     isComment,
     mealTime,
     likedByMe,
-    likeCount
+    likeCount,
+    priority = false
 }: {
     postImageUrl: string
     postId: number
@@ -23,6 +24,8 @@ export const PostCardContent = ({
     likeCount: number
     // 시안 댓글 버튼은 숫자 없이 아이콘만이라 지금은 쓰지 않는다.
     commentCount: number
+    // 첫 화면에 바로 보이는 사진이면 늦게 불러오지 않고 먼저 받는다(PF-06, 홈 첫 카드·글 상세)
+    priority?: boolean
 }) => {
     const [isLiked, setIsLiked] = useState(likedByMe)
     const [currentLikeCount, setCurrentLikeCount] = useState(likeCount)
@@ -64,10 +67,11 @@ export const PostCardContent = ({
         <div className="w-app relative -ml-20 aspect-square bg-gray-200">
             {isComment ? (
                 <img
-                    loading="lazy"
+                    loading={priority ? 'eager' : 'lazy'}
+                    fetchPriority={priority ? 'high' : 'auto'}
                     decoding="async"
                     src={postImageUrl}
-                    alt="restaurant"
+                    alt="밥 인증 사진"
                     className="h-full w-full object-cover"
                 />
             ) : (
@@ -79,10 +83,11 @@ export const PostCardContent = ({
                     onClick={onClickComment}
                     className="block h-full w-full">
                     <img
-                        loading="lazy"
+                        loading={priority ? 'eager' : 'lazy'}
+                        fetchPriority={priority ? 'high' : 'auto'}
                         decoding="async"
                         src={postImageUrl}
-                        alt="restaurant"
+                        alt="밥 인증 사진"
                         className="h-full w-full object-cover"
                     />
                 </button>
