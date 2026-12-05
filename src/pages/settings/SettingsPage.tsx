@@ -14,7 +14,7 @@ import {
 import { useAdminMe } from '@/query/adminQuery'
 
 const rowClass =
-    'flex min-h-52 w-full items-center justify-between px-20 text-left text-body1-medium'
+    'flex min-h-52 w-full items-center justify-between px-16 text-left text-body1-medium'
 
 function Chevron() {
     return (
@@ -59,7 +59,8 @@ export function SettingsPage({
     }, [])
 
     return (
-        <div className="w-app -ml-20 flex flex-col bg-white pb-40">
+        // 회색 바탕 위 구역별 흰 카드(iOS inset grouped, 내 밥그릇 카드 묶음과 같은 모양, DS-27 DM5-15)
+        <div className="flex flex-col gap-16 pt-12 pb-24">
             {SETTINGS_SECTIONS.map((section, index) => {
                 const items = visible.filter(item => item.section === section)
                 // 계정 칸에는 로그아웃이 늘 있다
@@ -69,13 +70,13 @@ export function SettingsPage({
                         key={section}
                         // id 에 공백('서비스 정보')이 들어가면 aria-labelledby 가 둘로 나뉘어 이름을 못 찾는다
                         aria-labelledby={`settings-section-${index}`}
-                        className="border-gray-2 border-b py-8">
+                        className="flex flex-col gap-6">
                         <h2
                             id={`settings-section-${index}`}
-                            className="text-caption-medium text-gray-5 px-20 pt-8 pb-4">
+                            className="text-caption-medium text-gray-6 px-4">
                             {section}
                         </h2>
-                        <ul>
+                        <ul className="rounded-12 divide-gray-2 flex flex-col divide-y bg-white">
                             {items.map(item => (
                                 <li key={item.key}>
                                     <Link

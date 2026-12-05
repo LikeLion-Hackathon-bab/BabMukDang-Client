@@ -32,6 +32,10 @@ export interface MenuRecommendation {
     tasteApplied?: boolean
     // 등록한 알레르기로 메뉴를 걸렀는가. 재료는 메뉴 이름으로 추정한 값이다
     allergyFiltered?: boolean
+    // 추천 서버가 실패해 Spring 이 기본 메뉴 후보로 같은 거르기·순서를 적용했는가. 옛 서버는 주지 않는다
+    degraded?: boolean
+    // 다시 추천해도 지금 조건으로는 앞과 다른 메뉴가 없는가. 옛 서버는 주지 않는다
+    exhausted?: boolean
 }
 
 export interface MenuRecommendationDetail extends MenuRecommendation {

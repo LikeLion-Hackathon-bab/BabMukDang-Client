@@ -64,7 +64,11 @@ export const TIE_BANNER_COPY =
 // 한 번 다시 골라도 못 정하면 서버가 자동으로 정한다(Socket #187). 다시 고르기 안내에 덧붙인다
 export const AUTO_DECIDE_HINT = '이번에도 정해지지 않으면 자동으로 정해요.'
 type StagePayload =
-    | (NonNullable<Payload> & { autoDecideNext?: unknown; decidedBy?: unknown })
+    | (NonNullable<Payload> & {
+          autoDecideNext?: unknown
+          decidedBy?: unknown
+          decidedStage?: unknown
+      })
     | null
     | undefined
 const withHint = (copy: string | null, data: StagePayload) =>
@@ -76,10 +80,30 @@ const DECIDED_COPY: Record<string, string> = {
     'no-vote-default': '아무도 고르지 않아서 기본값으로 정했어요.',
     'most-available': '모두 되는 때가 없어서 가장 많이 되는 때로 정했어요.'
 }
-export const stageDecidedBanner = (data: StagePayload): string | null =>
-    typeof data?.decidedBy === 'string'
-        ? text(data?.message) || DECIDED_COPY[data.decidedBy] || null
-        : null
+// 정한 단계(decidedStage)마다 맞는 문구. 식당은 마지막 단계 마감 뒤 준비한 사람 기준으로 정한다(Socket #197)
+const DECIDED_STAGE_COPY: Record<string, Record<string, string>> = {
+    restaurant: {
+        'most-available': '시간이 지나 준비한 사람 기준으로 식당을 정했어요.',
+        'tie-random': '시간이 지나 동점 식당 중 하나로 정했어요.'
+    },
+    'location-vote': { 'most-available': '가장 많이 고른 장소로 정했어요.' },
+    menu: { 'most-available': '가장 많이 고른 메뉴로 정했어요.' }
+}
+// 표에 없는 새 decidedBy 라도 왜 정해졌는지는 알린다
+export const DECIDED_FALLBACK_COPY = '정해지지 않아서 자동으로 정했어요.'
+export const stageDecidedBanner = (data: StagePayload): string | null => {
+    if (typeof data?.decidedBy !== 'string') return null
+    const byStage =
+        typeof data.decidedStage === 'string'
+            ? DECIDED_STAGE_COPY[data.decidedStage]?.[data.decidedBy]
+            : undefined
+    return (
+        text(data.message) ||
+        byStage ||
+        DECIDED_COPY[data.decidedBy] ||
+        DECIDED_FALLBACK_COPY
+    )
+}
 
 export const stageBannerOf = (data: StagePayload): string | null =>
     data?.reason === 'tie'

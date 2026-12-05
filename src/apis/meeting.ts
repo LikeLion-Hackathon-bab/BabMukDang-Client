@@ -91,18 +91,32 @@ export const getMeetingDetail = async (
 // 상세 경로 뒤에 동작을 붙인다: /meetings/5/cancel, /meetings/invitations/37/cancel
 const postMeetingAction = async (
     meeting: Pick<MeetingResponse, 'id' | 'detailPath'>,
-    action: 'cancel' | 'leave'
+    action: 'cancel' | 'leave',
+    body?: { note: MeetingCancelNote }
 ): Promise<MeetingCancelOutcome> => {
     const response = await client.post<
         BaseResponse<{ outcome: MeetingCancelOutcome }>
-    >(`${import.meta.env.VITE_BASE_API_URL}${meetingPath(meeting)}/${action}`)
+    >(
+        `${import.meta.env.VITE_BASE_API_URL}${meetingPath(meeting)}/${action}`,
+        body
+    )
     return response.data.data.outcome
 }
 
-// 약속 취소: 공고 밥약은 올린 사람, 초대 밥약은 두 사람 누구나
+// 약속을 취소한 이유(D-12, TimeToEat CancelNote). 함께하는 사람의 취소 알림 끝에 붙는다. 고르지 않아도 된다
+export const MEETING_CANCEL_NOTES = [
+    { code: 'SCHEDULE', label: '갑자기 일정이 생겼어요' },
+    { code: 'HEALTH', label: '몸이 좋지 않아요' },
+    { code: 'PLACE_TIME', label: '장소나 시간이 맞지 않아요' },
+    { code: 'PEOPLE', label: '함께할 사람이 줄었어요' }
+] as const
+export type MeetingCancelNote = (typeof MEETING_CANCEL_NOTES)[number]['code']
+
+// 약속 취소: 공고 밥약은 올린 사람, 초대 밥약은 두 사람 누구나, 그룹 초대 밥약은 보낸 사람
 export const cancelMeeting = (
-    meeting: Pick<MeetingResponse, 'id' | 'detailPath'>
-) => postMeetingAction(meeting, 'cancel')
+    meeting: Pick<MeetingResponse, 'id' | 'detailPath'>,
+    note?: MeetingCancelNote
+) => postMeetingAction(meeting, 'cancel', note ? { note } : undefined)
 
 // 약속에서 빠지기: 공고 밥약 참여자만
 export const leaveMeeting = (

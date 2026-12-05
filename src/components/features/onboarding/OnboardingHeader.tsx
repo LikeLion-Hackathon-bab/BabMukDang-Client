@@ -1,3 +1,4 @@
+import { memberTag, sameNameIds } from '@/lib/memberTag'
 import { ProgressBar } from '@/components'
 import { useSocket } from '@/contexts/SocketContext'
 import { useEffect, useState } from 'react'
@@ -35,10 +36,19 @@ export function OnboardingHeader({
     } = useSocket()
     const myId = useAuthStore(s => s.userId)
     // 진행 막대 아래 함께하는 친구 칩(시안 '@유가은'). 나는 빼고 보인다
+    // 이름이 같은 사람이 있으면(나 포함) 칩에 구분 번호를 붙인다(C-05)
+    const sameName = sameNameIds(
+        participants.map(p => ({ id: p.userId, name: p.username }))
+    )
     const friendNames = participants
         .filter(p => String(p.userId) !== String(myId))
         .filter(p => Boolean(p.username))
-        .map(p => ({ id: String(p.userId), name: p.username }))
+        .map(p => ({
+            id: String(p.userId),
+            name: sameName.has(String(p.userId))
+                ? `${p.username} ${memberTag(p.userId)}`
+                : p.username
+        }))
     const [finalTags, setFinalTags] = useState<string[]>([])
     const pathname = useLocation()
     useEffect(() => {
@@ -161,8 +171,8 @@ export function OnboardingHeader({
             </div>
             {/* 건너뛰기 버튼 */}
             {isSkipable && (
-                <div className="bg-gray-5 absolute top-50 right-20 rounded-full px-10 py-3">
-                    <span className="text-caption-medium text-gray-200">
+                <div className="bg-gray-6 absolute top-50 right-20 rounded-full px-10 py-3">
+                    <span className="text-caption-medium text-white">
                         건너뛰기
                     </span>
                 </div>
@@ -181,7 +191,7 @@ const FinalTag = ({ text }: { text: string }) => {
                 // @ts-expect-error: Non-standard CSS property used for text-box trimming support
                 textBox: 'trim-both cap alphabetic'
             }}>
-            <span className="text-caption-medium text-gray-700">{text}</span>
+            <span className="text-caption-medium text-gray-7">{text}</span>
         </div>
     )
 }
