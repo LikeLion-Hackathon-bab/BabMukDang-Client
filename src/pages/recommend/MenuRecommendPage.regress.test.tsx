@@ -399,8 +399,11 @@ describe('추천 근거 안내(RC-1)', () => {
             reco({ personalized: true, allergyFiltered: true })
         )
         setup()
-        expect((await screen.findByRole('note')).textContent).toContain(
-            '주문 전에 꼭 확인해 주세요'
+        // 재료표가 아니라 이름으로 짐작한 것임을 밝힌다(AI2-01)
+        expect(
+            (await screen.findByRole('note')).textContent?.replace(/\s+/g, ' ')
+        ).toBe(
+            '메뉴 이름으로 재료를 짐작해 알레르기 메뉴를 뺐어요. 식당마다 재료가 다르니 주문 전에 꼭 확인해 주세요.'
         )
     })
 
