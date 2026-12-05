@@ -20,7 +20,10 @@ function RegisterSteps({ pathname }: { pathname: string }) {
     const goBack = () => {
         // 앞 단계에서 넘어왔으면 기록을 한 칸 되돌리고, 주소로 바로 들어왔으면 앞 단계로 바꾼다.
         // 입력값은 가입 store 에 남아 있어 돌아가도 그대로다.
-        if (location.key !== 'default') navigate(-1)
+        // (주소로 바로 들어와 약관 화면을 거쳐 돌아온 경우는 기록이 바뀌어 있어 -1 이 앱 밖으로 나갈 수 있다)
+        const fromStep = (location.state as { fromStep?: boolean } | null)
+            ?.fromStep
+        if (fromStep) navigate(-1)
         else navigate(STEPS[index - 1], { replace: true })
     }
     return (
@@ -47,7 +50,7 @@ function RegisterSteps({ pathname }: { pathname: string }) {
                 aria-valuetext={`${STEPS.length}단계 중 ${current}단계`}
                 className="relative h-6 flex-1 overflow-hidden rounded-full bg-gray-200">
                 <div
-                    className="bg-primary-500 absolute inset-y-0 left-0 rounded-full duration-300"
+                    className="bg-primary-500 absolute inset-y-0 left-0 rounded-full transition-[width] duration-300"
                     style={{ width: `${(current / STEPS.length) * 100}%` }}
                 />
             </div>
