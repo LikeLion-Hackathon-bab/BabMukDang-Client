@@ -55,7 +55,9 @@ export function PlaceSubline({
         )
     if (status === 'found') {
         if (!place?.address || place.address === hideAddressEqualTo) return null
-        return <p className="text-caption-10 text-gray-6">{place.address}</p>
+        return (
+            <p className="text-caption-medium text-gray-6">{place.address}</p>
+        )
     }
     if (status === 'missing' || status === 'error')
         return (

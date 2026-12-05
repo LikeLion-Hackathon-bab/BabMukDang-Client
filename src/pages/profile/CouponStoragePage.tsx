@@ -153,14 +153,16 @@ const CouponCard = ({
             {/* 카드 내용 */}
             <div className="rounded-12 flex h-full w-full items-stretch justify-between">
                 {/* 왼쪽: 쿠폰 정보 */}
+                {/* min-w-0: 긴 가게 이름이 카드를 밀어 '사용하기'가 화면 밖으로 나가지 않게(DS-23) */}
                 <div
-                    className={`rounded-12 shadow-drop-1 flex h-full w-full items-center justify-between ${
+                    className={`rounded-12 shadow-drop-1 flex h-full w-full min-w-0 items-center justify-between gap-8 ${
                         isOff ? 'bg-gray-2' : 'bg-white'
                     } py-12 pr-10 pl-16`}>
-                    <div className="flex w-full flex-col justify-between gap-8">
+                    <div className="flex w-full min-w-0 flex-col justify-between gap-8">
                         <div className="flex flex-col gap-2">
                             {/* 음식점 정보 */}
-                            <div className="flex gap-7">
+                            {/* 좁은 폭(320px)에서 칩은 통째로 다음 줄로, 이름은 낱말 단위로 줄바꿈(DS-23, DA3-10) */}
+                            <div className="flex flex-wrap items-start gap-x-7 gap-y-4">
                                 {/* 굵은 줄은 쿠폰 이름, 아래 줄은 쓸 수 있는 가게(19번 V5) */}
                                 <span className="text-body2-semibold min-w-0 break-words text-black">
                                     {coupon.title}
@@ -170,11 +172,11 @@ const CouponCard = ({
                                     isGood={true}
                                 />
                             </div>
-                            <span className="text-caption-medium text-gray-5">
+                            <span className="text-caption-medium text-gray-5 [overflow-wrap:anywhere]">
                                 {restaurantName}
                             </span>
                         </div>
-                        <span className="text-caption-10 text-gray-5">
+                        <span className="text-caption-medium text-gray-5">
                             사용기한: {expirationDate}
                         </span>
                     </div>
@@ -183,7 +185,7 @@ const CouponCard = ({
                     <img
                         loading="lazy"
                         decoding="async"
-                        className="rounded-5 bg-gray-2 size-62 flex-none"
+                        className="rounded-5 bg-gray-2 size-62 flex-none max-[359px]:size-48"
                         src={coupon.thumbnailUrl}
                         alt=""
                     />

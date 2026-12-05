@@ -61,7 +61,7 @@ export function MeetingHeader({
                     {MEETING_STEPS.map((label, i) => (
                         <span
                             key={label}
-                            className={`text-caption-10 ${
+                            className={`text-caption-medium ${
                                 i < step
                                     ? 'text-gray-8 font-semibold'
                                     : 'text-primary-900'

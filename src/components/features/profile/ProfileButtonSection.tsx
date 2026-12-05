@@ -66,7 +66,7 @@ export function ProfileButtonSection({
                     친구 초대하기
                 </span>
                 <div className="flex items-center gap-4">
-                    <span className="text-caption-10 text-gray-5">
+                    <span className="text-caption-medium text-gray-5">
                         밥먹댕 링크 공유
                     </span>
                     <ArrowForwardIcon />

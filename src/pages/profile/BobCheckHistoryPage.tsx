@@ -343,7 +343,7 @@ function BobCheckHistoryItem({
             {chip && (
                 <span
                     aria-hidden="true"
-                    className="bg-gray-1/95 text-caption-10 text-gray-7 absolute top-10 left-10 rounded-full px-8 py-3 shadow-[0_0_2px_rgba(0,0,0,0.25)]">
+                    className="bg-gray-1/95 text-caption-medium text-gray-7 absolute top-10 left-10 rounded-full px-8 py-3 shadow-[0_0_2px_rgba(0,0,0,0.25)]">
                     {chip}
                 </span>
             )}
