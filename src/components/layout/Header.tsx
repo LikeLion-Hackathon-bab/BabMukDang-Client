@@ -39,7 +39,8 @@ export function Header({ title, config }: HeaderProps) {
                         disabled={!finalConfig.showLeftButton}
                         aria-hidden={!finalConfig.showLeftButton}
                         tabIndex={finalConfig.showLeftButton ? undefined : -1}
-                        className={`flex items-center ${
+                        // 아이콘은 24px 그대로 두고 누르는 곳만 사방 10px 넓혀 44px로(DS-2)
+                        className={`relative flex items-center before:absolute before:-inset-10 before:content-[''] ${
                             finalConfig.showLeftButton ? 'visible' : 'invisible'
                         }`}>
                         <BackIcon strokecolor={COLORS.black} />
@@ -61,7 +62,7 @@ export function Header({ title, config }: HeaderProps) {
                         aria-label={unreadNotiLabel(unread)}
                         aria-hidden={!finalConfig.showRightButton}
                         tabIndex={finalConfig.showRightButton ? undefined : -1}
-                        className={`relative ${
+                        className={`relative before:absolute before:-inset-10 before:content-[''] ${
                             finalConfig.showRightButton
                                 ? 'visible'
                                 : 'pointer-events-none invisible'
