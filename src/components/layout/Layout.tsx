@@ -28,7 +28,7 @@ import {
 import { sessionRestoreNotice } from '@/lib/sessionNotice'
 import { takeResumePath } from '@/lib/resumeAfterLogin'
 import { useRouteEnter } from '@/hooks/useRouteEnter'
-import { hidesBottomNav, hidesHeader } from '@/lib/routeChrome'
+import { hidesBottomNav, hidesHeader } from './navRules'
 import { RouteFallback } from './RouteFallback'
 import { appUpdate, shouldReloadOnNavigate } from '@/lib/appUpdate'
 import { UPDATE_NOTICE_COPY } from '@/lib/serviceWorkerRegistration'

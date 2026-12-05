@@ -8,7 +8,7 @@ import {
     ProfileSectionSkeleton,
     SkeletonBlock
 } from '@/components/shared/Skeleton'
-import { hidesHeader } from '@/lib/routeChrome'
+import { hidesHeader } from './navRules'
 import { useHeaderStore } from '@/store/headerStore'
 
 // 머리줄 왼쪽 뒤로 버튼이 없는 탭 화면. 받는 동안에도 같은 모양이어야 버튼이 보였다 사라지지 않는다.
