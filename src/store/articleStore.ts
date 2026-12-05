@@ -34,6 +34,8 @@ interface ArticleStore {
     setTaggedMemberIds: (taggedMemberIds: number[]) => void
     setMethod: (method: 'ALBUM' | 'CAMERA') => void
     setImage: (image: File) => void
+    /** 게시를 마치면 고른 사진을 비운다. 뒤로 가기로 1단계가 옛 사진으로 다시 열리지 않게 한다(FL-05) */
+    clearImage: () => void
     buildRequest: ((cdnUrl: string) => ArticlePostRequest) | null
 }
 
@@ -73,6 +75,7 @@ export const useArticleStore = create<ArticleStore>(set => ({
         } as ArticlePostRequest
     },
     setImage: image => set({ image }),
+    clearImage: () => set({ image: null }),
     setDraft: draft => set({ draft }),
     // setMealDate: mealDate => set({ mealDate }),
     setMealTime: mealTime => set({ mealTime }),

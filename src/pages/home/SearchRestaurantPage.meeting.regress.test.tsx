@@ -13,7 +13,9 @@ const pending = vi.hoisted(() => ({
 
 vi.mock('react-router-dom', async importOriginal => ({
     ...(await importOriginal<typeof import('react-router-dom')>()),
-    useNavigate: () => vi.fn()
+    useNavigate: () => vi.fn(),
+    // 올린 뒤 사진을 비우면(FL-05) 이 화면은 홈으로 보내는 Navigate 를 그린다. 라우터 없이 그리므로 비워 둔다
+    Navigate: () => null
 }))
 vi.mock('@tanstack/react-query', () => ({
     useQueryClient: () => ({ invalidateQueries: vi.fn() })
