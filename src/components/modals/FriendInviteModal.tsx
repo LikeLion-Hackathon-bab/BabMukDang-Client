@@ -121,7 +121,8 @@ function FriendInviteModalContent({
         }
     }
     const canShare =
-        typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function'
     const share = async () => {
         if (!navigator.share) return copyLink()
         let url: string
