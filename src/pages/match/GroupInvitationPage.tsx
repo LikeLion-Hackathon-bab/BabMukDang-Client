@@ -270,7 +270,7 @@ export function GroupInvitationPage() {
                     (group.hasMeeting ? (
                         <Link
                             to="/meeting"
-                            className="rounded-12 bg-primary-100 text-title2-semibold text-primary-500 flex min-h-48 items-center justify-center">
+                            className="rounded-12 bg-primary-100 text-title2-semibold text-primary-700 flex min-h-48 items-center justify-center">
                             밥약 보기
                         </Link>
                     ) : (

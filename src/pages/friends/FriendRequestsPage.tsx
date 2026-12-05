@@ -88,7 +88,7 @@ function RequestList({ box }: { box: FriendRequestBox }) {
                 </p>
                 <Link
                     to="/members/search"
-                    className="text-body2-semibold text-primary-main flex min-h-44 items-center px-12 underline underline-offset-2">
+                    className="text-body2-semibold text-primary-700 flex min-h-44 items-center px-12 underline underline-offset-2">
                     닉네임으로 친구 찾기
                 </Link>
             </div>

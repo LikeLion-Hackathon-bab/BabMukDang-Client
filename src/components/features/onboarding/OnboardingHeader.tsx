@@ -161,8 +161,8 @@ export function OnboardingHeader({
             </div>
             {/* 건너뛰기 버튼 */}
             {isSkipable && (
-                <div className="bg-gray-5 absolute top-50 right-20 rounded-full px-10 py-3">
-                    <span className="text-caption-medium text-gray-200">
+                <div className="bg-gray-6 absolute top-50 right-20 rounded-full px-10 py-3">
+                    <span className="text-caption-medium text-white">
                         건너뛰기
                     </span>
                 </div>
@@ -181,7 +181,7 @@ const FinalTag = ({ text }: { text: string }) => {
                 // @ts-expect-error: Non-standard CSS property used for text-box trimming support
                 textBox: 'trim-both cap alphabetic'
             }}>
-            <span className="text-caption-medium text-gray-700">{text}</span>
+            <span className="text-caption-medium text-gray-7">{text}</span>
         </div>
     )
 }

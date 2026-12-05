@@ -15,7 +15,8 @@ const COLOR: Record<ButtonColor, string> = {
     weak: 'bg-gray-2 text-gray-7'
 }
 
-export const BUTTON_OFF = 'bg-gray-2 text-gray-4 cursor-not-allowed'
+// 글자는 gray-6(gray-2 위 5.2:1): 읽을 수는 있고 누를 수 없어 보이게(DS-25, DA3-13)
+export const BUTTON_OFF = 'bg-gray-2 text-gray-6 cursor-not-allowed'
 
 const SIZE: Record<ButtonSize, string> = {
     lg: 'min-h-52 px-20 text-body1-semibold',
