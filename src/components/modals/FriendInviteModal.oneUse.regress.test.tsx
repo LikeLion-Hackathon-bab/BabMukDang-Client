@@ -88,6 +88,13 @@ const item = (code: string, used = false) => ({
     usedByUserName: used ? '서연' : null
 })
 const writeText = vi.fn()
+// jsdom 의 Blob 에는 text() 가 없다
+const blobText = (blob: Blob) =>
+    new Promise<string>(resolve => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(String(reader.result))
+        reader.readAsText(blob)
+    })
 
 function openSheet() {
     const qc = new QueryClient({
@@ -147,12 +154,22 @@ describe('친구 초대 시트: 1회용 초대 코드', () => {
         expect(api.createReferral).not.toHaveBeenCalled()
     })
 
-    it('연 뒤 시간이 지나 그 코드가 쓰였으면 복사할 때 새 코드를 받아 복사한다', async () => {
+    // 사파리는 서버 응답을 기다린 뒤 복사하면 막는다. 누른 순간 보이는 링크를 복사하고 뒤에서 확인한다
+    it('연 뒤 시간이 지나 그 코드가 쓰였으면 보이는 링크는 바로 복사하고, 새 링크를 받아 다시 복사하라고 한다', async () => {
         vi.useFakeTimers({ toFake: ['Date'] })
         vi.setSystemTime(new Date('2026-12-05T10:00:00Z'))
         api.getMyReferrals.mockResolvedValue({ data: [item('OLD1')] })
         openSheet()
         await waitFor(() => expect(codeValue()).toBe('OLD1'))
+        await waitFor(() =>
+            expect(
+                (
+                    screen
+                        .getByText('초대 링크 복사하기')
+                        .closest('button') as HTMLButtonElement
+                ).disabled
+            ).toBe(false)
+        )
 
         // 친구가 OLD1 로 가입했다
         vi.setSystemTime(new Date('2026-12-05T10:05:00Z'))
@@ -161,15 +178,82 @@ describe('친구 초대 시트: 1회용 초대 코드', () => {
             data: { code: 'NEW2', link: 'https://x/invite?code=NEW2' }
         })
         fireEvent.click(screen.getByText('초대 링크 복사하기'))
+        // 서버를 기다리지 않고 누른 순간 복사한다
+        expect(writeText).toHaveBeenCalledTimes(1)
+        expect(writeText.mock.calls[0][0]).toContain('code=OLD1')
         await waitFor(() =>
             expect(
                 screen.getByText(
-                    '앞 링크로 친구가 가입해서 새 초대 링크를 복사했어요.'
+                    '앞 링크로 친구가 가입했어요. 새 링크를 다시 복사해 주세요.'
                 )
             ).toBeTruthy()
         )
-        expect(writeText.mock.calls[0][0]).toContain('code=NEW2')
         expect(codeValue()).toBe('NEW2')
+    })
+
+    it('ClipboardItem 을 쓸 수 있으면 누른 순간 복사를 시작하고 확인한 새 링크를 복사한다', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] })
+        vi.setSystemTime(new Date('2026-12-05T10:00:00Z'))
+        const written: Promise<Blob>[] = []
+        const write = vi.fn(async (items: { data: Promise<Blob> }[]) => {
+            await items[0].data
+        })
+        class FakeClipboardItem {
+            data: Promise<Blob>
+            constructor(parts: Record<string, Promise<Blob>>) {
+                this.data = parts['text/plain']
+                written.push(this.data)
+            }
+        }
+        vi.stubGlobal('ClipboardItem', FakeClipboardItem)
+        Object.defineProperty(navigator, 'clipboard', {
+            value: { writeText, write },
+            configurable: true
+        })
+        try {
+            api.getMyReferrals.mockResolvedValue({ data: [item('OLD1')] })
+            openSheet()
+            await waitFor(() => expect(codeValue()).toBe('OLD1'))
+            vi.setSystemTime(new Date('2026-12-05T10:05:00Z'))
+            api.getMyReferrals.mockResolvedValue({
+                data: [item('OLD1', true)]
+            })
+            api.createReferral.mockResolvedValue({
+                data: { code: 'NEW2', link: 'https://x/invite?code=NEW2' }
+            })
+            await waitFor(() =>
+                expect(
+                    (
+                        screen
+                            .getByText('초대 링크 복사하기')
+                            .closest('button') as HTMLButtonElement
+                    ).disabled
+                ).toBe(false)
+            )
+            fireEvent.click(screen.getByText('초대 링크 복사하기'))
+            expect(write).toHaveBeenCalledTimes(1)
+            expect(await blobText(await written[0])).toContain('code=NEW2')
+            await waitFor(() =>
+                expect(
+                    screen.getByText(
+                        '앞 링크로 친구가 가입해서 새 초대 링크를 복사했어요.'
+                    )
+                ).toBeTruthy()
+            )
+            expect(writeText).not.toHaveBeenCalled()
+        } finally {
+            vi.unstubAllGlobals()
+        }
+    })
+
+    it('코드를 받는 동안은 복사 버튼을 막는다', async () => {
+        api.getMyReferrals.mockReturnValue(new Promise(() => {}))
+        openSheet()
+        const button = screen
+            .getByText('초대 링크 복사하기')
+            .closest('button') as HTMLButtonElement
+        expect(button.disabled).toBe(true)
+        expect(button.getAttribute('aria-busy')).toBe('true')
     })
 
     it('코드를 못 받으면 다시 받기 버튼', async () => {
@@ -191,6 +275,37 @@ describe('친구 초대 시트: 1회용 초대 코드', () => {
             expect(api.redeemReferral).toHaveBeenCalledWith('FRIEND9')
         )
         expect(api.redeemReferral).toHaveBeenCalledTimes(1)
+        await waitFor(() =>
+            expect(localStorage.getItem('pendingReferralCode')).toBeNull()
+        )
+    })
+
+    it('망 오류로 등록하지 못하면 링크 코드를 남겨 다음에 다시 등록해 본다', async () => {
+        api.getMyReferrals.mockResolvedValue({ data: [item('MINE')] })
+        api.redeemReferral.mockRejectedValue(new Error('Network Error'))
+        savePendingReferralCode('FRIEND9')
+        openSheet()
+        await waitFor(() =>
+            expect(api.redeemReferral).toHaveBeenCalledWith('FRIEND9')
+        )
+        await waitFor(() =>
+            expect(screen.getByLabelText('받은 초대 코드 등록')).toBeTruthy()
+        )
+        await act(async () => {})
+        expect(localStorage.getItem('pendingReferralCode')).toBe('FRIEND9')
+    })
+
+    it('서버가 코드를 거절하면(4xx) 링크 코드를 지운다', async () => {
+        api.getMyReferrals.mockResolvedValue({ data: [item('MINE')] })
+        api.redeemReferral.mockRejectedValue({
+            isAxiosError: true,
+            response: {
+                status: 409,
+                data: { code: 'REFERRAL_CODE_ALREADY_USED' }
+            }
+        })
+        savePendingReferralCode('FRIEND9')
+        openSheet()
         await waitFor(() =>
             expect(localStorage.getItem('pendingReferralCode')).toBeNull()
         )
