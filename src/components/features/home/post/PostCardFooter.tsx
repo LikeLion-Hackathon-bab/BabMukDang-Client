@@ -78,7 +78,7 @@ export const PostCardFooter = ({
                             {name}
                         </span>
                         {category && (
-                            <span className="text-caption-medium text-gray-3">
+                            <span className="text-caption-medium text-gray-5">
                                 {category}
                             </span>
                         )}

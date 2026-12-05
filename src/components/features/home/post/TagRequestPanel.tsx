@@ -124,7 +124,7 @@ export function TagRequestPanel({
                         type="button"
                         disabled={isPending}
                         onClick={() => run(mine.tagId, 'accept')}
-                        className={`${buttonBase} bg-primary-500 text-white`}>
+                        className={`${buttonBase} bg-primary-700 text-white`}>
                         수락
                     </button>
                 </div>

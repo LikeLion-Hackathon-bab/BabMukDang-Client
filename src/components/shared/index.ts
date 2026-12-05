@@ -22,3 +22,4 @@ export {
     PlaceSubline,
     placeTitle
 } from './ResolvedPlace'
+export { useLeaveGuard } from './useLeaveGuard'
