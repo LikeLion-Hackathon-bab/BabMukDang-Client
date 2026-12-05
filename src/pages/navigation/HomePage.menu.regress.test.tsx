@@ -39,6 +39,9 @@ vi.mock('@/query', () => ({
         isFetching: false
     })
 }))
+vi.mock('@/components/features/home/ActiveRoomBar', () => ({
+    ActiveRoomBar: () => null
+}))
 vi.mock('@/query/profileQuery', () => ({
     useGetMyProfileDetail: () => ({ data: h.profile, isPending: h.pending })
 }))

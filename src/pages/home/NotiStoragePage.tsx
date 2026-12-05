@@ -21,6 +21,7 @@ import { NotiEmptyState } from '@/components/features/home/noti/NotiEmptyState'
 import { FINISHED_ROOM_NOTICE } from '@/components/features/notification/useOpenNotification'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { enterRoomPath } from '@/apis/invitation'
+import { activeRoomsOf } from '@/lib/activeRooms'
 import {
     LoadingSkeleton,
     NotificationRowSkeleton
@@ -117,21 +118,11 @@ export function NotiStoragePage() {
         (invitations.data ?? []).length === 0 &&
         (groupRooms.data ?? []).length === 0
     const allEmpty = noAlarms && noRooms
-    const waitingRooms: WaitingRoom[] = [
-        ...(invitations.data ?? []).map(id => ({
-            kind: 'invitation' as const,
-            id
-        })),
-        ...(groupRooms.data ?? []).map(id => ({
-            kind: 'invitation' as const,
-            id: `g${id}`
-        })),
-        ...(rooms.data ?? []).map(room => ({
-            kind: 'announcement' as const,
-            id: room.id,
-            location: room.location
-        }))
-    ]
+    const waitingRooms: WaitingRoom[] = activeRoomsOf(
+        invitations.data,
+        groupRooms.data,
+        rooms.data
+    )
     // 동네 소식이 하나도 없으면 시안 1232:25503 처럼 필터 칩 없이 빈 상태만 보인다.
     // 분류별로 비었을 때는 칩을 남겨 다른 분류로 옮겨 갈 수 있게 한다.
     const allLocalNews = useQuery({
