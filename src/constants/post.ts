@@ -55,3 +55,39 @@ export const summarizeTags = (
     if (total <= 2) return names
     return [names[0], `${names[1]} 외 ${total - 2}인`]
 }
+
+// 끼니별 시간 범위(한국 시각, 하루 0시부터 분, 시작 포함·끝 제외). 0~5시는 전날 야식으로 본다(24시 넘겨 센다).
+export const MEAL_TIME_RANGES: readonly {
+    label: MealTime
+    from: number
+    to: number
+}[] = [
+    { label: '아침', from: 5 * 60, to: 10 * 60 },
+    { label: '아점', from: 10 * 60, to: 11 * 60 + 30 },
+    { label: '점심', from: 11 * 60 + 30, to: 15 * 60 },
+    { label: '점저', from: 15 * 60, to: 17 * 60 },
+    { label: '저녁', from: 17 * 60, to: 21 * 60 },
+    { label: '야식', from: 21 * 60, to: 29 * 60 }
+]
+
+// 시·분 → 끼니. 읽을 수 없는 값이면 null
+export const mealTimeOf = (hour: number, minute = 0): MealTime | null => {
+    if (!Number.isInteger(hour) || !Number.isInteger(minute)) return null
+    if (hour < 0 || hour > 23 || minute < 0 || minute > 59) return null
+    const m = hour * 60 + minute
+    const t = m < 5 * 60 ? m + 24 * 60 : m
+    return MEAL_TIME_RANGES.find(r => t >= r.from && t < r.to)?.label ?? null
+}
+
+// 지금 한국 시각의 끼니. 기기 시간대가 달라도 한국 시각으로 센다
+export const mealTimeNow = (now: Date = new Date()): MealTime => {
+    const parts = new Intl.DateTimeFormat('en-GB', {
+        timeZone: 'Asia/Seoul',
+        hour: '2-digit',
+        minute: '2-digit',
+        hourCycle: 'h23'
+    }).formatToParts(now)
+    const num = (type: string) =>
+        Number(parts.find(p => p.type === type)?.value)
+    return mealTimeOf(num('hour'), num('minute')) ?? '점심'
+}

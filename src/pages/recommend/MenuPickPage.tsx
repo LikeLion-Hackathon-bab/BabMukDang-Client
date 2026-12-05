@@ -64,6 +64,7 @@ export function MenuPickPage() {
                 <input
                     id="menu-search"
                     type="search"
+                    autoComplete="off"
                     value={query}
                     maxLength={30}
                     enterKeyHint="search"

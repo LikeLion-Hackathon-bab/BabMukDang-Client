@@ -101,7 +101,7 @@ export function MeetingSummary({ meeting }: { meeting: MeetingResponse }) {
             />
             <span className="flex min-w-0 flex-1 flex-col justify-center gap-12 px-16 py-16">
                 <span className="flex min-w-0 items-center gap-8">
-                    <strong className="text-body1-semibold min-w-0 break-words text-black">
+                    <strong className="text-body1-semibold line-clamp-2 min-w-0 text-black">
                         {meeting.restaurant}
                     </strong>
                     {isCancelledMeeting(meeting) && (
@@ -115,7 +115,7 @@ export function MeetingSummary({ meeting }: { meeting: MeetingResponse }) {
                 <span className="flex min-w-0 items-start gap-4 [&>svg]:shrink-0">
                     <LocationGrayIcon />
                     <span className="sr-only">장소</span>
-                    <span className="text-caption-medium text-gray-6 min-w-0 break-words">
+                    <span className="text-caption-medium text-gray-6 line-clamp-2 min-w-0">
                         {meeting.location}
                     </span>
                 </span>

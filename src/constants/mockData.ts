@@ -1,6 +1,10 @@
 import { CommentResponse, RestaurantInfo } from '@/apis/dto'
 import { MeetingResponse } from '@/apis/meeting'
 import { PreferenceItem, ProfileDetailResponse } from '@/apis/profile'
+// 목업 사진은 public 이 아니라 소스에 둔다. public 은 그대로 운영에 올라가지만,
+// 이 파일을 쓰는 곳이 없으면 빌드에도 들어가지 않는다(PW-07).
+import mockCouponImage from '@/assets/images/mock/coupon-restaurant.png'
+import mockPostImage from '@/assets/images/mock/card-post.png'
 
 export const MockAnnouncements = [
     {
@@ -74,7 +78,7 @@ export const MockCouponList = [
         isUsed: true,
         restaurantName: '동학 주점',
         discount: 2000,
-        couponImageUrl: '/test/coupon-restaurant.png',
+        couponImageUrl: mockCouponImage,
         expirationDate: '2025년 9월 16일까지',
         couponType: '서비스'
     },
@@ -82,7 +86,7 @@ export const MockCouponList = [
         isUsed: true,
         restaurantName: '동학 주점',
         discount: 2000,
-        couponImageUrl: '/test/coupon-restaurant.png',
+        couponImageUrl: mockCouponImage,
         expirationDate: '2025년 9월 16일까지',
         couponType: '할인'
     },
@@ -90,7 +94,7 @@ export const MockCouponList = [
         isUsed: false,
         restaurantName: '동학 주점',
         discount: 2000,
-        couponImageUrl: '/test/coupon-restaurant.png',
+        couponImageUrl: mockCouponImage,
         expirationDate: '2025년 9월 16일까지',
         couponType: '서비스'
     },
@@ -98,7 +102,7 @@ export const MockCouponList = [
         isUsed: false,
         restaurantName: '동학 주점',
         discount: 2000,
-        couponImageUrl: '/test/coupon-restaurant.png',
+        couponImageUrl: mockCouponImage,
         expirationDate: '2025년 9월 16일까지',
         couponType: '서비스'
     }
@@ -312,7 +316,7 @@ export const MockPostList: {
         author: '유가은',
         tags: ['김대규', '김성휘', '이민수'],
         postedAt: '2025-08-23 12:00',
-        postImageUrl: '/test/card-post.png',
+        postImageUrl: mockPostImage,
         postType: 'mornings',
         restaurantInfo: {
             placeId: '1234567890',
@@ -376,7 +380,7 @@ export const MockPostList: {
         author: '유가은',
         tags: ['김대규', '김성휘', '이민수', '박소영'],
         postedAt: '2025-08-23 12:00',
-        postImageUrl: '/test/card-post.png',
+        postImageUrl: mockPostImage,
         postType: 'lunch',
         restaurantInfo: {
             placeId: '1234567890',
@@ -401,7 +405,7 @@ export const MockPostList: {
         author: '유가은',
         tags: ['김대규', '김성휘', '이민수', '박소영'],
         postedAt: '2025-08-23 18:00',
-        postImageUrl: '/test/card-post.png',
+        postImageUrl: mockPostImage,
         postType: 'dinner',
         restaurantInfo: {
             placeId: '1234567890',
@@ -426,7 +430,7 @@ export const MockPostList: {
         author: '유가은',
         tags: ['김대규', '김성휘', '이민수', '박소영'],
         postedAt: '2025-08-23 12:00',
-        postImageUrl: '/test/card-post.png',
+        postImageUrl: mockPostImage,
         postType: 'mornings',
         restaurantInfo: {
             placeId: '1234567890',
