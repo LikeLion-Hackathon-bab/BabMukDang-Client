@@ -45,3 +45,37 @@ export const shouldSendToOnboarding = (
     onboarded: boolean | undefined,
     pathname: string
 ) => onboarded === false && !isRegisterPath(pathname)
+
+/** 가입을 마친 회원이 다시 들어오면 안 되는 가입 입력 단계(로그인 포함). 완료 화면·초대 링크는 뺀다(A-03) */
+const SIGNUP_STEP_PATHS = [
+    '/login',
+    '/onboarding',
+    '/prefer-menu',
+    '/allergic-menu'
+]
+
+/**
+ * 가입을 마친 회원을 가입 단계에서 홈으로 보내야 하는지(A-03).
+ * 약관 동의 화면(/onboarding/terms)은 약관이 바뀐 기존 회원도 쓰므로 필수 약관에 모두 동의했을 때만 보낸다.
+ * 로그인하지 않았으면 남은 값(로그아웃 직후 등)으로 판단하지 않는다.
+ */
+export const shouldLeaveSignup = (
+    onboarded: boolean | undefined,
+    pathname: string,
+    opts: {
+        loggedIn: boolean
+        allRequiredAgreed: boolean | undefined
+        /** 시연 빌드는 로그인 화면에서 시연 계정을 바꿔 들어가므로 로그인 화면은 그대로 둔다 */
+        demoLogin?: boolean
+    }
+) => {
+    if (!opts.loggedIn || onboarded !== true) return false
+    const p = pathname.replace(/\/+$/, '') || '/'
+    if (p === '/onboarding/terms') return opts.allRequiredAgreed === true
+    if (p === '/login' && opts.demoLogin) return false
+    return SIGNUP_STEP_PATHS.includes(p)
+}
+
+/** 서버가 이미 가입한 회원의 가입 저장을 409로 막았다(A-03) */
+export const isAlreadyOnboardedError = (e: unknown) =>
+    (e as { response?: { status?: number } } | null)?.response?.status === 409

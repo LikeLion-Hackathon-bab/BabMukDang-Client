@@ -9,7 +9,11 @@ import { isAxiosError } from 'axios'
 import { useEffect, useRef, useState } from 'react'
 import { ALLERGY_OPTIONS, ALL_FOOD_OPTIONS } from '@/apis/foodCodes'
 import { useRegisterStore } from '@/store/registerStore'
-import { useSubmitOnboarding } from '@/query/registerQuery'
+import {
+    ONBOARDING_STATUS_KEY,
+    useSubmitOnboarding
+} from '@/query/registerQuery'
+import { useQueryClient } from '@tanstack/react-query'
 import {
     clearPendingReferralCode,
     readPendingReferralCode,
@@ -41,6 +45,17 @@ export function AllergicMenuPage() {
     // 저장이 끝났으면 완료 화면이 뜰 때까지 버튼을 계속 막는다.
     // 완료 화면 조각을 받는 동안(느린 망) 이 화면이 남아 있고, 그때 draft 는 이미 비어 있다.
     const [saved, setSaved] = useState(false)
+    const cache = useQueryClient()
+    // 저장을 마치고 완료 화면이 뜨면(이 화면이 내려가면) 가입을 마친 회원으로 바로 반영한다.
+    // 다시 묻지 않아야 완료 화면 뒤 홈에서 가입 화면으로 되돌려 보내지 않고,
+    // 뒤로 가기로 가입 단계에 오면 홈으로 보낸다(A-03).
+    useEffect(
+        () => () => {
+            if (useRegisterStore.getState().completed)
+                cache.setQueryData(ONBOARDING_STATUS_KEY, true)
+        },
+        [cache]
+    )
     const { mutate: submit, isPending } = useSubmitOnboarding(
         async ({ prefsSkipped }) => {
             setSaved(true)
