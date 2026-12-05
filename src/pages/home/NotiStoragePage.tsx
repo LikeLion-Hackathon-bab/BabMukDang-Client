@@ -3,6 +3,7 @@ import { client } from '@/apis/client'
 import type { BaseResponse } from '@/apis/dto'
 import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { pollWhileOnline } from '@/lib/networkStatus'
 
 import { useBottomNav, useHeader } from '@/hooks'
 import { TabHeader, FilterList } from '@/components'
@@ -79,7 +80,7 @@ export function NotiStoragePage() {
                     BaseResponse<{ id: number; location: string }[]>
                 >(`${import.meta.env.VITE_BASE_API_URL}/meetings/rooms`)
             ).data.data,
-        refetchInterval: 5000
+        refetchInterval: pollWhileOnline(5000)
     })
     const invitations = useQuery({
         queryKey: ['accepted-invitation-rooms'],
@@ -89,7 +90,7 @@ export function NotiStoragePage() {
                     `${import.meta.env.VITE_BASE_API_URL}/invitations/accepted`
                 )
             ).data.data,
-        refetchInterval: 5000
+        refetchInterval: pollWhileOnline(5000)
     })
     // 확정된 그룹 초대 대기실(TimeToEat #399). 방 id 는 g+그룹 id
     const groupRooms = useQuery({
@@ -100,13 +101,13 @@ export function NotiStoragePage() {
                     `${import.meta.env.VITE_BASE_API_URL}/invitations/groups/rooms`
                 )
             ).data.data,
-        refetchInterval: 5000
+        refetchInterval: pollWhileOnline(5000)
     })
     // NotificationFeed 와 같은 키라 요청이 하나로 합쳐진다. 빈 상태를 한 화면으로 모으는 데만 쓴다.
     const alarms = useQuery({
         queryKey: ['notifications', 'ALARM'],
         queryFn: () => getNotifications('ALARM'),
-        refetchInterval: 5000
+        refetchInterval: pollWhileOnline(5000)
     })
     const noAlarms = alarms.isSuccess && (alarms.data ?? []).length === 0
     const noRooms =
