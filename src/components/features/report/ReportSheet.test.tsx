@@ -16,7 +16,13 @@ vi.mock('@/apis/report', () => ({
 
 import { ReportSheet } from './ReportSheet'
 
-function renderSheet() {
+function renderSheet(
+    target: {
+        type: 'COMMENT' | 'MEMBER'
+        id: number
+        context?: 'meeting'
+    } = { type: 'COMMENT', id: 7 }
+) {
     const onClose = vi.fn()
     const onReported = vi.fn()
     const cache = new QueryClient({
@@ -28,7 +34,7 @@ function renderSheet() {
     render(
         <QueryClientProvider client={cache}>
             <ReportSheet
-                target={{ type: 'COMMENT', id: 7 }}
+                target={target}
                 onClose={onClose}
                 onReported={onReported}
             />
@@ -48,6 +54,37 @@ describe('신고 시트', () => {
     afterEach(() => {
         cleanup()
         createReport.mockReset()
+    })
+
+    it('밥약에서 만난 사람은 노쇼·만남 중 행동·미성년자 의심 사유를 앞에 보인다(E-06)', async () => {
+        createReport.mockResolvedValue({ code: 201, message: '', data: {} })
+        const { onReported } = renderSheet({
+            type: 'MEMBER',
+            id: 9,
+            context: 'meeting'
+        })
+        expect(
+            screen.getByRole('dialog', { name: '함께한 사람 신고하기' })
+        ).toBeTruthy()
+        const radios = screen.getAllByRole('radio')
+        expect(radios[0].getAttribute('value')).toBe('NO_SHOW')
+        expect(screen.getByLabelText('미성년자로 의심돼요')).toBeTruthy()
+        fireEvent.click(screen.getByLabelText('약속에 나오지 않았어요(노쇼)'))
+        fireEvent.click(screen.getByRole('button', { name: '신고하기' }))
+        await waitFor(() => expect(onReported).toHaveBeenCalledTimes(1))
+        expect(createReport).toHaveBeenCalledWith({
+            targetType: 'MEMBER',
+            targetId: 9,
+            reason: 'NO_SHOW',
+            detail: undefined
+        })
+    })
+
+    it('글·댓글 신고에는 밥약 사유가 없다', () => {
+        renderSheet()
+        expect(
+            screen.queryByLabelText('약속에 나오지 않았어요(노쇼)')
+        ).toBeNull()
     })
 
     it('기타를 고르면 내용을 적어야 보낸다', async () => {

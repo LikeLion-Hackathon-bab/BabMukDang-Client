@@ -12,6 +12,10 @@ export type ReportReason =
     | 'FRAUD'
     | 'PRIVACY'
     | 'ETC'
+    // 밥약에서 만난 사람 신고(E-06)
+    | 'NO_SHOW'
+    | 'MEETING_MISCONDUCT'
+    | 'MINOR_SUSPECTED'
 export type ReportStatus = 'RECEIVED' | 'DISMISSED' | 'ACTIONED'
 
 export interface ReportRequest {

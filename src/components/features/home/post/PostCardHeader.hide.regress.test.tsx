@@ -52,6 +52,9 @@ vi.mock('@/components', async () => ({
 vi.mock('@/components/features/report/useReportFlow', () => ({
     useReportFlow: () => ({ openReport: vi.fn(), reportUi: null })
 }))
+vi.mock('@/components/features/report/useBlockPicker', () => ({
+    useBlockPicker: () => ({ openBlock: vi.fn(), blockUi: null })
+}))
 
 import { PostCard } from './PostCard'
 import { useNoticeStore } from '@/store/noticeStore'

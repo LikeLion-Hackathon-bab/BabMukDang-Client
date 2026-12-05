@@ -5,7 +5,10 @@ import {
     PeopleGrayIcon,
     TimeGrayIcon
 } from '@/assets/icons'
-import { TagPerson } from '@/components'
+import { KebabButton, TagPerson } from '@/components'
+import { useReportFlow } from '@/components/features/report/useReportFlow'
+import { useBlockPicker } from '@/components/features/report/useBlockPicker'
+import { useAuthStore } from '@/store'
 import { COLORS } from '@/constants/colors'
 import {
     isCancelledMeeting,
@@ -44,6 +47,10 @@ export function MeetingDetailView({
 }) {
     // 상세가 오기 전에는 목록에서 받은 값을 먼저 보인다
     const data = detail ?? meeting
+    // 함께한 사람 신고·차단(E-06). 공고로 만난 낯선 사람도 여기서 신고할 수 있다
+    const { userId } = useAuthStore()
+    const { openReport, reportUi } = useReportFlow()
+    const { openBlock, blockUi } = useBlockPicker()
     const cancelled = isCancelledMeeting(data)
     return (
         <div className="flex flex-col gap-20 py-16">
@@ -146,6 +153,10 @@ export function MeetingDetailView({
                     <span className="text-caption-medium text-gray-5">
                         함께하는 친구
                     </span>
+                    <span className="text-caption-regular text-gray-5">
+                        약속에서 불편한 일이 있었다면 이름 옆 ⋯에서 신고하거나
+                        차단할 수 있어요.
+                    </span>
                     <ul className="flex flex-wrap gap-8">
                         {data.participants.map((person, i) => (
                             <li
@@ -161,6 +172,31 @@ export function MeetingDetailView({
                                         참석
                                     </span>
                                 )}
+                                {person.userId !== Number(userId) && (
+                                    <KebabButton
+                                        label={`${person.name}님 더보기`}
+                                        items={[
+                                            {
+                                                label: '신고하기',
+                                                onSelect: () =>
+                                                    openReport({
+                                                        type: 'MEMBER',
+                                                        id: person.userId,
+                                                        context: 'meeting'
+                                                    })
+                                            },
+                                            {
+                                                label: `${person.name}님 차단하기`,
+                                                onSelect: () =>
+                                                    openBlock({
+                                                        memberId: person.userId,
+                                                        name: person.name
+                                                    }),
+                                                danger: true
+                                            }
+                                        ]}
+                                    />
+                                )}
                             </li>
                         ))}
                     </ul>
@@ -175,6 +211,8 @@ export function MeetingDetailView({
                     onDone={onCancelDone}
                 />
             )}
+            {reportUi}
+            {blockUi}
         </div>
     )
 }
