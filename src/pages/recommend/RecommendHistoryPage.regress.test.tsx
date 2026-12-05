@@ -71,7 +71,7 @@ describe('지난 추천', () => {
             })
         setup()
         const list = await screen.findByRole('list', { name: '추천 기록' })
-        expect(list.textContent).toContain('2026년 11월 29일 12:05')
+        expect(list.textContent).toContain('2026년 11월 29일 오후 12:05')
         expect(list.textContent).toContain('김치찌개 외 4개')
         expect(list.textContent).toContain('고른 메뉴: 비빔밥')
         expect(list.textContent).toContain('도움 됐어요')
@@ -79,6 +79,45 @@ describe('지난 추천', () => {
         expect(await screen.findByText('추천할 메뉴가 없었어요')).toBeTruthy()
         expect(getHistory).toHaveBeenLastCalledWith(1, 20)
         expect(screen.queryByRole('button', { name: '더 보기' })).toBeNull()
+    })
+
+    it('시각에 오전/오후를 붙인다(0시는 오전 12시)', async () => {
+        getHistory.mockResolvedValueOnce({
+            content: [row(1, { createdAt: '2026-12-05T00:21:00' })],
+            number: 0,
+            last: true,
+            totalElements: 1
+        })
+        setup()
+        const list = await screen.findByRole('list', { name: '추천 기록' })
+        expect(list.textContent).toContain('2026년 12월 5일 오전 12:21')
+    })
+
+    it('10분 안 연달아 같은 결과는 한 줄로 접고 받은 횟수를 보인다', async () => {
+        getHistory.mockResolvedValueOnce({
+            content: [
+                row(14, { createdAt: '2026-12-05T00:22:40' }),
+                row(13, { createdAt: '2026-12-05T00:22:10' }),
+                row(12, { createdAt: '2026-12-05T00:21:05' }),
+                row(11, {
+                    createdAt: '2026-12-05T00:20:00',
+                    topLabel: '비빔밥'
+                })
+            ],
+            number: 0,
+            last: true,
+            totalElements: 4
+        })
+        setup()
+        const list = await screen.findByRole('list', { name: '추천 기록' })
+        const items = list.querySelectorAll('li')
+        expect(items).toHaveLength(2)
+        expect(items[0].textContent).toContain('오전 12:22 · 3번 받음')
+        expect(items[0].querySelector('time')?.getAttribute('dateTime')).toBe(
+            '2026-12-05T00:22:40'
+        )
+        expect(items[1].textContent).toContain('비빔밥 외 4개')
+        expect(items[1].textContent).not.toContain('번 받음')
     })
 
     it('못 받으면 알리고 다시 시도한다', async () => {
