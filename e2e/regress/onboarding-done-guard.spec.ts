@@ -23,7 +23,7 @@ test('가입 완료 화면은 그대로 열린다', async ({ context, page }) =>
     await mockBackend(context)
     await signIn(context, 'token-1')
     await page.goto('/finish-register')
-    await expect(page.getByText('맛있는 하루 되세요!')).toBeVisible()
+    await expect(page.getByText('맛있는 시간 보내세요!')).toBeVisible()
     await page.waitForTimeout(1000)
     expect(new URL(page.url()).pathname).toBe('/finish-register')
 })
