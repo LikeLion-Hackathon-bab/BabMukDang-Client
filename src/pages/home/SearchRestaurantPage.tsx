@@ -224,7 +224,7 @@ export function SearchRestaurantPage() {
                     </p>
                 )}
                 {meetingPlace && (
-                    <div className="w-full px-20">
+                    <div className="w-full">
                         <div className="rounded-12 bg-primary-100 border-primary-main flex flex-col gap-4 border-1 p-16">
                             <span className="text-caption-medium text-primary-700">
                                 밥약에서 고른 식당
