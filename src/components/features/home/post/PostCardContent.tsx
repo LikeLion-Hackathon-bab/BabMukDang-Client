@@ -101,7 +101,7 @@ export const PostCardContent = ({
                     onClick={onClickLike}
                     // 하트 튀기(animationend 는 버튼까지 올라온다)가 끝나면 끈다
                     onAnimationEnd={() => setLikePop(false)}
-                    className="relative flex min-h-40 items-center justify-center gap-8 rounded-full bg-white/30 px-12 py-12 before:absolute before:-inset-2 before:content-['']">
+                    className="relative flex min-h-40 items-center justify-center gap-8 rounded-full bg-black/45 px-12 py-12 before:absolute before:-inset-2 before:content-['']">
                     {isLiked ? (
                         <HeartFilledIcon
                             aria-hidden="true"
@@ -123,7 +123,7 @@ export const PostCardContent = ({
                     <button
                         type="button"
                         aria-label="댓글 보기"
-                        className="relative flex size-40 items-center justify-center rounded-full bg-white/30 p-12 before:absolute before:-inset-2 before:content-['']"
+                        className="relative flex size-40 items-center justify-center rounded-full bg-black/45 p-12 before:absolute before:-inset-2 before:content-['']"
                         onClick={onClickComment}>
                         <CommentIcon
                             aria-hidden="true"
