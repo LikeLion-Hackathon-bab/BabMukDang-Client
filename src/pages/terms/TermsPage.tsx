@@ -9,7 +9,7 @@ import {
     useSaveAgreements,
     useTerms
 } from '@/query/termsQuery'
-import { formatAgreementDate, marketingResultNotice } from '@/lib/termsGuard'
+import { agreementStateLabel, marketingResultNotice } from '@/lib/termsGuard'
 
 // 약관 및 동의: 약관 본문 보기, 선택 동의(알레르기·광고성 정보) 바꾸기. 로그인 전에는 보기만 된다.
 export function TermsPage() {
@@ -43,7 +43,7 @@ export function TermsPage() {
             onSuccess: saved => {
                 const after = saved.items.find(i => i.type === item.type)
                 if (item.type === 'MARKETING')
-                    setToast(marketingResultNotice(after))
+                    setToast(marketingResultNotice(after, item))
                 else
                     setToast(
                         agreed
@@ -99,9 +99,7 @@ export function TermsPage() {
                                         {item.title}
                                     </span>
                                     <span className="text-caption-medium text-gray-5">
-                                        {item.changedAt
-                                            ? `${formatAgreementDate(item.changedAt)} ${item.agreed ? '동의' : '철회'}`
-                                            : '동의하지 않음'}
+                                        {agreementStateLabel(item)}
                                     </span>
                                 </div>
                                 <label className="flex min-h-44 cursor-pointer items-center gap-8">

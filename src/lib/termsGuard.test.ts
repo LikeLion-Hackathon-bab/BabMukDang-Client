@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+    agreementStateLabel,
     formatAgreementDate,
     isTermsOpenPath,
     marketingResultNotice,
@@ -48,9 +49,41 @@ describe('광고성 정보 수신 결과 안내', () => {
         expect(marketingResultNotice(marketing(true))).toBe(
             '2026년 11월 29일 광고성 정보 수신에 동의했어요.'
         )
-        expect(marketingResultNotice(marketing(false))).toBe(
+        expect(marketingResultNotice(marketing(false), marketing(true))).toBe(
             '2026년 11월 29일 광고성 정보 수신 동의를 철회했어요.'
         )
         expect(marketingResultNotice(undefined)).toBeNull()
+    })
+    it('동의해 둔 적 없이 동의하지 않으면 철회가 아니라 동의하지 않았다고 쓴다(A-01)', () => {
+        // 가입 때 고르지 않음(저장 전 기록 없음)
+        expect(marketingResultNotice(marketing(false))).toBe(
+            '2026년 11월 29일 광고성 정보 수신에 동의하지 않았어요.'
+        )
+        expect(
+            marketingResultNotice(marketing(false), {
+                ...marketing(false),
+                changedAt: null
+            })
+        ).toBe('2026년 11월 29일 광고성 정보 수신에 동의하지 않았어요.')
+    })
+    it('약관이 바뀌어 지금 버전 동의가 아니어도, 예전에 동의했으면 끌 때 철회다', () => {
+        const oldVersion = {
+            ...marketing(false),
+            agreedVersion: '2026-01-01'
+        }
+        expect(marketingResultNotice(marketing(false), oldVersion)).toBe(
+            '2026년 11월 29일 광고성 정보 수신 동의를 철회했어요.'
+        )
+    })
+    it('상태 한 줄에는 철회라고 쓰지 않는다', () => {
+        expect(agreementStateLabel(marketing(true))).toBe(
+            '2026년 11월 29일 동의'
+        )
+        expect(agreementStateLabel(marketing(false))).toBe(
+            '동의 안 함 (2026년 11월 29일 기준)'
+        )
+        expect(
+            agreementStateLabel({ ...marketing(false), changedAt: null })
+        ).toBe('동의하지 않음')
     })
 })

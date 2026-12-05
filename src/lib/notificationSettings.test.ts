@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
     marketingNotice,
+    marketingStateLabel,
     normalizeTime,
     quietRangeLabel,
     timeLabel
@@ -43,6 +44,18 @@ describe('알림 설정 도우미', () => {
         )
         expect(marketingNotice(false, null)).toBe(
             '밥먹댕 광고성 알림 수신을 철회했어요.'
+        )
+    })
+
+    it('스위치 아래 상태 줄은 동의하지 않은 상태를 철회라고 쓰지 않는다(A-01)', () => {
+        expect(marketingStateLabel(true, '2026-11-29T21:30:00')).toBe(
+            '밥먹댕 광고성 알림 수신을 2026년 11월 29일 동의했어요.'
+        )
+        expect(marketingStateLabel(false, '2026-12-05T10:00:00')).toBe(
+            '밥먹댕 광고성 알림 수신: 동의 안 함 (2026년 12월 5일 기준)'
+        )
+        expect(marketingStateLabel(false, null)).toBe(
+            '밥먹댕 광고성 알림 수신: 동의 안 함'
         )
     })
 })

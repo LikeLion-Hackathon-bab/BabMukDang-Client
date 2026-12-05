@@ -42,9 +42,9 @@ export function TermsAgreePage() {
     const { mutate, isPending } = useSaveAgreements(saved => {
         const marketing = findAgreement(saved, 'MARKETING')
         const before = findAgreement(status, 'MARKETING')
-        // 광고성 정보 수신은 동의·철회 결과와 날짜를 알린다(정보통신망법 제50조).
+        // 광고성 정보 수신은 동의·거부·철회 결과와 날짜를 알린다(정보통신망법 제50조).
         if (marketing && marketing.changedAt !== before?.changedAt) {
-            const notice = marketingResultNotice(marketing)
+            const notice = marketingResultNotice(marketing, before)
             if (notice) showNotice(notice)
         }
         navigate(from && from !== location.pathname ? from : '/onboarding', {

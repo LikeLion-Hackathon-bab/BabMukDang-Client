@@ -25,14 +25,30 @@ export function quietRangeLabel(start: string, end: string): string {
 
 /**
  * 광고성 알림 동의·철회 처리 결과 안내(정보통신망법 제50조).
- * 보낸 곳, 처리한 날짜, 결과를 함께 알려야 한다.
+ * 보낸 곳, 처리한 날짜, 결과를 함께 알려야 한다. 스위치를 바꾼 직후에 쓴다(끄면 켜 두었던 것이라 철회).
  * changedAt: "2026-11-29T21:30:00" 같은 KST 시각. 없으면 오늘로 쓰지 않고 날짜를 빼고 안내한다.
  */
 export function marketingNotice(agreed: boolean, changedAt: string | null) {
     const result = agreed ? '동의했어요' : '철회했어요'
+    const date = kstDateLabel(changedAt)
+    return `밥먹댕 광고성 알림 수신을 ${date ? `${date} ` : ''}${result}.`
+}
+
+/**
+ * 스위치 아래 지금 상태 한 줄. 동의하지 않은 상태는 철회인지 처음부터 안 한 것인지 모르므로
+ * '철회'라고 쓰지 않는다(A-01).
+ */
+export function marketingStateLabel(agreed: boolean, changedAt: string | null) {
+    const date = kstDateLabel(changedAt)
+    if (agreed)
+        return `밥먹댕 광고성 알림 수신을 ${date ? `${date} ` : ''}동의했어요.`
+    return `밥먹댕 광고성 알림 수신: 동의 안 함${date ? ` (${date} 기준)` : ''}`
+}
+
+/** "2026-11-29T21:30:00" → "2026년 11월 29일". 없거나 못 읽으면 빈 글자 */
+function kstDateLabel(changedAt: string | null) {
     const m = kstDate(changedAt)?.match(/^(\d{4})-(\d{2})-(\d{2})/)
-    const date = m ? `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일 ` : ''
-    return `밥먹댕 광고성 알림 수신을 ${date}${result}.`
+    return m ? `${m[1]}년 ${Number(m[2])}월 ${Number(m[3])}일` : ''
 }
 
 // 서버는 KST 로컬 시각("2026-11-29T21:30:00")을 준다. 혹시 UTC(Z)나 시차가 붙어 오면 KST 날짜로 바꾼다.
