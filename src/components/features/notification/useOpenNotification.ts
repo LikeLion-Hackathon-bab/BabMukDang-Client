@@ -24,6 +24,35 @@ export const FINISHED_ROOM_NOTICE =
 
 type OpenResult = { url: string | null; finished?: boolean }
 
+/**
+ * 대기실 입장 API 를 부른다. 이미 끝난 대기실이면 false(확정 409, 사라짐 404·410).
+ * 알림함과 참여 완료 대화상자(B-09)가 같이 쓴다.
+ */
+export async function enterWaitingRoom(
+    kind: 'announcement' | 'invitation',
+    id: string
+): Promise<boolean> {
+    return (await enterWaitingRoomResult(kind, id)).entered
+}
+
+/** enterWaitingRoom 과 같고, 들어가지 못했으면 그 응답 상태도 준다(404 를 따로 안내하는 곳) */
+export async function enterWaitingRoomResult(
+    kind: 'announcement' | 'invitation',
+    id: string
+): Promise<{ entered: true } | { entered: false; status: number }> {
+    try {
+        await client.post(
+            `${import.meta.env.VITE_BASE_API_URL}/${enterRoomPath(kind, id)}`
+        )
+        return { entered: true }
+    } catch (err) {
+        const status = (err as AxiosError)?.response?.status
+        if (status && FINISHED_ROOM_STATUS.includes(status))
+            return { entered: false, status }
+        throw err
+    }
+}
+
 const ALARM_KEY = ['notifications', 'ALARM'] as const
 const UNREAD_KEY = ['notifications', 'unread-count'] as const
 
@@ -100,20 +129,11 @@ export function useOpenNotification() {
             if (match) {
                 // 대기실은 입장(enter)이 끝나야 열리므로 이것만 기다린다
                 const [, kind, id] = match
-                const enterPath = enterRoomPath(
+                const entered = await enterWaitingRoom(
                     kind as 'announcement' | 'invitation',
                     id
                 )
-                try {
-                    await client.post(
-                        `${import.meta.env.VITE_BASE_API_URL}/${enterPath}`
-                    )
-                } catch (err) {
-                    const status = (err as AxiosError)?.response?.status
-                    if (status && FINISHED_ROOM_STATUS.includes(status))
-                        return { url, finished: true }
-                    throw err
-                }
+                if (!entered) return { url, finished: true }
             }
             return { url }
         },

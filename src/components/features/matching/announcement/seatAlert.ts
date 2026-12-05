@@ -52,25 +52,80 @@ export function isFullPost(
     )
 }
 
-// 빈자리 알림 토글을 보여 줄지: 남의 공고, 아직 참여·신청 안 함, 모집 중.
+// 빈자리 알림 토글을 보여 줄지: 남의 공고, 아직 참여·신청 안 함, 인원이 다 차서 마감(FULL).
+// 자리가 남은 공고는 바로 참여하면 되므로 빈자리 알림을 보이지 않는다(B-10).
 export function canToggleSeatAlert({
     announcement,
     myId,
-    state,
-    closed
+    state
 }: {
     announcement: PostResponse
     myId: string | null
     state: JoinState
-    closed: boolean
 }): boolean {
     if (myId && String(announcement.author.authorId) === String(myId))
         return false
-    // 인원이 다 차서 마감된 공고도 켤 수 있다(참여자가 모두 나가면 다시 모집한다)
-    if (isFullPost(announcement)) return state === 'none'
-    if (closed) return false
-    if (announcement.status && announcement.status !== 'OPEN') return false
-    return state === 'none'
+    // 인원이 다 차서 마감된 공고만 켤 수 있다(참여자가 나가면 다시 모집하고 알린다)
+    return isFullPost(announcement) && state === 'none'
+}
+
+// 이 참여로 마지막 자리가 찼는지(참여 전 목록 기준). 작성자는 participants 에 들지 않는다(서버 Participation.isFull)
+export function fillsLastSeat(
+    announcement: Pick<PostResponse, 'participants' | 'targetCount'>
+): boolean {
+    return announcement.participants.length + 1 >= announcement.targetCount
+}
+
+export type JoinCompleteAction = 'enter-room' | 'enable-push' | 'close' | 'wait'
+
+// 참여 완료 대화상자 문구와 주 버튼(B-09).
+// - 마지막 자리로 보여 서버 공고로 마감을 확인하는 동안은 입장 버튼을 막아 둔다(checking)
+// - 마지막 자리를 채워 모집이 끝났으면 대기실로 바로 들어가게 한다(알림함 대기실 입장과 같은 경로)
+// - 아니면 푸시 권한을 아직 묻지 않았을 때만 '푸시 알림 켜기'. 이미 허용·거부했거나 푸시를 못 쓰면 '확인'(닫기)
+export function joinCompleteContent({
+    outcome,
+    full,
+    checking = false,
+    canAskPush
+}: {
+    outcome: 'joined' | 'pending'
+    full: boolean
+    checking?: boolean
+    canAskPush: boolean
+}): {
+    title: string
+    description: string
+    acceptText: string
+    action: JoinCompleteAction
+} {
+    if (outcome === 'joined' && full && checking)
+        return {
+            title: '참여했어요!',
+            description: '모집이 끝났는지 확인하고 있어요.',
+            acceptText: '대기실 확인 중…',
+            action: 'wait'
+        }
+    if (outcome === 'joined' && full)
+        return {
+            title: '모집 완료!',
+            description: '대기실에서 약속을 정해요.',
+            acceptText: '대기실 입장하기',
+            action: 'enter-room'
+        }
+    const push = canAskPush
+        ? { acceptText: '푸시 알림 켜기', action: 'enable-push' as const }
+        : { acceptText: '확인', action: 'close' as const }
+    return outcome === 'pending'
+        ? {
+              title: '신청했어요!',
+              description: '작성자가 승인하면 알림을 보내드릴게요.',
+              ...push
+          }
+        : {
+              title: '참여했어요!',
+              description: '최종 매칭이 완료되면 알림을 보내드릴게요.',
+              ...push
+          }
 }
 
 // 토글 요청이 실패했을 때 최종 상태. 켜기에서 '이미 구독' 409 는 켜진 것으로 본다.

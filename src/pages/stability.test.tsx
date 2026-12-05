@@ -72,7 +72,13 @@ vi.mock('@/assets/icons', async () => {
     )
 })
 vi.mock('@/lib/webPushOptIn', () => ({
-    enableWebPushFromUserGesture: vi.fn(async () => undefined)
+    enableWebPushFromUserGesture: vi.fn(async () => undefined),
+    canAskWebPush: () => true
+}))
+// 참여 뒤 공고를 다시 받아 모집 완료인지 맞춘다(B-09). 시험에서는 받지 못한 것으로 두고 참여 전 인원으로 정한다
+vi.mock('@/apis/announcement', async importOriginal => ({
+    ...(await importOriginal<Record<string, unknown>>()),
+    getAnnouncement: vi.fn(() => Promise.reject(new Error('offline')))
 }))
 vi.mock('@/lib', () => ({ buildCommentTree: (c: unknown[]) => c }))
 vi.mock('@/components', () => ({
@@ -104,7 +110,7 @@ vi.mock('@/components', () => ({
         </button>
     ),
     PostCard: () => <div />,
-    // BaseModal 처럼 '알림 받기'(onAccept)로 닫으면 onClose 없이 스스로 숨는다.
+    // BaseModal 처럼 주 버튼(onAccept)으로 닫으면 onClose 없이 스스로 숨는다.
     // 다시 보이려면 새로 마운트돼야 한다.
     JoinCompleteModal: function MockJoinCompleteModal({
         title,
@@ -130,7 +136,17 @@ vi.mock('@/components', () => ({
             </div>
         )
     },
-    CommentList: () => <div />,
+    CommentList: ({
+        onClickReply
+    }: {
+        onClickReply: (id: number, name: string) => void
+    }) => (
+        <button
+            type="button"
+            onClick={() => onClickReply(7, '최서연')}>
+            최서연님에게 답글 달기
+        </button>
+    ),
     ChatInput: ({
         newMessage,
         setNewMessage,
@@ -242,7 +258,8 @@ vi.mock('@/query/invitationQuery', () => ({
 const commentMocks: {
     send: ReturnType<typeof vi.fn>
     hookOnError: (() => void) | null
-} = { send: vi.fn(), hookOnError: null }
+    pending: boolean
+} = { send: vi.fn(), hookOnError: null, pending: false }
 const NO_COMMENTS: unknown[] = []
 const refetchComments = vi.fn()
 const joinMocks: {
@@ -267,7 +284,7 @@ vi.mock('@/query', () => ({
     useWithdrawJoinRequest: () => ({ mutate: vi.fn(), isPending: false }),
     useCommentArticle: (_s: () => void, onError: () => void) => {
         commentMocks.hookOnError = onError
-        return { mutate: commentMocks.send, isPending: false }
+        return { mutate: commentMocks.send, isPending: commentMocks.pending }
     },
     useDeleteArticleComment: () => ({ mutate: vi.fn(), isPending: false }),
     useUpdateArticleComment: () => ({ mutateAsync: vi.fn() }),
@@ -518,31 +535,52 @@ describe('(8) 초대장 수락·거절 중복 방지', () => {
 
 describe('(9) 댓글 전송 실패', () => {
     const page = () => wrap(<CommentPage />, '/post/5', '/post/:postId')
+    afterEach(() => {
+        commentMocks.pending = false
+    })
 
-    it('실패하면 토스트를 띄우고 쓰던 글을 되돌린다', () => {
+    it('보내는 동안 글을 남겨 두고, 실패하면 토스트와 함께 글이 그대로 남는다(FL-07)', () => {
         render(page())
-        const input = screen.getByLabelText('댓글') as HTMLInputElement
+        const input = screen.getByLabelText('댓글 입력') as HTMLInputElement
         fireEvent.change(input, { target: { value: '맛있어 보여요' } })
-        fireEvent.click(screen.getByRole('button', { name: '보내기' }))
+        fireEvent.click(screen.getByRole('button', { name: '댓글 보내기' }))
         expect(commentMocks.send).toHaveBeenCalledTimes(1)
-        expect(input.value).toBe('')
-        const opts = commentMocks.send.mock.calls[0][1] as {
-            onError: () => void
-        }
+        expect(input.value).toBe('맛있어 보여요')
         act(() => {
             commentMocks.hookOnError!()
-            opts.onError()
         })
-        expect(screen.getByRole('status').textContent).toContain(
-            '댓글을 남기지 못했어요'
-        )
+        expect(screen.getByText(/댓글을 남기지 못했어요/)).toBeTruthy()
         expect(input.value).toBe('맛있어 보여요')
+    })
+
+    it('성공하면 입력칸을 비운다', () => {
+        render(page())
+        const input = screen.getByLabelText('댓글 입력') as HTMLInputElement
+        fireEvent.change(input, { target: { value: '맛있어 보여요' } })
+        fireEvent.keyDown(input, { key: 'Enter' })
+        const opts = commentMocks.send.mock.calls[0][1] as {
+            onSuccess: () => void
+        }
+        act(() => opts.onSuccess())
+        expect(input.value).toBe('')
+    })
+
+    it('보내는 중에는 잠그고 표시하며 두 번째 전송을 막는다(FL-07)', () => {
+        commentMocks.pending = true
+        render(page())
+        const input = screen.getByLabelText('댓글 입력') as HTMLInputElement
+        expect(input.readOnly).toBe(true)
+        const btn = screen.getByRole('button', { name: '댓글 보내는 중' })
+        expect(btn.getAttribute('aria-disabled')).toBe('true')
+        fireEvent.click(btn)
+        expect(commentMocks.send).not.toHaveBeenCalled()
     })
 
     it('빈 글과 한글 조합 중 Enter는 보내지 않는다', () => {
         render(page())
-        const input = screen.getByLabelText('댓글')
-        fireEvent.click(screen.getByRole('button', { name: '보내기' }))
+        const input = screen.getByLabelText('댓글 입력')
+        expect(input.getAttribute('enterkeyhint')).toBe('send')
+        fireEvent.click(screen.getByRole('button', { name: '댓글 보내기' }))
         fireEvent.change(input, { target: { value: '   ' } })
         fireEvent.keyDown(input, { key: 'Enter' })
         fireEvent.change(input, { target: { value: '맛있' } })
@@ -550,6 +588,50 @@ describe('(9) 댓글 전송 실패', () => {
         expect(commentMocks.send).not.toHaveBeenCalled()
         fireEvent.keyDown(input, { key: 'Enter' })
         expect(commentMocks.send).toHaveBeenCalledTimes(1)
+    })
+
+    it('답글을 누르면 대상이 보이고 초점이 옮겨 가며, 지우기로 대상이 풀린다(AX-02)', () => {
+        render(page())
+        fireEvent.click(screen.getByText('최서연님에게 답글 달기'))
+        const input = screen.getByLabelText('답글 입력') as HTMLInputElement
+        expect(document.activeElement).toBe(input)
+        expect(input.value).toBe('@최서연 ')
+        expect(screen.getByText('최서연님에게 답글 다는 중')).toBeTruthy()
+        fireEvent.click(screen.getByRole('button', { name: '입력 지우기' }))
+        expect(screen.queryByText('최서연님에게 답글 다는 중')).toBeNull()
+        const plain = screen.getByLabelText('댓글 입력')
+        fireEvent.change(plain, { target: { value: '그냥 새 댓글' } })
+        fireEvent.keyDown(plain, { key: 'Enter' })
+        const vars = commentMocks.send.mock.calls[0][0] as {
+            comment: { parentCommentId?: number }
+        }
+        expect(vars.comment.parentCommentId).toBeUndefined()
+    })
+
+    it('답글 취소는 넣어 준 @이름만 지우고 쓴 글은 남긴다', () => {
+        render(page())
+        fireEvent.click(screen.getByText('최서연님에게 답글 달기'))
+        const input = screen.getByLabelText('답글 입력') as HTMLInputElement
+        fireEvent.change(input, { target: { value: '@최서연 고마워요' } })
+        fireEvent.click(screen.getByRole('button', { name: '답글 취소' }))
+        expect(input.value).toBe('고마워요')
+        fireEvent.keyDown(input, { key: 'Enter' })
+        const vars = commentMocks.send.mock.calls[0][0] as {
+            comment: { parentCommentId?: number }
+        }
+        expect(vars.comment.parentCommentId).toBeUndefined()
+    })
+
+    it('500자로 막고 400자부터 남은 글자를 보여 준다(AX-07)', () => {
+        render(page())
+        const input = screen.getByLabelText('댓글 입력') as HTMLInputElement
+        expect(input.maxLength).toBe(500)
+        fireEvent.change(input, { target: { value: 'a'.repeat(399) } })
+        expect(screen.queryByText(/자 남았어요/)).toBeNull()
+        fireEvent.change(input, { target: { value: 'a'.repeat(420) } })
+        expect(screen.getByText('80자 남았어요')).toBeTruthy()
+        fireEvent.change(input, { target: { value: 'a'.repeat(500) } })
+        expect(screen.getByText('500자까지 쓸 수 있어요')).toBeTruthy()
     })
 })
 
@@ -599,19 +681,25 @@ describe('(10) 공고 마지막 자리 경합(F32)', () => {
         ).toContain('모집이 끝났거나 자리가 다 찼어요.')
     })
 
-    it('2xx 응답 뒤에만 성공 대화상자를 띄운다', () => {
+    it('2xx 응답 뒤에만 성공 대화상자를 띄운다. 마지막 자리면 모집 완료(B-09)', async () => {
         render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
         fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
         expect(screen.queryByRole('dialog')).toBeNull()
         act(() => joinMocks.onSuccess?.())
-        expect(screen.getByRole('dialog').textContent).toContain('참여했어요!')
+        // 서버 공고로 마감을 확인하는 동안은 입장 버튼을 막아 둔다
+        expect(screen.getByRole('dialog').textContent).toContain(
+            '대기실 확인 중…'
+        )
+        await act(async () => {})
+        expect(screen.getByRole('dialog').textContent).toContain('모집 완료!')
     })
 
-    it("'알림 받기'로 닫은 뒤 다음 참여 성공에도 대화상자를 다시 띄운다(M1)", () => {
-        render(wrap(<AnnouncementCarousel announcements={[lastSeat()]} />))
+    it("'푸시 알림 켜기'로 닫은 뒤 다음 참여 성공에도 대화상자를 다시 띄운다(M1)", () => {
+        const seatsLeft = { ...lastSeat(), targetCount: 3 }
+        render(wrap(<AnnouncementCarousel announcements={[seatsLeft]} />))
         fireEvent.click(screen.getByRole('button', { name: '참여하기' }))
         act(() => joinMocks.onSuccess?.())
-        fireEvent.click(screen.getByRole('button', { name: '알림 받기' }))
+        fireEvent.click(screen.getByRole('button', { name: '푸시 알림 켜기' }))
         expect(screen.queryByRole('dialog')).toBeNull()
         act(() => joinMocks.onSuccess?.())
         expect(screen.getByRole('dialog').textContent).toContain('참여했어요!')

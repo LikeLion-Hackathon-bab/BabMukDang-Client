@@ -16,7 +16,7 @@ let mountedButtons = 0
 
 export function UploadButton() {
     const navigate = useNavigate()
-    const { setImage, setMethod } = useArticleStore()
+    const { setImage, setMethod, setDraft } = useArticleStore()
     const [open, setOpen] = useState(false)
     const [toast, setToast] = useState<string | null>(null)
     const menuId = useId()
@@ -82,6 +82,8 @@ export function UploadButton() {
                 setToast((err as Error).message)
                 return
             }
+            // 밥약에서 이어 올리던 초안은 버린다(새 글)
+            setDraft(null)
             setMethod(method)
             setImage(file)
             navigate('/upload')

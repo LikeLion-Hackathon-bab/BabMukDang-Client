@@ -7,11 +7,34 @@ import {
     MAX_SOURCE_BYTES
 } from '@/lib/compressImage'
 import { isTokenExpiring, refreshTokens } from './client'
+import { REQUEST_TIMEOUT_MS } from './timeouts'
 
 const webSocketClient = axios.create({
     baseURL: import.meta.env.VITE_WEBSOCKET_URL,
-    withCredentials: false
+    withCredentials: false,
+    timeout: REQUEST_TIMEOUT_MS.write
 })
+
+/** 사진을 S3 에 올린다. 큰 사진은 느린 망에서 오래 걸리므로 일반 요청보다 길게 기다리고, 그래도 멈추면 실패로 끝낸다(FL-01). */
+async function putToS3(putUrl: string, file: File): Promise<string | null> {
+    const controller = new AbortController()
+    const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS.long)
+    try {
+        const res = await fetch(putUrl, {
+            method: 'PUT',
+            headers: { 'Content-Type': normalizeContentType(file) },
+            body: file,
+            signal: controller.signal
+        })
+        if (!res.ok)
+            throw new Error(
+                `S3 upload failed: ${res.status} ${await res.text()}`
+            )
+        return res.headers.get('ETag') // 필요하면 사용
+    } finally {
+        clearTimeout(timer)
+    }
+}
 
 // Socket presign 계약: size 는 1..10MB.
 export const MAX_UPLOAD_BYTES = 10 * 1024 * 1024
@@ -128,16 +151,7 @@ export const uploadArticleS3 = async ({
 }: {
     putUrl: string
     file: File
-}): Promise<string | null> => {
-    const res = await fetch(putUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': normalizeContentType(file) },
-        body: file
-    })
-    if (!res.ok)
-        throw new Error(`S3 upload failed: ${res.status} ${await res.text()}`)
-    return res.headers.get('ETag') // 필요하면 사용
-}
+}): Promise<string | null> => putToS3(putUrl, file)
 
 export const uploadProfileS3 = async ({
     putUrl,
@@ -145,16 +159,7 @@ export const uploadProfileS3 = async ({
 }: {
     putUrl: string
     file: File
-}): Promise<string | null> => {
-    const res = await fetch(putUrl, {
-        method: 'PUT',
-        headers: { 'Content-Type': normalizeContentType(file) },
-        body: file // Blob or ArrayBuffer
-    })
-    if (!res.ok)
-        throw new Error(`S3 upload failed: ${res.status} ${await res.text()}`)
-    return res.headers.get('ETag') // 필요하면 사용
-}
+}): Promise<string | null> => putToS3(putUrl, file)
 
 export const normalizeContentType = (file: File) => {
     if (file.type) return file.type // 정상: image/png 등

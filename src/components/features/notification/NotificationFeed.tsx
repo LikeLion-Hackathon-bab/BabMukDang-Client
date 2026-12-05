@@ -1,5 +1,6 @@
 import { useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { pollWhileOnline } from '@/lib/networkStatus'
 
 import { SwipeableCard, EmptyNotiView } from '@/components'
 import { useUnreadNotificationCount } from '@/hooks'
@@ -27,7 +28,9 @@ export function NotificationFeed() {
     const list = useQuery({
         queryKey: ['notifications', 'ALARM'],
         queryFn: () => getNotifications('ALARM'),
-        refetchInterval: 5000
+        refetchInterval: pollWhileOnline(5000),
+        // 숨어 있는 동안은 묻지 않으므로 돌아오면 바로 한 번 받는다(ST-09)
+        refetchOnWindowFocus: true
     })
     const remove = useMutation({
         mutationFn: deleteNotification,

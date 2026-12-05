@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 
 import { LogoTextIcon } from '@/assets/icons'
 import { useHeader } from '@/hooks'
@@ -10,8 +10,11 @@ import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
 import { PullRefreshIndicator } from '@/components/features/home/PullRefreshIndicator'
 import { setPullIndicator } from '@/components/features/home/pullIndicatorStore'
 import { usePullToRefresh, type PullPhase } from '@/hooks/usePullToRefresh'
+import { useGetMyProfileDetail } from '@/query/profileQuery'
 import {
     mealLabel,
+    menuAvoidOf,
+    menusFor,
     pickNextMenu,
     readMenuPick,
     saveMenuPick,
@@ -54,7 +57,25 @@ export function HomePage() {
     // 당겨서 새로고침(C-PTR1). 당기기 시작할 때 다음 메뉴를 골라 안내에 보이고,
     // 새로고침하면 그 메뉴가 위 배너의 "오늘 ○○ 어때요?"에 남는다.
     const contentRef = useRef<HTMLDivElement>(null)
-    const [menu, setMenu] = useState<MenuPick | null>(() => readMenuPick())
+    // 내 알레르기·못 먹는 것에 걸리는 메뉴는 권하지 않는다(E-02). 못 받으면 메뉴 없이 묻는다.
+    // 받는 동안은 배너 글을 비워 둔다. "뭐 먹을까요?"를 먼저 보였다가 메뉴로 바꾸면 글이 한 번 튄다
+    const { data: profileDetail, isPending: profilePending } =
+        useGetMyProfileDetail()
+    const safeMenus = useMemo(
+        () =>
+            profileDetail?.data
+                ? menusFor(menuAvoidOf(profileDetail.data))
+                : [],
+        [profileDetail]
+    )
+    const safeMenusRef = useRef(safeMenus)
+    safeMenusRef.current = safeMenus
+    const [savedMenu, setMenu] = useState<MenuPick | null>(() => readMenuPick())
+    // 지난번에 고른 메뉴라도 지금 걸리면(프로필을 고쳤거나 아직 못 받음) 보이지 않는다
+    const menu =
+        savedMenu && safeMenus.some(m => m.id === savedMenu.id)
+            ? savedMenu
+            : null
     const nextMenuRef = useRef<MenuPick | null>(null)
     const [meal, setMeal] = useState(() => mealLabel(new Date().getHours()))
     const [announce, setAnnounce] = useState('')
@@ -64,10 +85,11 @@ export function HomePage() {
     const pullPhase = useRef<PullPhase>('idle')
     const prepareNext = useCallback(() => {
         // 지금 배너 메뉴와 방금 안내에 보인 메뉴는 다시 고르지 않는다
-        const next = pickNextMenu([
-            menuRef.current?.id,
-            nextMenuRef.current?.id
-        ])
+        const next = pickNextMenu(
+            [menuRef.current?.id, nextMenuRef.current?.id],
+            Math.random,
+            safeMenusRef.current
+        )
         nextMenuRef.current = next
         // 안내만 다시 그린다(홈 목록은 그대로)
         setPullIndicator({
@@ -80,9 +102,10 @@ export function HomePage() {
         const picked = nextMenuRef.current
         setAnnounce('')
         const result = await refetch()
+        // 고를 메뉴가 없으면(전부 걸림) 배너는 메뉴 없이 묻는다
+        menuRef.current = picked
+        setMenu(picked)
         if (picked) {
-            menuRef.current = picked
-            setMenu(picked)
             setMeal(mealLabel(new Date().getHours()))
             saveMenuPick(picked)
         }
@@ -112,6 +135,14 @@ export function HomePage() {
         prepareNext()
         return () => window.clearTimeout(nextTimer.current)
     }, [prepareNext])
+    // 프로필을 받으면(또는 알레르기를 고치면) 걸리는 메뉴를 빼고 다시 고른다
+    useEffect(() => {
+        if (!safeMenus.some(m => m.id === menuRef.current?.id))
+            menuRef.current = null
+        if (!safeMenus.some(m => m.id === nextMenuRef.current?.id))
+            nextMenuRef.current = null
+        if (!isRefreshing()) prepareNext()
+    }, [safeMenus, prepareNext, isRefreshing])
     // 당기기가 어려운 사람을 위한 다른 방법: 홈에서 아래 '홈' 탭을 다시 누르면 맨 위로 가서 새로고침한다(WCAG 2.5.7)
     useEffect(() => {
         const onReselect = (e: Event) => {
@@ -157,6 +188,7 @@ export function HomePage() {
                 <HomeRecommendBanner
                     menu={menu}
                     meal={meal}
+                    pending={profilePending}
                 />
                 {isLoading ? (
                     <LoadingSkeleton

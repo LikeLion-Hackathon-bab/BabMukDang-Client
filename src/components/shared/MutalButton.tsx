@@ -31,16 +31,21 @@ export function MutalButton({
 export function MutalButtonSmall({
     text,
     className,
-    onClick
+    onClick,
+    busy = false
 }: {
     text: string
     className?: string
     onClick?: () => void
+    // 확인·처리 중에는 누르지 못하게 막고 보조기기에 알린다
+    busy?: boolean
 }) {
     return (
         <button
-            className={`bg-gray-7 flex w-full cursor-pointer items-center justify-center rounded-full py-10 ${className} `}
+            className={`bg-gray-7 flex w-full cursor-pointer items-center justify-center rounded-full py-10 disabled:cursor-default disabled:opacity-60 ${className} `}
             type="button"
+            disabled={busy}
+            aria-busy={busy || undefined}
             onClick={onClick}>
             <span className="text-body1-semibold text-white">{text}</span>
         </button>

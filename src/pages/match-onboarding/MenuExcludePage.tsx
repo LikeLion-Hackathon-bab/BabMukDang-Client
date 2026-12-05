@@ -264,7 +264,7 @@ function ExcludeMenuCard({
             {state === 'others' && (
                 <span
                     aria-hidden
-                    className="text-caption-10 text-gray-5 -mt-4">
+                    className="text-caption-medium text-gray-5 -mt-4">
                     친구가 뺐어요
                 </span>
             )}
