@@ -52,17 +52,24 @@ export function AllergicMenuPage() {
     // 저장을 마치고 완료 화면이 뜨면(이 화면이 내려가면) 가입을 마친 회원으로 바로 반영한다.
     // 다시 묻지 않아야 완료 화면 뒤 홈에서 가입 화면으로 되돌려 보내지 않고,
     // 뒤로 가기로 가입 단계에 오면 홈으로 보낸다(A-03).
-    useEffect(
-        () => () => {
+    // 저장이 끝나기 전에 이 화면을 떠났으면(뒤로 가기 등) 내려갈 때 남기지 못하므로 저장이 끝난 때 바로 남긴다.
+    const mountedRef = useRef(true)
+    useEffect(() => {
+        mountedRef.current = true
+        return () => {
+            mountedRef.current = false
             if (useRegisterStore.getState().completed)
                 cache.setQueryData(ONBOARDING_STATUS_KEY, true)
-        },
-        [cache]
-    )
+        }
+    }, [cache])
+    const markDoneIfLeft = () => {
+        if (!mountedRef.current) cache.setQueryData(ONBOARDING_STATUS_KEY, true)
+    }
     const { mutate: submit, isPending } = useSubmitOnboarding(
         async ({ prefsSkipped }) => {
             setSaved(true)
             draft.complete()
+            markDoneIfLeft()
             // 초대 링크(/invite?code=)로 들어왔으면 가입을 마친 지금 코드를 등록한다.
             const pending = readPendingReferralCode()
             let referral: string | undefined
@@ -75,6 +82,7 @@ export function AllergicMenuPage() {
                 }
                 clearPendingReferralCode()
             }
+            markDoneIfLeft()
             // replace: 뒤로 가기로 이미 저장한 마지막 입력 화면에 다시 오지 않게 한다.
             navigate('/finish-register', {
                 replace: true,
@@ -89,6 +97,14 @@ export function AllergicMenuPage() {
                 cache.setQueryData(ONBOARDING_STATUS_KEY, true)
                 showNotice('이미 가입을 마친 계정이에요. 홈으로 이동했어요.')
                 navigate('/', { replace: true })
+                // 초대 링크로 들어왔으면 코드를 한 번만 등록해 보고 지운다. 다음 가입 시도에 다시 쓰이지 않게 한다
+                const pending = readPendingReferralCode()
+                if (pending) {
+                    clearPendingReferralCode()
+                    redeemReferral(pending)
+                        .then(() => redeemSuccessMessage())
+                        .then(showNotice, () => {})
+                }
                 return
             }
             submittingRef.current = false
