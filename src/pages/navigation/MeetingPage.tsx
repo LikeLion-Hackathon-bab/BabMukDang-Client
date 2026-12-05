@@ -8,6 +8,7 @@ import {
     MeetingEmptyView,
     upcomingMeeting
 } from '@/components/features/meeting'
+import { meetingSections } from '@/components/features/meeting/meetingGroups'
 import { MEETING_FILTER_LIST } from '@/constants/filters'
 import { useGetMeetings } from '@/query/meetingQuery'
 import { useQuery } from '@tanstack/react-query'
@@ -107,11 +108,16 @@ export function MeetingPage() {
         )
     // 헤더는 아직 끝나지 않은 가장 가까운 밥약(19번 F67). 목록이 시각 내림차순이라 마지막 미완료 항목
     const upcoming = upcomingMeeting(meetingList)
-    const filtered = meetingList.filter(
-        meeting =>
-            (activeFilter.key === 'recent' && !meeting.isCompleted) ||
-            (activeFilter.key === 'past' && meeting.isCompleted)
+    // 예정 탭 맨 위에 참석 확인이 필요한 밥약 묶음(D-02)
+    const { pending, list: filtered } = meetingSections(
+        meetingList,
+        activeFilter.key
     )
+    const open = (meeting: MeetingResponse) => {
+        setListNotice('')
+        setDetailNotice('')
+        setSelected(meeting)
+    }
     return (
         <div
             className={`flex w-full flex-1 flex-col items-center gap-16 ${
@@ -152,7 +158,35 @@ export function MeetingPage() {
                 className="self-start"
             />
 
+            {pending.length > 0 && (
+                <section
+                    aria-labelledby="meeting-pending-title"
+                    className="flex w-full flex-col gap-12">
+                    <div className="flex flex-col gap-2">
+                        <h2
+                            id="meeting-pending-title"
+                            className="text-body1-semibold text-black">
+                            참석 확인이 필요해요
+                        </h2>
+                        <p className="text-caption-medium text-gray-6 break-keep">
+                            약속 시각부터 24시간 안에 남겨 주세요. 두 명 이상
+                            남기면 함께 먹은 밥약으로 기록돼요.
+                        </p>
+                    </div>
+                    {pending.map(meeting => (
+                        <MeetingCard
+                            key={meetingKey(meeting)}
+                            meeting={meeting}
+                            onClick={() => open(meeting)}
+                        />
+                    ))}
+                </section>
+            )}
+
             <div className="flex w-full flex-col gap-16">
+                {pending.length > 0 && (
+                    <h2 className="sr-only">{activeFilter.label}</h2>
+                )}
                 {/* 빈 상태(19번 V1·V2): 밥약이 하나도 없을 때와 고른 분류에 없을 때 */}
                 {filtered.length === 0 && (
                     <MeetingEmptyView
@@ -179,11 +213,7 @@ export function MeetingPage() {
                     <MeetingCard
                         key={meetingKey(meeting)}
                         meeting={meeting}
-                        onClick={() => {
-                            setListNotice('')
-                            setDetailNotice('')
-                            setSelected(meeting)
-                        }}
+                        onClick={() => open(meeting)}
                     />
                 ))}
             </div>
