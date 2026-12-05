@@ -23,3 +23,20 @@ export const referralErrorMessage = (status?: number, code?: string) => {
     if (status === 400) return REFERRAL_ERROR_COPY.REQUEST_001
     return REFERRAL_ERROR_FALLBACK
 }
+
+// 초대 링크로 가입한 뒤 자동 등록이 실패했을 때의 가입 완료 안내(E-03). 가입은 이미 끝났으니 다음 할 일을 알려 준다.
+// 초대 코드는 한 명만 쓸 수 있어서, 같은 링크를 받은 두 번째 친구부터 여기에 온다.
+export const USED_INVITE_LINK_COPY =
+    '이미 사용된 초대 링크예요. 가입은 그대로 됐어요. 친구에게 새 링크를 받아 열면 친구로 바로 연결돼요.'
+
+// 서버가 코드를 보고 거절했는지(4xx). 망 오류·서버 오류(5xx)면 받아 둔 링크 코드를 지우지 않고 다음에 다시 등록해 본다
+export const isDefinitiveReferralError = (e: unknown) => {
+    const status = (e as { response?: { status?: number } } | null)?.response
+        ?.status
+    return typeof status === 'number' && status >= 400 && status < 500
+}
+
+export const signupReferralErrorMessage = (status?: number, code?: string) =>
+    code === 'REFERRAL_CODE_ALREADY_USED' || (!code && status === 409)
+        ? USED_INVITE_LINK_COPY
+        : referralErrorMessage(status, code)

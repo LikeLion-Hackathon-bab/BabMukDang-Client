@@ -33,6 +33,12 @@ describe('notificationKind (F25)', () => {
             expect(notificationKind(type).action, type).not.toBe('자세히 보기')
         }
     })
+    it('모집이 끝난 내 공고 알림은 공고 보러 가기로 안내한다(TimeToEat #506)', () => {
+        expect(notificationKind('ANNOUNCEMENT_EXPIRED')).toEqual({
+            icon: 'matching',
+            action: '공고 보러 가기'
+        })
+    })
     it('모르는 type 은 기본 카드로 보인다', () => {
         expect(notificationKind('SOMETHING_NEW')).toEqual({
             icon: 'matching',

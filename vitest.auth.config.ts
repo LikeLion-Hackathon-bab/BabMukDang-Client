@@ -10,7 +10,8 @@ export default defineConfig({
             'src/apis/client.auth.test.ts',
             'src/apis/client.tabsync.test.ts',
             'src/apis/client.withdrawn.test.ts',
-            'src/apis/client.pushkey.test.ts'
+            'src/apis/client.pushkey.test.ts',
+            'src/apis/client.timeout.test.ts'
         ],
         testTimeout: 120_000,
         env: {
