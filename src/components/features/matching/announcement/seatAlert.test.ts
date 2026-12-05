@@ -213,6 +213,21 @@ describe('참여 완료 대화상자(B-09)', () => {
             action: 'enter-room'
         })
     })
+    it('마감을 확인하는 동안은 입장 버튼 대신 기다림', () => {
+        expect(
+            joinCompleteContent({
+                outcome: 'joined',
+                full: true,
+                checking: true,
+                canAskPush: true
+            })
+        ).toEqual({
+            title: '참여했어요!',
+            description: '모집이 끝났는지 확인하고 있어요.',
+            acceptText: '대기실 확인 중…',
+            action: 'wait'
+        })
+    })
     it('일반 참여는 푸시 권한을 물을 수 있을 때만 푸시 알림 켜기, 아니면 확인', () => {
         const ask = joinCompleteContent({
             outcome: 'joined',

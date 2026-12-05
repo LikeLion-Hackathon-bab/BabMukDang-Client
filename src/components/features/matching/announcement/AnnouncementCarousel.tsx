@@ -10,7 +10,7 @@ import { canAskWebPush, enableWebPushFromUserGesture } from '@/lib/webPushOptIn'
 import { getAnnouncement } from '@/apis/announcement'
 import {
     FINISHED_ROOM_NOTICE,
-    enterWaitingRoom
+    enterWaitingRoomResult
 } from '@/components/features/notification/useOpenNotification'
 import { fillsLastSeat, isFullPost, joinCompleteContent } from './seatAlert'
 import { ActionToast } from '@/components/features/profile/ActionToast'
@@ -61,7 +61,10 @@ export function AnnouncementCarousel({
     // 경합에서 진 사람 화면(409)에 읽히지 않게 한다(후보 E2E F32 회귀).
     // 이 참여로 마지막 자리가 찼는지(B-09). 참여 전 인원으로 먼저 정하고, 서버 공고를 다시 받아 맞춘다
     // (그사이 다른 사람이 들어오거나 나갔을 수 있다).
+    // 마지막 자리로 보이면 서버 공고로 마감(FULL)을 확인할 때까지 입장 버튼을 막는다(checking).
+    // 확인을 못 받으면(망 오류) 참여 전 인원으로 정한 값을 쓰고, 입장 API 가 404 면 아직 모집 중이라고 알린다.
     const [full, setFull] = useState(false)
+    const [checking, setChecking] = useState(false)
     const joinedPostRef = useRef<number | null>(null)
     const handleJoined = (
         announcement: PostResponse,
@@ -70,33 +73,43 @@ export function AnnouncementCarousel({
         setJoinOutcome(outcome)
         setSelectedAnnouncement(announcement)
         const joined = outcome === 'joined'
-        setFull(joined && fillsLastSeat(announcement))
+        const guess = joined && fillsLastSeat(announcement)
+        setFull(guess)
+        setChecking(guess)
         joinedPostRef.current = announcement.postId
         if (!joined) return
+        const isSame = () => joinedPostRef.current === announcement.postId
         getAnnouncement(announcement.postId)
             .then(res => {
                 const fresh = res?.data
-                if (
-                    joinedPostRef.current === announcement.postId &&
-                    fresh?.postId === announcement.postId
-                )
+                if (isSame() && fresh?.postId === announcement.postId)
                     setFull(isFullPost(fresh))
             })
             .catch(() => {})
+            .finally(() => {
+                if (isSame()) setChecking(false)
+            })
     }
     // 대기실 입장은 알림함 입장 버튼과 같은 순서: 입장 API → 대기실 화면. 끝난 대기실이면 내 밥약으로
     const navigate = useNavigate()
     const enteringRef = useRef(false)
+    const [entering, setEntering] = useState(false)
     const enterRoom = async (postId: number) => {
         if (enteringRef.current) return
         enteringRef.current = true
+        setEntering(true)
         try {
-            const entered = await enterWaitingRoom(
+            const result = await enterWaitingRoomResult(
                 'announcement',
                 String(postId)
             )
             setSelectedAnnouncement(null)
-            if (entered) navigate(`/announcement/waiting/${postId}`)
+            if (result.entered) navigate(`/announcement/waiting/${postId}`)
+            // 대기실이 아직 없다: 그사이 누가 나가 모집이 다시 열렸다. 끝난 대기실이 아니다
+            else if (result.status === 404)
+                setJoinNotice(
+                    '아직 모집 중이에요. 자리가 다 차면 알림으로 알려 드릴게요.'
+                )
             else
                 navigate('/meeting', {
                     state: { notice: FINISHED_ROOM_NOTICE }
@@ -108,6 +121,7 @@ export function AnnouncementCarousel({
             )
         } finally {
             enteringRef.current = false
+            setEntering(false)
         }
     }
     // 카드 폭은 첫 그리기 뒤에야 잴 수 있다. 한 번 더 그린 뒤 알림의 공고 카드로 옮긴다(E2E-12)
@@ -129,6 +143,7 @@ export function AnnouncementCarousel({
     const complete = joinCompleteContent({
         outcome: joinOutcome,
         full,
+        checking,
         canAskPush: canAskWebPush()
     })
     return (
@@ -229,6 +244,7 @@ export function AnnouncementCarousel({
                     onClose={() => setSelectedAnnouncement(null)}
                     announcementId={selectedAnnouncement.postId.toString()}
                     onAccept={() => {
+                        if (complete.action === 'wait') return
                         if (complete.action === 'enter-room') {
                             void enterRoom(selectedAnnouncement.postId)
                             return
@@ -246,6 +262,7 @@ export function AnnouncementCarousel({
                     title={complete.title}
                     description={complete.description}
                     acceptText={complete.acceptText}
+                    busy={complete.action === 'wait' || entering}
                 />
             )}
         </div>

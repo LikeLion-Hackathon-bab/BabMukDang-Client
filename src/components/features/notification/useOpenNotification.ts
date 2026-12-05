@@ -32,14 +32,23 @@ export async function enterWaitingRoom(
     kind: 'announcement' | 'invitation',
     id: string
 ): Promise<boolean> {
+    return (await enterWaitingRoomResult(kind, id)).entered
+}
+
+/** enterWaitingRoom 과 같고, 들어가지 못했으면 그 응답 상태도 준다(404 를 따로 안내하는 곳) */
+export async function enterWaitingRoomResult(
+    kind: 'announcement' | 'invitation',
+    id: string
+): Promise<{ entered: true } | { entered: false; status: number }> {
     try {
         await client.post(
             `${import.meta.env.VITE_BASE_API_URL}/${enterRoomPath(kind, id)}`
         )
-        return true
+        return { entered: true }
     } catch (err) {
         const status = (err as AxiosError)?.response?.status
-        if (status && FINISHED_ROOM_STATUS.includes(status)) return false
+        if (status && FINISHED_ROOM_STATUS.includes(status))
+            return { entered: false, status }
         throw err
     }
 }

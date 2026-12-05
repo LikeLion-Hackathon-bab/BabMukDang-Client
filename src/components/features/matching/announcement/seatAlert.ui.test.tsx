@@ -25,12 +25,18 @@ vi.mock('@/components', () => ({
         description: string
         acceptText: string | null
         onAccept?: () => void
+        busy?: boolean
     }) => (
         <div role="dialog">
             <p>{p.title}</p>
             <p>{p.description}</p>
             {p.acceptText && (
-                <button onClick={() => p.onAccept?.()}>{p.acceptText}</button>
+                <button
+                    disabled={p.busy}
+                    aria-busy={p.busy}
+                    onClick={() => p.onAccept?.()}>
+                    {p.acceptText}
+                </button>
             )}
         </div>
     )
@@ -41,12 +47,18 @@ vi.mock('@/lib/webPushOptIn', () => ({
     canAskWebPush: () => push.canAsk
 }))
 const room = vi.hoisted(() => ({
-    enter: vi.fn(async (kind: string, id: string) => Boolean(kind && id)),
+    enter: vi.fn(
+        async (
+            kind: string,
+            id: string
+        ): Promise<{ entered: true } | { entered: false; status: number }> =>
+            kind && id ? { entered: true } : { entered: false, status: 409 }
+    ),
     refetched: null as unknown
 }))
 vi.mock('@/components/features/notification/useOpenNotification', () => ({
     FINISHED_ROOM_NOTICE: '이미 끝난 대기실이에요.',
-    enterWaitingRoom: (kind: string, id: string) => room.enter(kind, id)
+    enterWaitingRoomResult: (kind: string, id: string) => room.enter(kind, id)
 }))
 vi.mock('@/apis/announcement', async importOriginal => ({
     ...(await importOriginal<Record<string, unknown>>()),
@@ -487,9 +499,62 @@ describe('참여 완료 다음 할 일(B-09)', () => {
         )
     }
 
-    it('마지막 자리를 채우면 모집 완료와 대기실 입장하기. 누르면 알림함과 같이 입장 API 뒤 대기실로 간다', async () => {
+    it('마지막 자리로 보이면 서버 확인 전까지 입장 버튼을 막는다', async () => {
+        room.refetched = post({
+            status: 'CLOSED',
+            closeReason: 'FULL',
+            participants: [person, person]
+        })
         renderJoin(post({ targetCount: 2, participants: [person] }))
         joinNow()
+        const wait = screen.getByRole('button', {
+            name: '대기실 확인 중…'
+        }) as HTMLButtonElement
+        expect(wait.disabled).toBe(true)
+        expect(wait.getAttribute('aria-busy')).toBe('true')
+        expect(screen.queryByText('모집 완료!')).toBeNull()
+        await act(async () => {})
+        expect(screen.getByText('모집 완료!')).toBeTruthy()
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: '대기실 입장하기'
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(false)
+    })
+
+    it('다시 받은 공고가 아직 모집 중이면 모집 완료로 바꾸지 않는다', async () => {
+        room.refetched = post({ targetCount: 2, participants: [person] })
+        renderJoin(post({ targetCount: 2, participants: [person] }))
+        await act(async () => joinNow())
+        expect(screen.getByText('참여했어요!')).toBeTruthy()
+        expect(
+            screen.queryByRole('button', { name: '대기실 입장하기' })
+        ).toBeNull()
+    })
+
+    it('입장 API 가 404 면 내 밥약으로 보내지 않고 아직 모집 중이라고 알린다', async () => {
+        room.enter.mockResolvedValueOnce({ entered: false, status: 404 })
+        renderJoin(post({ targetCount: 2, participants: [person] }))
+        await act(async () => joinNow())
+        await act(async () => {
+            fireEvent.click(
+                screen.getByRole('button', { name: '대기실 입장하기' })
+            )
+        })
+        expect(
+            screen.getByText(
+                '아직 모집 중이에요. 자리가 다 차면 알림으로 알려 드릴게요.'
+            )
+        ).toBeTruthy()
+        expect(screen.queryByText('대기실 화면')).toBeNull()
+    })
+
+    it('마지막 자리를 채우면 모집 완료와 대기실 입장하기. 누르면 알림함과 같이 입장 API 뒤 대기실로 간다', async () => {
+        renderJoin(post({ targetCount: 2, participants: [person] }))
+        // 서버 확인이 실패하면(망 오류) 참여 전 인원으로 정한 값을 쓴다
+        await act(async () => joinNow())
         expect(screen.getByText('모집 완료!')).toBeTruthy()
         expect(screen.getByText('대기실에서 약속을 정해요.')).toBeTruthy()
         await act(async () => {

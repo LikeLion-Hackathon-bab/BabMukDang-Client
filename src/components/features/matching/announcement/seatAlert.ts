@@ -76,18 +76,21 @@ export function fillsLastSeat(
     return announcement.participants.length + 1 >= announcement.targetCount
 }
 
-export type JoinCompleteAction = 'enter-room' | 'enable-push' | 'close'
+export type JoinCompleteAction = 'enter-room' | 'enable-push' | 'close' | 'wait'
 
 // 참여 완료 대화상자 문구와 주 버튼(B-09).
+// - 마지막 자리로 보여 서버 공고로 마감을 확인하는 동안은 입장 버튼을 막아 둔다(checking)
 // - 마지막 자리를 채워 모집이 끝났으면 대기실로 바로 들어가게 한다(알림함 대기실 입장과 같은 경로)
 // - 아니면 푸시 권한을 아직 묻지 않았을 때만 '푸시 알림 켜기'. 이미 허용·거부했거나 푸시를 못 쓰면 '확인'(닫기)
 export function joinCompleteContent({
     outcome,
     full,
+    checking = false,
     canAskPush
 }: {
     outcome: 'joined' | 'pending'
     full: boolean
+    checking?: boolean
     canAskPush: boolean
 }): {
     title: string
@@ -95,6 +98,13 @@ export function joinCompleteContent({
     acceptText: string
     action: JoinCompleteAction
 } {
+    if (outcome === 'joined' && full && checking)
+        return {
+            title: '참여했어요!',
+            description: '모집이 끝났는지 확인하고 있어요.',
+            acceptText: '대기실 확인 중…',
+            action: 'wait'
+        }
     if (outcome === 'joined' && full)
         return {
             title: '모집 완료!',
