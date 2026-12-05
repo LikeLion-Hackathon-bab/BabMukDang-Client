@@ -61,7 +61,7 @@ function ProfileModalContent({
                         {likes.map((menu, index) => (
                             <span
                                 key={index}
-                                className="text-caption-10 text-primary-800 bg-primary-200 rounded-full border px-8 py-3"
+                                className="text-caption-medium text-primary-800 bg-primary-200 rounded-full border px-8 py-3"
                                 style={{ fontSize: 13 }}>
                                 {menu}
                             </span>
@@ -77,7 +77,7 @@ function ProfileModalContent({
                         {[...dislikes, ...allergies].map((menu, index) => (
                             <span
                                 key={index}
-                                className="text-caption-10 text-gray-6 bg-gray-2 rounded-full border px-8 py-3"
+                                className="text-caption-medium text-gray-6 bg-gray-2 rounded-full border px-8 py-3"
                                 style={{ fontSize: 13 }}>
                                 {menu}
                             </span>

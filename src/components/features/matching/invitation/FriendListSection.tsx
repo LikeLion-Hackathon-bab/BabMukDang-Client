@@ -5,6 +5,7 @@ import { GROUP_INVITEE_MAX, GROUP_INVITEE_MIN } from '@/apis/invitation'
 import { FriendCard } from './InvitationFriendCard'
 import { FilterList, SearchInput } from '@/components'
 import { INVITATION_FILTER_LIST } from '@/constants/filters'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 type Friend = {
     memberId: number
@@ -121,7 +122,7 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                                 { state: FROM_MATCHING }
                             )
                         }
-                        className="rounded-12 min-h-44 bg-black p-12 text-white disabled:opacity-50">
+                        className={buttonClass({ size: 'lg', off: !canSend })}>
                         {picked.length}명에게 그룹 초대장 쓰기
                     </button>
                 </div>
