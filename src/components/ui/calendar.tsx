@@ -249,7 +249,12 @@ function CalendarDayButton({
                 'hover:before:bg-accent data-[selected-single=true]:before:bg-primary-700 data-[range-middle=true]:before:bg-accent data-[range-middle=true]:text-accent-foreground data-[range-start=true]:before:bg-primary-main data-[range-end=true]:before:bg-primary-main dark:hover:text-accent-foreground group-data-[focused=true]/day:z-10 data-[selected-single=true]:text-white [&>span]:text-xs [&>span]:opacity-70',
                 // 글자색은 cn(tailwind-merge)이 글자 크기 클래스와 겹친다고 보고 지우지 않게 따로 준다.
                 modifiers.selected ? 'text-white' : 'text-gray-8',
-                modifiers.server && 'before:bg-primary-200',
+                // 다른 사람이 고른 날: 색만으로 구분하지 않게 주황 테두리 + 숫자 아래 점(DS-25, DA3-6)
+                modifiers.server &&
+                    !modifiers.selected &&
+                    'before:bg-primary-100 before:ring-primary-main before:ring-2',
+                modifiers.server &&
+                    `after:absolute after:top-[calc(50%+9px)] after:left-1/2 after:size-4 after:-translate-x-1/2 after:rounded-full after:content-[''] ${modifiers.selected ? 'after:bg-white' : 'after:bg-primary-700'}`,
                 defaultClassNames.day,
                 className
             )}

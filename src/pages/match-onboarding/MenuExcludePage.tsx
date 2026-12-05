@@ -1,4 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
+import { useExcludeChoiceStore } from '@/store/excludeChoiceStore'
 
 import { useSocket } from '@/contexts/SocketContext'
 import { TagPerson, ThumbImg } from '@/components'
@@ -66,6 +67,13 @@ export function MenuExcludePage() {
         () => splitExclusions(exclusions, String(currentUserId ?? '')),
         [exclusions, currentUserId]
     )
+    // 아래 버튼 이름에 쓴다. 단계를 떠나면 0으로 되돌린다
+    const setMineCount = useExcludeChoiceStore(s => s.setMineCount)
+    // 그리기 전에 맞춰 둬야 이미 뺀 사람에게 '빼지 않고 넘어가기'가 한 번 깜빡이지 않는다
+    useLayoutEffect(() => {
+        setMineCount(mine.size)
+    }, [mine, setMineCount])
+    useEffect(() => () => setMineCount(0), [setMineCount])
 
     // 모두 기록이 없으면 사람마다 '기록이 없어요'를 늘어놓지 않고 한 장으로 알린다(C-RM2)
     const allEmpty =

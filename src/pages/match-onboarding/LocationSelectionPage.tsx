@@ -433,7 +433,7 @@ export function LocationSelectionPage() {
                         disabled={locating || !start}
                         aria-label="현재 위치로 이동"
                         aria-busy={locating}
-                        className="shadow-drop-1 absolute right-0 bottom-12 z-200 flex size-40 items-center justify-center rounded-full bg-white text-gray-700 disabled:opacity-60">
+                        className="shadow-drop-1 text-gray-7 absolute right-0 bottom-12 z-200 flex size-40 items-center justify-center rounded-full bg-white disabled:opacity-60">
                         <LocateFixed
                             size={20}
                             className={locating ? 'animate-pulse' : ''}
@@ -444,7 +444,7 @@ export function LocationSelectionPage() {
                 {locateMessage && (
                     <p
                         role="status"
-                        className="text-caption-medium rounded-12 shadow-drop-1 absolute right-48 bottom-12 left-0 z-200 bg-white px-12 py-8 text-gray-700">
+                        className="text-caption-medium rounded-12 shadow-drop-1 text-gray-7 absolute right-48 bottom-12 left-0 z-200 bg-white px-12 py-8">
                         {locateMessage}
                     </p>
                 )}
