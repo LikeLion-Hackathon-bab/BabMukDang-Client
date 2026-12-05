@@ -2,6 +2,7 @@ import { FROM_MATCHING } from './sendFlow'
 import { parseServerTime } from '@/lib/serverTime'
 import { HungryIcon, InviteIcon, NotHungryIcon } from '@/assets/icons'
 import { Link } from 'react-router-dom'
+import type { ReactNode } from 'react'
 
 type Friend = {
     memberId: number
@@ -22,12 +23,12 @@ export function FriendCard({
     picked?: boolean
     onPick?: () => void
 }) {
+    const pickable = picking && friend.memberId > 0
     return (
-        <div className="rounded-12 flex flex-row items-center justify-between bg-white p-12">
-            <Link
-                to={`/friend-profile?memberId=${friend.memberId}`}
-                aria-label={`${friend.userName} 프로필 보기`}
-                className="flex flex-row items-center gap-13">
+        <CardRow pickable={pickable}>
+            <ProfileArea
+                friend={friend}
+                linked={!pickable}>
                 {friend.hungry ? <HungryIcon /> : <NotHungryIcon />}
                 <div className="flex h-full flex-col gap-8">
                     <span className="text-body1-bold">{friend.userName}</span>
@@ -38,10 +39,10 @@ export function FriendCard({
                         {friend.hungry ? `공복이에요` : '식사를 마친 상태예요'}
                     </span>
                 </div>
-            </Link>
+            </ProfileArea>
             {/* 초대장 아이콘. 시연용 친구(memberId<=0)는 실제 계정이 아니라 초대할 수 없다(15번 검증 결함 3) */}
-            {picking && friend.memberId > 0 ? (
-                <label className="flex min-h-44 min-w-44 cursor-pointer items-center justify-center">
+            {pickable ? (
+                <span className="flex min-h-44 min-w-44 items-center justify-center">
                     <input
                         type="checkbox"
                         checked={picked}
@@ -49,7 +50,7 @@ export function FriendCard({
                         aria-label={`${friend.userName} 그룹 초대에 넣기`}
                         className="accent-primary-500 size-20"
                     />
-                </label>
+                </span>
             ) : friend.memberId > 0 ? (
                 <Link
                     to={`/send-invitation/${friend.memberId}`}
@@ -63,7 +64,49 @@ export function FriendCard({
                     시연용 친구예요
                 </span>
             )}
-        </div>
+        </CardRow>
+    )
+}
+
+// 고르기 모드에서는 줄 전체가 체크 상자의 label 이다. 어디를 눌러도 고르고, 프로필로 가지 않는다(C-03).
+// scroll-mb: 키보드로 옮겨 다닐 때 아래 고정 버튼에 가리지 않게 그만큼 띄워 스크롤한다.
+function CardRow({
+    pickable,
+    children
+}: {
+    pickable: boolean
+    children: ReactNode
+}) {
+    const className =
+        'rounded-12 flex flex-row items-center justify-between bg-white p-12'
+    return pickable ? (
+        <label className={`${className} cursor-pointer scroll-mb-120`}>
+            {children}
+        </label>
+    ) : (
+        <div className={className}>{children}</div>
+    )
+}
+
+function ProfileArea({
+    friend,
+    linked,
+    children
+}: {
+    friend: Friend
+    linked: boolean
+    children: ReactNode
+}) {
+    const className = 'flex flex-row items-center gap-13'
+    return linked ? (
+        <Link
+            to={`/friend-profile?memberId=${friend.memberId}`}
+            aria-label={`${friend.userName} 프로필 보기`}
+            className={className}>
+            {children}
+        </Link>
+    ) : (
+        <div className={className}>{children}</div>
     )
 }
 
