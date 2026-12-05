@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useHeader } from '@/hooks'
@@ -84,8 +84,9 @@ export function MeetingPage() {
     // 목록은 머리 없이(본문의 '내 밥약' 제목), 상세는 다른 하위 화면과 같은 공통 머리(뒤로 + 가운데 제목, DS-27)
     const closeRef = useRef(closeDetail)
     closeRef.current = closeDetail
-    const showingDetail = selected !== null
-    useEffect(() => {
+    // 목록을 받기 전에도 주소에 상세가 있으면 머리를 먼저 맞춘다(깜빡임 방지)
+    const showingDetail = Boolean(detailKey)
+    useLayoutEffect(() => {
         if (!showingDetail) {
             hideHeader()
             return
@@ -129,7 +130,6 @@ export function MeetingPage() {
                 isError={detail.isError}
                 notFound={apiErrorOf(detail.error).status === 404}
                 onRetry={() => detail.refetch()}
-                onBack={() => closeDetail()}
                 notice={detailNotice}
                 onCancelDone={outcome => {
                     if (outcome === 'CANCELLED') {

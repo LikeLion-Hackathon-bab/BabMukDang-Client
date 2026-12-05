@@ -36,7 +36,8 @@ export function UploadButton() {
         const onScroll = () => {
             const y = main.scrollTop
             if (Math.abs(y - last) < 8) return
-            setHidden(y > last && y > 80)
+            const focused = rootRef.current?.contains(document.activeElement)
+            setHidden(y > last && y > 80 && !focused)
             last = y
         }
         main.addEventListener('scroll', onScroll, { passive: true })
@@ -127,7 +128,7 @@ export function UploadButton() {
         <div
             ref={rootRef}
             onFocusCapture={() => setHidden(false)}
-            className={`right-app-20 fixed bottom-110 z-51 flex flex-col items-end gap-8 transition-[transform,opacity] duration-200 motion-reduce:transition-none ${
+            className={`right-app-20 fixed bottom-110 z-51 flex flex-col items-end gap-8 transition-[translate,opacity] duration-200 motion-reduce:transition-none ${
                 tucked
                     ? 'pointer-events-none translate-y-[200px] opacity-0'
                     : ''

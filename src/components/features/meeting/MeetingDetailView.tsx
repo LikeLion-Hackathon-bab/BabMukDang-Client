@@ -29,7 +29,6 @@ export function MeetingDetailView({
     // 지워진 밥약(404)은 다시 불러와도 안 되므로 다시 불러오기를 내지 않는다(CE-36)
     notFound?: boolean
     onRetry: () => void
-    onBack: () => void
     // 약속 취소·빠지기가 끝났을 때(#331)
     onCancelDone?: (outcome: MeetingCancelOutcome) => void
     // 화면 위에 잠깐 보일 안내(예: 약속을 취소했어요.)
@@ -41,7 +40,7 @@ export function MeetingDetailView({
     return (
         <div className="flex flex-col gap-20 py-16">
             {/* 머리(뒤로·'밥약 상세')는 다른 하위 화면과 같은 공통 Header 가 그린다(DS-27, DV1-5·DM5-10).
-                onBack 은 MeetingPage 가 머리 왼쪽 버튼에 건다 */}
+                뒤로 버튼은 MeetingPage 가 머리 왼쪽에 건다 */}
             {notice && (
                 <p
                     role="status"
