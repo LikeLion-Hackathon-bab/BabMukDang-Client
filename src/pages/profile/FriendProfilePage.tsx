@@ -26,6 +26,7 @@ import {
     type FriendProfileLinkState
 } from '@/components/features/friend'
 import { Avatar } from '@/components/shared/Avatar'
+import { MemberTag } from '@/components/shared/MemberTag'
 import { LoadError } from '@/components/shared/LoadState'
 import { apiErrorOf } from '@/lib/serverCopy'
 import {
@@ -173,8 +174,9 @@ export function FriendProfilePage() {
                         name={name}
                         className="size-60"
                     />
-                    <h1 className="text-title2-bold break-words text-black">
+                    <h1 className="text-title2-bold flex items-baseline gap-6 break-words text-black">
                         {name}
+                        <MemberTag memberId={memberId} />
                     </h1>
                     {relation === 'FRIEND' ? (
                         <p className="text-body2-medium text-gray-5 text-center break-keep">
@@ -244,6 +246,7 @@ export function FriendProfilePage() {
                 dislikes={dislikes}
                 allergies={allergies}
                 isFriend={true}
+                memberId={memberId}
             />
             {/* 친구가 아니면 친구 요청·수락 버튼. 친구면 '친구' 표시(끊기는 맨 아래) */}
             {!isMe && relation && (

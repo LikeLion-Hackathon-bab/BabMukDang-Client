@@ -3,6 +3,8 @@ import { parseServerTime } from '@/lib/serverTime'
 import { HungryIcon, InviteIcon, NotHungryIcon } from '@/assets/icons'
 import { Link } from 'react-router-dom'
 import type { ReactNode } from 'react'
+import { MemberTag } from '@/components/shared/MemberTag'
+import { memberTag } from '@/lib/memberTag'
 
 type Friend = {
     memberId: number
@@ -15,15 +17,21 @@ export function FriendCard({
     friend,
     picking = false,
     picked = false,
-    onPick
+    onPick,
+    showTag = false
 }: {
     friend: Friend
     // 그룹 초대(TimeToEat #399)로 여러 명 고르는 중이면 초대 아이콘 대신 체크 상자
     picking?: boolean
     picked?: boolean
     onPick?: () => void
+    // 같은 이름 친구가 있으면 이름 옆 구분 번호(A-07)
+    showTag?: boolean
 }) {
     const pickable = picking && friend.memberId > 0
+    const label = showTag
+        ? `${friend.userName} ${memberTag(friend.memberId)}`
+        : friend.userName
     return (
         <CardRow pickable={pickable}>
             <ProfileArea
@@ -31,7 +39,10 @@ export function FriendCard({
                 linked={!pickable}>
                 {friend.hungry ? <HungryIcon /> : <NotHungryIcon />}
                 <div className="flex h-full flex-col gap-8">
-                    <span className="text-body1-bold">{friend.userName}</span>
+                    <span className="text-body1-bold flex items-baseline gap-4">
+                        {friend.userName}
+                        {showTag && <MemberTag memberId={friend.memberId} />}
+                    </span>
                     <span
                         className={`text-caption-medium ${
                             friend.hungry ? 'text-primary-700' : 'text-gray-5'
@@ -48,7 +59,7 @@ export function FriendCard({
                         type="checkbox"
                         checked={picked}
                         onChange={onPick}
-                        aria-label={`${friend.userName} 그룹 초대에 넣기`}
+                        aria-label={`${label} 그룹 초대에 넣기`}
                         className="accent-primary-500 size-20 scroll-mb-120"
                     />
                 </span>
@@ -56,7 +67,7 @@ export function FriendCard({
                 <Link
                     to={`/send-invitation/${friend.memberId}`}
                     state={FROM_MATCHING}
-                    aria-label={`${friend.userName}에게 초대장 보내기`}
+                    aria-label={`${label}에게 초대장 보내기`}
                     className="flex min-h-44 min-w-44 items-center justify-center">
                     <InviteIcon aria-hidden="true" />
                 </Link>
