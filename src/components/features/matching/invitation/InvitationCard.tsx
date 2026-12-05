@@ -3,6 +3,7 @@ import React, { useEffect, useRef } from 'react'
 export function InvitationCard({
     Graphic,
     bgColor,
+    shade = '#cc3a08',
     isEditing = false,
     from,
     showEditButton = false,
@@ -14,6 +15,8 @@ export function InvitationCard({
 }: {
     Graphic: React.ReactElement
     bgColor: string
+    // 글자 뒤를 진하게 덮는 같은 계열 색. 흰 글자가 4.5:1 이상 되게 고른다(DS-24, DA3-4)
+    shade?: string
     isEditing?: boolean
     from: string
     showEditButton?: boolean
@@ -37,7 +40,7 @@ export function InvitationCard({
     }, [isEditing])
     return (
         <div
-            className={`rounded-16 shadow-drop-1 flex h-fit flex-col items-center justify-between gap-30 px-16 pt-53 pb-16 ${bgColor}`}>
+            className={`rounded-16 shadow-drop-1 relative isolate flex h-fit flex-col items-center justify-between gap-30 overflow-hidden px-16 pt-53 pb-16 ${bgColor}`}>
             {/* 초대장 심볼 */}
             <div className="flex h-full w-full flex-col items-center gap-8 px-40">
                 {
@@ -53,41 +56,52 @@ export function InvitationCard({
                     })
                 }
             </div>
-            {/* 초대장 텍스트 */}
-            <div className="flex w-full min-w-0 flex-col items-center gap-8">
-                {isEditing ? (
-                    <input
-                        ref={inputRef}
-                        type="text"
-                        aria-label="초대장 메시지"
-                        className="text-title1-bold w-full min-w-0 bg-transparent text-center text-white"
-                        value={editText}
-                        maxLength={maxLength}
-                        onChange={e => setEditText?.(e.target.value)}
-                        onKeyDown={handleEnter}
-                        onBlur={() => setIsEditing?.(false)}
-                    />
-                ) : (
-                    <span className="text-title1-bold max-w-full text-center break-words text-white">
-                        {editText}
+            {/* 초대장 텍스트 + 수정 버튼. 뒤에 같은 계열의 진한 색을 깔아 밝은 바탕에서도 흰 글자가 읽히게 한다(DS-24) */}
+            <div className="relative flex w-full min-w-0 flex-col items-center gap-30">
+                <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -inset-x-16 -top-32 -bottom-16 -z-10"
+                    style={{
+                        backgroundImage: `linear-gradient(to bottom, transparent, ${shade} 32px)`
+                    }}
+                />
+                <div className="flex w-full min-w-0 flex-col items-center gap-8">
+                    {isEditing ? (
+                        <input
+                            ref={inputRef}
+                            type="text"
+                            aria-label="초대장 메시지"
+                            data-focus-ring="light"
+                            className="text-title1-bold w-full min-w-0 bg-transparent text-center text-white"
+                            value={editText}
+                            maxLength={maxLength}
+                            onChange={e => setEditText?.(e.target.value)}
+                            onKeyDown={handleEnter}
+                            onBlur={() => setIsEditing?.(false)}
+                        />
+                    ) : (
+                        <span className="text-title1-bold max-w-full text-center break-words text-white">
+                            {editText}
+                        </span>
+                    )}
+                    <span className="text-body2-medium text-white">
+                        from. {from}
                     </span>
+                </div>
+                {showEditButton && (
+                    <button
+                        type="button"
+                        aria-pressed={isEditing}
+                        data-focus-ring="light"
+                        disabled={editDisabled}
+                        className="rounded-5 w-full border-1 border-white/70 px-27 py-5 disabled:opacity-50"
+                        onClick={() => setIsEditing?.(!isEditing)}>
+                        <span className="text-body2-medium text-white">
+                            메시지 문구 수정하기
+                        </span>
+                    </button>
                 )}
-                <span className="text-body2-medium text-primary-200">
-                    from. {from}
-                </span>
             </div>
-            {showEditButton && (
-                <button
-                    type="button"
-                    aria-pressed={isEditing}
-                    disabled={editDisabled}
-                    className="rounded-5 border-primary-100/60 w-full border-1 px-27 py-5 disabled:opacity-50"
-                    onClick={() => setIsEditing?.(!isEditing)}>
-                    <span className="text-body2-medium text-primary-100">
-                        메시지 문구 수정하기
-                    </span>
-                </button>
-            )}
         </div>
     )
 }
