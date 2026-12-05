@@ -16,7 +16,8 @@ export function UploadPage() {
         taggedMemberIds,
         setTaggedMemberIds,
         visibility,
-        setVisibility
+        setVisibility,
+        draft
     } = useArticleStore()
     const isPrivate = visibility === 'PRIVATE'
     const [image, setImage] = useState<string | null>(null)
@@ -49,7 +50,15 @@ export function UploadPage() {
 
     type MealTime = keyof typeof mealTimeMap
 
-    const [mealTimeNumber, setMealTimeNumber] = useState<number>(0)
+    // 밥약에서 이어 올리면 약속 끼니로 시작한다(D-01)
+    const [mealTimeNumber, setMealTimeNumber] = useState<number>(() =>
+        Math.max(
+            0,
+            mealTimeTextArr.findIndex(
+                text => mealTimeMap[text as MealTime] === draft?.mealTime
+            )
+        )
+    )
 
     const handleMealTimeText = () => {
         setMealTimeNumber(prev => (prev + 1) % mealTimeTextArr.length)
@@ -61,8 +70,8 @@ export function UploadPage() {
     useEffect(() => {
         hideBottomNav()
         setTitle('사진 업로드')
-        // 이전 업로드에서 고른 태그·공개 범위가 남지 않게 비운다.
-        setTaggedMemberIds([])
+        // 이전 업로드에서 고른 태그·공개 범위가 남지 않게 비운다. 밥약에서 이어 왔으면 함께한 친구로 채운다(D-01).
+        setTaggedMemberIds(draft?.taggedMemberIds ?? [])
         setVisibility('FRIENDS')
         return () => {
             showBottomNav()
@@ -113,6 +122,12 @@ export function UploadPage() {
                             onClick={() => setIsTagPickerOpen(open => !open)}
                         />
                     </div>
+                )}
+                {draft && !isPrivate && (
+                    <p className="text-caption-medium text-gray-6 px-20 break-keep">
+                        함께 먹은 밥약의 친구와 끼니를 미리 채웠어요. 바꿔도
+                        돼요.
+                    </p>
                 )}
                 {isTagPickerOpen && !isPrivate && (
                     <div className="w-full px-20">

@@ -40,7 +40,7 @@ interface PlaceSearch {
     ) => void
 }
 export function SearchRestaurantPage() {
-    const { image, setRestaurant } = useArticleStore()
+    const { image, setRestaurant, draft } = useArticleStore()
     const gps = useRef<{ longitude?: number; latitude?: number } | null>(null)
     const [restaurants, setRestaurants] = useState<Place[]>([])
     // 검색 결과가 없거나 검색이 실패하면 빈 목록 대신 이유를 보여 준다(CE-25).
@@ -58,7 +58,10 @@ export function SearchRestaurantPage() {
     const shownQueryRef = useRef('')
     const pendingQueryRef = useRef('')
     // 친구들에게 보일 식당 이름(선택). 카카오 이름을 미리 채우지 않는다(C-KP1)
-    const [label, setLabel] = useState('')
+    // 밥약에서 이어 왔으면 밥약 식당 이름으로 시작한다(D-01)
+    const [label, setLabel] = useState(draft?.restaurantLabel ?? '')
+    // 밥약에서 고른 식당. 검색해서 다른 식당을 고르면 그쪽으로 바뀐다
+    const [meetingPlace, setMeetingPlace] = useState(draft?.restaurant ?? null)
     // 사진 위치 주변 목록에서 골랐다(검색어가 없어 나중에 이름을 다시 찾을 수 없다)
     const [pickedNearby, setPickedNearby] = useState(false)
     const showResults = (list: Place[]) => {
@@ -155,6 +158,7 @@ export function SearchRestaurantPage() {
         )
     }
     const handleSelectRestaurant = (restaurant: Place) => {
+        setMeetingPlace(null)
         selectedRef.current = restaurant
         setSelectedRestaurant(restaurant)
         // 카카오 이름·주소·좌표는 보내지 않는다. 장소 ID·링크와 사용자가 친 검색어, 사용자가 쓴 이름만(TimeToEat #485)
@@ -176,6 +180,12 @@ export function SearchRestaurantPage() {
 
     const { showBottomNav, hideBottomNav } = useBottomNav()
     useEffect(() => {
+        // 지난 글에서 고른 식당이 남지 않게 한다. 밥약 식당이 있으면 그것으로 시작한다
+        setRestaurant(
+            meetingPlace
+                ? { ...meetingPlace, label: label.trim() || undefined }
+                : null
+        )
         hideBottomNav()
         return () => {
             showBottomNav()
@@ -213,6 +223,21 @@ export function SearchRestaurantPage() {
                         {searchNotice}
                     </p>
                 )}
+                {meetingPlace && (
+                    <div className="w-full px-20">
+                        <div className="rounded-12 bg-primary-100 border-primary-main flex flex-col gap-4 border-1 p-16">
+                            <span className="text-caption-medium text-primary-700">
+                                밥약에서 고른 식당
+                            </span>
+                            <span className="text-body1-semibold break-keep text-black">
+                                {label.trim() || '밥약 식당'}
+                            </span>
+                            <span className="text-caption-medium text-gray-6 break-keep">
+                                다른 곳에서 먹었다면 위에서 검색해 골라 주세요.
+                            </span>
+                        </div>
+                    </div>
+                )}
                 {restaurants.map(restaurant => (
                     <RestaurantCard
                         key={restaurant.id}
@@ -227,7 +252,7 @@ export function SearchRestaurantPage() {
                     />
                 ))}
             </div>
-            {selectedRestaurant && (
+            {(selectedRestaurant || meetingPlace) && (
                 <div className="mt-16 mb-120 flex flex-col gap-6 px-20">
                     <label
                         htmlFor="article-restaurant-label"
@@ -257,7 +282,9 @@ export function SearchRestaurantPage() {
                 </div>
             )}
             <div className="inset-x-app fixed bottom-40 px-20">
-                <UploadButton hasRestaurant={Boolean(selectedRestaurant)} />
+                <UploadButton
+                    hasRestaurant={Boolean(selectedRestaurant || meetingPlace)}
+                />
             </div>
         </div>
     )
