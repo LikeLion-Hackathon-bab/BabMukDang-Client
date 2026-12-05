@@ -19,6 +19,7 @@ export default defineConfig({
             'src/apis/notification.readAll.test.ts',
             'src/contexts/SocketContext.test.tsx',
             'src/contexts/SocketContext.connectOnce.test.tsx',
+            'src/contexts/SocketContext.connection.test.tsx',
             'src/contexts/SocketContext.connect.test.tsx',
             'src/contexts/SocketContext.stageSeq.test.tsx',
             'src/components/features/onboarding/StageTimerBar.test.tsx',
