@@ -16,6 +16,12 @@ import { useNavigate } from 'react-router-dom'
 import { isAxiosError } from 'axios'
 import { useClaimChallengeReward, useMyChallenge } from '@/query/challengeQuery'
 import { weekRewardBox } from '@/lib/challengeReward'
+import {
+    CHALLENGE_PROOF_RULE,
+    CHALLENGE_RULE,
+    challengeStatusLine,
+    challengeStreak
+} from '@/lib/challengeStreak'
 
 export function ChallengePage() {
     const { setTitle, resetHeader } = useHeader()
@@ -54,9 +60,11 @@ export function ChallengePage() {
             }
         }
     )
-    // Spring week.completed: 오늘 포함 최근 7일 중 밥 인증(게시글)한 날 수
+    // 보상은 7일 연속이라 그림도 연속 일수로 보인다(E-16). 최근 7일 중 올린 날 수(completed)로 보이면
+    // 하루 빠진 뒤 6/7 에 멈춰도 이유를 알 수 없었다.
     const week = challenge?.data.week
-    const currentDay = Math.min(Math.max(week?.completed ?? 0, 0), 7)
+    const streak = challengeStreak(week?.days)
+    const currentDay = streak.streak
     const reward = weekRewardBox(challenge?.data, claimed)
     const challengDays: Record<number, React.ReactNode> = {
         0: <ChallengeDay0 className="h-full w-full max-w-800" />,
@@ -74,7 +82,9 @@ export function ChallengePage() {
             <div
                 className="flex w-full flex-col items-center justify-center"
                 aria-label={
-                    week ? `밥 인증 ${currentDay}/${week.goal}일` : undefined
+                    week
+                        ? `밥 인증 연속 ${currentDay}/${week.goal}일`
+                        : undefined
                 }>
                 {isError ? (
                     <button
@@ -88,7 +98,14 @@ export function ChallengePage() {
                         챌린지를 불러오는 중…
                     </span>
                 ) : (
-                    challengDays[currentDay]
+                    <>
+                        {challengDays[currentDay]}
+                        <p
+                            role="status"
+                            className="text-body1-semibold text-gray-8 mt-12 text-center break-keep">
+                            {challengeStatusLine(streak, reward.claimed)}
+                        </p>
+                    </>
                 )}
             </div>
             <div className="flex w-full flex-col items-center justify-center gap-20">
@@ -119,14 +136,21 @@ export function ChallengePage() {
 }
 const ChallengeHeader = () => {
     return (
-        <span className="text-title2-semibold">
-            <span className="text-primary-700">밥 인증 챌린지</span>
-            <span className="text-black">
-                를 완료하고
-                <br />
-                쿠폰 받아 가세요!
+        <div className="flex flex-col gap-8">
+            <span className="text-title2-semibold">
+                <span className="text-primary-700">밥 인증 챌린지</span>
+                <span className="text-black">
+                    를 완료하고
+                    <br />
+                    쿠폰 받아 가세요!
+                </span>
             </span>
-        </span>
+            {/* 규칙을 화면에 적는다(E-16). 연속·끊김·인정되는 글 */}
+            <ul className="text-caption-medium text-gray-6 flex list-disc flex-col gap-2 pl-16 break-keep">
+                <li>{CHALLENGE_RULE}</li>
+                <li>{CHALLENGE_PROOF_RULE}</li>
+            </ul>
+        </div>
     )
 }
 
