@@ -119,6 +119,9 @@
 body {
     font-family: var(--font-family-pretendard);
     overscroll-behavior-y: none;
+    /* 한글을 단어 중간에서 자르지 않는다. 띄어쓰기 없는 긴 글(주소·링크)은 넘칠 때만 아무 데서나 자른다(DS-3) */
+    word-break: keep-all;
+    overflow-wrap: break-word;
     /* ( 크롬, 사파리, 오페라, 엣지 ) 동작 */
     ::-webkit-scrollbar {
         display: none;
