@@ -75,3 +75,44 @@ describe('UploadPage 끼니 고르기(D-04)', () => {
         expect(useArticleStore.getState().mealTime).toBe('16:00:00')
     })
 })
+
+// D-01: 밥약에서 이어 왔을 때 안내 문구는 실제로 채운 것만 말한다
+describe('UploadPage 밥약 초안 안내(D-01)', () => {
+    const draft = {
+        taggedMemberIds: [2],
+        mealTime: '18:00:00',
+        restaurant: null
+    }
+    beforeEach(() => {
+        useArticleStore.setState({
+            image: new File(['x'], 'a.jpg', { type: 'image/jpeg' }),
+            mealTime: '',
+            visibility: 'FRIENDS'
+        })
+    })
+    afterEach(() => {
+        cleanup()
+        useArticleStore.setState({ draft: null })
+    })
+
+    it('태그한 친구가 있으면 친구와 끼니를 채웠다고 한다', () => {
+        useArticleStore.setState({ draft })
+        draw()
+        expect(
+            screen.getByText(
+                '함께 먹은 밥약의 친구와 끼니를 미리 채웠어요. 바꿔도 돼요.'
+            )
+        ).toBeTruthy()
+    })
+
+    it('태그할 친구가 없으면 끼니만 채웠다고 한다', () => {
+        useArticleStore.setState({ draft: { ...draft, taggedMemberIds: [] } })
+        draw()
+        expect(
+            screen.getByText(
+                '함께 먹은 밥약의 끼니를 미리 채웠어요. 바꿔도 돼요.'
+            )
+        ).toBeTruthy()
+        expect(screen.queryByText(/친구와 끼니를/)).toBeNull()
+    })
+})

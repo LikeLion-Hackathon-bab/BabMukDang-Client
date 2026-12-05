@@ -126,8 +126,9 @@ export function UploadPage() {
                 )}
                 {draft && !isPrivate && (
                     <p className="text-caption-medium text-gray-6 px-20 break-keep">
-                        함께 먹은 밥약의 친구와 끼니를 미리 채웠어요. 바꿔도
-                        돼요.
+                        {draft.taggedMemberIds.length > 0
+                            ? '함께 먹은 밥약의 친구와 끼니를 미리 채웠어요. 바꿔도 돼요.'
+                            : '함께 먹은 밥약의 끼니를 미리 채웠어요. 바꿔도 돼요.'}
                     </p>
                 )}
                 {isTagPickerOpen && !isPrivate && (
