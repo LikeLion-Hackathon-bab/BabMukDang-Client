@@ -71,7 +71,7 @@ export function FinishPage() {
                 <h1 className="text-title1-semibold motion-rise-in mb-32 text-center break-keep text-black">
                     약속이 확정되었어요!
                     <br />
-                    맛있는 하루되세요🎉
+                    맛있는 시간 보내세요🎉
                 </h1>
 
                 {friends.length > 0 && (

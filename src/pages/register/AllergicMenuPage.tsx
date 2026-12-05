@@ -253,8 +253,8 @@ export function AllergicMenuPage() {
             )}>
             <div className="flex flex-col gap-12 pt-24">
                 <h1 className="text-title2-semibold text-gray-8">
-                    알레르기나 못먹는 음식이 있다면 <br />
-                    골라주세요.
+                    알레르기나 못 먹는 음식이 있다면 <br />
+                    골라 주세요
                 </h1>
                 <p className="text-caption-medium text-gray-5">
                     개수 상관없이 눌러 주세요. <br />더 추가하고 싶은 음식이

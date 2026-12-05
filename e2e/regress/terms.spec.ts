@@ -52,7 +52,7 @@ test('필수 약관 미동의 회원은 약관 화면으로 가고, 필수만 �
     await page.getByRole('checkbox', { name: /개인정보 수집·이용/ }).check()
     await next.click()
     await page.waitForURL(url => url.pathname === '/onboarding')
-    await expect(page.getByText('프로필을 만들어주세요!')).toBeVisible()
+    await expect(page.getByText('프로필을 만들어 주세요!')).toBeVisible()
     expect(Object.fromEntries(posted.map(p => [p.type, p.agreed]))).toEqual({
         AGE_14: true,
         SERVICE: true,

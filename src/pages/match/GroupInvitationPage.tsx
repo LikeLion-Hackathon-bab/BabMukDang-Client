@@ -17,6 +17,7 @@ import {
     effectiveStatus,
     remainingText
 } from '@/components/features/matching/invitation/invitationStatus'
+import { buttonClass } from '@/components/shared/buttonStyle'
 
 // 서버(#399) 거절 사유는 해요체다. 403·404·409 만 그대로 보인다.
 const SHOWN_STATUS = [403, 404, 409]
@@ -245,7 +246,14 @@ export function GroupInvitationPage() {
                                     '확정하지 못했어요. 잠시 후 다시 시도해 주세요.'
                                 )
                             }
-                            className="rounded-12 bg-primary-500 text-title2-semibold min-h-48 text-white disabled:opacity-50">
+                            className={buttonClass({
+                                color: 'primary',
+                                size: 'lg',
+                                // 확정 중에는 색을 두고, 받은 사람이 없거나 취소가 도는 중이면 회색
+                                off:
+                                    !confirm.isPending &&
+                                    (pending || accepted === 0)
+                            })}>
                             {confirm.isPending
                                 ? '확정하는 중…'
                                 : `수락한 ${accepted}명으로 지금 확정하기`}
@@ -270,7 +278,10 @@ export function GroupInvitationPage() {
                             type="button"
                             disabled={entering}
                             onClick={() => enter(group)}
-                            className="rounded-12 bg-primary-500 text-title2-semibold min-h-48 text-white disabled:opacity-50">
+                            className={buttonClass({
+                                color: 'primary',
+                                size: 'lg'
+                            })}>
                             {entering ? '대기실 여는 중…' : '대기실 가기'}
                         </button>
                     ))}
@@ -280,7 +291,11 @@ export function GroupInvitationPage() {
                         disabled={pending}
                         aria-haspopup="dialog"
                         onClick={() => setAsking(true)}
-                        className="rounded-12 bg-gray-2 text-title2-semibold text-gray-6 min-h-48 disabled:opacity-50">
+                        className={buttonClass({
+                            color: 'weak',
+                            size: 'lg',
+                            off: pending && !cancel.isPending
+                        })}>
                         {cancel.isPending
                             ? '취소하는 중…'
                             : group.status === 'CONFIRMED'
@@ -342,13 +357,13 @@ function ConfirmCancel({
                 <button
                     type="button"
                     onClick={onClose}
-                    className="rounded-12 bg-gray-2 text-body1-semibold text-gray-6 min-h-48 flex-1">
+                    className={`flex-1 ${buttonClass({ color: 'weak', size: 'lg' })}`}>
                     그대로 두기
                 </button>
                 <button
                     type="button"
                     onClick={onConfirm}
-                    className="rounded-12 bg-primary-500 text-body1-semibold min-h-48 flex-1 text-white">
+                    className={`flex-1 ${buttonClass({ color: 'primary', size: 'lg' })}`}>
                     {confirmed ? '해산하기' : '초대 취소하기'}
                 </button>
             </div>

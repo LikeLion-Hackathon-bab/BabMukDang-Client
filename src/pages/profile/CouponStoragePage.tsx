@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
 
-import { BarcodeIcon, ChallengeFillIcon, EmptyViewIcon } from '@/assets/icons'
+import { BarcodeIcon, ChallengeFillIcon } from '@/assets/icons'
 
 import { useHeader } from '@/hooks'
 import {
@@ -21,6 +20,7 @@ import {
     CouponCardSkeleton,
     LoadingSkeleton
 } from '@/components/shared/Skeleton'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 // 승인 안내를 보여 주는 시간(이 뒤에 쿠폰이 '사용 완료' 탭으로 옮겨 감)
 const APPROVED_NOTICE_MS = 2500
@@ -121,26 +121,14 @@ export function CouponStoragePage() {
     )
 }
 
-// 피그마 2329:9647 쿠폰 보관함 빈 상태
+// 피그마 2329:9647 쿠폰 보관함 빈 상태. 공통 빈 화면 모양(DS-20)
 const CouponEmptyView = () => (
-    <div className="flex flex-col items-center gap-53 pt-150">
-        <div className="flex flex-col items-center gap-17">
-            <EmptyViewIcon />
-            <div className="flex flex-col items-center gap-6">
-                <span className="text-body1-semibold text-gray-8">
-                    쿠폰 보관함이 비어있어요.
-                </span>
-                <span className="text-caption-medium text-gray-5">
-                    밥 인증 챌린지를 통해 쿠폰 혜택을 받아봐요!
-                </span>
-            </div>
-        </div>
-        <Link
-            to="/challenge"
-            className="bg-gray-7 text-body1-semibold flex w-280 items-center justify-center rounded-full py-12 text-white">
-            챌린지로 바로 가기
-        </Link>
-    </div>
+    <EmptyState
+        className="pt-150"
+        title="아직 받은 쿠폰이 없어요"
+        description="밥 인증 7일 챌린지를 채우면 쿠폰을 받아요."
+        action={{ label: '챌린지 보러 가기', to: '/challenge' }}
+    />
 )
 
 const CouponCard = ({

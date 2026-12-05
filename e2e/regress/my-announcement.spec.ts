@@ -38,7 +38,7 @@ test('C-F30 좁은 화면에서 참여자 10명, 긴 메시지: 겹침 없이 �
 
     const close = page.getByRole('button', { name: '지금 마감하기' })
     await expect(close).toBeVisible()
-    const list = page.getByRole('group', { name: '함께 하는 친구' })
+    const list = page.getByRole('group', { name: '함께하는 친구' })
     await expect(list.getByRole('listitem')).toHaveCount(NAMES.length)
 
     // 카드(목록을 감싼 상자)와 마감 버튼이 겹치지 않는다
