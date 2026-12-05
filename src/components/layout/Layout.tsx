@@ -31,6 +31,7 @@ import {
 } from '@/lib/termsGuard'
 import { sessionRestoreNotice } from '@/lib/sessionNotice'
 import { rememberResumeFrom, takeResumePath } from '@/lib/resumeAfterLogin'
+import { isInviteLandingPath } from '@/lib/inviteLanding'
 import { useRouteEnter } from '@/hooks/useRouteEnter'
 import { hidesBottomNav, hidesHeader } from './navRules'
 import { RouteFallback } from './RouteFallback'
@@ -80,6 +81,8 @@ export function Layout() {
             .catch(e => {
                 // 약관 보기는 로그인 전에도 연다(로그인 화면의 약관 링크).
                 if (isPublicTermsPath(window.location.pathname)) return
+                // 초대 링크 도착 화면은 로그인 전에 누가 초대했는지 먼저 보여 준다(A-08). 로그인 버튼이 그 화면에 있다
+                if (isInviteLandingPath(window.location.pathname)) return
                 // 쿼리를 유지한다: Spring이 로그인 실패를 /?error=social_login_failed 처럼 알려 주므로(N4)
                 // 쿼리를 버리면 로그인 화면이 실패 안내를 띄우지 못한다.
                 // 연결·서버 문제면 로그인이 풀린 게 아니므로 그 이유를 함께 넘긴다(CE-34).
