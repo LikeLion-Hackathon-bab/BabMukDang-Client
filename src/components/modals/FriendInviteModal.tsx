@@ -1,5 +1,5 @@
 import { parseServerTime } from '@/lib/serverTime'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useSheetDragClose } from '@/hooks/useSheetDragClose'
 import { COLORS } from '@/constants/colors'
 import { Share2 } from 'lucide-react'
@@ -19,6 +19,9 @@ import {
     useReferralStatus
 } from '@/query/referralQuery'
 import { invitedStatusLabel, inviteeStatusLabel } from '@/lib/referralStatus'
+
+// 받은 코드를 다시 확인하지 않고 쓰는 시간
+const FRESH_MS = 30 * 1000
 
 export function FriendInviteModal({
     id,
@@ -50,17 +53,22 @@ function FriendInviteModalContent({
     const [message, setMessage] = useState('')
     // 클립보드를 못 쓰면 링크를 직접 보여 주고 길게 눌러 복사하게 한다(CE-28).
     const [fallbackUrl, setFallbackUrl] = useState('')
-    const [invite, setInvite] = useState<{ code: string; link: string }>()
+    // 서버에서 받은 쓸 수 있는 코드와 받은 시각. 초대 코드는 한 명만 쓸 수 있다(이미 쓰이면 CODE_ALREADY_USED)
+    const [invite, setInvite] = useState<{
+        code: string
+        link: string
+        at: number
+    }>()
     const [codeInput, setCodeInput] = useState(
         () => readPendingReferralCode() ?? ''
     )
     const [redeemMessage, setRedeemMessage] = useState('')
+    const { data: referrals } = useMyReferrals()
     const {
-        data: referrals,
-        isError: referralsError,
-        refetch: refetchReferrals
-    } = useMyReferrals()
-    const { mutateAsync: ensureReferral, isPending } = useEnsureReferral()
+        mutateAsync: ensureReferral,
+        isPending,
+        isError: ensureError
+    } = useEnsureReferral()
     // 등록을 한 번만 보내기 위한 표시. isPending 은 다음 렌더에야 바뀌어서 같은 순간 두 번 누르면
     // 둘 다 나가고, 뒤 요청의 "이미 사용된 초대 코드예요."가 성공 안내를 덮었다(G1-06).
     const redeemingRef = useRef(false)
@@ -79,10 +87,14 @@ function FriendInviteModalContent({
         },
         message => {
             redeemingRef.current = false
+            // 링크로 받아 둔 코드는 한 번만 자동으로 등록해 본다(열 때마다 같은 실패를 보이지 않게)
+            clearPendingReferralCode()
             setRedeemMessage(message)
         }
     )
-    // 이미 만든 코드가 있으면 바로 보여준다(미사용·미만료, 최근 생성 순).
+    const redeemRef = useRef(redeem)
+    redeemRef.current = redeem
+    // 받기 전에는 목록에 있던 코드(미사용·미만료, 최근 생성 순)를 먼저 보여 준다.
     const now = Date.now()
     const existing = referrals?.data.find(
         item => !item.used && parseServerTime(item.expiresAt).getTime() > now
@@ -93,17 +105,63 @@ function FriendInviteModalContent({
             ? { code: existing.code, link: inviteLinkOf(existing.code) }
             : undefined)
 
-    // 추천 코드가 담긴 링크(Spring POST /api/v1/referrals)를 준비한다.
-    const getLink = async () => {
-        if (shown) return shown.link
+    // 시트를 열면 쓸 수 있는 코드를 받는다. 없으면 서버가 새로 만든다(A-10: '내 초대 코드'가 '-'로 비어 있었다)
+    const inviteRef = useRef(invite)
+    inviteRef.current = invite
+    const prepare = async () => {
         const next = await ensureReferral()
-        setInvite(next)
-        return next.link
+        const fresh = { ...next, at: Date.now() }
+        inviteRef.current = fresh
+        setInvite(fresh)
+        return fresh
+    }
+    const prepareRef = useRef(prepare)
+    prepareRef.current = prepare
+    // 시트 내용은 닫혀 있어도 그려져 있다. 실제로 열릴 때(popover toggle)만 받는다
+    useEffect(() => {
+        const el = sheetRef.current?.closest('[popover]')
+        if (!el) return
+        const onOpen = () => {
+            // 로그인한 채 친구가 보낸 초대 링크를 열었으면 그 코드를 바로 등록한다(E-03).
+            // 가입 때 쓴 링크가 이미 쓰였던 사람도 새 링크만 받으면 친구로 이어진다
+            const pending = readPendingReferralCode()
+            if (pending && !redeemingRef.current) {
+                setCodeInput(pending)
+                redeemingRef.current = true
+                redeemRef.current(pending)
+            }
+            const current = inviteRef.current
+            if (current && Date.now() - current.at < FRESH_MS) return
+            prepareRef.current().catch(() => {
+                // 아래 '내 초대 코드' 칸에 다시 받기 버튼이 보인다
+            })
+        }
+        const onToggle = (e: Event) => {
+            if ((e as ToggleEvent).newState === 'open') onOpen()
+        }
+        el.addEventListener('toggle', onToggle)
+        if (el.matches(':popover-open')) onOpen()
+        return () => el.removeEventListener('toggle', onToggle)
+    }, [])
+
+    // 복사·공유할 링크(E-03). 방금 받은 코드는 그대로 쓰고, 시간이 지났으면 다시 받아 본다.
+    // 그사이 친구가 그 링크로 가입했으면 새 코드가 온다. 누를 때마다 서버에 묻지 않는 것은
+    // 기다리는 사이 브라우저가 복사·공유를 사용자 동작이 아니라고 막을 수 있어서다.
+    const getLink = async (): Promise<{ link: string; renewed: boolean }> => {
+        if (invite && Date.now() - invite.at < FRESH_MS)
+            return { link: invite.link, renewed: false }
+        const before = shown?.code
+        const next = await prepare()
+        return {
+            link: next.link,
+            renewed: Boolean(before && before !== next.code)
+        }
     }
     const copyLink = async () => {
         let url: string
+        let renewed = false
         try {
-            url = await getLink()
+            ;({ link: url, renewed } = await getLink())
         } catch {
             setFallbackUrl('')
             setMessage('초대 링크를 만들지 못했어요. 다시 시도해 주세요.')
@@ -112,7 +170,11 @@ function FriendInviteModalContent({
         try {
             await navigator.clipboard.writeText(url)
             setFallbackUrl('')
-            setMessage('초대 링크를 복사했어요.')
+            setMessage(
+                renewed
+                    ? '앞 링크로 친구가 가입해서 새 초대 링크를 복사했어요.'
+                    : '초대 링크를 복사했어요.'
+            )
         } catch {
             setFallbackUrl(url)
             setMessage(
@@ -121,17 +183,21 @@ function FriendInviteModalContent({
         }
     }
     const canShare =
-        typeof navigator !== 'undefined' && typeof navigator.share === 'function'
+        typeof navigator !== 'undefined' &&
+        typeof navigator.share === 'function'
     const share = async () => {
         if (!navigator.share) return copyLink()
         let url: string
+        let renewed = false
         try {
-            url = await getLink()
+            ;({ link: url, renewed } = await getLink())
         } catch {
             setFallbackUrl('')
             setMessage('초대 링크를 만들지 못했어요. 다시 시도해 주세요.')
             return
         }
+        if (renewed)
+            setMessage('앞 링크로 친구가 가입해서 새 초대 링크를 보냈어요.')
         try {
             await navigator.share({ title: '밥먹댕', url })
         } catch (error) {
@@ -195,6 +261,11 @@ function FriendInviteModalContent({
                                     onClick={isPending ? undefined : share}
                                 />
                             )}
+                            {/* 초대 코드는 한 명만 쓸 수 있다. 같은 링크를 여러 친구에게 보내면 두 번째부터 등록이 안 됐다(E-03) */}
+                            <p className="text-caption-medium text-gray-6 text-center break-keep">
+                                링크 하나로 한 명이 가입할 수 있어요. 친구가
+                                가입하면 다음 복사 때 새 링크가 나와요.
+                            </p>
                             <p role="status">{message}</p>
                             {fallbackUrl && (
                                 <p className="text-body2-medium text-gray-7 break-all select-all">
@@ -207,19 +278,19 @@ function FriendInviteModalContent({
                             <span className="text-body2-semibold text-gray-8">
                                 내 초대 코드
                             </span>
-                            {!shown && referralsError ? (
-                                // 코드를 못 불러온 것을 '-'(코드 없음)와 구별한다(CE-28).
+                            {!shown && ensureError && !isPending ? (
+                                // 코드를 못 받은 것을 빈 값과 구별한다(CE-28)
                                 <button
                                     type="button"
                                     className="text-body2-medium text-gray-6 min-h-44"
-                                    onClick={() => refetchReferrals()}>
-                                    코드를 불러오지 못했어요. 다시 불러오기
+                                    onClick={() => prepare().catch(() => {})}>
+                                    코드를 받지 못했어요. 다시 받기
                                 </button>
                             ) : (
                                 <span
                                     className="text-body1-semibold text-primary-700"
                                     aria-label="내 초대 코드 값">
-                                    {shown?.code ?? '-'}
+                                    {shown?.code ?? '받는 중…'}
                                 </span>
                             )}
                         </div>
