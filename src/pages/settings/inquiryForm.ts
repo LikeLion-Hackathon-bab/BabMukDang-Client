@@ -42,3 +42,27 @@ export function inquiryErrors(
     }
     return errors
 }
+
+// 운영 조치 이의 제기(E-05). 숨김 알림이 /settings/inquiries/new?appeal=article-8 로 연다.
+// 모양이 맞을 때만 문의 종류·제목·내용 첫 줄을 미리 채운다. 이유는 쓴 사람이 적는다.
+export interface InquiryAppeal {
+    kind: 'article' | 'comment'
+    id: number
+}
+
+export function parseAppeal(value: string | null): InquiryAppeal | null {
+    const m = /^(article|comment)-([1-9]\d{0,17})$/.exec(value ?? '')
+    if (!m) return null
+    return { kind: m[1] as InquiryAppeal['kind'], id: Number(m[2]) }
+}
+
+export function appealDraft(appeal: InquiryAppeal): InquiryDraft {
+    const what = appeal.kind === 'article' ? '글' : '댓글'
+    return {
+        category: 'ETC',
+        title: `숨겨진 ${what} 이의 제기`,
+        content: `숨겨진 ${what}(번호 ${appeal.id})에 이의가 있어요.\n이유: `,
+        wantsEmail: false,
+        replyEmail: ''
+    }
+}

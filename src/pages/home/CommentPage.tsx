@@ -197,7 +197,8 @@ export function CommentPage() {
                     <p
                         role="alert"
                         className="text-body2-medium text-gray-6">
-                        게시물을 찾을 수 없어요. 삭제됐을 수 있어요.
+                        게시물을 찾을 수 없어요. 삭제됐거나 운영정책에 따라
+                        숨겨졌을 수 있어요.
                     </p>
                     <Link
                         to="/"
