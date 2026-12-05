@@ -384,7 +384,7 @@ export function MenuRecommendPage() {
                     className={`rounded-12 text-body2-semibold min-h-44 flex-1 px-12 py-10 disabled:opacity-50 ${
                         isSelected
                             ? 'bg-primary-main text-white'
-                            : 'border-primary-main text-primary-main border bg-white'
+                            : 'border-primary-main text-primary-700 border bg-white'
                     }`}>
                     {isSelected ? '골랐어요' : '이걸로 할래요'}
                 </button>
@@ -436,7 +436,7 @@ export function MenuRecommendPage() {
                 {first && basis.askTaste && (
                     <button
                         type="button"
-                        className="text-caption-medium text-primary-main self-start py-8 underline"
+                        className="text-caption-medium text-primary-700 self-start py-8 underline"
                         onClick={() => navigate('/profile-edit')}>
                         음식 취향 등록하기
                     </button>
@@ -460,7 +460,7 @@ export function MenuRecommendPage() {
                             key={mode}
                             className={`rounded-12 text-body2-semibold has-[:focus-visible]:outline-primary-main flex min-h-44 cursor-pointer items-center justify-center border px-8 text-center has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${
                                 recentMode === mode
-                                    ? 'border-primary-main bg-primary-100 text-primary-main'
+                                    ? 'border-primary-main bg-primary-100 text-primary-700'
                                     : 'border-gray-2 text-gray-6 bg-white'
                             }`}>
                             <input

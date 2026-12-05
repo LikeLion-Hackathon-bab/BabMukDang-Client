@@ -61,7 +61,7 @@ export class ErrorBoundary extends Component<
                     <button
                         type="button"
                         onClick={this.handleReload}
-                        className="rounded-12 bg-primary-500 flex w-full items-center justify-center py-14">
+                        className="rounded-12 bg-primary-700 flex w-full items-center justify-center py-14">
                         <span className="text-title2-semibold text-white">
                             새로고침하기
                         </span>

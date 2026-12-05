@@ -352,7 +352,7 @@ export function ProfileEditPage() {
         setRightElement(
             <button
                 type="button"
-                className="text-body1-semibold text-primary-500 min-h-44 min-w-44"
+                className="text-body1-semibold text-primary-700 min-h-44 min-w-44"
                 onClick={() => saveRef.current()}>
                 저장
             </button>
