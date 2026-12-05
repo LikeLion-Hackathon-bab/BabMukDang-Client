@@ -67,3 +67,32 @@ describe('upcomingMeeting: 내림차순 목록에서 가장 가까운 예정 약
         expect(upcomingMeeting([])).toBeUndefined()
     })
 })
+
+describe('meetingHeaderTitle (DS-22)', async () => {
+    const { meetingHeaderTitle } = await import('./meetingStep')
+    // 2026-12-05 12:00 KST
+    const now = new Date('2026-12-05T03:00:00Z')
+    it('오늘·내일·그 밖을 나눈다', () => {
+        expect(
+            meetingHeaderTitle(
+                { isCompleted: false, time: '12월 5일 18:00' },
+                now
+            )
+        ).toBe('오늘 밥약이 있어요')
+        expect(
+            meetingHeaderTitle(
+                { isCompleted: false, time: '12월 6일 09:00' },
+                now
+            )
+        ).toBe('내일 밥약이 있어요')
+        expect(
+            meetingHeaderTitle(
+                { isCompleted: false, time: '1월 2일 13:00' },
+                now
+            )
+        ).toBe('다가오는 밥약이에요')
+        expect(meetingHeaderTitle({ isCompleted: false, time: '' }, now)).toBe(
+            '다가오는 밥약이에요'
+        )
+    })
+})

@@ -41,7 +41,7 @@ test('알레르기 화면에서 고른 항목은 앞 화면에 다녀와도 남�
     ).toBeVisible()
     await page.getByRole('button', { name: '다음' }).click()
     await expect(
-        page.getByRole('heading', { name: /알레르기나 못먹는 음식/ })
+        page.getByRole('heading', { name: /알레르기나 못 먹는 음식/ })
     ).toBeVisible()
 
     await page.getByRole('button', { name: '견과류', exact: true }).click()
@@ -54,7 +54,7 @@ test('알레르기 화면에서 고른 항목은 앞 화면에 다녀와도 남�
     ).toBeVisible()
     await page.getByRole('button', { name: '다음' }).click()
     await expect(
-        page.getByRole('heading', { name: /알레르기나 못먹는 음식/ })
+        page.getByRole('heading', { name: /알레르기나 못 먹는 음식/ })
     ).toBeVisible()
 
     await expect(

@@ -7,6 +7,7 @@ import { useAuthStore } from '@/store'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { isChatPayload } from '@/lib/roomNotice'
 import { displayName } from '@/lib/roomPeople'
+import { useVisualViewportBox } from '@/hooks/useVisualViewportBox'
 import {
     ACK_TIMEOUT_MS,
     MAX_ATTEMPTS,
@@ -44,6 +45,7 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
     const sheetRef = useRef<HTMLDivElement>(null)
     // 열면 닫기 버튼으로 초점, Tab은 시트 안에서만, Esc로 닫고 채팅 열기 버튼으로 초점 복귀
     useDialogFocus(sheetRef, isOpen, onClose)
+    const keyboardBox = useVisualViewportBox(isOpen)
 
     const inputRef = useCallback(
         (node: HTMLInputElement | null) => {
@@ -128,6 +130,9 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
 
     // Enter 키로 메시지 전송
     const handleKeyPress = (e: React.KeyboardEvent) => {
+        // 한글 조합 중 Enter 는 마지막 글자를 확정하는 키다. 여기서 보내면 그 글자가 한 번 더 간다(AX-01)
+        const native = e.nativeEvent as KeyboardEvent
+        if (native.isComposing || e.keyCode === 229) return
         if (e.key === 'Enter' && !e.shiftKey) {
             e.preventDefault()
             handleSendMessage()
@@ -234,6 +239,16 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
     return (
         <div
             className="chat-overlay bg-opacity-40 fixed inset-0 z-1000 flex items-end justify-center bg-black/20"
+            // 키보드가 올라오면 보이는 영역에 맞춘다. 입력칸이 키보드 뒤로 가거나 시트 머리가 잘리지 않게(AX-05)
+            style={
+                keyboardBox
+                    ? {
+                          top: keyboardBox.top,
+                          height: keyboardBox.height,
+                          bottom: 'auto'
+                      }
+                    : undefined
+            }
             onClick={e => {
                 if (e.target === e.currentTarget) onClose()
             }}>
@@ -243,6 +258,13 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
                 aria-modal="true"
                 aria-labelledby="chat-modal-title"
                 tabIndex={-1}
+                style={
+                    keyboardBox
+                        ? {
+                              height: `min(80dvh, ${Math.max(keyboardBox.height - 24, 200)}px)`
+                          }
+                        : undefined
+                }
                 className="chat-sheet shadow-drop-1 rounded-t-16 w-app absolute bottom-0 flex h-[80dvh] flex-col">
                 <ChatHeader onClose={onClose} />
                 {/* 메시지 영역 */}
@@ -288,8 +310,10 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
                     <div ref={messagesEndRef} />
                 </div>
 
-                {/* 입력 영역 */}
-                <div className="absolute right-0 bottom-40 left-0 px-20">
+                {/* 입력 영역. 키보드가 올라와 있으면 홈 막대 여백이 필요 없어 키보드 바로 위에 붙인다 */}
+                <div
+                    className="absolute right-0 bottom-40 left-0 px-20"
+                    style={keyboardBox ? { bottom: 12 } : undefined}>
                     <ChatInput
                         inputRef={
                             inputRef as unknown as React.RefObject<HTMLInputElement>

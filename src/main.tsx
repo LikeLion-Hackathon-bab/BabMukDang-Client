@@ -4,11 +4,24 @@ import './main.css'
 import App from './App'
 import { ErrorBoundary } from './components/shared/ErrorBoundary'
 import { skipLeaveWarning } from './lib/leaveWarning'
+import { isPreloadingPages } from './lib/lazyPage'
+import { appUpdate } from './lib/appUpdate'
+import { OfflineNotice } from './components/shared/OfflineNotice'
+import { setupNetworkStatus } from './lib/networkStatus'
+
+// 첫 쿼리가 나가기 전에 연결 상태를 맞춘다(PW-04)
+setupNetworkStatus()
 
 // 새 배포 뒤 열려 있던 탭이 옛 청크(지연 로딩 페이지)를 요청하다 404가 나면 새 index.html을 받도록
 // 한 번만 새로고침한다. 10초 안에 또 실패하면 새로고침하지 않고 ErrorBoundary로 넘긴다(무한 반복 방지).
 const PRELOAD_RELOAD_KEY = 'vite-preload-reloaded-at'
 window.addEventListener('vite:preloadError', event => {
+    // 탭 화면을 미리 받다 난 실패(PF-04)는 새로고침하지 않는다. 사용자가 누른 것이 아니라서
+    // 글쓰기 중이던 내용이 사라질 수 있다. 새 버전 표시만 켜서 다음 탭 이동 때 새로고침하게 한다.
+    if (isPreloadingPages()) {
+        appUpdate.ready = true
+        return
+    }
     let last = 0
     try {
         last = Number(sessionStorage.getItem(PRELOAD_RELOAD_KEY)) || 0
@@ -33,5 +46,6 @@ document.addEventListener('touchstart', () => {}, { passive: true })
 createRoot(document.getElementById('root')!).render(
     <ErrorBoundary>
         <App />
+        <OfflineNotice />
     </ErrorBoundary>
 )

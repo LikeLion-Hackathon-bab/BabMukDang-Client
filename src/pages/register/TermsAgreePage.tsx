@@ -13,6 +13,7 @@ import {
 import { findAgreement, marketingResultNotice } from '@/lib/termsGuard'
 import { cn } from '@/lib/utils'
 import { REGISTER_SCREEN } from './registerScreen'
+import { BUTTON_OFF } from '@/components/shared/buttonStyle'
 
 // 가입 첫 단계(S03). 필수 항목만 골라도 다음으로 갈 수 있고, 선택 항목은 거부해도 된다.
 // 이미 가입한 회원도 필수 약관이 바뀌면 여기로 온다(바뀐 항목만 비어 있다).
@@ -42,9 +43,9 @@ export function TermsAgreePage() {
     const { mutate, isPending } = useSaveAgreements(saved => {
         const marketing = findAgreement(saved, 'MARKETING')
         const before = findAgreement(status, 'MARKETING')
-        // 광고성 정보 수신은 동의·철회 결과와 날짜를 알린다(정보통신망법 제50조).
+        // 광고성 정보 수신은 동의·거부·철회 결과와 날짜를 알린다(정보통신망법 제50조).
         if (marketing && marketing.changedAt !== before?.changedAt) {
-            const notice = marketingResultNotice(marketing)
+            const notice = marketingResultNotice(marketing, before)
             if (notice) showNotice(notice)
         }
         navigate(from && from !== location.pathname ? from : '/onboarding', {
@@ -221,7 +222,10 @@ export function TermsAgreePage() {
                         !requiredOk || isPending || reloading || undefined
                     }
                     aria-busy={isPending || undefined}
-                    className="rounded-30 bg-gray-7 text-body1-semibold flex items-center gap-10 px-16 py-12 text-white aria-disabled:opacity-60">
+                    // 필수 동의 전에는 고정 회색, 보내는 중에는 색을 둔다(DS-19)
+                    className={`text-body1-semibold flex items-center gap-10 rounded-full px-16 py-12 ${
+                        !requiredOk ? BUTTON_OFF : 'bg-gray-7 text-white'
+                    }`}>
                     동의하고 시작하기
                 </button>
             </div>

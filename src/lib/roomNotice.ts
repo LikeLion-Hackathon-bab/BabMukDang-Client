@@ -56,12 +56,39 @@ const pick = (table: Record<string, string>, data: Payload) =>
 // 동점 다시 투표 안내. 토스트는 아래 목록 이름을 가려서 타이머 아래 줄(배너)로 보인다(C-RM2)
 export const TIE_BANNER_COPY =
     '동점이에요! 채팅으로 이야기 나눈 뒤 다시 골라 주세요.'
-export const stageBannerOf = (data: Payload): string | null =>
-    data?.reason === 'tie' ? TIE_BANNER_COPY : null
+// 한 번 다시 골라도 못 정하면 서버가 자동으로 정한다(Socket #187). 다시 고르기 안내에 덧붙인다
+export const AUTO_DECIDE_HINT = '이번에도 정해지지 않으면 자동으로 정해요.'
+type StagePayload =
+    | (NonNullable<Payload> & { autoDecideNext?: unknown; decidedBy?: unknown })
+    | null
+    | undefined
+const withHint = (copy: string | null, data: StagePayload) =>
+    copy && data?.autoDecideNext === true ? `${copy} ${AUTO_DECIDE_HINT}` : copy
 
-// stage-changed: 다시 고르기(reason)일 때만 안내. 보통 전환은 null
-export const stageRetryNotice = (data: Payload): string | null =>
-    pick(STAGE_RETRY_COPY, data)
+// 자동으로 정했을 때 다음 단계 동안 보일 안내. 서버 문구에 정한 값이 들어 있어 그것을 먼저 쓴다
+const DECIDED_COPY: Record<string, string> = {
+    'tie-random': '동점이라 동점 후보 중 하나로 정했어요.',
+    'no-vote-default': '아무도 고르지 않아서 기본값으로 정했어요.',
+    'most-available': '모두 되는 때가 없어서 가장 많이 되는 때로 정했어요.'
+}
+export const stageDecidedBanner = (data: StagePayload): string | null =>
+    typeof data?.decidedBy === 'string'
+        ? text(data?.message) || DECIDED_COPY[data.decidedBy] || null
+        : null
+
+export const stageBannerOf = (data: StagePayload): string | null =>
+    data?.reason === 'tie'
+        ? withHint(TIE_BANNER_COPY, data)
+        : stageDecidedBanner(data)
+
+// stage-changed: 다시 고르기(reason)일 때만 안내. 보통 전환은 null.
+// 자동 결정 예고는 Client 문구에만 덧붙인다. 표에 없는 reason 이라 서버 문구를 쓸 때는 그대로 둔다
+export const stageRetryNotice = (data: StagePayload): string | null => {
+    if (typeof data?.decidedBy === 'string') return null
+    const copy =
+        typeof data?.reason === 'string' ? STAGE_RETRY_COPY[data.reason] : ''
+    return copy ? withHint(copy, data) : text(data?.message)
+}
 
 // action-rejected. 식당 검색 실패는 식당 화면이 안내와 '다시 검색하기'를 보여 주므로
 // 그 단계에서는 토스트를 띄우지 않는다(CE-06). 소켓 처리 오류는 채팅이면 채팅 문구.
