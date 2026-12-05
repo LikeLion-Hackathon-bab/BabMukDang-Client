@@ -80,6 +80,11 @@ export function KebabButton({
                                 // 캐러셀 카드처럼 누름을 받는 부모로 올라가지 않게 한다
                                 e.stopPropagation()
                                 setOpen(false)
+                                // 메뉴 항목은 곧 사라지므로 초점을 ⋮ 버튼에 먼저 돌려 둔다. 그래야 이어서 뜬 확인창이
+                                // 닫힐 때 초점이 ⋮ 로 돌아온다(DS-25)
+                                buttonRef.current?.focus({
+                                    preventScroll: true
+                                })
                                 item.onSelect()
                             }}
                             className={`text-body2-medium flex min-h-44 items-center text-left text-nowrap ${

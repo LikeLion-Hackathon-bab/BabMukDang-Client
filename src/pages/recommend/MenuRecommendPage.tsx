@@ -434,9 +434,8 @@ export function MenuRecommendPage() {
                     <p
                         role="note"
                         className="text-caption-medium text-gray-6 rounded-12 bg-white px-12 py-8">
-                        등록한 알레르기 재료가 든 메뉴는 뺐어요. 재료는 메뉴
-                        이름으로 추정한 거라 식당마다 다를 수 있으니, 주문 전에
-                        꼭 확인해 주세요.
+                        메뉴 이름으로 재료를 짐작해 알레르기 메뉴를 뺐어요.
+                        식당마다 재료가 다르니 주문 전에 꼭 확인해 주세요.
                     </p>
                 )}
                 {first && basis.askTaste && (
@@ -688,7 +687,7 @@ export function MenuRecommendPage() {
                                 onClick={() => sendRating(type)}
                                 className={`rounded-12 text-body2-semibold flex min-h-44 items-center justify-center border px-12 py-10 disabled:opacity-50 ${
                                     local.rating === type
-                                        ? 'border-primary-main bg-primary-100 text-primary-main'
+                                        ? 'border-primary-main bg-primary-100 text-primary-700'
                                         : 'border-gray-2 text-gray-7 bg-white'
                                 }`}>
                                 {text}
