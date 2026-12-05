@@ -82,7 +82,7 @@ export function RestaurantCard({
                             className={`relative z-10 -my-10 -mr-8 -ml-10 flex size-44 shrink-0 items-center justify-center`}>
                             <span
                                 aria-hidden="true"
-                                className={`flex size-24 items-center justify-center rounded-full text-[12px] leading-none font-semibold ${selected ? 'bg-primary-main text-white' : active ? 'bg-gray-8 text-white' : 'border-gray-3 text-gray-7 border bg-white'}`}>
+                                className={`flex size-24 items-center justify-center rounded-full text-[12px] leading-none font-semibold ${selected ? 'bg-primary-700 text-white' : active ? 'bg-gray-8 text-white' : 'border-gray-3 text-gray-7 border bg-white'}`}>
                                 {order}
                             </span>
                         </button>

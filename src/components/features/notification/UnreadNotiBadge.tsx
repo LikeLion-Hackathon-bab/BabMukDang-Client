@@ -5,7 +5,7 @@ export function UnreadNotiBadge({ count }: { count: number }) {
     return (
         <span
             aria-hidden="true"
-            className="bg-primary-main text-caption-medium absolute -top-4 -right-6 flex h-16 min-w-16 items-center justify-center rounded-full px-4 leading-none text-white">
+            className="bg-primary-700 text-caption-medium absolute -top-4 -right-6 flex h-16 min-w-16 items-center justify-center rounded-full px-4 leading-none text-white">
             {count > 99 ? '99+' : count}
         </span>
     )

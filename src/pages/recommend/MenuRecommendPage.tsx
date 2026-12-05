@@ -383,7 +383,7 @@ export function MenuRecommendPage() {
                     onClick={() => choose(item)}
                     className={`rounded-12 text-body2-semibold min-h-44 flex-1 px-12 py-10 disabled:opacity-50 ${
                         isSelected
-                            ? 'bg-primary-main text-white'
+                            ? 'bg-primary-700 text-white'
                             : 'border-primary-main text-primary-700 border bg-white'
                     }`}>
                     {isSelected ? '골랐어요' : '이걸로 할래요'}
