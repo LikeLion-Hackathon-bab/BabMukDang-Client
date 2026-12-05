@@ -11,7 +11,10 @@ const pending = vi.hoisted(() => ({
     exif: () => Promise.resolve({}) as Promise<object>
 }))
 
-vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
+vi.mock('react-router-dom', async (importOriginal) => ({
+    ...(await importOriginal<typeof import('react-router-dom')>()),
+    useNavigate: () => vi.fn()
+}))
 vi.mock('@tanstack/react-query', () => ({
     useQueryClient: () => ({ invalidateQueries: vi.fn() })
 }))
