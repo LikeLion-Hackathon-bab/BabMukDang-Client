@@ -81,6 +81,11 @@ describe('isFoodCategory', () => {
         for (const name of ['blank', 'Test', '식별 불가', '숟가락', '  '])
             expect(isFoodCategory(c('1', name))).toBe(false)
     })
+    it('이름이 숫자뿐이면(라벨 대신 코드) 뺀다', () => {
+        expect(isFoodCategory(c('01012005', '01012005'))).toBe(false)
+        expect(isFoodCategory(c('01012006', ' 0101 2006 '))).toBe(false)
+        expect(isFoodCategory(c('11011003', '7첩반상'))).toBe(true)
+    })
     it('보통 메뉴는 남긴다', () => {
         expect(isFoodCategory(c('11011001', '김치찌개'))).toBe(true)
     })

@@ -7,8 +7,10 @@ import { useDecideJoinRequest, useGetJoinRequests } from '@/query'
 import { springReasonCopy } from '@/lib/serverCopy'
 import { ProfileDefaultIcon } from '@/assets/icons'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { joinRequestSummary } from './joinRequestSummary'
 
 // E2E-12 승인제 공고의 참가 신청 목록(작성자만). 승인하면 인원에 들어가고, 거절하면 신청자에게 알림이 간다.
+// 고르기 쉽게 이름 아래에 지난 밥약 수와 소개를, 친구면 '친구' 표시를 보인다(N-B7). 모두 프로필에 이미 공개된 정보다.
 export function JoinRequestList({
     announcement
 }: {
@@ -85,6 +87,7 @@ export function JoinRequestList({
                     {list.map(r => {
                         const busy =
                             isPending && variables?.requestId === r.requestId
+                        const summary = joinRequestSummary(r)
                         return (
                             <li
                                 key={r.requestId}
@@ -93,13 +96,25 @@ export function JoinRequestList({
                                     <img
                                         src={r.profileImageUrl}
                                         alt=""
-                                        className="size-24 shrink-0 rounded-full"
+                                        className="size-32 shrink-0 rounded-full"
                                     />
                                 ) : (
-                                    <ProfileDefaultIcon className="size-24 shrink-0" />
+                                    <ProfileDefaultIcon className="size-32 shrink-0" />
                                 )}
-                                <span className="text-body2-medium min-w-0 flex-1 break-words break-keep">
-                                    {r.name}
+                                <span className="flex min-w-0 flex-1 flex-col">
+                                    <span className="text-body2-medium flex items-center gap-4 break-words break-keep">
+                                        {r.name}
+                                        {r.friend && (
+                                            <span className="text-caption-medium text-primary-700 bg-primary-100 shrink-0 rounded-full px-6 py-1">
+                                                친구
+                                            </span>
+                                        )}
+                                    </span>
+                                    {summary && (
+                                        <span className="text-caption-medium text-gray-6 line-clamp-2 break-words break-keep">
+                                            {summary}
+                                        </span>
+                                    )}
                                 </span>
                                 <button
                                     type="button"

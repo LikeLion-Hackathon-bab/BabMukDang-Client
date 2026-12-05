@@ -94,6 +94,7 @@ export function ProfilePage() {
                     dislikes={dislikes}
                     allergies={allergies}
                     isFriend={false}
+                    memberId={profile.memberId}
                 />
             ) : isError ? (
                 <section className="w-app -ml-20 flex h-200 flex-col items-center justify-center gap-12 bg-white py-20">

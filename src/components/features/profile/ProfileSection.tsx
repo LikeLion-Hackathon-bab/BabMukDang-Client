@@ -3,6 +3,7 @@ import { ProfileAvatar } from '@/components/shared/ProfileAvatar'
 import { GoodBadChip } from '@/components'
 import { ArrowForwardIcon, ModifyIcon } from '@/assets/icons'
 import { useNavigate } from 'react-router-dom'
+import { MemberTag } from '@/components/shared/MemberTag'
 
 export function ProfileSection({
     profileImgUrl,
@@ -11,7 +12,8 @@ export function ProfileSection({
     likes,
     dislikes,
     allergies,
-    isFriend
+    isFriend,
+    memberId
 }: {
     profileImgUrl: string | null
     name: string
@@ -20,6 +22,8 @@ export function ProfileSection({
     dislikes: string[]
     allergies: string[]
     isFriend: boolean
+    // 이름 옆 구분 번호(C-05). 검색 결과·친구 목록의 번호와 같아 누구인지 맞춰 볼 수 있다
+    memberId?: number | string | null
 }) {
     const navigate = useNavigate()
     return (
@@ -48,8 +52,9 @@ export function ProfileSection({
                 </div>
 
                 <div className="flex max-w-full flex-col items-center gap-6 text-center break-words">
-                    <div className="text-title2-semibold text-black">
-                        {name}
+                    <div className="text-title2-semibold flex max-w-full flex-wrap items-baseline justify-center gap-x-6 text-black">
+                        <span className="min-w-0 break-words">{name}</span>
+                        {memberId != null && <MemberTag memberId={memberId} />}
                     </div>
                     <div className="text-caption-medium text-gray-6">
                         {description}
