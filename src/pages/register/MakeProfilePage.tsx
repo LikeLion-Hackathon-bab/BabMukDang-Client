@@ -56,7 +56,7 @@ export function MakeProfilePage() {
             return
         }
         draft.setProfileDraft({ userName, file, previewUrl: null })
-        navigate('/prefer-menu')
+        navigate('/prefer-menu', { state: { fromStep: true } })
     }
 
     return (

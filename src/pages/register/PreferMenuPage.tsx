@@ -57,7 +57,7 @@ export function PreferMenuPage() {
                         ),
                         draft.customLikedLabels
                     )
-                    navigate('/allergic-menu')
+                    navigate('/allergic-menu', { state: { fromStep: true } })
                 }}
             />
         </div>
