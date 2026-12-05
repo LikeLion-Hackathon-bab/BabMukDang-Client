@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { useLeaveGuard } from '@/components/shared/useLeaveGuard'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import {
@@ -93,6 +94,15 @@ export function InquiryFormPage({
         replyEmail: useRef<HTMLInputElement>(null)
     }
 
+    // 무엇이든 쓰거나 고르면 나가기 전에 묻는다(DS-16)
+    const leaveGuard = useLeaveGuard(
+        Boolean(
+            draft.category ||
+                draft.title.trim() ||
+                draft.content.trim() ||
+                draft.replyEmail.trim()
+        )
+    )
     const errors = inquiryErrors(draft)
     const shown = touched ? errors : {}
     const set = <K extends keyof InquiryDraft>(k: K, v: InquiryDraft[K]) =>
@@ -116,6 +126,7 @@ export function InquiryFormPage({
         },
         onSuccess: () => {
             cache.invalidateQueries({ queryKey: ['inquiries'] })
+            leaveGuard.release()
             navigate('/settings/inquiries', {
                 replace: true,
                 state: { notice: INQUIRY_SENT_NOTICE }
@@ -149,6 +160,7 @@ export function InquiryFormPage({
             noValidate
             onSubmit={submit}
             className="flex flex-col gap-20 pt-8 pb-40">
+            {leaveGuard.dialog}
             <div className="flex flex-col gap-8">
                 <label
                     htmlFor="inquiry-category"
@@ -304,7 +316,7 @@ export function InquiryFormPage({
             <button
                 type="submit"
                 disabled={isPending}
-                className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${isPending ? 'bg-gray-3' : 'bg-primary-main'}`}>
+                className={`text-body1-semibold flex min-h-52 items-center justify-center rounded-full text-white ${isPending ? 'bg-gray-3' : 'bg-primary-700'}`}>
                 {isPending ? '보내는 중…' : '문의 보내기'}
             </button>
         </form>

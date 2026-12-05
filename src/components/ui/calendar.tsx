@@ -21,6 +21,7 @@ function Calendar({
     buttonVariant = 'ghost',
     formatters,
     components,
+    labels,
     ...props
 }: React.ComponentProps<typeof DayPicker> & {
     buttonVariant?: React.ComponentProps<typeof Button>['variant']
@@ -31,6 +32,15 @@ function Calendar({
         <DayPicker
             // showOutsideDays={showOutsideDays}
             locale={ko}
+            // react-day-picker 의 ko 로캘은 버튼 이름을 옮기지 않아 "Go to the Previous Month", "Today, …"처럼
+            // 영어가 섞여 읽혔다. 화면 읽기 이름을 한국어로 둔다(DS-11)
+            labels={{
+                labelPrevious: () => '이전 달',
+                labelNext: () => '다음 달',
+                labelDayButton: (date, modifiers) =>
+                    `${date.getMonth() + 1}월 ${date.getDate()}일 ${'일월화수목금토'[date.getDay()]}요일${modifiers.today ? ', 오늘' : ''}${modifiers.selected ? ', 내가 고름' : ''}${modifiers.server ? ', 다른 사람이 고름' : ''}`,
+                ...labels
+            }}
             // navLayout="around"
             className={cn(
                 'group/calendar rounded-xl [--cell-size:--spacing(8)] [[data-slot=card-content]_&]:bg-transparent [[data-slot=popover-content]_&]:bg-transparent',
@@ -69,12 +79,13 @@ function Calendar({
                 ),
                 button_previous: cn(
                     buttonVariants({ variant: buttonVariant }),
-                    'size-(--cell-size) aria-disabled:opacity-50 p-0 select-none',
+                    // 보이는 크기는 그대로, 누르는 곳만 사방 6px 넓혀 44px(DS-11)
+                    "relative size-(--cell-size) aria-disabled:opacity-50 p-0 select-none before:absolute before:-inset-6 before:content-['']",
                     defaultClassNames.button_previous
                 ),
                 button_next: cn(
                     buttonVariants({ variant: buttonVariant }),
-                    'size-(--cell-size) aria-disabled:opacity-50 p-0 select-none',
+                    "relative size-(--cell-size) aria-disabled:opacity-50 p-0 select-none before:absolute before:-inset-6 before:content-['']",
                     defaultClassNames.button_next
                 ),
                 month_caption: cn(
@@ -96,7 +107,7 @@ function Calendar({
                 caption_label: cn(
                     'select-none font-medium',
                     captionLayout === 'label'
-                        ? 'text-body1-semibold text-primary-main'
+                        ? 'text-body1-semibold text-primary-700'
                         : 'rounded-md pl-2 pr-1 flex items-center gap-1 text-sm h-8 [&>svg]:text-muted-foreground [&>svg]:size-3.5',
                     defaultClassNames.caption_label
                 ),
