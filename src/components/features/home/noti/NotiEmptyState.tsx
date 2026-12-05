@@ -14,7 +14,7 @@ export function NotiEmptyState({
                 title={
                     variant === 'noti'
                         ? '도착한 알림이 없어요'
-                        : '업데이트 된 동네 소식이 없어요'
+                        : '업데이트된 동네 소식이 없어요'
                 }
                 description="다음에 좋은 소식 알려드릴게요!"
             />

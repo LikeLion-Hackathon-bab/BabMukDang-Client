@@ -125,9 +125,9 @@ export function CouponStoragePage() {
 const CouponEmptyView = () => (
     <EmptyState
         className="pt-150"
-        title="쿠폰 보관함이 비어있어요."
-        description="밥 인증 챌린지를 통해 쿠폰 혜택을 받아봐요!"
-        action={{ label: '챌린지로 바로 가기', to: '/challenge' }}
+        title="아직 받은 쿠폰이 없어요"
+        description="밥 인증 7일 챌린지를 채우면 쿠폰을 받아요."
+        action={{ label: '챌린지 보러 가기', to: '/challenge' }}
     />
 )
 

@@ -24,7 +24,7 @@ const post = (participants: { name: string }[]) =>
 
 afterEach(cleanup)
 
-describe('나의 공고 카드 함께 하는 친구', () => {
+describe('나의 공고 카드 함께하는 친구', () => {
     it('참여자가 없으면 빈 상자 대신 안내 문구를 보여 준다', () => {
         render(<CloseAnnouncementCard announcement={post([])} />)
         expect(screen.getByText('아직 참여한 친구가 없어요')).toBeTruthy()
@@ -37,7 +37,7 @@ describe('나의 공고 카드 함께 하는 친구', () => {
                 announcement={post([{ name: '라면' }, { name: '우동' }])}
             />
         )
-        const list = screen.getByRole('group', { name: '함께 하는 친구' })
+        const list = screen.getByRole('group', { name: '함께하는 친구' })
         expect(list.textContent).toContain('라면')
         expect(list.textContent).toContain('우동')
         expect(screen.queryByText('아직 참여한 친구가 없어요')).toBeNull()
