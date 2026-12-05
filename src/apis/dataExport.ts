@@ -1,4 +1,5 @@
 import { client } from './client'
+import { REQUEST_TIMEOUT_MS } from './timeouts'
 import { BaseResponse } from './dto'
 
 export type DataExportStatus = 'READY' | 'EXPIRED'
@@ -36,7 +37,9 @@ export const downloadDataExport = async (
     id: number
 ): Promise<{ blob: Blob; filename: string | null }> => {
     const res = await client.get(`${base()}/${id}/download`, {
-        responseType: 'blob'
+        responseType: 'blob',
+        // 파일 내려받기는 느린 망에서 오래 걸릴 수 있다(FL-01)
+        timeout: REQUEST_TIMEOUT_MS.long
     })
     const disposition = String(res.headers?.['content-disposition'] ?? '')
     return { blob: res.data as Blob, filename: filenameOf(disposition) }

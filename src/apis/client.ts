@@ -2,11 +2,21 @@ import { useAuthStore } from '@/store'
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import type { BaseResponse, TokenResponse } from './dto'
 import { skipLeaveWarning } from '@/lib/leaveWarning'
+import { isTimeoutError, REQUEST_TIMEOUT_MS } from './timeouts'
 
 export const client = axios.create({
     baseURL: import.meta.env.VITE_SERVER_URL,
     withCredentials: true
 })
+
+export { REQUEST_TIMEOUT_MS, isTimeoutError }
+
+function defaultTimeoutFor(method?: string) {
+    const m = (method ?? 'get').toLowerCase()
+    return m === 'get' || m === 'head' || m === 'options'
+        ? REQUEST_TIMEOUT_MS.read
+        : REQUEST_TIMEOUT_MS.write
+}
 
 type AuthRequestConfig = InternalAxiosRequestConfig & {
     _retry?: boolean
@@ -200,7 +210,9 @@ export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
             .post<BaseResponse<TokenResponse>>(
                 `${import.meta.env.VITE_BASE_API_URL}${REFRESH_PATH}`,
                 null,
-                { withCredentials: true }
+                // 갱신이 멈추면 기다리던 요청이 모두 함께 멈춘다. 시간이 지나면 실패로 풀어
+                // 기다리던 요청도 같은 오류로 끝나게 한다. 시간 초과는 확정 실패가 아니라 토큰은 둔다.
+                { withCredentials: true, timeout: REQUEST_TIMEOUT_MS.refresh }
             )
             .then(({ data }) => {
                 // 보안 S2: 본문에 refreshToken이 와도(옛 서버) 무시한다. 쿠키만 쓴다.
@@ -242,6 +254,7 @@ export function restoreSession(): Promise<string> {
 // JWT access_token을 Authorization 헤더에 자동으로 추가하는 인터셉터
 client.interceptors.request.use(
     async (config: AuthRequestConfig) => {
+        if (!config.timeout) config.timeout = defaultTimeoutFor(config.method)
         if (isRefreshRequest(config.url)) return config
         let { accessToken } = useAuthStore.getState()
         if (refreshPromise) {
