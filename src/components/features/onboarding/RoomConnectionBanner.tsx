@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { registerRoomConnectionBand } from '@/lib/networkStatus'
 
 /**
  * 조율방 연결 상태 띠(ST-03·ST-04·FL-06).
@@ -30,6 +31,8 @@ export function RoomConnectionBanner({
     onHome: () => void
 }) {
     const waiting = state === 'connecting' || state === 'retrying'
+    // 띠가 있는 동안 아래쪽 오프라인 안내를 끈다(C-FE14)
+    useEffect(() => registerRoomConnectionBand(), [])
     const [shown, setShown] = useState(false)
     useEffect(() => {
         if (!waiting) {

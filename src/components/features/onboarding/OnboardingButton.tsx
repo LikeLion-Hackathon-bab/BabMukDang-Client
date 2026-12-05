@@ -7,6 +7,7 @@ import {
     readyButtonLabelMap
 } from '@/constants/onboardingRoute'
 import { allRecentMenusEmpty } from '@/lib/roomStep'
+import { useExcludeChoiceStore } from '@/store/excludeChoiceStore'
 
 /** 모두 준비한 뒤 다음 단계로 넘어가기까지 기다리는 초. Socket READY_COUNTDOWN_MS(2000)와 같아야 한다 */
 const READY_COUNTDOWN_SEC = 2
@@ -28,10 +29,14 @@ export function OnboardingButton() {
     // 주소의 두 번째 조각이 화면 단계다. 소켓 stage 보다 먼저 바뀌어 화면 제목과 같이 움직인다
     const routeStage = pathname.split('/')[2] ?? stage
     // 뺄 메뉴가 없으면 고를 것이 없으니 '다음으로'(C-RM2)
+    // 하나도 안 골랐으면 버튼이 결과를 말한다: 아무것도 빼지 않고 넘어간다(DS-25, DW4-20)
+    const excludeMine = useExcludeChoiceStore(s => s.mineCount)
     const label =
         routeStage === 'exclude-menu' && allRecentMenusEmpty(initialState)
             ? '다음으로'
-            : (readyButtonLabelMap[routeStage] ?? DEFAULT_READY_BUTTON_LABEL)
+            : routeStage === 'exclude-menu' && excludeMine === 0
+              ? '빼지 않고 넘어가기'
+              : (readyButtonLabelMap[routeStage] ?? DEFAULT_READY_BUTTON_LABEL)
     const allReady = participantCount > 0 && readyCount === participantCount
     useEffect(() => {
         if (!isSelfReady) {

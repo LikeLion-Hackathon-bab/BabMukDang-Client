@@ -19,7 +19,7 @@ export function TagPerson({
                 // @ts-expect-error: Non-standard CSS property used for text-box trimming support
                 textBox: 'trim-both cap alphabetic'
             }}>
-            <span className="text-caption-medium text-gray-700">@{name}</span>
+            <span className="text-caption-medium text-gray-7">@{name}</span>
         </div>
     )
 }

@@ -323,7 +323,7 @@ function PlaceCard({ place }: { place: Place }) {
                 <h3 className="text-body1-bold min-w-0 break-words text-black">
                     {name}
                 </h3>
-                <span className="text-caption-medium text-gray-3 min-w-0 break-words">
+                <span className="text-caption-medium text-gray-5 min-w-0 break-words">
                     {place.category_name?.split(' > ').pop()}
                 </span>
             </div>
@@ -337,7 +337,7 @@ function PlaceCard({ place }: { place: Place }) {
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label={`${name} 카카오맵에서 보기 (새 창)`}
-                    className="text-caption-medium text-primary-main flex min-h-44 items-center self-start underline">
+                    className="text-caption-medium text-primary-700 flex min-h-44 items-center self-start underline">
                     카카오맵에서 보기
                 </a>
             )}
