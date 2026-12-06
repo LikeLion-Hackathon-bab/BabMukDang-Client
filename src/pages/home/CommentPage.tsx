@@ -16,6 +16,7 @@ import { buildCommentTree } from '@/lib'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { LoadError } from '@/components/shared/LoadState'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
+import { useBlockPicker } from '@/components/features/report/useBlockPicker'
 import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
 import { MealSuggestionCard } from '@/components/features/home/post/MealSuggestionCard'
 import { useMyTagRemoval } from '@/components/features/home/post/TagRequestPanel'
@@ -150,6 +151,11 @@ export function CommentPage() {
 
     // 댓글 신고 안내는 아래 입력칸에 가리지 않게 위 토스트로 띄운다
     const { openReport, reportUi } = useReportFlow(setToast)
+    // 댓글 쓴 사람 차단(E-06). 차단하면 서로의 댓글이 빠지므로 댓글을 다시 받는다
+    const { openBlock, blockUi } = useBlockPicker({
+        notify: setToast,
+        onBlocked: () => refetch()
+    })
 
     // 내가 수락한 태그면 ⋯ 메뉴에 "태그에서 나 빼기"를 둔다
     const removeMyTag = useMyTagRemoval(
@@ -197,7 +203,8 @@ export function CommentPage() {
                     <p
                         role="alert"
                         className="text-body2-medium text-gray-6">
-                        게시물을 찾을 수 없어요. 삭제됐을 수 있어요.
+                        게시물을 찾을 수 없어요. 삭제됐거나 운영정책에 따라
+                        숨겨졌을 수 있어요.
                     </p>
                     <Link
                         to="/"
@@ -254,6 +261,9 @@ export function CommentPage() {
                             onReport={commentId =>
                                 openReport({ type: 'COMMENT', id: commentId })
                             }
+                            onBlock={(memberId, name) =>
+                                openBlock({ memberId, name })
+                            }
                         />
                         {commentsError && !commentsData ? (
                             <LoadError
@@ -282,6 +292,7 @@ export function CommentPage() {
                 </>
             )}
             {reportUi}
+            {blockUi}
             {confirmDialog}
             <CommentToast
                 message={toast}

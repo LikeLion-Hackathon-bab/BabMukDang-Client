@@ -81,4 +81,23 @@ describe('서버 사유 문구를 화면 문구로(CE-02, CE-18, CE-19, CE-63)',
         ).toEqual({ status: 400, code: 'REQUEST_001', message: 'm' })
         expect(apiErrorOf('x')).toEqual({})
     })
+
+    it('같은 시간대 밥약은 하나라는 사유를 해요체로 안내한다(N-B1)', () => {
+        expect(
+            springReasonCopy(
+                httpError(409, {
+                    message: '같은 시간대에 다른 밥약이 있습니다.'
+                })
+            )
+        ).toBe(
+            '앞뒤 2시간 안에 다른 밥약이 있어요. 내 밥약에서 시간을 확인해 주세요.'
+        )
+        expect(
+            springReasonCopy(
+                httpError(409, {
+                    message: '같은 시간대에 다른 밥약이 있는 신청입니다.'
+                })
+            )
+        ).toBe('이 친구는 같은 시간대에 다른 밥약이 생겨 승인할 수 없어요.')
+    })
 })

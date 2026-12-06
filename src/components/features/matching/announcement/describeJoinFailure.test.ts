@@ -29,6 +29,18 @@ describe('describeJoinFailure (C-F32)', () => {
         })
     })
 
+    it('같은 시간대 다른 밥약이 있으면 그 이유를 알리고 참여로 보지 않는다(N-B1)', () => {
+        expect(
+            describeJoinFailure(
+                httpError(409, '같은 시간대에 다른 밥약이 있습니다.')
+            )
+        ).toEqual({
+            message:
+                '앞뒤 2시간 안에 다른 밥약이 있어요. 내 밥약에서 시간을 확인해 주세요.',
+            joined: false
+        })
+    })
+
     it('이미 신청한 공고면 참여 완료로 본다', () => {
         expect(
             describeJoinFailure(httpError(409, '이미 신청한 공고입니다.'))

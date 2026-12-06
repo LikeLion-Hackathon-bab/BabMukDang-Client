@@ -1,5 +1,5 @@
 import { useRef, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useLeaveGuard } from '@/components/shared/useLeaveGuard'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
@@ -12,10 +12,12 @@ import { apiErrorOf } from '@/lib/serverCopy'
 import { appVersionLabel } from '@/lib/appVersion'
 import { newIdempotencyKey } from '@/lib/idempotencyKey'
 import {
+    appealDraft,
     charCount,
     CONTENT_MAX,
     EMAIL_MAX,
     inquiryErrors,
+    parseAppeal,
     TITLE_MAX,
     type InquiryDraft,
     type InquiryField
@@ -78,13 +80,22 @@ export function InquiryFormPage({
     useSubScreen('문의하기')
     const navigate = useNavigate()
     const cache = useQueryClient()
-    const [draft, setDraft] = useState<InquiryDraft>({
-        category: '',
-        title: '',
-        content: '',
-        wantsEmail: false,
-        replyEmail: ''
+    const [params] = useSearchParams()
+    // 숨김 알림에서 왔으면 이의 제기로 미리 채운다(E-05). 처음 값과 같으면 나가도 묻지 않는다.
+    const [initial] = useState<InquiryDraft>(() => {
+        const appeal = parseAppeal(params.get('appeal'))
+        return appeal
+            ? appealDraft(appeal)
+            : {
+                  category: '',
+                  title: '',
+                  content: '',
+                  wantsEmail: false,
+                  replyEmail: ''
+              }
     })
+    const isAppeal = initial.category !== ''
+    const [draft, setDraft] = useState<InquiryDraft>(initial)
     const [touched, setTouched] = useState(false)
     const [sendError, setSendError] = useState<string | null>(null)
     // 응답을 못 받고 다시 보내도 같은 키로 보내 서버가 한 건으로 본다. 입력이 바뀌면 다른 문의라 새 키를 쓴다.
@@ -98,12 +109,10 @@ export function InquiryFormPage({
 
     // 무엇이든 쓰거나 고르면 나가기 전에 묻는다(DS-16)
     const leaveGuard = useLeaveGuard(
-        Boolean(
-            draft.category ||
-                draft.title.trim() ||
-                draft.content.trim() ||
-                draft.replyEmail.trim()
-        )
+        draft.category !== initial.category ||
+            draft.title.trim() !== initial.title.trim() ||
+            draft.content.trim() !== initial.content.trim() ||
+            Boolean(draft.replyEmail.trim())
     )
     const errors = inquiryErrors(draft)
     const shown = touched ? errors : {}
@@ -163,6 +172,12 @@ export function InquiryFormPage({
             onSubmit={submit}
             className="flex flex-col gap-20 pt-8 pb-40">
             {leaveGuard.dialog}
+            {isAppeal && (
+                <p className="rounded-12 bg-gray-1 text-body2-medium px-16 py-12 text-black">
+                    운영자가 다시 확인하고 내 문의 내역으로 답변드려요. 신고한
+                    사람은 알려 드리지 않아요.
+                </p>
+            )}
             <div className="flex flex-col gap-8">
                 <label
                     htmlFor="inquiry-category"

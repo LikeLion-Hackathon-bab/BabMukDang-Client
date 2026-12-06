@@ -21,6 +21,7 @@ export function CommentList({
     onClickReply,
     onDelete,
     onReport,
+    onBlock,
     onEdit
 }: {
     comments: Comment[]
@@ -28,6 +29,7 @@ export function CommentList({
     onClickReply: (commentId: number, authorUsername: string) => void
     onDelete: (commentId: number) => void
     onReport?: (commentId: number) => void
+    onBlock?: (authorId: number, authorUsername: string) => void
     onEdit?: (commentId: number, content: string) => Promise<unknown>
 }) {
     return (
@@ -67,6 +69,15 @@ export function CommentList({
                                     ? () => onReport(comment.commentId)
                                     : undefined
                             }
+                            onBlock={
+                                onBlock
+                                    ? () =>
+                                          onBlock(
+                                              comment.authorId,
+                                              comment.authorUsername
+                                          )
+                                    : undefined
+                            }
                         />
                         {comment?.replies &&
                             comment.replies.length > 0 &&
@@ -99,6 +110,15 @@ export function CommentList({
                                     onReport={
                                         onReport
                                             ? () => onReport(reply.commentId)
+                                            : undefined
+                                    }
+                                    onBlock={
+                                        onBlock
+                                            ? () =>
+                                                  onBlock(
+                                                      reply.authorId,
+                                                      reply.authorUsername
+                                                  )
                                             : undefined
                                     }
                                 />
