@@ -81,6 +81,22 @@ export const getMyReferrals = async (): Promise<
     return res.data
 }
 
+// Spring ReferralPreviewResponse (GET /api/v1/referrals/preview?code=, 로그인 없이). 없는 코드는 404
+export interface ReferralPreviewResponse {
+    inviterName: string
+    status: 'VALID' | 'USED' | 'EXPIRED'
+}
+
+export const getReferralPreview = async (
+    code: string
+): Promise<BaseResponse<ReferralPreviewResponse>> => {
+    const res = await client.get(
+        `${import.meta.env.VITE_BASE_API_URL}/referrals/preview`,
+        { params: { code } }
+    )
+    return res.data
+}
+
 // POST /api/v1/referrals/redeem?code= (204 / 404 없음 / 400 만료·자기 코드 / 409 이미 사용)
 export const redeemReferral = async (code: string): Promise<void> => {
     await client.post(

@@ -3,6 +3,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import type { BaseResponse, TokenResponse } from './dto'
 import { skipLeaveWarning } from '@/lib/leaveWarning'
 import { rememberResumeFrom } from '@/lib/resumeAfterLogin'
+import { opensWithoutLogin } from '@/lib/inviteLanding'
 import { isTimeoutError, REQUEST_TIMEOUT_MS } from './timeouts'
 
 export const client = axios.create({
@@ -121,8 +122,9 @@ function sessionEndedError() {
 function defaultSessionExpiredHandler() {
     if (typeof window === 'undefined') return
     if (window.location.pathname.startsWith('/login')) return
-    // 약관 보기(/terms, /terms/SERVICE)는 로그인 없이 연다. 공유 링크로 들어와도 로그인으로 보내지 않는다.
-    if (/^\/terms(\/|$)/.test(window.location.pathname)) return
+    // 약관 보기(/terms, /terms/SERVICE)와 초대 링크 도착 화면(/invite, A-08)은 로그인 없이 연다.
+    // 공유 링크로 들어와도 로그인으로 보내지 않는다. 초대 화면에는 카카오 시작 버튼이 있다.
+    if (opensWithoutLogin(window.location.pathname)) return
     skipLeaveWarning()
     rememberResumeFrom(window.location.pathname, window.location.search) // FL-02
     window.location.replace('/login')

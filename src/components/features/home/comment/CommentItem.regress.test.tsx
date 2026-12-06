@@ -36,6 +36,44 @@ const base = {
 const openMenu = (name: string) =>
     fireEvent.click(screen.getByRole('button', { name }))
 
+describe('남의 댓글 메뉴에서 차단(E-06)', () => {
+    afterEach(() => {
+        cleanup()
+        vi.clearAllMocks()
+    })
+
+    it('댓글과 답글 메뉴에 신고하기와 ○○님 차단하기가 있다', () => {
+        const onBlock = vi.fn()
+        render(
+            <>
+                <CommentItem
+                    {...base}
+                    authorId={2}
+                    onReport={vi.fn()}
+                    onBlock={onBlock}
+                />
+                <ReplyCommentItem
+                    {...base}
+                    commentAuthorName="이서준"
+                    authorId={3}
+                    onReport={vi.fn()}
+                    onBlock={onBlock}
+                />
+            </>
+        )
+        openMenu('김민준님 댓글 더보기')
+        expect(screen.getByRole('menuitem', { name: '신고하기' })).toBeTruthy()
+        fireEvent.click(
+            screen.getByRole('menuitem', { name: '김민준님 차단하기' })
+        )
+        openMenu('이서준님 댓글 더보기')
+        fireEvent.click(
+            screen.getByRole('menuitem', { name: '이서준님 차단하기' })
+        )
+        expect(onBlock).toHaveBeenCalledTimes(2)
+    })
+})
+
 describe('댓글 고치기와 지운 댓글 자리(#346)', () => {
     afterEach(() => {
         cleanup()

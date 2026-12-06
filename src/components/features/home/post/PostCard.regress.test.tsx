@@ -48,6 +48,9 @@ vi.mock('@/components', async () => ({
 vi.mock('@/components/features/report/useReportFlow', () => ({
     useReportFlow: () => ({ openReport: vi.fn(), reportUi: null })
 }))
+vi.mock('@/components/features/report/useBlockPicker', () => ({
+    useBlockPicker: () => ({ openBlock: vi.fn(), blockUi: null })
+}))
 
 // 식당 이름·주소는 화면이 카카오에서 다시 찾는다(C-KP1). 시험에서는 결과를 정해 둔다
 let resolved: {

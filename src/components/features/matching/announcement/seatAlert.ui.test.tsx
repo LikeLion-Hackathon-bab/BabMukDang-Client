@@ -106,7 +106,10 @@ vi.mock('@/query', () => ({
                 memberId: 3,
                 name: '박지수',
                 profileImageUrl: null,
-                requestedAt: '2026-11-29T12:00'
+                requestedAt: '2026-11-29T12:00',
+                bio: '조용히 먹는 편이에요',
+                meetingCount: 4,
+                friend: true
             }
         ],
         isLoading: false,
@@ -421,6 +424,9 @@ describe('참가 신청 목록(작성자, E2E-12)', () => {
         expect(
             screen.getByRole('heading', { name: '참가 신청 1' })
         ).toBeTruthy()
+        // 고르기 쉽게 지난 밥약 수·소개·친구 표시를 보인다(N-B7)
+        expect(screen.getByText('밥약 4번 · 조용히 먹는 편이에요')).toBeTruthy()
+        expect(screen.getByText('친구')).toBeTruthy()
         fireEvent.click(
             screen.getByRole('button', { name: '박지수님 신청 승인' })
         )

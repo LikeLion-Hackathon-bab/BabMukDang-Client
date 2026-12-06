@@ -49,8 +49,12 @@ vi.mock('@/components', async () => ({
         </div>
     )
 }))
+const block = vi.hoisted(() => ({ open: vi.fn() }))
 vi.mock('@/components/features/report/useReportFlow', () => ({
     useReportFlow: () => ({ openReport: vi.fn(), reportUi: null })
+}))
+vi.mock('@/components/features/report/useBlockPicker', () => ({
+    useBlockPicker: () => ({ openBlock: block.open, blockUi: null })
 }))
 
 import { PostCard } from './PostCard'
@@ -129,5 +133,17 @@ describe('게시물 ⋯ 메뉴', () => {
         expect(
             screen.queryByRole('button', { name: '태그에서 나 빼기' })
         ).toBeNull()
+    })
+
+    it('남의 글은 신고 다음에 ○○님 차단하기가 있다(E-06)', () => {
+        me = '3'
+        view()
+        fireEvent.click(
+            screen.getByRole('button', { name: '서은우님 차단하기' })
+        )
+        expect(block.open).toHaveBeenCalledWith({
+            memberId: 2,
+            name: '서은우'
+        })
     })
 })

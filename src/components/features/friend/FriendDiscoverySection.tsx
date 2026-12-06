@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { SearchIcon } from '@/assets/icons'
 import { Avatar } from '@/components/shared/Avatar'
 import { mutualFriendText } from '@/lib/friendRequestCopy'
+import { MemberTag } from '@/components/shared/MemberTag'
 import {
     useFriendRequestCount,
     useFriendSuggestions
@@ -83,6 +84,7 @@ function FriendSuggestions() {
                                 <span className="text-body2-semibold w-full truncate text-center text-black">
                                     {member.nickname}
                                 </span>
+                                <MemberTag memberId={member.memberId} />
                                 <span className="text-caption-regular text-gray-5">
                                     {mutualFriendText(
                                         member.mutualFriendCount

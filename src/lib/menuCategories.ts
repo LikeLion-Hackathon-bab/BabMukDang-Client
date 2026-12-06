@@ -53,8 +53,12 @@ const NON_FOOD_IDS = new Set([
 ])
 const NON_FOOD_NAMES = new Set(['blank', 'test', '식별불가', '숟가락'])
 
+// 이름이 숫자뿐인 항목은 라벨 대신 코드("01012005")가 들어간 것이라 고를 수 없다(AI 점검 O-4).
+const CODE_ONLY_NAME = /^\d+$/
+
 export function isFoodCategory(category: Pick<MenuCategory, 'id' | 'name'>) {
     const name = (category.name ?? '').trim()
     if (!name || NON_FOOD_IDS.has(String(category.id))) return false
+    if (CODE_ONLY_NAME.test(name.replace(/\s/g, ''))) return false
     return !NON_FOOD_NAMES.has(name.toLowerCase().replace(/\s/g, ''))
 }

@@ -5,6 +5,7 @@ import { useHeader } from '@/hooks'
 import { PostCard, PostEmptyView, UploadButton } from '@/components'
 import { useGetHomeArticles } from '@/query'
 import { HomeRecommendBanner } from '@/components/features/recommend/HomeRecommendBanner'
+import { ActiveRoomBar } from '@/components/features/home/ActiveRoomBar'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
 import { PullRefreshIndicator } from '@/components/features/home/PullRefreshIndicator'
@@ -185,6 +186,8 @@ export function HomePage() {
                 ref={contentRef}
                 className="ptr-content relative">
                 <PullRefreshIndicator />
+                {/* 약속을 정하는 중인 대기실이 있으면 맨 위에서 바로 돌아간다(B-04) */}
+                <ActiveRoomBar />
                 <HomeRecommendBanner
                     menu={menu}
                     meal={meal}
