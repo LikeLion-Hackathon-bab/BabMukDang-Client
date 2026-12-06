@@ -1,20 +1,28 @@
 import { useId, useState, type FormEvent } from 'react'
 
 import { SheetDialog } from '@/components/shared/SheetDialog'
-import type { ReportReason, ReportTargetType } from '@/apis/report'
+import type {
+    ReportReason,
+    ReportRequest,
+    ReportTargetType
+} from '@/apis/report'
 import { useCreateReport } from '@/query/reportQuery'
 import {
+    MEETING_REPORT_REASONS,
     REPORT_DETAIL_MAX,
     REPORT_REASONS,
     REPORT_TARGET_LABEL,
     reportErrorMessage
 } from '@/lib/reportCopy'
+import { apiErrorOf } from '@/lib/serverCopy'
 // 글자 묶음 클래스(text-body1-semibold 등)를 색 클래스와 같이 쓰므로 tailwind-merge 대신 clsx 로 잇는다
 import { clsx as cn } from 'clsx'
 
 export interface ReportTarget {
     type: ReportTargetType
     id: number
+    // 밥약에서 만난 사람이면 노쇼·만남 중 행동·미성년자 의심 사유를 앞에 보인다(E-06)
+    context?: 'meeting'
 }
 
 // 신고 시트: 사유 하나를 고르고(기타면 내용 필수) 보낸다. 성공하면 onReported 뒤 닫는다.
@@ -51,6 +59,12 @@ export function ReportSheet({
         }
         if (isPending) return
         setError(null)
+        const done = {
+            onSuccess: () => {
+                onReported()
+                onClose()
+            }
+        }
         mutate(
             {
                 targetType: target.type,
@@ -59,18 +73,36 @@ export function ReportSheet({
                 detail: trimmed || undefined
             },
             {
-                onSuccess: () => {
-                    onReported()
-                    onClose()
-                },
-                onError: err => setError(reportErrorMessage(err))
+                ...done,
+                onError: err => {
+                    // 옛 서버는 밥약 사유(노쇼 등)를 몰라 400으로 거절한다. 신고가 사라지지 않게
+                    // 기타 사유로 고른 사유 이름을 내용에 적어 한 번 더 보낸다(E-06)
+                    const fallback = oldServerFallback(err, reason, trimmed)
+                    if (!fallback) return setError(reportErrorMessage(err))
+                    mutate(
+                        {
+                            targetType: target.type,
+                            targetId: target.id,
+                            ...fallback
+                        },
+                        {
+                            ...done,
+                            onError: again =>
+                                setError(reportErrorMessage(again))
+                        }
+                    )
+                }
             }
         )
     }
 
     return (
         <SheetDialog
-            title={`${REPORT_TARGET_LABEL[target.type]} 신고하기`}
+            title={
+                target.context === 'meeting'
+                    ? '함께한 사람 신고하기'
+                    : `${REPORT_TARGET_LABEL[target.type]} 신고하기`
+            }
             description="신고한 내용은 상대에게 알리지 않아요."
             onClose={onClose}
             closeLabel="신고 닫기">
@@ -82,7 +114,10 @@ export function ReportSheet({
                     <legend className="text-caption-medium text-gray-6 mb-4">
                         신고 사유
                     </legend>
-                    {REPORT_REASONS.map(item => {
+                    {(target.context === 'meeting'
+                        ? [...MEETING_REPORT_REASONS, ...REPORT_REASONS]
+                        : REPORT_REASONS
+                    ).map(item => {
                         const checked = reason === item.value
                         return (
                             <label
@@ -172,4 +207,23 @@ export function ReportSheet({
             </form>
         </SheetDialog>
     )
+}
+
+// 밥약 사유를 모르는 옛 서버의 400(사유 해석 실패)이면 기타 + 사유 이름으로 바꾼 본문. 아니면 null
+function oldServerFallback(
+    error: unknown,
+    reason: ReportReason,
+    detail: string
+): Pick<ReportRequest, 'reason' | 'detail'> | null {
+    const label = MEETING_REPORT_REASONS.find(r => r.value === reason)?.label
+    if (!label) return null
+    const { status, code } = apiErrorOf(error)
+    if (status !== 400 || code?.startsWith('REPORT_')) return null
+    return {
+        reason: 'ETC',
+        detail: (detail ? `${label}: ${detail}` : label).slice(
+            0,
+            REPORT_DETAIL_MAX
+        )
+    }
 }

@@ -6,6 +6,7 @@ import { FriendCard } from './InvitationFriendCard'
 import { FilterList, SearchInput } from '@/components'
 import { INVITATION_FILTER_LIST } from '@/constants/filters'
 import { buttonClass } from '@/components/shared/buttonStyle'
+import { sameNameIds } from '@/lib/memberTag'
 
 type Friend = {
     memberId: number
@@ -43,6 +44,10 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                 ? true
                 : friend.hungry === (activeFilter.key === 'hungry')
         )
+    // 이름이 같은 친구는 구분 번호를 붙인다(A-07). 검색으로 한 명만 보여도 전체 목록 기준으로 붙여 번호가 들쭉날쭉하지 않게
+    const sameName = sameNameIds(
+        friendList.map(f => ({ id: f.memberId, name: f.userName }))
+    )
     // 빈 상태 문구(15번 검증 결함 5)
     const emptyText =
         friendList.length === 0
@@ -98,6 +103,7 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                                 picking={picking}
                                 picked={picked.includes(friend.memberId)}
                                 onPick={() => toggle(friend.memberId)}
+                                showTag={sameName.has(String(friend.memberId))}
                             />
                         ))
                     )}

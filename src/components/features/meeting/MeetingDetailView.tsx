@@ -1,12 +1,11 @@
 import { formatMeetingClock, formatMeetingDate } from './meetingTime'
-import {
-    BackIcon,
-    LocationGrayIcon,
-    PeopleGrayIcon,
-    TimeGrayIcon
-} from '@/assets/icons'
-import { TagPerson } from '@/components'
-import { COLORS } from '@/constants/colors'
+import { LocationGrayIcon, PeopleGrayIcon, TimeGrayIcon } from '@/assets/icons'
+import { KebabButton, TagPerson } from '@/components'
+import { MemberTag } from '@/components/shared/MemberTag'
+import { useReportFlow } from '@/components/features/report/useReportFlow'
+import { useBlockPicker } from '@/components/features/report/useBlockPicker'
+import { useAuthStore } from '@/store'
+import { nameWithTag, sameNameIds } from '@/lib/memberTag'
 import {
     isCancelledMeeting,
     type MeetingCancelOutcome,
@@ -25,7 +24,6 @@ export function MeetingDetailView({
     isError,
     notFound = false,
     onRetry,
-    onBack,
     onCancelDone,
     notice
 }: {
@@ -36,7 +34,6 @@ export function MeetingDetailView({
     // 지워진 밥약(404)은 다시 불러와도 안 되므로 다시 불러오기를 내지 않는다(CE-36)
     notFound?: boolean
     onRetry: () => void
-    onBack: () => void
     // 약속 취소·빠지기가 끝났을 때(#331)
     onCancelDone?: (outcome: MeetingCancelOutcome) => void
     // 화면 위에 잠깐 보일 안내(예: 약속을 취소했어요.)
@@ -44,19 +41,18 @@ export function MeetingDetailView({
 }) {
     // 상세가 오기 전에는 목록에서 받은 값을 먼저 보인다
     const data = detail ?? meeting
+    // 함께한 사람 신고·차단(E-06). 공고로 만난 낯선 사람도 여기서 신고할 수 있다
+    const { userId } = useAuthStore()
+    const { openReport, reportUi } = useReportFlow()
+    const { openBlock, blockUi } = useBlockPicker()
     const cancelled = isCancelledMeeting(data)
+    const sameName = sameNameIds(
+        data.participants.map(p => ({ id: p.userId, name: p.name }))
+    )
     return (
         <div className="flex flex-col gap-20 py-16">
-            <div className="flex items-center gap-8">
-                <button
-                    type="button"
-                    aria-label="밥약 목록으로"
-                    onClick={onBack}
-                    className="-ml-10 flex min-h-44 min-w-44 items-center justify-center">
-                    <BackIcon strokecolor={COLORS.black} />
-                </button>
-                <h1 className="text-title2-semibold text-black">밥약 상세</h1>
-            </div>
+            {/* 머리(뒤로·'밥약 상세')는 다른 하위 화면과 같은 공통 Header 가 그린다(DS-27, DV1-5·DM5-10).
+                뒤로 버튼은 MeetingPage 가 머리 왼쪽에 건다 */}
             {notice && (
                 <p
                     role="status"
@@ -146,6 +142,10 @@ export function MeetingDetailView({
                     <span className="text-caption-medium text-gray-5">
                         함께하는 친구
                     </span>
+                    <span className="text-caption-regular text-gray-5">
+                        약속에서 불편한 일이 있었다면 이름 옆 ⋯에서 신고하거나
+                        차단할 수 있어요.
+                    </span>
                     <ul className="flex flex-wrap gap-8">
                         {data.participants.map((person, i) => (
                             <li
@@ -155,11 +155,44 @@ export function MeetingDetailView({
                                     name={person.name}
                                     orange
                                 />
+                                {/* 이름이 같은 사람이 있으면 구분 번호(D-10) */}
+                                {sameName.has(String(person.userId)) && (
+                                    <MemberTag memberId={person.userId} />
+                                )}
                                 {/* 참석을 확인한 사람만 표시한다. 확인 안 한 사람에게는 아무 표시도 하지 않는다(#345) */}
                                 {person.attended && (
                                     <span className="text-caption-medium text-primary-700">
                                         참석
                                     </span>
+                                )}
+                                {person.userId !== Number(userId) && (
+                                    <KebabButton
+                                        label={`${nameWithTag(person.name, person.userId, sameName)}님 더보기`}
+                                        items={[
+                                            {
+                                                label: '신고하기',
+                                                onSelect: () =>
+                                                    openReport({
+                                                        type: 'MEMBER',
+                                                        id: person.userId,
+                                                        context: 'meeting'
+                                                    })
+                                            },
+                                            {
+                                                label: `${nameWithTag(person.name, person.userId, sameName)}님 차단하기`,
+                                                onSelect: () =>
+                                                    openBlock({
+                                                        memberId: person.userId,
+                                                        name: nameWithTag(
+                                                            person.name,
+                                                            person.userId,
+                                                            sameName
+                                                        )
+                                                    }),
+                                                danger: true
+                                            }
+                                        ]}
+                                    />
                                 )}
                             </li>
                         ))}
@@ -175,6 +208,8 @@ export function MeetingDetailView({
                     onDone={onCancelDone}
                 />
             )}
+            {reportUi}
+            {blockUi}
         </div>
     )
 }

@@ -55,7 +55,7 @@ export function SeatAlertToggle({
                 }}
                 className={`text-body2-semibold flex min-h-44 items-center justify-center gap-6 rounded-full border px-16 ${
                     on
-                        ? 'border-primary-main text-primary-main bg-white'
+                        ? 'border-primary-main text-primary-700 bg-white'
                         : 'border-gray-3 text-gray-6 bg-white'
                 } aria-disabled:opacity-60`}>
                 <Icon

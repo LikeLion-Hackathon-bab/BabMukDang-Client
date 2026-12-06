@@ -53,7 +53,8 @@ export const announcementRouteVoteLimitMap = {
     location: '1인 최대 2개 추가',
     'location-vote': '1인 1투표',
     'exclude-menu': '여러 개 고를 수 있어요',
-    menu: '중복 투표',
+    // 한 사람 3개까지(Socket menu-limit, lib/roomNotice MENU_PICK_LIMIT)
+    menu: '3개까지 고를 수 있어요',
     restaurant: '1인 1투표'
 }
 
@@ -64,7 +65,8 @@ export const invitationRouteVoteLimitMap = {
     location: '1인 최대 2개 추가',
     'location-vote': '1인 1투표',
     'exclude-menu': '여러 개 고를 수 있어요',
-    menu: '중복 투표',
+    // 한 사람 3개까지(Socket menu-limit, lib/roomNotice MENU_PICK_LIMIT)
+    menu: '3개까지 고를 수 있어요',
     restaurant: '1인 1투표'
 }
 

@@ -9,6 +9,7 @@ import { useState, type CSSProperties } from 'react'
 import { useSocket } from '@/contexts/SocketContext'
 import { useResolvedPlace } from '@/hooks/useResolvedPlace'
 import { useAuthStore } from '@/store'
+import { nameWithTag, sameNameIds } from '@/lib/memberTag'
 import { COLORS } from '@/constants/colors'
 import { Utensils } from 'lucide-react'
 import {
@@ -19,11 +20,21 @@ import {
 
 export function FinishPage() {
     const navigate = useNavigate()
-    const { socket, matchType, participants, finalState, meetingAtInitial } =
-        useSocket()
+    const {
+        socket,
+        matchType,
+        participants,
+        finalState,
+        meetingAtInitial,
+        stageBanner
+    } = useSocket()
     const myId = useAuthStore(s => s.userId)
     // 함께할 친구만 사진·이름으로 보인다(시안 1983:7358 '유가은')
     const friends = participants.filter(p => String(p.userId) !== String(myId))
+    // 이름이 같은 사람이 있으면(나 포함) 이름 뒤에 구분 번호를 붙인다(C-05)
+    const sameName = sameNameIds(
+        participants.map(p => ({ id: p.userId, name: p.username }))
+    )
     // 완료 화면에는 준비 버튼이 없으므로, 나갈 때 준비 신호를 보내
     // Socket이 모두 준비된 방을 정리할 수 있게 한다.
     const handleConfirm = () => {
@@ -103,7 +114,15 @@ export function FinishPage() {
                                 } as CSSProperties
                             }
                             className="text-title1-semibold motion-rise-in mb-32 text-center break-keep text-black">
-                            {friends.map(friend => friend.username).join(', ')}
+                            {friends
+                                .map(friend =>
+                                    nameWithTag(
+                                        friend.username,
+                                        friend.userId,
+                                        sameName
+                                    )
+                                )
+                                .join(', ')}
                         </h2>
                     </>
                 )}
@@ -147,6 +166,16 @@ export function FinishPage() {
                         )}
                     </div>
                 </div>
+                {/* 마지막 단계를 서버가 정했으면(마감·동점) 왜 이 식당인지 남긴다(C-02).
+                    단계 화면의 배너는 완료 화면에 없어 여기서 보인다 */}
+                {stageBanner && (
+                    <p
+                        role="status"
+                        style={{ '--motion-delay': '460ms' } as CSSProperties}
+                        className="rounded-12 text-body2-medium text-gray-8 motion-rise-in mt-12 max-w-full bg-[#FFF4ED] px-16 py-12 text-center break-keep">
+                        {stageBanner}
+                    </p>
+                )}
             </div>
 
             {/* 하단 주황 버튼(시안 '확인'). 누르면 내 밥약으로 가므로 행선지를 글자로 밝힌다(F61) */}

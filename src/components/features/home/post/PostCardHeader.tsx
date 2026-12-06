@@ -13,7 +13,8 @@ import {
 import { useNoticeStore } from '@/store/noticeStore'
 import { useQueryClient } from '@tanstack/react-query'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
-import { useNavigate } from 'react-router-dom'
+import { useBlockPicker } from '@/components/features/report/useBlockPicker'
+import { useMatch, useNavigate } from 'react-router-dom'
 import { useConfirm } from '@/components/shared/useConfirm'
 
 export const PostCardHeader = ({
@@ -68,6 +69,13 @@ export const PostCardHeader = ({
                 .show('밥 인증을 삭제하지 못했어요. 다시 시도해 주세요.')
     )
     const { openReport, reportUi } = useReportFlow()
+    // 글 화면에서 차단하면 더 볼 글이 없어 뒤로 간다. 홈에서는 피드를 다시 받아 글이 빠진다(E-06)
+    const onPostPage = useMatch('/post/:postId') !== null
+    const { openBlock, blockUi } = useBlockPicker({
+        onBlocked: () => {
+            if (onPostPage) navigate(-1)
+        }
+    })
     const isPrivate = visibility === 'PRIVATE'
     const notify = useNoticeStore(state => state.show)
     const { mutate: changeVisibility, isPending: isChanging } =
@@ -218,12 +226,22 @@ export const PostCardHeader = ({
                                 label: '신고하기',
                                 onSelect: () =>
                                     openReport({ type: 'ARTICLE', id: postId })
+                            },
+                            {
+                                label: `${authorUsername}님 차단하기`,
+                                onSelect: () =>
+                                    openBlock({
+                                        memberId: authorId,
+                                        name: authorUsername
+                                    }),
+                                danger: true
                             }
                         ]}
                     />
                 )}
             </div>
             {reportUi}
+            {blockUi}
             {confirmDialog}
         </div>
     )

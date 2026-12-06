@@ -26,6 +26,7 @@ import {
     type FriendProfileLinkState
 } from '@/components/features/friend'
 import { Avatar } from '@/components/shared/Avatar'
+import { MemberTag } from '@/components/shared/MemberTag'
 import { LoadError } from '@/components/shared/LoadState'
 import { apiErrorOf } from '@/lib/serverCopy'
 import {
@@ -173,9 +174,13 @@ export function FriendProfilePage() {
                         name={name}
                         className="size-60"
                     />
-                    <h1 className="text-title2-bold break-words text-black">
-                        {name}
-                    </h1>
+                    {/* 구분 번호는 제목 밖에 둔다. 제목(이름)만 읽히고, 번호는 바로 뒤에 읽힌다 */}
+                    <div className="flex max-w-full flex-wrap items-baseline justify-center gap-x-6">
+                        <h1 className="text-title2-bold min-w-0 break-words text-black">
+                            {name}
+                        </h1>
+                        <MemberTag memberId={memberId} />
+                    </div>
                     {relation === 'FRIEND' ? (
                         <p className="text-body2-medium text-gray-5 text-center break-keep">
                             프로필을 볼 수 없어요.
@@ -244,6 +249,7 @@ export function FriendProfilePage() {
                 dislikes={dislikes}
                 allergies={allergies}
                 isFriend={true}
+                memberId={memberId}
             />
             {/* 친구가 아니면 친구 요청·수락 버튼. 친구면 '친구' 표시(끊기는 맨 아래) */}
             {!isMe && relation && (

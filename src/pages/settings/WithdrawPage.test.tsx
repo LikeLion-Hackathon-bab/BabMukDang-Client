@@ -32,11 +32,7 @@ vi.mock('@/store', () => ({
         sel({ logout: clearSession })
 }))
 
-import {
-    WithdrawPage,
-    WITHDRAWN_NOTICE,
-    withdrawalEffects
-} from './WithdrawPage'
+import { WithdrawPage, WITHDRAWN_NOTICE, withdrawalScope } from './WithdrawPage'
 
 const preview = {
     reauthRequired: false,
@@ -103,12 +99,39 @@ describe('회원 탈퇴 화면(E2E-26)', () => {
         localStorage.clear()
     })
 
-    it('0인 항목은 빼고 영향을 보여 준다', () => {
-        const lines = withdrawalEffects(preview)
-        expect(lines.some(l => l.includes('식사 인증 글 3개'))).toBe(true)
-        expect(lines.some(l => l.includes('쿠폰'))).toBe(false)
-        expect(lines.some(l => l.includes('확정된 약속 2개'))).toBe(true)
-        expect(lines.some(l => l.includes('친구 4명'))).toBe(true)
+    it('지워지는 것과 남는 것을 나눠 보여 주고, 숫자가 있으면 숫자를 붙인다', () => {
+        const { gone, kept } = withdrawalScope(preview)
+        expect(gone.some(l => l.includes('식사 인증 글 3개'))).toBe(true)
+        expect(gone.some(l => l.includes('친구 4명'))).toBe(true)
+        expect(gone.some(l => l.includes('쿠폰 '))).toBe(false)
+        expect(kept.some(l => l.includes('확정된 약속 2개'))).toBe(true)
+        expect(gone.some(l => l.includes('확정된 약속'))).toBe(false)
+    })
+
+    // A-09: 숫자가 모두 0인 회원에게는 세 줄만 보여 무엇이 지워지는지 알 수 없었다
+    it('숫자가 모두 0이어도 지워지는 범위와 남는 기록을 알린다', () => {
+        const { gone, kept } = withdrawalScope({
+            ...preview,
+            articles: 0,
+            upcomingMeetings: 0,
+            friends: 0
+        })
+        expect(gone.join(' ')).toContain('식사 인증 글')
+        expect(gone.join(' ')).toContain('받은 알림')
+        expect(gone.join(' ')).toContain('보낸 초대')
+        expect(gone.join(' ')).toContain('한마디')
+        expect(gone.join(' ')).toContain('쿠폰')
+        expect(kept.join(' ')).toContain('지난 약속')
+        expect(kept.join(' ')).toContain('약관 동의 기록')
+        expect(kept.some(l => l.includes('확정된 약속'))).toBe(false)
+    })
+
+    it('화면에 지워지는 것과 남는 것 두 묶음을 그린다', async () => {
+        renderPage()
+        expect(
+            await screen.findByRole('heading', { name: '지워지거나 끝나는 것' })
+        ).toBeTruthy()
+        expect(screen.getByRole('heading', { name: '남는 것' })).toBeTruthy()
     })
 
     it('확인 체크 전에는 탈퇴 버튼이 막혀 있고, 취소하면 설정으로 돌아가며 아무 요청도 없다', async () => {

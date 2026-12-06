@@ -45,11 +45,12 @@ export function TabHeader({
                         }
                         aria-selected={selected}
                         tabIndex={selected ? 0 : -1}
-                        className="flex min-h-44 flex-1 cursor-pointer flex-col items-center justify-end"
+                        className="flex min-h-48 flex-1 cursor-pointer flex-col items-center justify-end"
                         onClick={() => onTabChange(tab.key)}>
+                        {/* 시안(1356:6026)처럼 탭 글자는 화면 제목보다 한 단계 작게. 작은 글자라 선택은 primary-700(DS-26, DV1-6) */}
                         <span
-                            className={`text-title2-bold ${
-                                selected ? 'text-primary-main' : 'text-gray-5'
+                            className={`text-body1-semibold ${
+                                selected ? 'text-primary-700' : 'text-gray-5'
                             }`}>
                             {tab.label}
                         </span>
