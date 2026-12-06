@@ -60,6 +60,48 @@ describe('문의하기(C-SUP1)', () => {
         vi.clearAllMocks()
     })
 
+    it('숨김 알림에서 오면 이의 제기로 미리 채우고 그대로 보낼 수 있다(E-05)', async () => {
+        renderAt('/settings/inquiries/new?appeal=article-8', [
+            {
+                path: '/settings/inquiries/new',
+                element: <InquiryFormPage appVersion="" />
+            },
+            {
+                path: '/settings/inquiries',
+                element: <LocationProbe label="내 문의 내역" />
+            }
+        ])
+        expect(
+            (screen.getByLabelText('문의 종류') as HTMLSelectElement).value
+        ).toBe('ETC')
+        expect((screen.getByLabelText('제목') as HTMLInputElement).value).toBe(
+            '숨겨진 글 이의 제기'
+        )
+        expect(
+            screen.getByText(/신고한 사람은 알려 드리지 않아요/)
+        ).toBeTruthy()
+        fireEvent.change(screen.getByLabelText('내용'), {
+            target: {
+                value: '숨겨진 글(번호 8)에 이의가 있어요.\n이유: 직접 먹은 밥 사진이에요.'
+            }
+        })
+        send()
+        await waitFor(() => expect(api.createInquiry).toHaveBeenCalledTimes(1))
+        expect(api.createInquiry.mock.calls[0][0]).toMatchObject({
+            category: 'ETC',
+            title: '숨겨진 글 이의 제기'
+        })
+    })
+
+    it('appeal 값 모양이 다르면 미리 채우지 않는다', () => {
+        renderAt('/settings/inquiries/new?appeal=member-1', [
+            { path: '/settings/inquiries/new', element: <InquiryFormPage /> }
+        ])
+        expect(
+            (screen.getByLabelText('문의 종류') as HTMLSelectElement).value
+        ).toBe('')
+    })
+
     it('비었거나 짧으면 칸 아래에 이유를 보이고 보내지 않는다', () => {
         renderForm()
         send()

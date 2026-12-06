@@ -33,6 +33,16 @@ describe('notificationKind (F25)', () => {
             expect(notificationKind(type).action, type).not.toBe('자세히 보기')
         }
     })
+    it('운영 조치 알림은 이의 제기·게시글로 안내한다(E-05)', () => {
+        expect(notificationKind('CONTENT_HIDDEN').action).toBe('이의 제기하기')
+        expect(notificationKind('CONTENT_RESTORED').action).toBe('게시글 보기')
+        expect(
+            isInternalPath(
+                '/settings/inquiries/new?appeal=article-8',
+                'https://app.invalid'
+            )
+        ).toBe(true)
+    })
     it('모집이 끝난 내 공고 알림은 공고 보러 가기로 안내한다(TimeToEat #506)', () => {
         expect(notificationKind('ANNOUNCEMENT_EXPIRED')).toEqual({
             icon: 'matching',
