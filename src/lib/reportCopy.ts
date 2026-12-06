@@ -16,10 +16,25 @@ export const REPORT_REASONS: { value: ReportReason; label: string }[] = [
     { value: 'ETC', label: '기타(직접 입력)' }
 ]
 
+// 밥약에서 만난 사람을 신고할 때만 앞에 더 보이는 사유(E-06). 오프라인 만남의 위험을 따로 모은다.
+export const MEETING_REPORT_REASONS: { value: ReportReason; label: string }[] =
+    [
+        { value: 'NO_SHOW', label: '약속에 나오지 않았어요(노쇼)' },
+        {
+            value: 'MEETING_MISCONDUCT',
+            label: '만남 중 불쾌하거나 위협적인 행동'
+        },
+        { value: 'MINOR_SUSPECTED', label: '미성년자로 의심돼요' }
+    ]
+
 export const REPORT_DETAIL_MAX = 500
 
 export function reportReasonLabel(reason: ReportReason): string {
-    return REPORT_REASONS.find(r => r.value === reason)?.label ?? reason
+    return (
+        [...MEETING_REPORT_REASONS, ...REPORT_REASONS].find(
+            r => r.value === reason
+        )?.label ?? reason
+    )
 }
 
 export const REPORT_TARGET_LABEL: Record<ReportTargetType, string> = {

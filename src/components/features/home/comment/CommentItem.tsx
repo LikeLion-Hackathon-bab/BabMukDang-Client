@@ -15,6 +15,7 @@ export function CommentItem({
     onClickReply,
     onDelete,
     onReport,
+    onBlock,
     editedAt,
     deleted = false,
     onEdit
@@ -28,6 +29,8 @@ export function CommentItem({
     onDelete: () => void
     /** 남의 댓글 신고. 없으면 메뉴를 두지 않는다 */
     onReport?: () => void
+    /** 남의 댓글 쓴 사람 차단(E-06). 없으면 메뉴에 두지 않는다 */
+    onBlock?: () => void
     /** 고친 시각. 있으면 날짜 옆에 '수정됨' */
     editedAt?: string | null
     /** 답글이 있어 자리만 남은 지운 댓글 */
@@ -116,7 +119,18 @@ export function CommentItem({
                     onReport && (
                         <KebabButton
                             label={`${commentAuthorName}님 댓글 더보기`}
-                            items={[{ label: '신고하기', onSelect: onReport }]}
+                            items={[
+                                { label: '신고하기', onSelect: onReport },
+                                ...(onBlock
+                                    ? [
+                                          {
+                                              label: `${commentAuthorName}님 차단하기`,
+                                              onSelect: onBlock,
+                                              danger: true
+                                          }
+                                      ]
+                                    : [])
+                            ]}
                         />
                     )
                 )}
