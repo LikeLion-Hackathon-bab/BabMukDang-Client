@@ -549,6 +549,10 @@ describe('MealSuggestionCard', () => {
             expect(
                 screen.getByRole('button', { name: '기록하지 않을게요' })
             ).toBeTruthy()
+            // 메뉴가 정해지지 않으면 챌린지·보상에 들어가지 않는다고 알린다(E-04)
+            expect(
+                screen.getByText(/메뉴를 골라야 챌린지에 들어가요/)
+            ).toBeTruthy()
         }
     )
 

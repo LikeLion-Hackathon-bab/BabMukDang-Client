@@ -251,6 +251,9 @@ export function MealSuggestionCard({
             : '어떤 메뉴인가요?'
         help = '사진으로 찾은 메뉴예요. 맞는 메뉴를 골라 주세요.'
     }
+    // 메뉴가 정해지지 않은 글은 챌린지·초대 보상에 들어가지 않는다(E-04). 찾는 중에는 덧붙이지 않는다
+    if (!data?.current && !(analyzing && !waitedTooLong))
+        help += ' 메뉴를 골라야 챌린지에 들어가요.'
 
     return (
         <section
