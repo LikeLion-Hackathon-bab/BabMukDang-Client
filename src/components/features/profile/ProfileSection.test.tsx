@@ -12,12 +12,12 @@ vi.mock('@/assets/icons', async () => {
         ])
     )
 })
-vi.mock('@/components', () => ({
+vi.mock('@/components/shared/ModalTrigger', () => ({
     ModalTrigger: ({ children }: { children: React.ReactNode }) => (
         <div>{children}</div>
-    ),
-    GoodBadChip: () => null
+    )
 }))
+vi.mock('@/components/shared/GoodBadChip', () => ({ GoodBadChip: () => null }))
 
 import { ProfileSection } from './ProfileSection'
 

@@ -39,8 +39,7 @@ vi.mock('@/query', () => ({
 vi.mock('@tanstack/react-query', () => ({
     useQueryClient: () => ({ invalidateQueries: vi.fn() })
 }))
-vi.mock('@/components', async () => ({
-    TagPerson: (await import('@/components/shared/TagPerson')).TagPerson,
+vi.mock('@/components/shared/KebabButton', () => ({
     KebabButton: () => <button type="button">더보기</button>
 }))
 
