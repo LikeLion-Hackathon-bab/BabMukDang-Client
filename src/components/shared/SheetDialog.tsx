@@ -5,6 +5,8 @@ import { useDialogFocus } from '@/hooks/useDialogFocus'
 // 글자 묶음 클래스(text-body1-semibold 등)를 색 클래스와 같이 쓰므로 tailwind-merge 대신 clsx 로 잇는다
 import { clsx as cn } from 'clsx'
 
+import { buttonClass } from './buttonStyle'
+
 // 아래에서 올라오는 시트 모양 대화상자(시연 로그인 시트와 같은 모양).
 // 캐러셀처럼 transform 이 걸린 부모 안에서도 화면 기준으로 뜨게 body 에 그린다.
 // 초점은 useDialogFocus(BaseModal 과 같음): 열리면 안으로, Tab 은 안에서만, 닫히면 여는 버튼으로.
@@ -45,7 +47,7 @@ export function SheetDialog({
                 type="button"
                 aria-label={closeLabel}
                 tabIndex={-1}
-                className="absolute inset-0 bg-[#1F1F1F]/60"
+                className="bg-dim/60 absolute inset-0"
                 onClick={onClose}
             />
             <div
@@ -58,7 +60,7 @@ export function SheetDialog({
                 className={cn(
                     'relative flex max-h-[90dvh] flex-col gap-16 overflow-y-auto bg-white',
                     variant === 'sheet'
-                        ? 'w-app rounded-t-[20px] px-20 pt-24 pb-32'
+                        ? 'w-app rounded-t-20 px-20 pt-24 pb-32'
                         : 'rounded-16 w-full max-w-400 px-20 py-24'
                 )}>
                 <div className="flex flex-col gap-8">
@@ -131,20 +133,23 @@ export function ConfirmDialog({
                         </p>
                     )}
                     <div className="flex gap-8">
+                        {/* 버튼 모양은 buttonStyle 규칙 하나(C-UI3): 취소 weak, 확인 dark, 되돌릴 수 없는 확인 primary */}
                         <button
                             type="button"
                             onClick={onClose}
-                            className="bg-gray-1 text-body1-semibold text-gray-7 min-h-48 flex-1 rounded-full">
+                            className={`flex-1 ${buttonClass({ color: 'weak', size: 'lg' })}`}>
                             {cancelText}
                         </button>
                         <button
                             type="button"
                             disabled={pending}
+                            aria-busy={pending || undefined}
                             onClick={onConfirm}
-                            className={cn(
-                                'text-body1-semibold min-h-48 flex-1 rounded-full text-white disabled:opacity-50',
-                                danger ? 'bg-primary-700' : 'bg-gray-7'
-                            )}>
+                            className={`flex-1 ${buttonClass({
+                                color: danger ? 'primary' : 'dark',
+                                size: 'lg',
+                                off: pending
+                            })}`}>
                             {confirmText}
                         </button>
                     </div>

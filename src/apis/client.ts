@@ -119,6 +119,11 @@ function sessionEndedError() {
     )
 }
 
+export const SESSION_EXPIRED_NOTICE =
+    '로그인이 만료됐어요. 다시 로그인해 주세요.'
+// 토큰을 가진 채 쓰다가 갱신이 거절됐는지. 처음 온 사람(토큰 없음)에게는 만료 안내를 띄우지 않는다.
+let hadSessionWhenExpired = false
+
 function defaultSessionExpiredHandler() {
     if (typeof window === 'undefined') return
     if (window.location.pathname.startsWith('/login')) return
@@ -127,7 +132,23 @@ function defaultSessionExpiredHandler() {
     if (opensWithoutLogin(window.location.pathname)) return
     skipLeaveWarning()
     rememberResumeFrom(window.location.pathname, window.location.search) // FL-02
-    window.location.replace('/login')
+    if (!hadSessionWhenExpired) {
+        window.location.replace('/login')
+        return
+    }
+    // 쓰던 중에 로그인이 풀린 사람에게는 왜 로그인 화면인지 알린다(C-AX1).
+    // 로그인 화면은 location.state.notice 를 읽는다(CE-34). React Router 는 history.state.usr 를 state 로 쓰고,
+    // 새로 불러와도 같은 기록의 state 는 남는다. 그래서 주소와 state 를 바꾼 뒤 새로 불러온다(location.replace 와 같은 기록 한 칸).
+    window.history.replaceState(
+        {
+            usr: { notice: SESSION_EXPIRED_NOTICE },
+            key: 'expired',
+            idx: (window.history.state as { idx?: number } | null)?.idx ?? 0
+        },
+        '',
+        '/login'
+    )
+    window.location.reload()
 }
 
 let sessionExpiredHandler: () => void = defaultSessionExpiredHandler
@@ -262,6 +283,7 @@ function expireSession() {
             // 저장소를 못 쓰면 지울 것도 없다
         }
     }
+    hadSessionWhenExpired = Boolean(useAuthStore.getState().accessToken)
     useAuthStore.getState().logout()
     sessionExpiredHandler()
 }

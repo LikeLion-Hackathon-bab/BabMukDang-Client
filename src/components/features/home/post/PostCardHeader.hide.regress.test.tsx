@@ -30,8 +30,8 @@ vi.mock('@/query', () => ({
 vi.mock('@tanstack/react-query', () => ({
     useQueryClient: () => ({ invalidateQueries: vi.fn() })
 }))
-vi.mock('@/components', async () => ({
-    TagPerson: (await import('@/components/shared/TagPerson')).TagPerson,
+// PostCardHeader 는 KebabButton 을 직접 경로로 가져온다(CQ-14)
+vi.mock('@/components/shared/KebabButton', () => ({
     KebabButton: ({
         items
     }: {

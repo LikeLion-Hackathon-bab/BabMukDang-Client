@@ -8,20 +8,27 @@ import { checkPickedFile, checkPickedImageReadable } from '@/apis/upload'
 import { RestaurantCard, SearchInput } from '@/components'
 import { LoadError } from '@/components/shared/LoadState'
 import { useBottomNav, useHeader, useKakaoMap } from '@/hooks'
-import { mealTimeMap, mealTimeTextArr, toMealTimeLabel } from '@/constants/post'
+import { toMealTimeLabel } from '@/constants/post'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
 import { createLatestGuard } from '@/lib/latestRequest'
-import { refFromDoc, type ResolvedPlace } from '@/lib/placeRef'
+import type { ResolvedPlace } from '@/lib/placeRef'
 import { postRestaurantRef } from '@/components/features/home/post/PostCardFooter'
 import { useResolvedPlace } from '@/hooks/useResolvedPlace'
 import { useArticleTags, useEditArticle, useGetArticle } from '@/query'
 import { canChangePhotoAndMeal, editErrorCopy } from '@/lib/articleEdit'
+import {
+    activeTagIdsOf,
+    isPostEdited,
+    nextMealTime,
+    originalMealTimeOf,
+    refusedTagIdsOf,
+    toRestaurantInfo,
+    toggleId
+} from '@/lib/editPostForm'
 import { useFriendMeals } from '@/query/friendsQuery'
 import { useAuthStore } from '@/store'
 import { buttonClass } from '@/components/shared/buttonStyle'
-
-const CLOSED_BY_FRIEND = new Set(['DECLINED', 'REMOVED'])
 
 type Place = {
     id: string
@@ -36,16 +43,6 @@ type Place = {
     x: string
     y: string
     distance: string
-}
-
-// 카카오 이름·주소·좌표는 보내지 않는다. 장소 ID·링크와 사용자가 친 검색어만(TimeToEat #485, C-KP1)
-const toRestaurantInfo = (p: Place, query: string): RestaurantInfo => {
-    const ref = refFromDoc(p, query)
-    return {
-        placeId: p.id,
-        placeUrl: ref.placeUrl,
-        query: ref.query || undefined
-    }
 }
 
 export function EditPostPage() {
@@ -177,20 +174,10 @@ function EditForm({
     }
 
     // 끼니
-    const originalMeal = toMealTimeLabel(article.mealTime)
-    const originalMealTime =
-        typeof article.mealTime === 'string'
-            ? article.mealTime
-            : originalMeal
-              ? mealTimeMap[originalMeal]
-              : '12:00:00'
+    const originalMealTime = originalMealTimeOf(article.mealTime)
     const [mealTime, setMealTime] = useState<string>(originalMealTime)
     const mealLabel = toMealTimeLabel(mealTime) ?? '끼니'
-    const nextMeal = () => {
-        const i = mealTimeTextArr.indexOf(mealLabel)
-        const next = mealTimeTextArr[(i + 1) % mealTimeTextArr.length]
-        setMealTime(mealTimeMap[next as keyof typeof mealTimeMap])
-    }
+    const nextMeal = () => setMealTime(nextMealTime(mealTime))
 
     // 식당
     const [restaurant, setRestaurant] = useState<RestaurantInfo | null>(
@@ -201,22 +188,8 @@ function EditForm({
     const currentFound = useResolvedPlace(postRestaurantRef(restaurant))
 
     // 태그: 지금 걸려 있는(대기·수락) 사람
-    const activeTagIds = useMemo(
-        () =>
-            tags
-                .filter(t => t.status === 'PENDING' || t.status === 'ACCEPTED')
-                .map(t => t.memberId),
-        [tags]
-    )
-    const refusedIds = useMemo(
-        () =>
-            new Set(
-                tags
-                    .filter(t => CLOSED_BY_FRIEND.has(t.status))
-                    .map(t => t.memberId)
-            ),
-        [tags]
-    )
+    const activeTagIds = useMemo(() => activeTagIdsOf(tags), [tags])
+    const refusedIds = useMemo(() => refusedTagIdsOf(tags), [tags])
     const [tagIds, setTagIds] = useState<number[]>(activeTagIds)
     const [pickerOpen, setPickerOpen] = useState(false)
     const { data: friendMeals, isLoading: friendsLoading } = useFriendMeals()
@@ -225,22 +198,17 @@ function EditForm({
         friends.find(f => f.memberId === id)?.userName ??
         tags.find(t => t.memberId === id)?.username ??
         String(id)
-    const toggleTag = (id: number) =>
-        setTagIds(cur =>
-            cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id]
-        )
+    const toggleTag = (id: number) => setTagIds(cur => toggleId(cur, id))
 
-    const sameTags =
-        tagIds.length === activeTagIds.length &&
-        tagIds.every(id => activeTagIds.includes(id))
-    const changed =
-        Boolean(newPhoto) ||
-        mealTime !== originalMealTime ||
-        (restaurant?.placeId ?? null) !==
-            (article.restaurant?.placeId ?? null) ||
-        (restaurant?.label?.trim() || null) !==
-            (article.restaurant?.label?.trim() || null) ||
-        !sameTags
+    const changed = isPostEdited({
+        hasNewPhoto: Boolean(newPhoto),
+        mealTime,
+        originalMealTime,
+        restaurant,
+        originalRestaurant: article.restaurant,
+        tagIds,
+        activeTagIds
+    })
     // 바꾼 내용이 있으면 나가기 전에 묻는다(DS-16)
     const leaveGuard = useLeaveGuard(changed)
 

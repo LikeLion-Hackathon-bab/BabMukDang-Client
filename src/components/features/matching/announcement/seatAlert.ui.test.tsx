@@ -19,7 +19,7 @@ vi.mock('@/assets/icons', async () => {
     return Object.fromEntries(Object.keys(actual).map(key => [key, () => null]))
 })
 // BaseModal 은 jsdom 이 모르는 :popover-open 을 쓴다. 제목·설명·버튼만 그린다
-vi.mock('@/components', () => ({
+vi.mock('@/components/modals/JoinCompleteModal', () => ({
     JoinCompleteModal: (p: {
         title: string
         description: string
@@ -79,7 +79,6 @@ const m = {
     toggleErr: null as Cb,
     withdraw: vi.fn(),
     withdrawOk: null as Cb,
-    subscribe: vi.fn(),
     decide: vi.fn(),
     decideErr: null as Cb
 }
@@ -98,7 +97,6 @@ vi.mock('@/query', () => ({
         m.withdrawOk = ok
         return { mutate: m.withdraw, isPending: false }
     },
-    useSubscribeAnnouncement: () => ({ mutate: m.subscribe }),
     useGetJoinRequests: () => ({
         data: [
             {
@@ -258,7 +256,6 @@ describe('승인제 참여(E2E-12)', () => {
             screen.getByText('작성자가 승인하면 알림을 보내드릴게요.')
         ).toBeTruthy()
         fireEvent.click(screen.getByRole('button', { name: '푸시 알림 켜기' }))
-        expect(m.subscribe).not.toHaveBeenCalled()
         // 대기 중에는 빈자리 알림 토글 대신 신청 취소가 보인다
         expect(
             screen.queryByRole('button', { name: '빈자리 알림 받기' })

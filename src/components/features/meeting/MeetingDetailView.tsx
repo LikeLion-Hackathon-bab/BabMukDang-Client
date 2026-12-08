@@ -1,6 +1,7 @@
 import { formatMeetingClock, formatMeetingDate } from './meetingTime'
 import { LocationGrayIcon, PeopleGrayIcon, TimeGrayIcon } from '@/assets/icons'
-import { KebabButton, TagPerson } from '@/components'
+import { KebabButton } from '@/components/shared/KebabButton'
+import { TagPerson } from '@/components/shared/TagPerson'
 import { MemberTag } from '@/components/shared/MemberTag'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { useBlockPicker } from '@/components/features/report/useBlockPicker'
@@ -64,7 +65,7 @@ export function MeetingDetailView({
                 <p
                     role="status"
                     className="rounded-12 text-body2-semibold text-gray-7 bg-white px-16 py-12 break-keep">
-                    취소된 약속이에요.
+                    취소된 밥약이에요.
                 </p>
             )}
             {isError && notFound && (
@@ -143,7 +144,7 @@ export function MeetingDetailView({
                         함께하는 친구
                     </span>
                     <span className="text-caption-regular text-gray-5">
-                        약속에서 불편한 일이 있었다면 이름 옆 ⋯에서 신고하거나
+                        밥약에서 불편한 일이 있었다면 이름 옆 ⋯에서 신고하거나
                         차단할 수 있어요.
                     </span>
                     <ul className="flex flex-wrap gap-8">
