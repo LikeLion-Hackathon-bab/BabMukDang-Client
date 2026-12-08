@@ -89,7 +89,7 @@ describe('searchErrorMessage·mutualFriendText', () => {
     it('400은 글자 수 안내', () => {
         expect(
             searchErrorMessage(apiError(400, 'MEMBER_SEARCH_QUERY_INVALID'))
-        ).toBe('닉네임을 2~20자로 입력해 주세요.')
+        ).toBe('이름을 2~20자로 입력해 주세요.')
         expect(searchErrorMessage(apiError(500))).toBe('검색하지 못했어요.')
     })
     it('함께 아는 친구 0명은 표시하지 않는다', () => {
