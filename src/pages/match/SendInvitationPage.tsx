@@ -383,7 +383,7 @@ const CardItem = ({
             {selected && (
                 <span
                     aria-hidden="true"
-                    className="bg-gray-8 absolute top-4 right-4 flex size-20 items-center justify-center rounded-full text-[12px] leading-none text-white">
+                    className="bg-gray-8 text-12 absolute top-4 right-4 flex size-20 items-center justify-center rounded-full leading-none text-white">
                     ✓
                 </span>
             )}

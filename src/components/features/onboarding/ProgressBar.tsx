@@ -39,7 +39,7 @@ export const ProgressBar = () => {
                     <span
                         aria-hidden="true"
                         data-testid="room-step"
-                        className="text-gray-5 text-[12px] leading-none tabular-nums">
+                        className="text-gray-5 text-12 leading-none tabular-nums">
                         {step.current}/{step.total}
                     </span>
                 )}

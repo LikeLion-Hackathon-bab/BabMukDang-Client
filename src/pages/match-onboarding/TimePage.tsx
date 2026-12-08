@@ -254,7 +254,7 @@ const TimePicker = ({
     }, [activeSlot])
 
     return (
-        <div className="shadow-drop-1 border-gray-2 rounded-xl border bg-white p-4">
+        <div className="shadow-drop-1 border-gray-2 rounded-14 border bg-white p-4">
             <div className="mb-3 flex items-center justify-between gap-8">
                 <button
                     type="button"
@@ -319,7 +319,7 @@ const TimePicker = ({
                         aria-activedescendant={`time-slot-${activeSlot}`}
                         tabIndex={0}
                         onKeyDown={handleKeyDown}
-                        className="bg-gray-1 border-gray-2 grid h-full gap-0.5 rounded-md border p-1"
+                        className="bg-gray-1 border-gray-2 rounded-8 grid h-full gap-0.5 border p-1"
                         style={{
                             gridTemplateRows: `repeat(${totalSlots}, 1fr)`
                         }}>
@@ -335,7 +335,7 @@ const TimePicker = ({
                                     aria-disabled={isPast || undefined}
                                     aria-label={`${formatTime(i)}–${formatTime(i + 1)}${isPast ? ', 지난 시각' : ''}`}
                                     className={
-                                        `h-24 rounded-sm transition-colors duration-75 ` +
+                                        `rounded-6 h-24 transition-colors duration-75 ` +
                                         (isPast
                                             ? 'bg-gray-1 border-gray-2 cursor-not-allowed border border-dashed'
                                             : isSelected

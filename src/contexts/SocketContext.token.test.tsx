@@ -1,25 +1,19 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createSocketEvents } from '@/test/fakeSocket'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 // ST-02: 토큰을 갱신해도 조율방 소켓을 끊지 않는다. 새 토큰은 다음 (재)연결 때 auth 함수가 읽는다.
-type Handler = (...args: unknown[]) => void
 type AuthFn = (cb: (data: { token: string | null }) => void) => void
-const handlers = new Map<string, Handler[]>()
+const events = createSocketEvents()
+const { handlers } = events
 const ioCalls: { auth: AuthFn }[] = []
 const socketObj = {
     disconnected: true,
     connected: false,
     active: false,
-    on: (e: string, h: Handler) => {
-        handlers.set(e, [...(handlers.get(e) ?? []), h])
-    },
-    off: (e: string, h: Handler) => {
-        handlers.set(
-            e,
-            (handlers.get(e) ?? []).filter(x => x !== h)
-        )
-    },
+    on: events.on,
+    off: events.off,
     connect: vi.fn(() => {
         socketObj.disconnected = false
     }),
@@ -28,9 +22,7 @@ const socketObj = {
     removeAllListeners: vi.fn(),
     emit: vi.fn()
 }
-const fire = (event: string, ...args: unknown[]) => {
-    for (const h of handlers.get(event) ?? []) h(...args)
-}
+const { fire } = events
 vi.mock('socket.io-client', () => ({
     io: (_url: string, opts: { auth: AuthFn }) => {
         ioCalls.push(opts)

@@ -179,9 +179,11 @@ function BottomSheetInner({
                 {/* 스크롤 영역은 손잡이 아래부터 하단 내비 위까지다. 열린 시트의 아래 navHeight만큼은 내비가 덮으므로
                     예전처럼 시트 높이 전체(h-full)를 쓰면 마지막 줄(승인 후 참여·올리기 버튼)이 내비 뒤로 숨어
                     끝까지 내려도 보이지 않았다. 시트 높이가 화면에 따라 줄어도 이 영역 안에서 끝까지 스크롤된다. */}
+                {/* 닫힌 시트는 스크롤하지 않는다(C-AX2). 스크롤 영역이면 Chrome 이 Tab 초점을 주는데,
+                    안은 inert 라 내비 뒤에 숨은 빈 영역에 초점이 머물고 화면낭독기는 시트 전체 글을 읽었다. */}
                 <div
                     data-sheet-scroll
-                    className="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain"
+                    className={`min-h-0 w-full flex-1 overscroll-contain ${isOpen ? 'overflow-y-auto' : 'overflow-hidden'}`}
                     style={{
                         // 열린 시트는 탭바를 덮으므로 그 자리까지 내용이 내려온다(아이폰 홈 막대 자리만 비움)
                         marginBottom: isOpen

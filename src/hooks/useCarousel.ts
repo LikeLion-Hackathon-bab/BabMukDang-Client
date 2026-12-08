@@ -12,15 +12,8 @@ import {
     switchMap,
     takeUntil,
     map,
-    share,
     first,
     throttleTime,
-    interval,
-    takeWhile,
-    of,
-    concat,
-    defer,
-    animationFrameScheduler,
     filter,
     tap
 } from 'rxjs'
@@ -94,21 +87,6 @@ export function useCarousel({
         end: SUPPORT_TOUCH ? 'touchend' : 'mouseup'
     }
 
-    // RxJS 애니메이션 함수
-    const createAnimation = (from: number, to: number) => {
-        return defer(() => {
-            const scheduler = animationFrameScheduler
-            const start = scheduler.now()
-            let animation$ = interval(0, scheduler).pipe(
-                map(() => (scheduler.now() - start) / duration),
-                takeWhile(progress => progress <= 1)
-            )
-            animation$ = concat(animation$, of(1)).pipe(
-                map(rate => from + (to - from) * rate)
-            )
-            return animation$
-        })
-    }
     // 카드 클릭 핸들러
     const handleCardClick = (
         index: number,
