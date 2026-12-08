@@ -8,6 +8,8 @@
         "build": "tsc -b && vite build",
         "lint": "eslint .",
         "preview": "vite preview",
+        "test": "vitest run -c vitest.all.config.ts",
+        "test:coverage": "vitest run -c vitest.all.config.ts --coverage",
         "test:auth": "vitest run -c vitest.auth.config.ts",
         "test:stability": "vitest run -c vitest.stability.config.ts",
         "test:unit": "vitest run -c vitest.unit.config.ts",
