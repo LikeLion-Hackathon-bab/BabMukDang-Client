@@ -91,7 +91,7 @@ const RoomActions = ({
             {/* 버튼 뒤로 목록이 비쳐 글자가 겹쳐 보이지 않게 화면 바탕색으로 덮는다(시안 대조 27번 ②) */}
             <div
                 aria-hidden="true"
-                className={`${page === 'waiting' ? 'from-white' : 'from-gray-1'} inset-x-app pointer-events-none fixed bottom-0 z-40 h-[130px] bg-gradient-to-t from-75% to-transparent`}
+                className={`${page === 'waiting' ? 'from-white' : 'from-gray-1'} inset-x-app pointer-events-none fixed bottom-0 z-40 h-130 bg-gradient-to-t from-75% to-transparent`}
             />
             <div className="inset-x-app fixed bottom-38 z-50 flex h-60 flex-row gap-20 rounded-full pr-94 pl-20">
                 {/* Next Button */}
@@ -124,7 +124,7 @@ const ContentBlocker = ({ onOpenChat }: { onOpenChat: () => void }) => {
     return (
         // 대기실은 버튼 위 '준비한 친구 n/m명' 줄만큼 아래 여백을 더 둔다
         <div
-            className={`${isWaiting ? 'pb-[150px]' : 'pb-120'} ${isSelfReady ? 'pointer-events-none' : ''}`}>
+            className={`${isWaiting ? 'pb-150' : 'pb-120'} ${isSelfReady ? 'pointer-events-none' : ''}`}>
             {!(isWaiting || isFinish) && (
                 <>
                     <OnboardingHeader isSkipable={false} />

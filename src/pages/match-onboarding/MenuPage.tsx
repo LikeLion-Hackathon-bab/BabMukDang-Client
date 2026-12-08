@@ -179,7 +179,7 @@ export function MenuPage() {
                             type="button"
                             disabled={rerolling}
                             onClick={onClickReroll}
-                            className="text-gray-6 min-h-44 shrink-0 px-4 text-[13px] font-medium disabled:opacity-40">
+                            className="text-gray-6 text-13 min-h-44 shrink-0 px-4 font-medium disabled:opacity-40">
                             <span aria-hidden="true">↻ </span>
                             다시 추천받기
                             {/* 처음엔 횟수를 숨기고, 한 번 쓴 뒤부터 남은 횟수를 보인다 */}

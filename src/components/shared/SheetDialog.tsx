@@ -45,7 +45,7 @@ export function SheetDialog({
                 type="button"
                 aria-label={closeLabel}
                 tabIndex={-1}
-                className="absolute inset-0 bg-[#1F1F1F]/60"
+                className="bg-dim/60 absolute inset-0"
                 onClick={onClose}
             />
             <div
@@ -58,7 +58,7 @@ export function SheetDialog({
                 className={cn(
                     'relative flex max-h-[90dvh] flex-col gap-16 overflow-y-auto bg-white',
                     variant === 'sheet'
-                        ? 'w-app rounded-t-[20px] px-20 pt-24 pb-32'
+                        ? 'w-app rounded-t-20 px-20 pt-24 pb-32'
                         : 'rounded-16 w-full max-w-400 px-20 py-24'
                 )}>
                 <div className="flex flex-col gap-8">

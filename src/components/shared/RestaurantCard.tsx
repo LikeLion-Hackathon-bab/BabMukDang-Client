@@ -68,7 +68,7 @@ export function RestaurantCard({
             // 내 선택은 주황 두꺼운 테두리 + '내 선택' 표시로, 지도에서 보고 있는 카드(회색 테두리)와 구분한다.
             // 예전에는 누르자마자 '보고 있는 카드'의 검은 테두리가 얇은 주황 테두리를 덮어 선택이 안 보였다.
             data-selected={selected ? 'true' : undefined}
-            className={`shadow-drop-1 relative flex w-full cursor-pointer justify-between gap-8 rounded-lg p-12 transition-shadow ${className} ${selected ? 'border-primary-main bg-primary-100 border-2' : 'border-2 border-transparent bg-white'} ${active && !selected ? 'ring-gray-8 ring-2' : ''}`}>
+            className={`shadow-drop-1 rounded-10 relative flex w-full cursor-pointer justify-between gap-8 p-12 transition-shadow ${className} ${selected ? 'border-primary-main bg-primary-100 border-2' : 'border-2 border-transparent bg-white'} ${active && !selected ? 'ring-gray-8 ring-2' : ''}`}>
             <div className="flex min-w-0 flex-1 flex-col gap-11">
                 {/* 레스토랑 이름과 카테고리 */}
                 <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
@@ -82,7 +82,7 @@ export function RestaurantCard({
                             className={`relative z-10 -my-10 -mr-8 -ml-10 flex size-44 shrink-0 items-center justify-center`}>
                             <span
                                 aria-hidden="true"
-                                className={`flex size-24 items-center justify-center rounded-full text-[12px] leading-none font-semibold ${selected ? 'bg-primary-700 text-white' : active ? 'bg-gray-8 text-white' : 'border-gray-3 text-gray-7 border bg-white'}`}>
+                                className={`text-12 flex size-24 items-center justify-center rounded-full leading-none font-semibold ${selected ? 'bg-primary-700 text-white' : active ? 'bg-gray-8 text-white' : 'border-gray-3 text-gray-7 border bg-white'}`}>
                                 {order}
                             </span>
                         </button>
@@ -94,7 +94,7 @@ export function RestaurantCard({
                             restaurant.place_name ? undefined : '이름 없는 식당'
                         }
                         onClick={() => onClick(restaurant)}
-                        className="text-body1-bold line-clamp-2 min-w-0 text-left text-black after:absolute after:inset-0 after:rounded-lg after:content-['']">
+                        className="text-body1-bold after:rounded-10 line-clamp-2 min-w-0 text-left text-black after:absolute after:inset-0 after:content-['']">
                         {restaurant.place_name}
                     </button>
                     {restaurant.pinned && (
