@@ -46,7 +46,7 @@ vi.mock('@/components/features/profile/ActionToast', () => ({
     ActionToast: () => null
 }))
 
-import { SocketProvider } from './SocketContext'
+import { SocketProvider, useSocket } from './SocketContext'
 import { useAuthStore } from '@/store/authStore'
 
 const connectNow = () => {
@@ -184,5 +184,41 @@ describe('조율방 연결 상태(ST-03·ST-04·FL-06)', () => {
         act(() => vi.advanceTimersByTime(800))
         expect(screen.queryByText(/다시 연결하는 중/)).toBeNull()
         expect(socketObj.connect).not.toHaveBeenCalled()
+    })
+
+    it('연결 띠 상태만 바뀌면 useSocket 을 쓰는 화면은 다시 그리지 않는다', () => {
+        let renders = 0
+        function StageScreen() {
+            useSocket()
+            renders += 1
+            return <button type="button">날짜 선택 완료</button>
+        }
+        render(
+            <MemoryRouter initialEntries={['/announcement/date/3']}>
+                <Routes>
+                    <Route
+                        path="/:matchType/:stage/:roomId"
+                        element={
+                            <SocketProvider>
+                                <StageScreen />
+                            </SocketProvider>
+                        }
+                    />
+                </Routes>
+            </MemoryRouter>
+        )
+        act(() => connectNow())
+        const before = renders
+        act(() => drop('transport close', true))
+        act(() => vi.advanceTimersByTime(800))
+        act(() => connectNow())
+        act(() => vi.advanceTimersByTime(2000))
+        expect(content().hasAttribute('inert')).toBe(false)
+        expect(renders).toBe(before)
+        // 방 상태가 바뀌면 다시 그린다
+        act(() =>
+            fire('ready-state-changed', { readyCount: 1, participantCount: 2 })
+        )
+        expect(renders).toBe(before + 1)
     })
 })
