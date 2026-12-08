@@ -135,7 +135,7 @@ const ContentBlocker = ({ onOpenChat }: { onOpenChat: () => void }) => {
                         {stageBanner && (
                             <div
                                 role="status"
-                                className="rounded-12 mb-20 flex flex-row items-center justify-between gap-12 bg-[#FFF4ED] px-16 py-12">
+                                className="rounded-12 bg-primary-100 mb-20 flex flex-row items-center justify-between gap-12 px-16 py-12">
                                 <p className="text-body2-medium text-gray-8 min-w-0 flex-1 break-keep">
                                     {stageBanner}
                                 </p>

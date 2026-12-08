@@ -78,7 +78,7 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
                         autoComplete="off"
                         value={secret}
                         onChange={e => setSecret(e.target.value)}
-                        className="rounded-8 text-16 border border-[#DADADA] px-12 py-12"
+                        className="rounded-8 text-16 border-gray-2 border px-12 py-12"
                     />
                 </label>
                 <fieldset className="flex flex-col gap-8">
@@ -92,7 +92,7 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
                                 className={`rounded-8 text-16 flex min-h-44 cursor-pointer items-center justify-center border px-8 ${
                                     account === a.account
                                         ? 'border-primary-500 text-primary-700 font-semibold'
-                                        : 'border-[#DADADA] text-[#333]'
+                                        : 'border-gray-2 text-gray-7'
                                 }`}>
                                 <input
                                     type="radio"
@@ -110,7 +110,7 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
                 {error && (
                     <p
                         role="alert"
-                        className="text-caption-medium text-[#E5484D]">
+                        className="text-caption-medium text-primary-700">
                         {error}
                     </p>
                 )}
