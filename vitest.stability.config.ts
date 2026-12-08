@@ -10,6 +10,7 @@ export default defineConfig({
     plugins: [react()],
     resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
     test: {
+        name: 'stability',
         environment: 'jsdom',
         include: STABILITY_TESTS,
         exclude: [...configDefaults.exclude, ...STABILITY_EXCLUDE]

@@ -6,6 +6,7 @@ import { UNIT_TESTS } from './vitest.groups'
 export default defineConfig({
     resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
     test: {
+        name: 'unit',
         environment: 'node',
         include: UNIT_TESTS
     }
