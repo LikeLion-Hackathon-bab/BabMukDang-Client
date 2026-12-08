@@ -219,7 +219,7 @@ export function NotiStoragePage() {
                         setActiveFilter={setActiveFilter}
                         className="my-16 ml-18"
                     />
-                    {/* 빈 상태는 시안 1232:25503 그래픽+문구(EmptyNotiView)로 (13번 검증 결함 2, F27) */}
+                    {/* 빈 상태는 시안 1232:25503 그래픽+문구(NotiEmptyState)로 (13번 검증 결함 2, F27) */}
                     <LocalNewsFeed filterKey={activeFilter.key} />
                 </>
             )}

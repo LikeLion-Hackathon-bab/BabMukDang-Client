@@ -1,7 +1,7 @@
 import {
     SwipeableCard,
     MatchingInviteNotiCard,
-    EmptyNotiView
+    NotiEmptyState
 } from '@/components'
 
 type MatchingInviteNoti = {
@@ -23,7 +23,7 @@ export function MatchingInviteList({
     handleMatchingInviteNotiClick: (type: 'invitation' | 'announcement') => void
 }) {
     if (matchingNotis.length === 0) {
-        return <EmptyNotiView isMatching />
+        return <NotiEmptyState className="h-full pt-0 pb-90" />
     }
     return (
         <div className="flex flex-col">

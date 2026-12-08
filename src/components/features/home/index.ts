@@ -1,6 +1,6 @@
 export { LocalNewsNotiCard } from './noti/LocalNewsNotiCard'
 export { MatchingInviteNotiCard } from './noti/MatchingInviteNotiCard'
-export { EmptyNotiView } from './noti/EmptyNotiView'
+export { NotiEmptyState } from './noti/NotiEmptyState'
 export { MatchingInviteList } from './noti/MatchingInviteList'
 export { SwipeableCard } from './noti/SwipeableCard'
 export { LocalNewsList } from './noti/LocalNewsList'

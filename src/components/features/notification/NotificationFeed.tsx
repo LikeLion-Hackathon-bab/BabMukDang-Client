@@ -2,7 +2,7 @@ import { useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pollWhileOnline } from '@/lib/networkStatus'
 
-import { SwipeableCard, EmptyNotiView } from '@/components'
+import { SwipeableCard, NotiEmptyState } from '@/components'
 import { useUnreadNotificationCount } from '@/hooks'
 import {
     deleteNotification,
@@ -60,7 +60,7 @@ export function NotificationFeed() {
     if (items.length === 0)
         return (
             <div className="py-40">
-                <EmptyNotiView isMatching />
+                <NotiEmptyState className="h-full pt-0 pb-90" />
             </div>
         )
     const unreadIds = items.filter(n => !n.read).map(n => n.id)

@@ -1,4 +1,4 @@
-import { EmptyNotiView, LocalNewsNotiCard, SwipeableCard } from '@/components'
+import { NotiEmptyState, LocalNewsNotiCard, SwipeableCard } from '@/components'
 
 interface LocalNewsNoti {
     id: number
@@ -17,7 +17,12 @@ export function LocalNewsList({
     handleDeleteLocalNewsNoti: (id: number) => void
 }) {
     if (localNewsNotis.length === 0) {
-        return <EmptyNotiView isMatching={false} />
+        return (
+            <NotiEmptyState
+                variant="local"
+                className="h-full pt-0 pb-90"
+            />
+        )
     }
     return (
         <div className="flex flex-col">
