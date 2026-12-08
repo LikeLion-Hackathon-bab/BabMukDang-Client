@@ -1,0 +1,839 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+/* Pretendard(OFL-1.1)를 앱과 함께 배포한다. 유니코드 구간별로 나뉜 가변 글꼴이라 화면에 나온 글자의 조각만 받는다. */
+@import 'pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css';
+
+@custom-variant dark (&:is(.dark *));
+@config '../tailwind.config.js';
+
+@theme {
+    /* Typography */
+    /* 자체 호스팅 Pretendard 가 실패해도 기기 한글 글꼴로 이어지도록 한글 대체 글꼴을 명시한다 */
+    --font-family-pretendard:
+        'Pretendard Variable', 'Pretendard', -apple-system, BlinkMacSystemFont,
+        system-ui, Roboto, 'Helvetica Neue', 'Segoe UI', 'Apple SD Gothic Neo',
+        'Noto Sans KR', 'Malgun Gothic', 'Apple Color Emoji', 'Segoe UI Emoji',
+        'Segoe UI Symbol', sans-serif;
+
+    /* Font Sizes */
+    /* 사용자가 브라우저 글자 크기를 키우면 함께 커지도록 rem(16px 기준). 값은 피그마 Text 토큰과 같다 */
+    --font-size-title1: 1.5rem;
+    --font-size-title2: 1.25rem;
+    --font-size-body1: 1rem;
+    --font-size-body2: 0.875rem;
+    --font-size-caption: 0.75rem;
+    /* 10px: 정보 글자에는 쓰지 않는다(최소 12px, DS-23). 숫자·머리글자 배지만 text-[10px] */
+    --font-size-caption-10: 0.625rem;
+
+    /* 피그마 자간: Title·Body -2%, Caption 0 */
+    --letter-spacing-text: -0.02em;
+
+    /* Line Heights */
+    --line-height-title: 140%;
+    --line-height-body: 150%;
+    --line-height-caption: 140%;
+
+    /* Font Weights */
+    --font-weight-bold: bold;
+    --font-weight-semibold: 600;
+    --font-weight-medium: 500;
+    --font-weight-regular: normal;
+
+    /* Primary Colors
+     * 주황 쓰는 규칙(DS-26, DV1-8·10): 20px 미만 글자와 흰 글자가 얹히는 작은 면(칩·작은 버튼)은 primary-700(흰 바탕 5.0:1).
+     * primary-main 은 큰 글자·아이콘·밑줄·테두리·FAB 처럼 크거나 글자가 아닌 곳만. 400·500 은 글자에 쓰지 않는다. */
+    --color-primary-100: #fff1ec;
+    --color-primary-200: #ffe2d9;
+    --color-primary-300: #ffbda7;
+    --color-primary-400: #ff926d;
+    --color-primary-500: #ff6d3b;
+    --color-primary-main: #ff480a;
+    --color-primary-700: #cc3a08;
+    --color-primary-800: #9a2b06;
+    --color-primary-900: #5c1a04;
+
+    /* Grayscale Colors */
+    --color-white: #ffffff;
+    --color-black: #121212;
+    --color-gray-1: #f4f5f7;
+    --color-gray-2: #dee2ea;
+    --color-gray-3: #b7babf;
+    --color-gray-4: #979797;
+    --color-gray-5: #6e6e6e;
+    --color-gray-6: #5b5b5b;
+    --color-gray-7: #303030;
+    --color-gray-8: #1c1c1c;
+
+    /* Border Radius */
+    --radius-sm: 4px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-2xl: 24px;
+    --radius-full: 9999px;
+}
+
+/* 움직임 값(모션 토큰). 짧게, 끝에서 부드럽게 멈추는 곡선 하나만 쓴다.
+   fast: 누름·색 바뀜, base: 모달·화면 전환, slow: 큰 덩어리(시트)가 들어올 때 */
+:root {
+    --motion-duration-fast: 120ms;
+    --motion-duration-base: 200ms;
+    --motion-duration-slow: 300ms;
+    --motion-ease-out: cubic-bezier(0.2, 0, 0, 1);
+}
+
+/* 앱 틀(MB-02·MB-05)
+   - 높이: 100vh는 주소창이 접힌 높이라 문서가 스크롤되지 않는 이 앱에서는 주소창만큼 아래가 잘린다.
+     지금 보이는 높이(100dvh)를 쓰고, dvh를 모르는 브라우저는 100vh로 둔다.
+   - 폭: 휴대폰 화면용 앱이라 태블릿·PC에서는 가운데 휴대폰 폭으로 보인다. 고정(fixed) 요소도 같은 폭 안에 둔다. */
+:root {
+    --app-max-width: 480px;
+    --app-width: min(100vw, var(--app-max-width));
+    /* 화면 왼쪽(오른쪽) 끝에서 앱 틀까지 거리. 휴대폰에서는 0 */
+    --app-inset: max(0px, calc((100vw - var(--app-max-width)) / 2));
+}
+@utility h-app-screen {
+    height: 100dvh;
+}
+/* 빌드가 같은 속성 두 줄을 하나로 합쳐서 dvh를 모르는 브라우저(iOS 15.3 이하 등) 값은 따로 둔다 */
+@supports not (height: 100dvh) {
+    .h-app-screen {
+        height: 100vh;
+    }
+}
+@utility w-app {
+    width: var(--app-width);
+}
+@utility inset-x-app {
+    left: var(--app-inset);
+    right: var(--app-inset);
+}
+@utility right-app-20 {
+    right: calc(var(--app-inset) + 1.25rem);
+}
+
+/* Base Styles */
+/* 태블릿·PC에서 앱 틀 바깥 바탕(MB-05) */
+@media (min-width: 481px) {
+    body {
+        background-color: var(--color-gray-2);
+    }
+}
+body {
+    font-family: var(--font-family-pretendard);
+    overscroll-behavior-y: none;
+    /* 한글을 단어 중간에서 자르지 않는다. 띄어쓰기 없는 긴 글(주소·링크)은 넘칠 때만 아무 데서나 자른다(DS-3) */
+    word-break: keep-all;
+    overflow-wrap: break-word;
+    /* ( 크롬, 사파리, 오페라, 엣지 ) 동작 */
+    ::-webkit-scrollbar {
+        display: none;
+    }
+    -ms-overflow-style: none; /* 인터넷 익스플로러 */
+    scrollbar-width: none; /* 파이어폭스 */
+}
+
+/* Typography Utility Classes */
+.text-title1-bold {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-title1);
+    line-height: var(--line-height-title);
+    letter-spacing: var(--letter-spacing-text);
+}
+
+.text-title1-semibold {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-title1);
+    line-height: var(--line-height-title);
+    letter-spacing: var(--letter-spacing-text);
+}
+
+.text-title2-bold {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-title2);
+    line-height: var(--line-height-title);
+    letter-spacing: var(--letter-spacing-text);
+}
+
+.text-title2-semibold {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-title2);
+    line-height: var(--line-height-title);
+    letter-spacing: var(--letter-spacing-text);
+}
+
+.text-body1-bold {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-body1);
+    line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
+}
+
+.text-body1-semibold {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-body1);
+    line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
+}
+
+.text-body1-medium {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-body1);
+    line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
+}
+
+.text-body2-bold {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-bold);
+    font-size: var(--font-size-body2);
+    line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
+}
+
+.text-body2-semibold {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-semibold);
+    font-size: var(--font-size-body2);
+    line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
+}
+
+.text-body2-medium {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-body2);
+    line-height: var(--line-height-body);
+    letter-spacing: var(--letter-spacing-text);
+}
+
+.text-caption-medium {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+}
+
+.text-caption-regular {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-regular);
+    font-size: var(--font-size-caption);
+    line-height: var(--line-height-caption);
+}
+.text-caption-10 {
+    font-family: var(--font-family-pretendard);
+    font-weight: var(--font-weight-medium);
+    font-size: var(--font-size-caption-10);
+    line-height: var(--line-height-caption);
+}
+
+/* Color Utility Classes */
+.bg-primary-100 {
+    background-color: var(--color-primary-100);
+}
+.bg-primary-200 {
+    background-color: var(--color-primary-200);
+}
+.bg-primary-300 {
+    background-color: var(--color-primary-300);
+}
+.bg-primary-400 {
+    background-color: var(--color-primary-400);
+}
+.bg-primary-500 {
+    background-color: var(--color-primary-500);
+}
+.bg-primary-main {
+    background-color: var(--color-primary-main);
+}
+.bg-primary-700 {
+    background-color: var(--color-primary-700);
+}
+.bg-primary-800 {
+    background-color: var(--color-primary-800);
+}
+.bg-primary-900 {
+    background-color: var(--color-primary-900);
+}
+
+.text-primary-100 {
+    color: var(--color-primary-100);
+}
+.text-primary-200 {
+    color: var(--color-primary-200);
+}
+.text-primary-300 {
+    color: var(--color-primary-300);
+}
+.text-primary-400 {
+    color: var(--color-primary-400);
+}
+.text-primary-500 {
+    color: var(--color-primary-500);
+}
+.text-primary-main {
+    color: var(--color-primary-main);
+}
+.text-primary-700 {
+    color: var(--color-primary-700);
+}
+.text-primary-800 {
+    color: var(--color-primary-800);
+}
+.text-primary-900 {
+    color: var(--color-primary-900);
+}
+
+.border-primary-100 {
+    border-color: var(--color-primary-100);
+}
+.border-primary-200 {
+    border-color: var(--color-primary-200);
+}
+.border-primary-300 {
+    border-color: var(--color-primary-300);
+}
+.border-primary-400 {
+    border-color: var(--color-primary-400);
+}
+.border-primary-500 {
+    border-color: var(--color-primary-500);
+}
+.border-primary-main {
+    border-color: var(--color-primary-main);
+}
+.border-primary-700 {
+    border-color: var(--color-primary-700);
+}
+.border-primary-800 {
+    border-color: var(--color-primary-800);
+}
+.border-primary-900 {
+    border-color: var(--color-primary-900);
+}
+
+.bg-white {
+    background-color: var(--color-white);
+}
+.bg-black {
+    background-color: var(--color-black);
+}
+.bg-gray-1 {
+    background-color: var(--color-gray-1);
+}
+.bg-gray-2 {
+    background-color: var(--color-gray-2);
+}
+.bg-gray-3 {
+    background-color: var(--color-gray-3);
+}
+.bg-gray-4 {
+    background-color: var(--color-gray-4);
+}
+.bg-gray-5 {
+    background-color: var(--color-gray-5);
+}
+.bg-gray-6 {
+    background-color: var(--color-gray-6);
+}
+.bg-gray-7 {
+    background-color: var(--color-gray-7);
+}
+.bg-gray-8 {
+    background-color: var(--color-gray-8);
+}
+
+.text-white {
+    color: var(--color-white);
+}
+.text-black {
+    color: var(--color-black);
+}
+.text-gray-1 {
+    color: var(--color-gray-1);
+}
+.text-gray-2 {
+    color: var(--color-gray-2);
+}
+.text-gray-3 {
+    color: var(--color-gray-3);
+}
+.text-gray-4 {
+    color: var(--color-gray-4);
+}
+.text-gray-5 {
+    color: var(--color-gray-5);
+}
+.text-gray-6 {
+    color: var(--color-gray-6);
+}
+.text-gray-7 {
+    color: var(--color-gray-7);
+}
+.text-gray-8 {
+    color: var(--color-gray-8);
+}
+
+.border-white {
+    border-color: var(--color-white);
+}
+.border-black {
+    border-color: var(--color-black);
+}
+.border-gray-1 {
+    border-color: var(--color-gray-1);
+}
+.border-gray-2 {
+    border-color: var(--color-gray-2);
+}
+.border-gray-3 {
+    border-color: var(--color-gray-3);
+}
+.border-gray-4 {
+    border-color: var(--color-gray-4);
+}
+.border-gray-5 {
+    border-color: var(--color-gray-5);
+}
+.border-gray-6 {
+    border-color: var(--color-gray-6);
+}
+.border-gray-7 {
+    border-color: var(--color-gray-7);
+}
+.border-gray-8 {
+    border-color: var(--color-gray-8);
+}
+
+.shadow-drop-1 {
+    /* 피그마 drop shadow: #99999914 (-2,-2) blur 10 + (2,2) blur 10 */
+    box-shadow:
+        -2px -2px 10px rgba(153, 153, 153, 0.08),
+        2px 2px 10px rgba(153, 153, 153, 0.08);
+}
+
+/* Custom utility classes for Figma design implementation */
+.h-3\.25 {
+    height: 13px;
+}
+
+.w-3\.25 {
+    width: 13px;
+}
+
+.h-5 {
+    height: 20px;
+}
+
+.w-5 {
+    width: 20px;
+}
+
+.gap-2\.5 {
+    gap: 10px;
+}
+
+@keyframes overlayFadeIn {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+@keyframes sheetSlideIn {
+    from {
+        transform: translate3d(-50%, 100%, 0);
+    }
+    to {
+        transform: translate3d(-50%, 0%, 0);
+    }
+}
+
+.chat-overlay {
+    animation: overlayFadeIn 300ms ease-out both;
+}
+.chat-sheet {
+    /* 가운데 정렬 + 처음 아래쪽에 배치된 상태에서 애니메이션.
+       시트는 오버레이 안 absolute라 left 50%가 오버레이(화면) 기준이다. 폭이 앱 틀(w-app)이어도 가운데에 온다(MB-05) */
+    left: 50%;
+    transform: translateX(-50%); /* 기준값: y는 keyframes에서 제어 */
+    animation: sheetSlideIn 300ms ease-out both;
+}
+
+/* 친구 초대 시트: 화면보다 길어지지 않게 묶고 위쪽 틈(배경)을 남긴다. 틈을 누르면 닫힌다.
+   dvh 를 모르는 브라우저는 vh. 같은 속성 두 줄은 빌드가 합쳐 버려 @supports 로 나눈다(MB-02와 같은 방식). */
+.invite-sheet {
+    max-height: calc(100vh - 56px);
+}
+@supports (height: 100dvh) {
+    .invite-sheet {
+        max-height: calc(100dvh - 56px);
+    }
+}
+@keyframes modalSlideIn {
+    from {
+        transform: translate(-50%, 0%);
+    }
+    to {
+        transform: translate(-50%, -100%);
+    }
+}
+/* Popover: center overlay + backdrop
+   열 때는 살짝 커지며 나타나고, 닫을 때는 반대로 사라진다. 닫히는 동안에도 자리를 지키도록
+   위치는 열림 상태가 아니라 기본 상태에 둔다. 빌드(lightningcss)가 scale 속성을 transform 에 합치므로
+   위치와 크기를 transform 한 줄에 함께 쓴다. */
+/* popover 를 모르는 브라우저(iOS 16 사파리 등)는 닫힌 모달도 화면에 그린다. 그곳에서 투명·이동 규칙이
+   먹으면 보이지 않는 상자가 다른 버튼을 덮으므로, popover 를 아는 브라우저에서만 적용한다. */
+@supports selector(:popover-open) {
+    .popover-overlay {
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%) scale(0.96);
+        opacity: 0;
+        transition:
+            opacity var(--motion-duration-base) var(--motion-ease-out),
+            transform var(--motion-duration-base) var(--motion-ease-out),
+            overlay var(--motion-duration-base) allow-discrete,
+            display var(--motion-duration-base) allow-discrete;
+    }
+    .popover-overlay:popover-open {
+        opacity: 1;
+        transform: translate(-50%, -50%);
+    }
+    .popover-overlay::backdrop {
+        background: rgba(18, 18, 18, 0);
+        transition:
+            background-color var(--motion-duration-base) var(--motion-ease-out),
+            overlay var(--motion-duration-base) allow-discrete,
+            display var(--motion-duration-base) allow-discrete;
+    }
+    .popover-overlay:popover-open::backdrop {
+        background: rgba(18, 18, 18, 0.2);
+    }
+    @starting-style {
+        .popover-overlay:popover-open {
+            opacity: 0;
+            transform: translate(-50%, -50%) scale(0.96);
+        }
+        .popover-overlay:popover-open::backdrop {
+            background: rgba(18, 18, 18, 0);
+        }
+    }
+}
+
+@theme inline {
+    --radius-sm: calc(var(--radius) - 4px);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-lg: var(--radius);
+    --radius-xl: calc(var(--radius) + 4px);
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+    --color-destructive: var(--destructive);
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+}
+
+:root {
+    --radius: 0.625rem;
+    --background: oklch(1 0 0);
+    --foreground: oklch(0.145 0 0);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.145 0 0);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.145 0 0);
+    --primary: oklch(0.205 0 0);
+    --primary-foreground: oklch(0.985 0 0);
+    --secondary: oklch(0.97 0 0);
+    --secondary-foreground: oklch(0.205 0 0);
+    --muted: oklch(0.97 0 0);
+    --muted-foreground: oklch(0.556 0 0);
+    --accent: oklch(0.97 0 0);
+    --accent-foreground: oklch(0.205 0 0);
+    --destructive: oklch(0.577 0.245 27.325);
+    --border: oklch(0.922 0 0);
+    --input: oklch(0.922 0 0);
+    --ring: oklch(0.708 0 0);
+    --chart-1: oklch(0.646 0.222 41.116);
+    --chart-2: oklch(0.6 0.118 184.704);
+    --chart-3: oklch(0.398 0.07 227.392);
+    --chart-4: oklch(0.828 0.189 84.429);
+    --chart-5: oklch(0.769 0.188 70.08);
+    --sidebar: oklch(0.985 0 0);
+    --sidebar-foreground: oklch(0.145 0 0);
+    --sidebar-primary: oklch(0.205 0 0);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.97 0 0);
+    --sidebar-accent-foreground: oklch(0.205 0 0);
+    --sidebar-border: oklch(0.922 0 0);
+    --sidebar-ring: oklch(0.708 0 0);
+}
+
+.dark {
+    --background: oklch(0.145 0 0);
+    --foreground: oklch(0.985 0 0);
+    --card: oklch(0.205 0 0);
+    --card-foreground: oklch(0.985 0 0);
+    --popover: oklch(0.205 0 0);
+    --popover-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.922 0 0);
+    --primary-foreground: oklch(0.205 0 0);
+    --secondary: oklch(0.269 0 0);
+    --secondary-foreground: oklch(0.985 0 0);
+    --muted: oklch(0.269 0 0);
+    --muted-foreground: oklch(0.708 0 0);
+    --accent: oklch(0.269 0 0);
+    --accent-foreground: oklch(0.985 0 0);
+    --destructive: oklch(0.704 0.191 22.216);
+    --border: oklch(1 0 0 / 10%);
+    --input: oklch(1 0 0 / 15%);
+    --ring: oklch(0.556 0 0);
+    --chart-1: oklch(0.488 0.243 264.376);
+    --chart-2: oklch(0.696 0.17 162.48);
+    --chart-3: oklch(0.769 0.188 70.08);
+    --chart-4: oklch(0.627 0.265 303.9);
+    --chart-5: oklch(0.645 0.246 16.439);
+    --sidebar: oklch(0.205 0 0);
+    --sidebar-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.488 0.243 264.376);
+    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-accent: oklch(0.269 0 0);
+    --sidebar-accent-foreground: oklch(0.985 0 0);
+    --sidebar-border: oklch(1 0 0 / 10%);
+    --sidebar-ring: oklch(0.556 0 0);
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+/*
+ * 키보드 초점 표시. 여러 입력·버튼이 outline-none 을 쓰므로 레이어 밖(우선순위가 더 높은 곳)에 둔다.
+ * 마우스·터치에는 나타나지 않고(:focus-visible) 키보드로 옮길 때만 보인다.
+ */
+:focus-visible {
+    outline: 2px solid var(--color-primary-main) !important;
+    outline-offset: 2px;
+}
+/* 감싼 칸이 focus-within 으로 테두리를 그리는 입력은 겹치지 않게 뺀다. */
+[data-focus-ring='parent']:focus-visible {
+    outline: none !important;
+}
+/* 진한 색 바탕(초대장 카드 등) 위에서는 흰 테두리로 보이게 한다(DS-24). */
+[data-focus-ring='light']:focus-visible {
+    outline-color: #fff !important;
+}
+
+/*
+ * 누름 반응. 손가락을 대는 순간 버튼이 살짝 작아져 눌렸다는 걸 바로 알 수 있다.
+ * - 브라우저 기본 파란·회색 터치 상자는 끄고 이 반응으로 바꾼다.
+ * - 위치용 transform 과 겹치지 않게 scale 속성만 쓴다. 클래스(utilities)가 transition·scale 을 주면 그쪽이 이긴다.
+ * - 끄려면 data-press="off" (사진 전체처럼 넓은 영역).
+ */
+@layer base {
+    html {
+        -webkit-tap-highlight-color: transparent;
+    }
+    :where(button, [role='button'], a[href], summary) {
+        transition-property:
+            color, background-color, border-color, opacity, scale, box-shadow;
+        transition-duration: var(--motion-duration-fast);
+        transition-timing-function: var(--motion-ease-out);
+    }
+    :where(button, [role='button'], a[href], summary):where(
+            :not(:disabled, [aria-disabled='true'], [data-press='off'])
+        ):active {
+        scale: 0.97;
+    }
+}
+
+/*
+ * 기기에서 '동작 줄이기'를 켠 사람에게는 움직임을 거의 없앤다(WCAG 2.3.3).
+ * 상태가 바뀐 결과는 그대로 보이고, 바뀌는 과정만 생략한다. 누름 반응도 크기 대신 그대로 둔다.
+ */
+@media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after,
+    ::backdrop {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+    :where(button, [role='button'], a[href], summary):active {
+        scale: none !important;
+    }
+}
+
+/* 스켈레톤(Skeleton.tsx)은 0.15초 뒤에 나타난다. 그 안에 끝나는 요청은 아무것도 번쩍이지 않는다 */
+@keyframes skeletonAppear {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+.skeleton-delay {
+    animation: skeletonAppear 200ms ease-out 150ms both;
+}
+
+/* 새 채팅 말풍선(ChatPreviewBubble). 채팅 버튼 쪽(오른쪽 아래)에서 살짝 올라오며 나타난다 */
+.chat-preview {
+    transform-origin: bottom right;
+    transition:
+        opacity var(--motion-duration-base) var(--motion-ease-out),
+        translate var(--motion-duration-base) var(--motion-ease-out);
+}
+
+/*
+ * 홈 당겨서 새로고침(C-PTR1·C-PTR2). usePullToRefresh 가 글 묶음(.ptr-content)의 transform 과
+ * 안내(.ptr-indicator) 투명도, 사진(.ptr-photo) 회전·크기를 style 에 직접 쓴다.
+ * 당기는 동안(drag)은 전환 없이 손가락을 따라가고, 놓으면(settle) 감속하며 제자리로 간다.
+ */
+.ptr-indicator {
+    opacity: 0;
+}
+.ptr-photo {
+    scale: 0.6;
+}
+.ptr-content[data-ptr='settle'],
+.ptr-content[data-ptr='settle'] .ptr-indicator,
+.ptr-content[data-ptr='settle'] .ptr-photo {
+    transition-property: transform, opacity, rotate, scale;
+    transition-duration: 450ms;
+    transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+/* 새로 불러오는 동안 메뉴 사진이 천천히 돈다. 동작 줄이기면 정의하지 않는다 */
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes ptrSpin {
+        to {
+            rotate: 360deg;
+        }
+    }
+    .ptr-spin {
+        animation: ptrSpin 1.2s linear infinite;
+    }
+}
+
+/*
+ * 순간 움직임. 좋아요를 누른 순간, 약속이 확정된 순간처럼 기억에 남을 곳에만 쓴다.
+ * 동작 줄이기를 켠 기기에서는 처음부터 끝 상태로 보인다(no-preference 안에서만 정의).
+ * 위치용 transform 과 겹치지 않게 scale·translate·rotate 속성만 움직인다.
+ */
+@media (prefers-reduced-motion: no-preference) {
+    @keyframes likePop {
+        0% {
+            scale: 1;
+        }
+        35% {
+            scale: 1.35;
+        }
+        65% {
+            scale: 0.92;
+        }
+        100% {
+            scale: 1;
+        }
+    }
+    @keyframes riseIn {
+        from {
+            opacity: 0;
+            translate: 0 12px;
+        }
+        to {
+            opacity: 1;
+            translate: 0 0;
+        }
+    }
+    @keyframes popIn {
+        0% {
+            opacity: 0;
+            scale: 0.6;
+        }
+        70% {
+            opacity: 1;
+            scale: 1.06;
+        }
+        100% {
+            opacity: 1;
+            scale: 1;
+        }
+    }
+    @keyframes bellRing {
+        0%,
+        100% {
+            rotate: 0deg;
+        }
+        20% {
+            rotate: -14deg;
+        }
+        40% {
+            rotate: 11deg;
+        }
+        60% {
+            rotate: -7deg;
+        }
+        80% {
+            rotate: 3deg;
+        }
+    }
+    /* 좋아요 하트: 눌러서 좋아요가 된 순간 한 번 튄다 */
+    .motion-like-pop {
+        animation: likePop 360ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    /* 아래에서 올라오며 나타남. --motion-delay 로 차례를 준다 */
+    .motion-rise-in {
+        animation: riseIn 420ms cubic-bezier(0.2, 0, 0, 1)
+            var(--motion-delay, 0ms) both;
+    }
+    /* 작게 시작해 살짝 넘쳤다 자리 잡음(사진·아이콘) */
+    .motion-pop-in {
+        animation: popIn 420ms cubic-bezier(0.2, 0, 0, 1)
+            var(--motion-delay, 0ms) both;
+    }
+    /* 종 흔들기 */
+    .motion-ring {
+        transform-origin: 50% 10%;
+        animation: bellRing 700ms ease-in-out var(--motion-delay, 200ms) both;
+    }
+}
