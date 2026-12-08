@@ -8,11 +8,17 @@ import { MemberRow } from '@/components/features/friend'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { SearchIcon } from '@/assets/icons'
 import { searchErrorMessage } from '@/lib/friendRequestCopy'
+import { FriendInviteModal } from '@/components/modals/FriendInviteModal'
+import { ModalTrigger } from '@/components/shared/ModalTrigger'
+import { buttonClass } from '@/components/shared/buttonStyle'
+
+// 검색 결과가 없을 때 여는 친구 초대 시트. 프로필 화면의 시트와 id 가 겹치지 않게 따로 둔다
+const INVITE_SHEET_ID = 'member-search-invite-modal'
 
 // 입력이 멈춘 뒤 이만큼 지나야 검색한다
 export const SEARCH_DEBOUNCE_MS = 300
 
-// 친구 찾기(/members/search): 닉네임 2~20자 → 300ms 뒤 검색. 키에 검색어가 있어 지금 검색어의 결과만 보인다.
+// 친구 찾기(/members/search): 이름 2~20자 → 300ms 뒤 검색. 키에 검색어가 있어 지금 검색어의 결과만 보인다.
 export function MemberSearchPage() {
     const { setTitle, resetHeader } = useHeader()
     useEffect(() => {
@@ -28,7 +34,7 @@ export function MemberSearchPage() {
     const results = search.data?.data ?? []
 
     let body: React.ReactNode
-    if (typed.length === 0) body = <Hint text="닉네임으로 친구를 찾아보세요." />
+    if (typed.length === 0) body = <Hint text="이름으로 친구를 찾아보세요." />
     else if (typed.length < 2) body = <Hint text="2자 이상 입력해 주세요." />
     else if (!isSearchableQuery(q) || search.isLoading)
         body = <LoadingText text="검색하는 중…" />
@@ -39,7 +45,8 @@ export function MemberSearchPage() {
                 onRetry={() => search.refetch()}
             />
         )
-    else if (results.length === 0) body = <Hint text="검색 결과가 없어요." />
+    // 결과가 없으면 막다른 길이 되지 않게 다음 할 일(이름 확인·초대 링크)을 준다(C-UX6)
+    else if (results.length === 0) body = <NoResult query={q} />
     else
         body = (
             <ul aria-label={`'${q}' 검색 결과`}>
@@ -61,7 +68,7 @@ export function MemberSearchPage() {
                 <label
                     htmlFor={inputId}
                     className="sr-only">
-                    닉네임 검색
+                    이름 검색
                 </label>
                 <div className="bg-gray-1 focus-within:outline-primary-main flex items-center gap-8 rounded-full px-16 py-10 focus-within:outline-2">
                     <SearchIcon aria-hidden="true" />
@@ -73,7 +80,7 @@ export function MemberSearchPage() {
                         autoComplete="off"
                         enterKeyHint="search"
                         maxLength={MEMBER_SEARCH_MAX}
-                        placeholder="닉네임 2자 이상"
+                        placeholder="이름 2자 이상"
                         aria-describedby={hintId}
                         value={input}
                         onChange={e => setInput(e.target.value)}
@@ -83,7 +90,7 @@ export function MemberSearchPage() {
                 <p
                     id={hintId}
                     className="sr-only">
-                    닉네임을 2자에서 {MEMBER_SEARCH_MAX}자까지 입력하면 바로
+                    이름을 2자에서 {MEMBER_SEARCH_MAX}자까지 입력하면 바로
                     검색해요.
                 </p>
             </form>
@@ -96,6 +103,26 @@ export function MemberSearchPage() {
                     : ''}
             </p>
             {body}
+        </div>
+    )
+}
+
+function NoResult({ query }: { query: string }) {
+    return (
+        <div className="flex flex-col items-center gap-8 px-20 py-60 text-center">
+            <p className="text-body1-semibold text-gray-7 break-keep">
+                ‘{query}’ 이름의 친구를 찾지 못했어요
+            </p>
+            <p className="text-body2-medium text-gray-6 break-keep">
+                이름을 다시 확인해 보세요. 아직 밥먹댕을 쓰지 않는 친구라면 초대
+                링크를 보내 함께 시작할 수 있어요.
+            </p>
+            <ModalTrigger
+                forId={INVITE_SHEET_ID}
+                className={`${buttonClass({ color: 'dark' })} mt-8`}>
+                친구 초대 링크 보내기
+            </ModalTrigger>
+            <FriendInviteModal id={INVITE_SHEET_ID} />
         </div>
     )
 }

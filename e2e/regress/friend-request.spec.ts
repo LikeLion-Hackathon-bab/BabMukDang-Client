@@ -137,7 +137,7 @@ test('친구 목록 위 친구 찾기 → 검색 → 친구 요청은 한 번만
     await page.getByRole('link', { name: '친구 찾기' }).click()
     await expect(page).toHaveURL(/\/members\/search$/)
 
-    const box = page.getByLabel('닉네임 검색')
+    const box = page.getByLabel('이름 검색')
     await box.fill('이')
     await expect(page.getByText('2자 이상 입력해 주세요.')).toBeVisible()
     await box.fill('이도윤')
@@ -150,7 +150,13 @@ test('친구 목록 위 친구 찾기 → 검색 → 친구 요청은 한 번만
     await expect(page.getByText('친구 요청을 보냈어요.')).toBeVisible()
 
     await box.fill('없는사람')
-    await expect(page.getByText('검색 결과가 없어요.')).toBeVisible()
+    // 결과가 없으면 막다른 길 대신 초대 링크 길을 준다(C-UX6)
+    await expect(
+        page.getByText('‘없는사람’ 이름의 친구를 찾지 못했어요')
+    ).toBeVisible()
+    await expect(
+        page.getByRole('button', { name: '친구 초대 링크 보내기' })
+    ).toBeVisible()
 })
 
 test('친구가 아닌 회원 프로필은 이름과 친구 요청 버튼을 보이고 친구 끊기는 없다', async ({
@@ -160,7 +166,7 @@ test('친구가 아닌 회원 프로필은 이름과 친구 요청 버튼을 보
     const state: State = { sent: [], relation: {}, received: [] }
     await setup(context, state)
     await page.goto('/members/search')
-    await page.getByLabel('닉네임 검색').fill('이도현')
+    await page.getByLabel('이름 검색').fill('이도현')
     await page.getByRole('link', { name: '이도현 프로필 보기' }).click()
     await expect(page).toHaveURL(/\/friend-profile\?memberId=5$/)
     await expect(
