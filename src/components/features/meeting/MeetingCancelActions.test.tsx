@@ -91,22 +91,22 @@ describe('밥약 취소·빠지기 버튼(#331)', () => {
     it('서버가 허락한 버튼만 보인다', () => {
         renderWith({ ...base, canCancel: true, canLeave: false })
         expect(
-            screen.getAllByRole('button', { name: '약속 취소하기' })
+            screen.getAllByRole('button', { name: '밥약 취소하기' })
         ).toHaveLength(1)
-        expect(screen.queryByText('약속에서 빠지기')).toBeNull()
+        expect(screen.queryByText('밥약에서 빠지기')).toBeNull()
         cleanup()
         renderWith({ ...base, canCancel: false, canLeave: false })
-        expect(screen.queryByText('약속 취소하기')).toBeNull()
+        expect(screen.queryByText('밥약 취소하기')).toBeNull()
     })
 
     it('확인 창에서 누르면 취소하고 결과를 알린다', async () => {
         api.cancelMeeting.mockResolvedValue('CANCELLED')
         const onDone = renderWith({ ...base, canCancel: true })
         fireEvent.click(
-            screen.getAllByRole('button', { name: '약속 취소하기' })[0]
+            screen.getAllByRole('button', { name: '밥약 취소하기' })[0]
         )
-        expect(screen.getByText('약속을 취소할까요?')).toBeTruthy()
-        fireEvent.click(confirmButton('약속 취소하기'))
+        expect(screen.getByText('밥약을 취소할까요?')).toBeTruthy()
+        fireEvent.click(confirmButton('밥약 취소하기'))
         await waitFor(() => expect(onDone).toHaveBeenCalledWith('CANCELLED'))
         expect(api.cancelMeeting).toHaveBeenCalledTimes(1)
         expect(api.cancelMeeting.mock.calls[0][0]).toMatchObject({
@@ -118,10 +118,10 @@ describe('밥약 취소·빠지기 버튼(#331)', () => {
         api.leaveMeeting.mockResolvedValue('LEFT_AND_CANCELLED')
         const onDone = renderWith({ ...base, canLeave: true })
         fireEvent.click(
-            screen.getAllByRole('button', { name: '약속에서 빠지기' })[0]
+            screen.getAllByRole('button', { name: '밥약에서 빠지기' })[0]
         )
-        expect(screen.getByText('약속에서 빠질까요?')).toBeTruthy()
-        fireEvent.click(confirmButton('약속에서 빠지기'))
+        expect(screen.getByText('밥약에서 빠질까요?')).toBeTruthy()
+        fireEvent.click(confirmButton('밥약에서 빠지기'))
         await waitFor(() =>
             expect(onDone).toHaveBeenCalledWith('LEFT_AND_CANCELLED')
         )
@@ -144,9 +144,9 @@ describe('밥약 취소·빠지기 버튼(#331)', () => {
         )
         const onDone = renderWith({ ...base, canCancel: true })
         fireEvent.click(
-            screen.getAllByRole('button', { name: '약속 취소하기' })[0]
+            screen.getAllByRole('button', { name: '밥약 취소하기' })[0]
         )
-        fireEvent.click(confirmButton('약속 취소하기'))
+        fireEvent.click(confirmButton('밥약 취소하기'))
         expect((await screen.findByRole('alert')).textContent).toBe(
             '이미 지난 약속은 취소하거나 빠질 수 없어요.'
         )
@@ -158,9 +158,9 @@ describe('밥약 취소·빠지기 버튼(#331)', () => {
         api.cancelMeeting.mockReturnValue(new Promise(r => (resolve = r)))
         const onDone = renderWith({ ...base, canCancel: true })
         fireEvent.click(
-            screen.getAllByRole('button', { name: '약속 취소하기' })[0]
+            screen.getAllByRole('button', { name: '밥약 취소하기' })[0]
         )
-        const button = confirmButton('약속 취소하기')
+        const button = confirmButton('밥약 취소하기')
         fireEvent.click(button)
         fireEvent.click(button)
         resolve('CANCELLED')
@@ -173,9 +173,9 @@ describe('밥약 취소·빠지기 버튼(#331)', () => {
         api.cancelMeeting.mockReturnValue(new Promise(r => (resolve = r)))
         const onDone = renderWith({ ...base, canCancel: true })
         fireEvent.click(
-            screen.getAllByRole('button', { name: '약속 취소하기' })[0]
+            screen.getAllByRole('button', { name: '밥약 취소하기' })[0]
         )
-        fireEvent.click(confirmButton('약속 취소하기'))
+        fireEvent.click(confirmButton('밥약 취소하기'))
         cleanup()
         resolve('CANCELLED')
         await new Promise(r => setTimeout(r, 50))
@@ -186,11 +186,11 @@ describe('밥약 취소·빠지기 버튼(#331)', () => {
         api.leaveMeeting.mockRejectedValue(new Error('offline'))
         renderWith({ ...base, canLeave: true })
         fireEvent.click(
-            screen.getAllByRole('button', { name: '약속에서 빠지기' })[0]
+            screen.getAllByRole('button', { name: '밥약에서 빠지기' })[0]
         )
-        fireEvent.click(confirmButton('약속에서 빠지기'))
+        fireEvent.click(confirmButton('밥약에서 빠지기'))
         expect((await screen.findByRole('alert')).textContent).toBe(
-            '약속에서 빠지지 못했어요. 잠시 후 다시 시도해 주세요.'
+            '밥약에서 빠지지 못했어요. 잠시 후 다시 시도해 주세요.'
         )
     })
 })

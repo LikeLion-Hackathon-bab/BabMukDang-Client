@@ -28,6 +28,10 @@ vi.mock('@/assets/icons', async () => {
         await vi.importActual<Record<string, unknown>>('@/assets/icons')
     return Object.fromEntries(Object.keys(actual).map(key => [key, () => null]))
 })
+// 친구 초대 시트는 그림·추천 코드 요청이 있어 여기서는 빈 껍데기로 둔다
+vi.mock('@/components/modals/FriendInviteModal', () => ({
+    FriendInviteModal: () => null
+}))
 vi.mock('@/hooks', () => ({
     useHeader: () => ({ setTitle: vi.fn(), resetHeader: vi.fn() })
 }))
@@ -51,7 +55,7 @@ const member = (
     mutualFriendCount
 })
 
-const input = () => screen.getByLabelText('닉네임 검색')
+const input = () => screen.getByLabelText('이름 검색')
 const type = (value: string) => fireEvent.change(input(), { target: { value } })
 const wait = (ms: number) =>
     act(() => new Promise(resolve => setTimeout(resolve, ms)))
@@ -73,7 +77,7 @@ describe('회원 검색 화면', () => {
 
     it('1자는 검색하지 않고 2자 이상 안내를 보인다', async () => {
         renderWithClient(<MemberSearchPage />)
-        expect(screen.getByText('닉네임으로 친구를 찾아보세요.')).toBeTruthy()
+        expect(screen.getByText('이름으로 친구를 찾아보세요.')).toBeTruthy()
         type('김')
         expect(screen.getByText('2자 이상 입력해 주세요.')).toBeTruthy()
         await wait(SEARCH_DEBOUNCE_MS + 100)
@@ -94,7 +98,13 @@ describe('회원 검색 화면', () => {
         await wait(SEARCH_DEBOUNCE_MS)
         await waitFor(() => expect(searchMembers).toHaveBeenCalledTimes(1))
         expect(searchMembers).toHaveBeenCalledWith('김민준')
-        expect(await screen.findByText('검색 결과가 없어요.')).toBeTruthy()
+        // 결과가 없으면 이유와 다음 할 일(초대 링크)을 함께 보인다(C-UX6)
+        expect(
+            await screen.findByText('‘김민준’ 이름의 친구를 찾지 못했어요')
+        ).toBeTruthy()
+        expect(
+            screen.getByRole('button', { name: '친구 초대 링크 보내기' })
+        ).toBeTruthy()
     })
 
     it('늦게 온 앞 검색어 응답은 화면에 나오지 않는다', async () => {

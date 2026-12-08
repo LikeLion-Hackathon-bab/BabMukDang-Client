@@ -4,13 +4,11 @@ import { MemoryRouter } from 'react-router-dom'
 
 const unread = { count: 0 }
 vi.mock('@/hooks', () => ({
-    useHeader: () => ({
-        config: {
-            visible: true,
-            showLeftButton: true,
-            showRightButton: true,
-            showCenterElement: false
-        }
+    useHeaderConfig: () => ({
+        visible: true,
+        showLeftButton: true,
+        showRightButton: true,
+        showCenterElement: false
     }),
     useUnreadNotificationCount: () => unread.count
 }))

@@ -170,6 +170,17 @@ vi.mock('@/components', () => ({
     )
 }))
 
+// components 안쪽 파일은 직접 경로로 가져온다(CQ-14). 위 가짜를 그 경로에도 그대로 쓴다
+vi.mock('@/components/modals/JoinCompleteModal', async () => ({
+    JoinCompleteModal: (await import('@/components')).JoinCompleteModal
+}))
+vi.mock('@/components/shared/ChatInput', async () => ({
+    ChatInput: (await import('@/components')).ChatInput
+}))
+vi.mock('@/components/shared/SearchInput', async () => ({
+    SearchInput: (await import('@/components')).SearchInput
+}))
+
 const invitationMocks = {
     accept: vi.fn(),
     reject: vi.fn(),
@@ -279,7 +290,6 @@ vi.mock('@/query', () => ({
         joinMocks.onError = onError
         return { mutate: joinMocks.join, isPending: false, isSuccess: false }
     },
-    useSubscribeAnnouncement: () => ({ mutate: vi.fn() }),
     useToggleSeatAlert: () => ({ mutate: vi.fn(), isPending: false }),
     useWithdrawJoinRequest: () => ({ mutate: vi.fn(), isPending: false }),
     useCommentArticle: (_s: () => void, onError: () => void) => {
@@ -528,8 +538,16 @@ describe('(8) 초대장 수락·거절 중복 방지', () => {
             )
         )
         // 없는 초대장은 안내만 보이고 누를 버튼을 그리지 않는다
-        expect(screen.getByText('없는 초대장이에요.')).toBeTruthy()
+        expect(screen.getByText('초대장을 찾을 수 없어요.')).toBeTruthy()
+        // 취소된 초대장은 상태와 함께 오므로 이유에 '취소'를 말하지 않는다
+        expect(
+            screen.getByText(
+                '나에게 온 초대장이 아니거나 주소가 잘못됐을 수 있어요.'
+            )
+        ).toBeTruthy()
         expect(screen.queryByRole('button', { name: '수락하기' })).toBeNull()
+        // 빈 초대장 카드("from.")도 그리지 않는다(C-UX4)
+        expect(screen.queryByText(/^from\./)).toBeNull()
     })
 })
 
