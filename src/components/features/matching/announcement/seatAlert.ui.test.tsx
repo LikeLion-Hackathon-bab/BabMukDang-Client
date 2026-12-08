@@ -19,7 +19,7 @@ vi.mock('@/assets/icons', async () => {
     return Object.fromEntries(Object.keys(actual).map(key => [key, () => null]))
 })
 // BaseModal 은 jsdom 이 모르는 :popover-open 을 쓴다. 제목·설명·버튼만 그린다
-vi.mock('@/components', () => ({
+vi.mock('@/components/modals/JoinCompleteModal', () => ({
     JoinCompleteModal: (p: {
         title: string
         description: string

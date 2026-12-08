@@ -5,7 +5,7 @@ import { JoinButton, type JoinOutcome } from './AnnouncementJoinButton'
 import { useAuthStore } from '@/store'
 import React, { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { JoinCompleteModal } from '@/components'
+import { JoinCompleteModal } from '@/components/modals/JoinCompleteModal'
 import { canAskWebPush, enableWebPushFromUserGesture } from '@/lib/webPushOptIn'
 import { getAnnouncement } from '@/apis/announcement'
 import {

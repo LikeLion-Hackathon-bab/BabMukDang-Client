@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { CommentEditor, DeletedComment } from './CommentEditor'
 import { CommentIcon, ProfileDefaultIcon, RepplyIcon } from '@/assets/icons'
-import { KebabButton } from '@/components'
+import { KebabButton } from '@/components/shared/KebabButton'
 import { RelativeTime } from '@/components/shared/RelativeTime'
 import { COLORS } from '@/constants/colors'
 import { useAuthStore } from '@/store'
