@@ -113,6 +113,8 @@ export type FinalStateMessage = {
 
 export type SocketContextValue = {
     socket: Socket | null
+    // 소켓이 붙어 있는지. 바뀌면 socket.connected 를 그리는 화면(준비 버튼 회색, DS-5)도 다시 그린다
+    connected: boolean
     roomId: string | undefined
     chatMessages: ChatMessageDto[]
     initialState: StageData | null

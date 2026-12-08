@@ -186,7 +186,7 @@ describe('조율방 연결 상태(ST-03·ST-04·FL-06)', () => {
         expect(socketObj.connect).not.toHaveBeenCalled()
     })
 
-    it('연결 띠 상태만 바뀌면 useSocket 을 쓰는 화면은 다시 그리지 않는다', () => {
+    it('띠 글자만 바뀌면 useSocket 을 쓰는 화면은 다시 그리지 않는다', () => {
         let renders = 0
         function StageScreen() {
             useSocket()
@@ -209,16 +209,58 @@ describe('조율방 연결 상태(ST-03·ST-04·FL-06)', () => {
         )
         act(() => connectNow())
         const before = renders
+        // 끊김과 다시 붙음은 한 번씩 다시 그린다(준비 버튼이 socket.connected 로 그린다)
         act(() => drop('transport close', true))
+        expect(renders).toBe(before + 1)
+        // '다시 연결하는 중' 띠가 뜨는 것만으로는 다시 그리지 않는다
         act(() => vi.advanceTimersByTime(800))
+        expect(renders).toBe(before + 1)
         act(() => connectNow())
+        expect(renders).toBe(before + 2)
+        // '다시 연결됐어요' 띠가 사라지는 것만으로도 다시 그리지 않는다
         act(() => vi.advanceTimersByTime(2000))
         expect(content().hasAttribute('inert')).toBe(false)
-        expect(renders).toBe(before)
+        expect(renders).toBe(before + 2)
         // 방 상태가 바뀌면 다시 그린다
         act(() =>
             fire('ready-state-changed', { readyCount: 1, participantCount: 2 })
         )
-        expect(renders).toBe(before + 1)
+        expect(renders).toBe(before + 3)
+    })
+
+    it('붙고 끊길 때 socket.connected 로 그리는 준비 버튼도 바로 바뀐다(DS-5)', () => {
+        function ReadyButton() {
+            const { socket } = useSocket()
+            return (
+                <button
+                    type="button"
+                    disabled={!socket?.connected}>
+                    준비
+                </button>
+            )
+        }
+        render(
+            <MemoryRouter initialEntries={['/announcement/date/3']}>
+                <Routes>
+                    <Route
+                        path="/:matchType/:stage/:roomId"
+                        element={
+                            <SocketProvider>
+                                <ReadyButton />
+                            </SocketProvider>
+                        }
+                    />
+                </Routes>
+            </MemoryRouter>
+        )
+        const button = () =>
+            screen.getByRole('button', { name: '준비' }) as HTMLButtonElement
+        expect(button().disabled).toBe(true)
+        act(() => connectNow())
+        expect(button().disabled).toBe(false)
+        act(() => drop('transport close', true))
+        expect(button().disabled).toBe(true)
+        act(() => connectNow())
+        expect(button().disabled).toBe(false)
     })
 })

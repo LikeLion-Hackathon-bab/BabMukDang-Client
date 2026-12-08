@@ -110,10 +110,12 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         socket?.emit('reroll-menu', withSeq({}))
     }, [socket, withSeq])
 
-    // 화면에 주는 값. 연결 띠 상태처럼 화면이 안 쓰는 값만 바뀌면 같은 객체를 줘서 useSocket() 쓰는 화면이 다시 그려지지 않게 한다
+    // 화면에 주는 값. 띠 글자(다시 연결하는 중·다시 연결됐어요)처럼 화면이 안 쓰는 값만 바뀌면 같은 객체를 줘서
+    // useSocket() 쓰는 화면이 다시 그려지지 않게 한다. 붙음·끊김(online)은 준비 버튼이 socket.connected 로 그리므로 넣는다
     const value = useMemo<SocketContextValue>(
         () => ({
             socket,
+            connected: online,
             roomId,
             chatMessages: room.chatMessages,
             initialState: room.initialState,
@@ -149,6 +151,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
         }),
         [
             socket,
+            online,
             roomId,
             matchType,
             categories,
