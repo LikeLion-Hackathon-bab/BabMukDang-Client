@@ -1,5 +1,6 @@
 import { LocationVoteItem } from '@/components'
 import { useSocket } from '@/contexts/SocketContext'
+import { useSocketEvent } from '@/hooks/useSocketEvent'
 import { myVotedCandidate, voteCount } from '@/lib/voteState'
 import { useAuthStore } from '@/store'
 import { useEffect, useRef, useState } from 'react'
@@ -56,15 +57,12 @@ export function LocationVotePage() {
             )
         }
     }, [initialState])
-    useEffect(() => {
-        if (!socket) return
-        const onVoteUpdated = (data?: { voteState?: VoteState }) =>
-            applyVoteState(data?.voteState)
-        socket.on('location-vote-updated', onVoteUpdated)
-        return () => {
-            socket.off('location-vote-updated', onVoteUpdated)
-        }
-    }, [socket, myId])
+    // 최신 handler 를 부르므로 내 id(myId)가 바뀌어도 그 값으로 표를 맞춘다
+    useSocketEvent<{ voteState?: VoteState } | undefined>(
+        socket,
+        'location-vote-updated',
+        data => applyVoteState(data?.voteState)
+    )
     // 새 모양(배열·숫자)이 하나라도 오면 표가 없는 후보는 0표, 옛 모양({})뿐이면 표시하지 않는다
     const newShape =
         voteState !== null &&

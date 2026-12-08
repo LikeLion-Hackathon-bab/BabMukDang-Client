@@ -6,6 +6,7 @@ import { AUTH_TESTS } from './vitest.groups'
 export default defineConfig({
     resolve: { alias: { '@': path.resolve(__dirname, 'src') } },
     test: {
+        name: 'auth',
         environment: 'jsdom',
         include: AUTH_TESTS,
         testTimeout: 120_000,
