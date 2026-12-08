@@ -40,15 +40,18 @@ describe('내 밥그릇 프로필 사진', () => {
     afterEach(cleanup)
 
     it('사진이 없으면 깨진 이미지 대신 기본 아바타', () => {
-        const { container } = renderSection(null)
-        expect(container.querySelector('img')).toBeNull()
+        renderSection(null)
+        // 기본 아바타도 <img> 로 그린다(C-UI3). 이름으로 기본 그림인지 본다
         expect(screen.getByRole('img', { name: '이소율 프로필 사진 없음' }))
+        expect(
+            screen.queryByRole('img', { name: '이소율 프로필 사진' })
+        ).toBeNull()
     })
 
     it('사진 주소가 깨지면 기본 아바타로 바꾼다', () => {
         const { container } = renderSection('https://cdn.qa.test/broken.png')
         fireEvent.error(container.querySelector('img')!)
-        expect(container.querySelector('img')).toBeNull()
+        expect(container.querySelector('img[src*="broken"]')).toBeNull()
         expect(screen.getByRole('img', { name: '이소율 프로필 사진 없음' }))
     })
 
