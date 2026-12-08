@@ -27,47 +27,20 @@ import {
     menuInviteDraft,
     saveInviteDraft
 } from '@/components/features/matching/invitation/sendFlow'
+import {
+    addHidden,
+    isPicked,
+    itemKey,
+    readRecentMode,
+    reasonsOf,
+    removeHidden,
+    saveRecentMode,
+    visibleItems,
+    type Picked
+} from '@/lib/menuRecommendLocal'
+import { useRecommendationLocal } from './useRecommendationLocal'
 
 const TOP_K = 5
-const RECENT_MODE_KEY = 'reco.recentMode'
-const RECENT_REASON = '최근에 먹은 메뉴예요'
-
-const readRecentMode = (): RecentMode => {
-    try {
-        return localStorage.getItem(RECENT_MODE_KEY) === 'PENALIZE'
-            ? 'PENALIZE'
-            : 'EXCLUDE'
-    } catch {
-        return 'EXCLUDE'
-    }
-}
-const saveRecentMode = (mode: RecentMode) => {
-    try {
-        localStorage.setItem(RECENT_MODE_KEY, mode)
-    } catch {
-        // 저장 못 해도 이번 화면에서는 고른 대로 쓴다.
-    }
-}
-
-type Picked = { code: string | null; label: string }
-// 추천 한 번(recommendationId)마다 화면에서 바꾼 것. id가 바뀌면 비운다.
-type LocalState = {
-    id: number | undefined
-    hidden: string[]
-    selected: Picked | null
-    rating: RecommendationRating | null
-    // 사용자가 이 추천에서 무엇이든 바꿨는지(늦게 온 상세로 덮지 않기)
-    touched: boolean
-}
-const emptyLocal = (id: number | undefined): LocalState => ({
-    id,
-    hidden: [],
-    selected: null,
-    rating: null,
-    touched: false
-})
-
-const itemKey = (item: MenuRecommendationItem) => item.code ?? item.label
 
 // SCR-24 AI 메뉴 추천: 선호·비선호·알레르기·최근 72시간 식사를 반영한 개인 메뉴 후보.
 // 반영할 정보가 없는 새 계정이면 서버가 personalized=false 를 주고, 안내 문구도 그에 맞춘다.
@@ -99,41 +72,10 @@ export function MenuRecommendPage() {
         retry: false
     })
 
-    const [localState, setLocalState] = useState<LocalState>(emptyLocal(recId))
-    const local = localState.id === recId ? localState : emptyLocal(recId)
-    // 늦게 온 응답이 '다시 추천'으로 바뀐 화면을 덮지 않게 현재 id 를 같이 본다.
-    const currentId = useRef(recId)
-    currentId.current = recId
-    const isCurrent = (id: number | undefined) => id === currentId.current
-    const updateLocalFor = (
-        id: number | undefined,
-        fn: (prev: LocalState) => Partial<LocalState>,
-        byUser = false
-    ) =>
-        setLocalState(prev => {
-            const base =
-                prev.id === id ? prev : isCurrent(id) ? emptyLocal(id) : null
-            if (!base) return prev
-            return { ...base, ...fn(base), touched: base.touched || byUser }
-        })
-
-    useEffect(() => {
-        const d = detail.data
-        if (!d || d.recommendationId !== recId) return
-        setLocalState(prev => {
-            // 상세가 늦게 오면 그사이 사용자가 바꾼 것을 지우지 않는다.
-            if (prev.id === recId && prev.touched) return prev
-            return {
-                id: recId,
-                hidden: d.feedback?.notInterested ?? [],
-                selected: d.selected
-                    ? { code: d.selected.code, label: d.selected.label }
-                    : null,
-                rating: d.feedback?.rating ?? null,
-                touched: false
-            }
-        })
-    }, [detail.data, recId])
+    const { local, updateLocalFor, isCurrent } = useRecommendationLocal(
+        recId,
+        detail.data
+    )
 
     const [lastHidden, setLastHidden] = useState<Picked | null>(null)
     const [actionError, setActionError] = useState('')
@@ -239,9 +181,7 @@ export function MenuRecommendPage() {
         updateLocalFor(
             id,
             prev => ({
-                hidden: prev.hidden.includes(code)
-                    ? prev.hidden
-                    : [...prev.hidden, code],
+                hidden: addHidden(prev.hidden, code),
                 selected: prev.selected?.code === code ? null : prev.selected
             }),
             true
@@ -251,7 +191,7 @@ export function MenuRecommendPage() {
             () => true,
             () => {
                 updateLocalFor(id, prev => ({
-                    hidden: prev.hidden.filter(c => c !== code)
+                    hidden: removeHidden(prev.hidden, code)
                 }))
                 if (!isCurrent(id)) return false
                 setLastHidden(last => (last?.code === code ? null : last))
@@ -283,7 +223,7 @@ export function MenuRecommendPage() {
             undone.current.add(key)
             updateLocalFor(
                 id,
-                prev => ({ hidden: prev.hidden.filter(c => c !== code) }),
+                prev => ({ hidden: removeHidden(prev.hidden, code) }),
                 true
             )
             setLastHidden(null)
@@ -295,9 +235,7 @@ export function MenuRecommendPage() {
                 await undoMutation.mutateAsync({ id, code })
             } catch {
                 updateLocalFor(id, prev => ({
-                    hidden: prev.hidden.includes(code)
-                        ? prev.hidden
-                        : [...prev.hidden, code]
+                    hidden: addHidden(prev.hidden, code)
                 }))
                 if (!isCurrent(id)) return
                 setLastHidden(target)
@@ -356,9 +294,7 @@ export function MenuRecommendPage() {
     }
 
     const allItems = data?.items ?? []
-    const items = allItems.filter(
-        item => !item.code || !local.hidden.includes(item.code)
-    )
+    const items = visibleItems(allItems, local.hidden)
     const [first, ...rest] = items
     const canRecord = recId != null
     const selected = local.selected
@@ -368,9 +304,7 @@ export function MenuRecommendPage() {
     )
 
     const renderActions = (item: MenuRecommendationItem) => {
-        const isSelected =
-            selected != null &&
-            (selected.code ?? selected.label) === itemKey(item)
+        const isSelected = isPicked(selected, item)
         return (
             <div className="flex flex-wrap gap-8">
                 <button
@@ -400,10 +334,6 @@ export function MenuRecommendPage() {
             </div>
         )
     }
-    const reasonsOf = (item: MenuRecommendationItem) =>
-        item.recent
-            ? item.reasons.filter(r => r !== RECENT_REASON)
-            : item.reasons
     const recentBadge = (item: MenuRecommendationItem) =>
         item.recent ? (
             <span className="text-caption-medium bg-gray-1 text-gray-6 rounded-full px-8 py-2">
