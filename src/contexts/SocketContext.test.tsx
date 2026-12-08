@@ -1,27 +1,19 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createSocketEvents } from '@/test/fakeSocket'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 // socket.io 대역: 이벤트를 직접 일으키고 connect 호출 수를 센다
-type Handler = (...args: unknown[]) => void
+const events = createSocketEvents()
 const fake = {
-    handlers: new Map<string, Handler[]>(),
+    handlers: events.handlers,
     connect: vi.fn(),
     disconnect: vi.fn(),
-    emit(event: string, ...args: unknown[]) {
-        for (const h of this.handlers.get(event) ?? []) h(...args)
-    }
+    emit: events.fire
 }
 const socketObj = {
-    on: (e: string, h: Handler) => {
-        fake.handlers.set(e, [...(fake.handlers.get(e) ?? []), h])
-    },
-    off: (e: string, h: Handler) => {
-        fake.handlers.set(
-            e,
-            (fake.handlers.get(e) ?? []).filter(x => x !== h)
-        )
-    },
+    on: events.on,
+    off: events.off,
     connect: () => fake.connect(),
     disconnect: () => fake.disconnect(),
     close: vi.fn(),

@@ -1,6 +1,7 @@
 import { summarizeTags } from '@/constants/post'
 import { useAuthStore } from '@/store'
-import { KebabButton, TagPerson } from '@/components'
+import { KebabButton } from '@/components/shared/KebabButton'
+import { TagPerson } from '@/components/shared/TagPerson'
 import { RelativeTime } from '@/components/shared/RelativeTime'
 import { ProfileDefaultIcon } from '@/assets/icons'
 import {
