@@ -1,5 +1,4 @@
 import { Fragment } from 'react'
-import { CommentResponse } from '@/apis/dto'
 import { CommentItem, ReplyCommentItem } from '@/components'
 
 interface Comment {

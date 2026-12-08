@@ -8,7 +8,6 @@ import {
     map,
     throttleTime,
     filter,
-    tap,
     of,
     first,
     Subject
@@ -435,7 +434,7 @@ export function useBottomSheet({
                                 const currentY = Math.abs(
                                     store.currentTranslateY
                                 )
-                                let targetSnapIndex =
+                                const targetSnapIndex =
                                     findClosestSnapPoint(currentY)
                                 setTranslateY(
                                     -adjustedSnapPoints[targetSnapIndex]

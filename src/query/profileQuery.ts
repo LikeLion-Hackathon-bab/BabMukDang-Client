@@ -3,8 +3,7 @@ import {
     getMemberProfileDetail,
     getMyProfile,
     getMyProfileDetail,
-    updateMyProfile,
-    UpdateProfileRequest
+    updateMyProfile
 } from '@/apis/profile'
 import { postOnboardingPreference } from '@/apis/preference'
 import { uploadProfileImage } from './registerQuery'
@@ -30,30 +29,12 @@ export const useGetMyProfileDetail = () => {
     })
 }
 
-export const useGetMemberProfile = (memberId: number) => {
-    return useQuery({
-        queryKey: ['memberProfile', memberId],
-        queryFn: () => getMemberProfile(memberId)
-    })
-}
-
 export const useGetMemberProfileDetail = (memberId: number) => {
     return useQuery({
         queryKey: ['memberProfileDetail', memberId],
         queryFn: () => getMemberProfileDetail(memberId),
         enabled: Number.isInteger(memberId) && memberId > 0,
         retry: false
-    })
-}
-
-export const useUpdateMyProfile = (
-    onSuccess: () => void,
-    onError: (e: Error) => void
-) => {
-    return useMutation({
-        mutationFn: (data: UpdateProfileRequest) => updateMyProfile(data),
-        onSuccess,
-        onError
     })
 }
 

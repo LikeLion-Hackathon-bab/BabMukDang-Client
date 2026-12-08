@@ -1,16 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
-    getMarketingAgreement,
     getNotificationSettings,
-    updateMarketingAgreement,
     updateNotificationSettings,
-    type AgreementItem,
     type NotificationSettings,
     type NotificationSettingsPatch
 } from '@/apis/notificationSettings'
+import {
+    getMyAgreements,
+    postAgreements,
+    type AgreementItem,
+    type AgreementStatus
+} from '@/apis/terms'
+import { MY_AGREEMENTS_KEY } from './termsQuery'
 
 const SETTINGS_KEY = ['notificationSettings']
-const MARKETING_KEY = ['agreements', 'MARKETING']
 const UPDATE_KEY = ['updateNotificationSettings']
 
 export const useNotificationSettings = () =>
@@ -51,11 +54,17 @@ export const useUpdateNotificationSettings = (onError: () => void) => {
     })
 }
 
+const marketingOf = (status: AgreementStatus | undefined) =>
+    status?.items?.find(item => item.type === 'MARKETING') ?? null
+
+// 광고 동의는 약관 화면과 같은 캐시(MY_AGREEMENTS_KEY)에서 MARKETING 항목만 골라 쓴다.
+// 이 화면은 staleTime 기본값(0)이라 들어올 때마다 새로 받는다. 약관 화면은 Infinity 그대로.
 // 약관 동의 API가 없는 서버(404)면 광고 항목을 숨긴다. 다시 묻지 않는다.
 export const useMarketingAgreement = () =>
     useQuery({
-        queryKey: MARKETING_KEY,
-        queryFn: getMarketingAgreement,
+        queryKey: MY_AGREEMENTS_KEY,
+        queryFn: getMyAgreements,
+        select: marketingOf,
         retry: false
     })
 
@@ -71,13 +80,16 @@ export const useUpdateMarketingAgreement = (
         }: {
             version: string
             agreed: boolean
-        }) => updateMarketingAgreement(version, agreed),
-        onSuccess: (item, { agreed }) => {
-            cache.setQueryData(MARKETING_KEY, item)
-            onSuccess(item, agreed)
+        }) => postAgreements([{ type: 'MARKETING', version, agreed }]),
+        // 들어올 때 시작한 다시 받기가 저장 뒤에 끝나 옛 값으로 덮지 않게 멈춘다
+        onMutate: () => cache.cancelQueries({ queryKey: MY_AGREEMENTS_KEY }),
+        onSuccess: (status, { agreed }) => {
+            // 서버가 돌려준 전체 동의 상태로 캐시를 바꾼다. 약관 화면도 같은 값을 본다.
+            cache.setQueryData(MY_AGREEMENTS_KEY, status)
+            onSuccess(marketingOf(status), agreed)
         },
         onError: () => {
-            cache.invalidateQueries({ queryKey: MARKETING_KEY })
+            cache.invalidateQueries({ queryKey: MY_AGREEMENTS_KEY })
             onError()
         }
     })

@@ -3,9 +3,9 @@ import { COLORS } from '@/constants/colors'
 
 import {
     BaseModal,
-    BaseModalChildrenProps,
-    MutalButtonSmall
-} from '@/components'
+    BaseModalChildrenProps
+} from '@/components/modals/BaseModal'
+import { MutalButtonSmall } from '@/components/shared/MutalButton'
 
 type JoinCompleteModalProps = {
     title: string
