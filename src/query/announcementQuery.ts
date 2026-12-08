@@ -5,7 +5,6 @@ import {
     closeAnnouncement,
     joinAnnouncement,
     subscribeAnnouncement,
-    deleteAnnouncement,
     updateAnnouncement,
     cancelAnnouncement,
     getAnnouncement,
@@ -68,33 +67,6 @@ export const useJoinAnnouncement = (
         onError
     })
     return { mutate, isPending, isSuccess, error }
-}
-
-export const useSubscribeAnnouncement = ({
-    onSuccess,
-    onError
-}: {
-    onSuccess: () => void
-    onError: (error: Error) => void
-}) => {
-    const { mutate, isPending, error } = useMutation({
-        mutationFn: subscribeAnnouncement,
-        onSuccess,
-        onError
-    })
-    return { mutate, isPending, error }
-}
-
-export const useDeleteAnnouncement = (
-    onSuccess: () => void,
-    onError: (error: Error) => void
-) => {
-    const { mutate, isPending, error } = useMutation({
-        mutationFn: deleteAnnouncement,
-        onSuccess,
-        onError
-    })
-    return { mutate, isPending, error }
 }
 
 // E2E-11 공고 수정·취소

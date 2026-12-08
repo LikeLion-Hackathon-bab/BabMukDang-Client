@@ -279,7 +279,6 @@ vi.mock('@/query', () => ({
         joinMocks.onError = onError
         return { mutate: joinMocks.join, isPending: false, isSuccess: false }
     },
-    useSubscribeAnnouncement: () => ({ mutate: vi.fn() }),
     useToggleSeatAlert: () => ({ mutate: vi.fn(), isPending: false }),
     useWithdrawJoinRequest: () => ({ mutate: vi.fn(), isPending: false }),
     useCommentArticle: (_s: () => void, onError: () => void) => {
