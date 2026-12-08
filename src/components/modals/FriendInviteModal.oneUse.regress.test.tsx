@@ -30,9 +30,6 @@ vi.mock('@/apis/referral', async () => {
     return { ...actual, ...api }
 })
 vi.mock('@/assets/graphics', () => ({ RandomCouponGraphic: () => null }))
-vi.mock('@/components', async () => ({
-    BaseModal: (await import('./BaseModal')).BaseModal
-}))
 // 아이콘(svg?react)은 이 설정에서 컴포넌트가 아니다. 어떤 이름이든 빈 컴포넌트로
 vi.mock(
     '@/assets/icons',
