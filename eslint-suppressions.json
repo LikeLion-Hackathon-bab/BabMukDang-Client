@@ -55,11 +55,6 @@
       "count": 1
     }
   },
-  "src/constants/mockData.ts": {
-    "@typescript-eslint/no-unused-vars": {
-      "count": 4
-    }
-  },
   "src/hooks/useBottomSheet.ts": {
     "@typescript-eslint/no-explicit-any": {
       "count": 9
