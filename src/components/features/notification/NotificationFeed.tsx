@@ -2,7 +2,8 @@ import { useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pollWhileOnline } from '@/lib/networkStatus'
 
-import { SwipeableCard, NotiEmptyState } from '@/components'
+import { SwipeableCard } from '@/components/features/home/noti/SwipeableCard'
+import { NotiEmptyState } from '@/components/features/home/noti/NotiEmptyState'
 import { useUnreadNotificationCount } from '@/hooks'
 import {
     deleteNotification,
