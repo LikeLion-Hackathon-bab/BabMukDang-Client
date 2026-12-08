@@ -5,7 +5,7 @@ import type { PostResponse } from '@/apis/dto'
 import type { JoinRequestDecision } from '@/apis/announcement'
 import { useDecideJoinRequest, useGetJoinRequests } from '@/query'
 import { springReasonCopy } from '@/lib/serverCopy'
-import { ProfileDefaultIcon } from '@/assets/icons'
+import { Avatar } from '@/components/shared/Avatar'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { joinRequestSummary } from './joinRequestSummary'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -95,15 +95,12 @@ export function JoinRequestList({
                             <li
                                 key={r.requestId}
                                 className="flex items-center gap-8">
-                                {r.profileImageUrl ? (
-                                    <img
-                                        src={r.profileImageUrl}
-                                        alt=""
-                                        className="size-32 shrink-0 rounded-full"
-                                    />
-                                ) : (
-                                    <ProfileDefaultIcon className="size-32 shrink-0" />
-                                )}
+                                {/* 사진 주소가 깨져도(지운 사진·만료 주소) 기본 그림으로 바꾼다(C-UX3) */}
+                                <Avatar
+                                    url={r.profileImageUrl ?? null}
+                                    name={r.name}
+                                    className="size-32"
+                                />
                                 <span className="flex min-w-0 flex-1 flex-col">
                                     <span className="text-body2-medium flex items-center gap-4 break-words break-keep">
                                         {r.name}

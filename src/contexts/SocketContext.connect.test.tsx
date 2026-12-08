@@ -1,11 +1,12 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createSocketEvents } from '@/test/fakeSocket'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 // 실제 Socket 은 연결되자마자 첫 상태를 보낸다. 이 대역도 연결되는 순간 바로 보낸다.
 // autoConnect 를 끄지 않으면 io() 를 부른 그 자리에서 연결된 것으로 본다(리스너가 붙기 전).
-type Handler = (...args: unknown[]) => void
-const handlers = new Map<string, Handler[]>()
+const events = createSocketEvents()
+const { handlers } = events
 const firstState = {
     participants: [
         { userId: '1', username: '김민준' },
@@ -17,19 +18,11 @@ const firstState = {
 }
 const socketObj = {
     disconnected: true,
-    on: (e: string, h: Handler) => {
-        handlers.set(e, [...(handlers.get(e) ?? []), h])
-    },
-    off: (e: string, h: Handler) => {
-        handlers.set(
-            e,
-            (handlers.get(e) ?? []).filter(x => x !== h)
-        )
-    },
+    on: events.on,
+    off: events.off,
     connect: vi.fn(() => {
         socketObj.disconnected = false
-        for (const h of handlers.get('initial-state-response') ?? [])
-            h(firstState)
+        events.fire('initial-state-response', firstState)
     }),
     disconnect: vi.fn(),
     close: vi.fn(),

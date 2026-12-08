@@ -2,7 +2,8 @@ import { useRef } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pollWhileOnline } from '@/lib/networkStatus'
 
-import { SwipeableCard, NotiEmptyState } from '@/components'
+import { SwipeableCard } from '@/components/features/home/noti/SwipeableCard'
+import { NotiEmptyState } from '@/components/features/home/noti/NotiEmptyState'
 import { useUnreadNotificationCount } from '@/hooks'
 import {
     deleteNotification,
@@ -146,7 +147,7 @@ function NotificationCard({
     // SwipeableCard 는 같은 카드 위에서 mousedown→mouseup 으로 끝나므로, 밀어서 삭제하는 동작이
     // click 으로도 잡혀 화면이 이동해 버린다. 누른 위치에서 8px 넘게 움직였으면 click 을 무시한다.
     const downX = useRef<number | null>(null)
-    const action = notificationKind(noti.type).action
+    const action = notificationKind(noti.type, noti.url).action
     // 분홍 바탕(Primary/200)에서 Gray/5 는 4.16:1 이라 안 읽은 카드만 한 단계 진하게(4.5:1 이상)
     const sub = noti.read ? 'text-gray-5' : 'text-gray-6'
     const link = noti.read ? 'text-primary-700' : 'text-primary-800'

@@ -45,3 +45,5 @@ node_modules/
 .taskmaster/**
 
 dev-dist/**
+# 시험 커버리지 보고서
+coverage/

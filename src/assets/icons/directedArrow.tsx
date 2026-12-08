@@ -1,4 +1,4 @@
-import { ArrowIcon } from '@/assets/icons'
+import { ArrowIcon } from './base'
 import type { IconProps } from './withIconPros'
 import { cn } from '@/lib'
 

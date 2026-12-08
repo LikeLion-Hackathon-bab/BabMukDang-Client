@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { HungryIcon, NotHungryIcon } from '@/assets/icons'
-import { ActionToast } from '@/components'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 import { useMyMealStatus, useUpdateMealStatus } from '@/query/mealStatusQuery'
 
 export function InvitationToggleButton() {

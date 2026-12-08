@@ -1,23 +1,15 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createSocketEvents } from '@/test/fakeSocket'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 // 단계 번호(stageSeq)와 마감(E2E-16-E01, E2E-14-E05) 처리
-type Handler = (...args: unknown[]) => void
-const handlers = new Map<string, Handler[]>()
-const fire = (event: string, ...args: unknown[]) => {
-    for (const h of handlers.get(event) ?? []) h(...args)
-}
+const events = createSocketEvents()
+const { handlers } = events
+const { fire } = events
 const socketObj = {
-    on: (e: string, h: Handler) => {
-        handlers.set(e, [...(handlers.get(e) ?? []), h])
-    },
-    off: (e: string, h: Handler) => {
-        handlers.set(
-            e,
-            (handlers.get(e) ?? []).filter(x => x !== h)
-        )
-    },
+    on: events.on,
+    off: events.off,
     connect: vi.fn(),
     disconnect: vi.fn(),
     close: vi.fn(),

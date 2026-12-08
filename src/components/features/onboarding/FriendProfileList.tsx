@@ -35,7 +35,7 @@ export const FriendProfileList = ({
             {more > 0 && (
                 <span
                     aria-hidden="true"
-                    className="-ml-6 flex size-20 items-center justify-center rounded-full bg-black/60 text-[10px] leading-none font-bold text-white ring-[1.5px] ring-white">
+                    className="text-10 -ml-6 flex size-20 items-center justify-center rounded-full bg-black/60 leading-none font-bold text-white ring-[1.5px] ring-white">
                     +{more}
                 </span>
             )}
@@ -71,7 +71,7 @@ function PickerAvatar({
     return (
         <span
             aria-hidden="true"
-            className={`${base} text-gray-8 flex items-center justify-center text-[10px] leading-none font-bold`}
+            className={`${base} text-gray-8 text-10 flex items-center justify-center leading-none font-bold`}
             style={{ backgroundColor: initialColor(userId) }}>
             {Array.from(name)[0] ?? '?'}
         </span>
