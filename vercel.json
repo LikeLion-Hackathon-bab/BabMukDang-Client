@@ -1,0 +1,40 @@
+{
+    "git": {
+        "deploymentEnabled": {
+            "**": false,
+            "archive/local/legacy/local-main-2025-08": true
+        }
+    },
+    "headers": [
+        {
+            "source": "/(.*)",
+            "headers": [
+                { "key": "X-Frame-Options", "value": "DENY" },
+                { "key": "X-Content-Type-Options", "value": "nosniff" },
+                { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+                { "key": "Permissions-Policy", "value": "camera=(self), geolocation=(self), microphone=(), payment=(), usb=()" },
+                { "key": "Content-Security-Policy-Report-Only", "value": "default-src 'self'; script-src 'self' https://dapi.kakao.com https://*.daumcdn.net https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.sslip.io wss://*.sslip.io https://*.amazonaws.com https://*.cloudfront.net https://*.googleapis.com https://dapi.kakao.com https://www.gstatic.com; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" }
+            ]
+        },
+        {
+            "source": "/(service-worker.js|firebase-messaging-sw.js|index.html)",
+            "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
+        },
+        {
+            "source": "/CREDITS-(.*).md",
+            "headers": [{ "key": "Content-Type", "value": "text/plain; charset=utf-8" }]
+        },
+        {
+            "source": "/assets/(.*)",
+            "headers": [
+                { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+            ]
+        }
+    ],
+    "rewrites": [
+        { "source": "/api/:path*", "destination": "https://api.54-180-95-240.sslip.io/api/:path*" },
+        { "source": "/oauth2/:path*", "destination": "https://api.54-180-95-240.sslip.io/oauth2/:path*" },
+        { "source": "/login/oauth2/:path*", "destination": "https://api.54-180-95-240.sslip.io/login/oauth2/:path*" },
+        { "source": "/((?!assets/).*)", "destination": "/" }
+    ]
+}
