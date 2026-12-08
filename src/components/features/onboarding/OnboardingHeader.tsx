@@ -1,5 +1,5 @@
 import { memberTag, sameNameIds } from '@/lib/memberTag'
-import { ProgressBar } from '@/components'
+import { ProgressBar } from '@/components/features/onboarding/ProgressBar'
 import { useSocket } from '@/contexts/SocketContext'
 import { useEffect, useState } from 'react'
 import { useLocation } from 'react-router-dom'

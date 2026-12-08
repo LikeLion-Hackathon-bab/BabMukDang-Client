@@ -1,5 +1,5 @@
 import { COLORS } from '@/constants/colors'
-import { ChallengeIcon } from '@/assets/icons'
+import { ChallengeIcon } from './base'
 
 export const ChallengeFillIcon = () => {
     return (
