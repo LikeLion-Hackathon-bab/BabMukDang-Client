@@ -39,12 +39,26 @@ jobs:
       # 고친 뒤에는 npx eslint . --prune-suppressions 로 묶음을 줄여 함께 올린다.
       - name: lint (새 오류만)
         run: npx eslint . --quiet
-      - name: 단위 시험
+      # 설정 4개(unit·stability·auth·regress)를 project 로 묶어 한 번에 돈다(vitest.all.config.ts).
+      # 커버리지(@vitest/coverage-v8, MIT)는 네 묶음을 합친 값이다. 기준선 없이 숫자만 남긴다.
+      - name: 단위 시험 (커버리지)
+        run: npx vitest run -c vitest.all.config.ts --coverage
+      - name: 커버리지 요약
+        if: always() && hashFiles('coverage/coverage-summary.json') != ''
         run: |
-          npx vitest run -c vitest.unit.config.ts
-          npx vitest run -c vitest.stability.config.ts
-          npx vitest run -c vitest.auth.config.ts
-          npx vitest run -c vitest.regress.config.ts
+          node -e '
+            const t = require("./coverage/coverage-summary.json").total;
+            const row = k => `| ${k} | ${t[k].pct}% | ${t[k].covered}/${t[k].total} |`;
+            console.log(["### Client 시험 커버리지", "", "| 항목 | 비율 | 덮은 수/전체 |", "|---|---|---|",
+              ...["lines", "statements", "functions", "branches"].map(row)].join("\n"));
+          ' >> "$GITHUB_STEP_SUMMARY"
+      - name: 커버리지 보고서 올리기
+        if: always() && hashFiles('coverage/index.html') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: client-coverage
+          path: coverage
+          retention-days: 7
       - name: 빌드
         run: npx vite build
 
