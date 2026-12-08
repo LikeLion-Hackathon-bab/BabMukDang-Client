@@ -302,6 +302,8 @@ export function MealSuggestionCard({
                                             item={item}
                                             size="full"
                                             aspectRatio="1/1"
+                                            // 카드 p-16·버튼 p-6 안 3열: 390px 화면 89px, 480px 에서 119px
+                                            sizes="(min-width: 480px) 119px, calc((100vw - 88px) / 3 - 12px)"
                                         />
                                     ) : (
                                         <span

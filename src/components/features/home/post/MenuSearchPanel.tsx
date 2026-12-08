@@ -138,6 +138,7 @@ export function MenuSearchPanel({
                                                     item={menu as MenuCategory}
                                                     size="full"
                                                     aspectRatio="1/1"
+                                                    sizes="36px"
                                                 />
                                             ) : (
                                                 // 사진이 아직 없는 새 메뉴

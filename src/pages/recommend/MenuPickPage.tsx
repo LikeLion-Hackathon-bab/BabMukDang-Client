@@ -143,6 +143,8 @@ export function MenuPickPage() {
                                     item={{ ...c, priority: i < EAGER_COUNT }}
                                     size="full"
                                     aspectRatio="1/1"
+                                    // 3열(gap 8, 좌우 여백 20): 390px 화면 111px, 앱 최대폭 480px 에서 141px
+                                    sizes="(min-width: 480px) 141px, calc((100vw - 56px) / 3)"
                                     className="w-full"
                                 />
                                 <span className="text-caption-medium text-gray-7 w-full min-w-0 text-center break-words">
