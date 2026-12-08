@@ -170,6 +170,17 @@ vi.mock('@/components', () => ({
     )
 }))
 
+// components 안쪽 파일은 직접 경로로 가져온다(CQ-14). 위 가짜를 그 경로에도 그대로 쓴다
+vi.mock('@/components/modals/JoinCompleteModal', async () => ({
+    JoinCompleteModal: (await import('@/components')).JoinCompleteModal
+}))
+vi.mock('@/components/shared/ChatInput', async () => ({
+    ChatInput: (await import('@/components')).ChatInput
+}))
+vi.mock('@/components/shared/SearchInput', async () => ({
+    SearchInput: (await import('@/components')).SearchInput
+}))
+
 const invitationMocks = {
     accept: vi.fn(),
     reject: vi.fn(),
@@ -279,7 +290,6 @@ vi.mock('@/query', () => ({
         joinMocks.onError = onError
         return { mutate: joinMocks.join, isPending: false, isSuccess: false }
     },
-    useSubscribeAnnouncement: () => ({ mutate: vi.fn() }),
     useToggleSeatAlert: () => ({ mutate: vi.fn(), isPending: false }),
     useWithdrawJoinRequest: () => ({ mutate: vi.fn(), isPending: false }),
     useCommentArticle: (_s: () => void, onError: () => void) => {

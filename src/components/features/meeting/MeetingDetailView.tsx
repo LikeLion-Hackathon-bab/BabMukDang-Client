@@ -1,6 +1,7 @@
 import { formatMeetingClock, formatMeetingDate } from './meetingTime'
 import { LocationGrayIcon, PeopleGrayIcon, TimeGrayIcon } from '@/assets/icons'
-import { KebabButton, TagPerson } from '@/components'
+import { KebabButton } from '@/components/shared/KebabButton'
+import { TagPerson } from '@/components/shared/TagPerson'
 import { MemberTag } from '@/components/shared/MemberTag'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { useBlockPicker } from '@/components/features/report/useBlockPicker'

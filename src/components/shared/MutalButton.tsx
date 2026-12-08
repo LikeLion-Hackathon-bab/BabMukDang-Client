@@ -1,6 +1,8 @@
 import { BackIcon } from '@/assets/icons'
 import { COLORS } from '@/constants/colors'
 
+import { buttonClass } from './buttonStyle'
+
 export function MutalButton({
     text,
     className,
@@ -28,6 +30,8 @@ export function MutalButton({
     )
 }
 
+// 작은 주 버튼. 모양은 buttonStyle 규칙(진회색, md 44px) 하나를 따른다(C-UI3).
+// 처리 중(busy)에는 누르지 못하게 막고 비활성 회색으로 보인다(투명도는 쓰지 않는다).
 export function MutalButtonSmall({
     text,
     className,
@@ -42,12 +46,12 @@ export function MutalButtonSmall({
 }) {
     return (
         <button
-            className={`bg-gray-7 flex w-full cursor-pointer items-center justify-center rounded-full py-10 disabled:cursor-default disabled:opacity-60 ${className} `}
+            className={`w-full ${buttonClass({ size: 'md', off: busy })} ${className ?? ''}`}
             type="button"
             disabled={busy}
             aria-busy={busy || undefined}
             onClick={onClick}>
-            <span className="text-body1-semibold text-white">{text}</span>
+            {text}
         </button>
     )
 }
