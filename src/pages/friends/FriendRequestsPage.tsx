@@ -16,6 +16,7 @@ import { mutualFriendText } from '@/lib/friendRequestCopy'
 import { MemberTag } from '@/components/shared/MemberTag'
 import { formatReportDate } from '@/lib/reportCopy'
 import { ListRowSkeleton, LoadingSkeleton } from '@/components/shared/Skeleton'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 const TABS: { key: FriendRequestBox; label: string }[] = [
     { key: 'received', label: '받은 요청' },
@@ -81,18 +82,18 @@ function RequestList({ box }: { box: FriendRequestBox }) {
         )
     if (list.length === 0)
         return (
-            <div className="flex flex-col items-center gap-12 px-20 py-60 text-center">
-                <p className="text-body1-semibold text-gray-7">
-                    {box === 'sent'
+            <EmptyState
+                className="px-20 py-60"
+                title={
+                    box === 'sent'
                         ? '보낸 친구 요청이 없어요.'
-                        : '받은 친구 요청이 없어요.'}
-                </p>
-                <Link
-                    to="/members/search"
-                    className="text-body2-semibold text-primary-700 flex min-h-44 items-center px-12 underline underline-offset-2">
-                    닉네임으로 친구 찾기
-                </Link>
-            </div>
+                        : '받은 친구 요청이 없어요.'
+                }
+                action={{
+                    label: '닉네임으로 친구 찾기',
+                    to: '/members/search'
+                }}
+            />
         )
     return (
         <ul aria-label={`${what} 목록`}>

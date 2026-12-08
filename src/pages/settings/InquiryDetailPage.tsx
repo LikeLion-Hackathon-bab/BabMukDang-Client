@@ -6,6 +6,7 @@ import { apiErrorOf } from '@/lib/serverCopy'
 import { formatServerMeetingTime } from '@/lib/serverTime'
 import { StatusBadge } from './InquiryListPage'
 import { useSubScreen } from './useSubScreen'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 export function InquiryDetailPage() {
     useSubScreen('문의 내용')
@@ -23,11 +24,13 @@ export function InquiryDetailPage() {
 
     if (!valid || apiErrorOf(query.error).status === 404)
         return (
-            <p
+            <EmptyState
+                icon="dish"
                 role="alert"
-                className="text-body2-medium text-gray-6 py-40 text-center">
-                문의를 찾을 수 없어요.
-            </p>
+                className="py-60"
+                title="문의를 찾을 수 없어요."
+                action={{ label: '문의 내역으로', to: '/settings/inquiries' }}
+            />
         )
     if (query.isLoading)
         return (

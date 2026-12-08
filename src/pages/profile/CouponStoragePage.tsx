@@ -99,11 +99,15 @@ export function CouponStoragePage() {
             {data && (data.data ?? []).length === 0 && <CouponEmptyView />}
             {/* 다른 분류에는 쿠폰이 있는데 보관함이 비었다고 하지 않는다(CE-35) */}
             {data && (data.data ?? []).length > 0 && coupons.length === 0 && (
-                <p className="text-body2-medium text-gray-5 py-40 text-center">
-                    {activeFilter.key === 'used'
-                        ? '아직 사용한 쿠폰이 없어요'
-                        : '지금 쓸 수 있는 쿠폰이 없어요'}
-                </p>
+                <EmptyState
+                    size="inline"
+                    className="py-40"
+                    title={
+                        activeFilter.key === 'used'
+                            ? '아직 사용한 쿠폰이 없어요'
+                            : '지금 쓸 수 있는 쿠폰이 없어요'
+                    }
+                />
             )}
             {coupons.map(coupon => (
                 <CouponCard

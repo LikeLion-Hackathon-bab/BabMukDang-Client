@@ -8,6 +8,7 @@ import { springReasonCopy } from '@/lib/serverCopy'
 import { ProfileDefaultIcon } from '@/assets/icons'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { joinRequestSummary } from './joinRequestSummary'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 // E2E-12 승인제 공고의 참가 신청 목록(작성자만). 승인하면 인원에 들어가고, 거절하면 신청자에게 알림이 간다.
 // 고르기 쉽게 이름 아래에 지난 밥약 수와 소개를, 친구면 '친구' 표시를 보인다(N-B7). 모두 프로필에 이미 공개된 정보다.
@@ -79,9 +80,11 @@ export function JoinRequestList({
                     onRetry={() => requests.refetch()}
                 />
             ) : list.length === 0 ? (
-                <p className="text-caption-medium text-gray-5">
-                    아직 들어온 신청이 없어요.
-                </p>
+                <EmptyState
+                    size="inline"
+                    className="items-start text-left"
+                    title="아직 들어온 신청이 없어요."
+                />
             ) : (
                 <ul className="flex max-h-160 flex-col gap-8 overflow-y-auto">
                     {list.map(r => {

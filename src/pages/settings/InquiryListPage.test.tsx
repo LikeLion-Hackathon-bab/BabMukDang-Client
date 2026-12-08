@@ -6,6 +6,14 @@ const api = vi.hoisted(() => ({
     getMyInquiries: vi.fn(),
     getInquiry: vi.fn()
 }))
+// 시험 설정에는 svgr 이 없어 그림 컴포넌트를 빈 svg 로 바꾼다(빈 화면 EmptyState 그림)
+vi.mock('@/assets/icons', async () => {
+    const actual =
+        await vi.importActual<Record<string, unknown>>('@/assets/icons')
+    return Object.fromEntries(
+        Object.keys(actual).map(key => [key, () => <svg />])
+    )
+})
 vi.mock('@/apis/client', () => ({ client: {} }))
 vi.mock('@/apis/inquiry', async () => ({
     ...(await vi.importActual<Record<string, unknown>>('@/apis/inquiry')),

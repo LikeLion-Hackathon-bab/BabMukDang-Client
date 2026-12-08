@@ -13,6 +13,7 @@ import {
     effectiveStatus,
     remainingText
 } from './invitationStatus'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 // 서버(#344) 거절 사유는 해요체 문구다. 403·404·409만 그대로 보이고 나머지는 기본 문구.
 const SHOWN_STATUS = [403, 404, 409]
@@ -67,11 +68,11 @@ export function SentInvitationList({
                 보낸 초대장
             </h2>
             {invitations.length === 0 ? (
-                <p
-                    role="status"
-                    className="text-body2-medium text-gray-5 py-8 text-center">
-                    최근 30일 동안 보낸 초대장이 없어요.
-                </p>
+                <EmptyState
+                    size="inline"
+                    className="py-8"
+                    title="최근 30일 동안 보낸 초대장이 없어요."
+                />
             ) : (
                 <ul className="flex flex-col gap-12">
                     {groupRows(invitations).map(row =>

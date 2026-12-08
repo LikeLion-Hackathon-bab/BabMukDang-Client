@@ -8,11 +8,11 @@ import { KebabButton } from '@/components/shared/KebabButton'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import {
     ProfileDefaultIcon,
-    EmptyViewIcon,
     LocationWhiteIcon,
     TimeWhiteIcon,
     PeopleWhiteIcon
 } from '@/assets/icons'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 export function AnnouncementCard({
     announcement,
@@ -174,14 +174,10 @@ export function AnnouncementCard({
 export function EmptyAnnouncementCard() {
     return (
         <div className="shadow-drop-1 rounded-16 h-353 w-280 max-w-full bg-white px-12 py-8">
-            <div className="flex h-full flex-col items-center justify-center gap-16">
-                <div className="flex w-136 flex-col items-center gap-16">
-                    <EmptyViewIcon />
-                    <span className="text-body1-semibold text-gray-5 text-center whitespace-pre-line">
-                        {'오늘은 아직 올라온\n공고가 없어요'}
-                    </span>
-                </div>
-            </div>
+            <EmptyState
+                className="h-full justify-center"
+                title={'오늘은 아직 올라온\n공고가 없어요'}
+            />
         </div>
     )
 }
