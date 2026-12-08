@@ -132,13 +132,6 @@ export const getMeetings = async (): Promise<
     return res.data
 }
 
-export const getMeeting = async (id: number): Promise<MeetingResponse> => {
-    const response = await client.get<BaseResponse<MeetingResponse>>(
-        `${import.meta.env.VITE_BASE_API_URL}/meetings/${id}`
-    )
-    return response.data.data
-}
-
 // 내 참석 여부만 남긴다(남의 참석은 보낼 칸이 없다). 기간 안에서는 다시 보내 바꿀 수 있다.
 export const confirmAttendance = async (
     meeting: Pick<MeetingResponse, 'id' | 'detailPath'>,
