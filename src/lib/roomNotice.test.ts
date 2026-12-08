@@ -26,6 +26,32 @@ describe('대기실 안내 문구(CE-05)', () => {
         expect(stageRetryNotice(undefined)).toBeNull()
     })
 
+    // Socket 은 같은 reason(no-common-time)으로 두 경우를 보낸다(CQ-13).
+    // (가) 고른 시간이 서로 겹치지 않음 (나) 정한 날짜에 남은 시간이 없음(오늘 늦은 밤 등)
+    it('시간이 겹치지 않거나 정한 날짜에 남은 시간이 없을 때 둘 다 맞는 안내를 쓴다', () => {
+        const noOverlap = stageRetryNotice({
+            reason: 'no-common-time',
+            message: '모두가 가능한 시간대가 없어요. 날짜를 다시 정할게요.'
+        })
+        const noneLeft = stageRetryNotice({
+            reason: 'no-common-time',
+            message:
+                '정한 날짜에는 이제 고를 수 있는 시간이 없어요. 날짜를 다시 정할게요.'
+        })
+        expect(noOverlap).toBe(noneLeft)
+        // (나)일 때 '모두가 가능한 시간대가 없다'고만 하면 사실과 다르다. 남은 시간이 없는 경우도 말한다
+        expect(noneLeft).toContain('남은 시간이 없어요')
+        expect(noneLeft).toContain('모두 되는 시간대가 없거나')
+        expect(noneLeft).toContain('날짜를 다시 정할게요')
+    })
+
+    it('정한 날짜에 남은 시간이 없다는 reason(no-time-left)은 그 뜻만 말한다', () => {
+        const notice = stageRetryNotice({ reason: 'no-time-left' })
+        expect(notice).toBe(
+            '정한 날짜에는 이제 고를 수 있는 시간이 없어요. 날짜를 다시 정할게요 다시 체크해주세요!'
+        )
+    })
+
     it('식당 단계의 검색 실패는 토스트를 띄우지 않는다(CE-06)', () => {
         const data = { reason: 'search-failed', message: '식당을 불러오지…' }
         expect(actionRejectedNotice(data, 'restaurant')).toBeNull()
