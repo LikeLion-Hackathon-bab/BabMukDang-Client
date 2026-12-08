@@ -19,8 +19,8 @@ const STAGE_ORDER: Record<string, number> = {
 
 // 알릴 결과가 없을 때 새 단계 첫 안내
 const STAGE_ENTRY_HINT: Record<string, string> = {
-    'location-vote': '만날 장소를 정해 보아요!',
-    restaurant: '만남 장소 근처 맛집 중 골라 보아요.'
+    'location-vote': '만날 장소를 정해 봐요!',
+    restaurant: '만날 장소 근처 식당을 골라 봐요.'
 }
 
 export function ToastMessage() {
