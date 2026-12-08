@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { useExcludeChoiceStore } from '@/store/excludeChoiceStore'
 
 import { useSocket } from '@/contexts/SocketContext'
+import { useSocketEvent } from '@/hooks/useSocketEvent'
 import { TagPerson, ThumbImg } from '@/components'
 import { useAuthStore } from '@/store'
 import {
@@ -51,17 +52,10 @@ export function MenuExcludePage() {
         }
     }, [initialState])
 
-    useEffect(() => {
-        if (!socket) return
-        // 방 전체 제외 목록이 한 번에 온다. 그대로 바꿔 끼운다
-        const onExclusionUpdated = (data: ExcludeMenuUpdate) => {
-            setExclusions(exclusionsFromList(data))
-        }
-        socket.on('menu-exclusion-updated', onExclusionUpdated)
-        return () => {
-            socket.off('menu-exclusion-updated', onExclusionUpdated)
-        }
-    }, [socket])
+    // 방 전체 제외 목록이 한 번에 온다. 그대로 바꿔 끼운다
+    useSocketEvent<ExcludeMenuUpdate>(socket, 'menu-exclusion-updated', data =>
+        setExclusions(exclusionsFromList(data))
+    )
 
     const { mine, byOthers, totalOut } = useMemo(
         () => splitExclusions(exclusions, String(currentUserId ?? '')),

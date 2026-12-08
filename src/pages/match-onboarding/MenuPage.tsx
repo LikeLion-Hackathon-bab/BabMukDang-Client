@@ -5,6 +5,7 @@ import { MenuCard } from '@/components'
 import { ConfirmDialog } from '@/components/shared/SheetDialog'
 import { LoadingSkeleton, SkeletonBlock } from '@/components/shared/Skeleton'
 import { useResolvedPlace } from '@/hooks/useResolvedPlace'
+import { useSocketEvent } from '@/hooks/useSocketEvent'
 import { useAuthStore } from '@/store'
 import { isAiRecommended, menuPlaceOf } from '@/lib/menuRecommendation'
 import { MENU_LIMIT_COPY, MENU_PICK_LIMIT } from '@/lib/roomNotice'
@@ -68,18 +69,15 @@ export function MenuPage() {
     }, [initialState])
 
     // 누가 다시 추천받으면 방 모두의 메뉴판을 비우고 새 메뉴판을 기다린다
-    useEffect(() => {
-        if (!socket) return
-        const onStage = (data?: { stage?: string; reason?: string }) => {
+    useSocketEvent<{ stage?: string; reason?: string } | undefined>(
+        socket,
+        'stage-changed',
+        data => {
             if (data?.stage !== 'menu' || data.reason !== 'menu-reroll') return
             setRerolling(true)
             setMenuRecommendations([])
         }
-        socket.on('stage-changed', onStage)
-        return () => {
-            socket.off('stage-changed', onStage)
-        }
-    }, [socket])
+    )
 
     const someonePicked = menuRecommendations.some(
         m => (m.selectedUsers ?? []).length > 0
@@ -95,10 +93,11 @@ export function MenuPage() {
         else startReroll()
     }
     // 거절(한도·준비 끝)되면 메뉴판이 그대로라 기다림 표시만 푼다
-    useEffect(() => {
-        if (!socket) return
-        // 속도 제한·서버 오류처럼 reason 이 reroll- 이 아니어도 event 가 reroll-menu 면 푼다
-        const onRejected = (data?: { reason?: string; event?: string }) => {
+    // 속도 제한·서버 오류처럼 reason 이 reroll- 이 아니어도 event 가 reroll-menu 면 푼다
+    useSocketEvent<{ reason?: string; event?: string } | undefined>(
+        socket,
+        'action-rejected',
+        data => {
             if (
                 data?.event === 'reroll-menu' ||
                 (typeof data?.reason === 'string' &&
@@ -106,11 +105,7 @@ export function MenuPage() {
             )
                 setRerolling(false)
         }
-        socket.on('action-rejected', onRejected)
-        return () => {
-            socket.off('action-rejected', onRejected)
-        }
-    }, [socket])
+    )
 
     // 이미 3개 골랐으면 새 메뉴는 서버에 보내지 않고 바로 알린다. 고른 것을 다시 눌러 취소하는 것은 된다
     const [limitNotice, setLimitNotice] = useState<string | null>(null)
@@ -145,16 +140,10 @@ export function MenuPage() {
         )
     }
 
-    useEffect(() => {
-        if (!socket) return
-        // 소켓이 다시 만들어지거나 화면을 떠나면 이 핸들러만 뗀다(리뷰 S2, client-stability 제안 2)
-        const onPickUpdated = (data: MenuPickUpdate) =>
-            setMenuPerUserSelections(data)
-        socket.on('menu-pick-updated', onPickUpdated)
-        return () => {
-            socket.off('menu-pick-updated', onPickUpdated)
-        }
-    }, [socket])
+    // 소켓이 다시 만들어지거나 화면을 떠나면 이 핸들러만 뗀다(리뷰 S2, client-stability 제안 2)
+    useSocketEvent<MenuPickUpdate>(socket, 'menu-pick-updated', data =>
+        setMenuPerUserSelections(data)
+    )
     const hasAiPick = menuRecommendations.some(isAiRecommended)
     const showPlace = place && menuRecommendations.some(m => m.fitsPlace)
     const canReroll = rerollsLeft !== null && rerollsLeft > 0
