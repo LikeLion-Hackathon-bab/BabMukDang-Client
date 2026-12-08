@@ -59,6 +59,22 @@ describe('최근 먹은 메뉴 설정 저장', () => {
         expect(readRecentMode(broken)).toBe('EXCLUDE')
         expect(() => saveRecentMode('PENALIZE', broken)).not.toThrow()
     })
+    it('브라우저 저장소 자체를 열 수 없어도(사이트 데이터 차단) 화면이 깨지지 않는다', () => {
+        const had = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
+        Object.defineProperty(globalThis, 'localStorage', {
+            configurable: true,
+            get: () => {
+                throw new Error('SecurityError')
+            }
+        })
+        try {
+            expect(readRecentMode()).toBe('EXCLUDE')
+            expect(() => saveRecentMode('PENALIZE')).not.toThrow()
+        } finally {
+            if (had) Object.defineProperty(globalThis, 'localStorage', had)
+            else delete (globalThis as { localStorage?: unknown }).localStorage
+        }
+    })
 })
 
 describe('patchLocal: 추천마다 화면 값 고치기', () => {

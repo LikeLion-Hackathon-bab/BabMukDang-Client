@@ -11,24 +11,21 @@ export const RECENT_REASON = '최근에 먹은 메뉴예요'
 
 type KeyValueStorage = Pick<Storage, 'getItem' | 'setItem'>
 
-// 저장소를 못 쓰면(사파리 사생활 보호 등) 기본값(EXCLUDE)
-export const readRecentMode = (
-    storage: KeyValueStorage = localStorage
-): RecentMode => {
+// 저장소를 못 쓰면(사파리 사생활 보호 등) 기본값(EXCLUDE).
+// localStorage 는 읽는 것만으로 오류가 날 수 있어(사이트 데이터 차단) try 안에서 꺼낸다
+export const readRecentMode = (storage?: KeyValueStorage): RecentMode => {
     try {
-        return storage.getItem(RECENT_MODE_KEY) === 'PENALIZE'
+        return (storage ?? localStorage).getItem(RECENT_MODE_KEY) === 'PENALIZE'
             ? 'PENALIZE'
             : 'EXCLUDE'
     } catch {
         return 'EXCLUDE'
     }
 }
-export const saveRecentMode = (
-    mode: RecentMode,
-    storage: KeyValueStorage = localStorage
-) => {
+export const saveRecentMode = (mode: RecentMode, storage?: KeyValueStorage) => {
     try {
-        storage.setItem(RECENT_MODE_KEY, mode)
+        const target = storage ?? localStorage
+        target.setItem(RECENT_MODE_KEY, mode)
     } catch {
         // 저장 못 해도 이번 화면에서는 고른 대로 쓴다.
     }
