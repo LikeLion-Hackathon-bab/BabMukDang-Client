@@ -54,7 +54,7 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
             <button
                 type="button"
                 aria-label="시연 로그인 닫기"
-                className="absolute inset-0 bg-[#1F1F1F]/60"
+                className="bg-dim/60 absolute inset-0"
                 onClick={onClose}
             />
             <form
@@ -62,7 +62,7 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
                 aria-modal="true"
                 aria-labelledby="demo-login-title"
                 onSubmit={submit}
-                className="relative flex w-full max-w-[480px] flex-col gap-16 rounded-t-[20px] bg-white px-20 pt-24 pb-32">
+                className="rounded-t-20 relative flex w-full max-w-480 flex-col gap-16 bg-white px-20 pt-24 pb-32">
                 <h2
                     id="demo-login-title"
                     className="text-body1-semibold text-gray-8">
@@ -78,7 +78,7 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
                         autoComplete="off"
                         value={secret}
                         onChange={e => setSecret(e.target.value)}
-                        className="rounded-8 border border-[#DADADA] px-12 py-12 text-[16px]"
+                        className="rounded-8 text-16 border-gray-2 border px-12 py-12"
                     />
                 </label>
                 <fieldset className="flex flex-col gap-8">
@@ -89,10 +89,10 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
                         {DEMO_ACCOUNTS.map(a => (
                             <label
                                 key={a.account}
-                                className={`rounded-8 flex min-h-44 cursor-pointer items-center justify-center border px-8 text-[16px] ${
+                                className={`rounded-8 text-16 flex min-h-44 cursor-pointer items-center justify-center border px-8 ${
                                     account === a.account
                                         ? 'border-primary-500 text-primary-700 font-semibold'
-                                        : 'border-[#DADADA] text-[#333]'
+                                        : 'border-gray-2 text-gray-7'
                                 }`}>
                                 <input
                                     type="radio"
@@ -110,7 +110,7 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
                 {error && (
                     <p
                         role="alert"
-                        className="text-caption-medium text-[#E5484D]">
+                        className="text-caption-medium text-primary-700">
                         {error}
                     </p>
                 )}

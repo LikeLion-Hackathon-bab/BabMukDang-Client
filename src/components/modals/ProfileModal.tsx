@@ -1,7 +1,10 @@
 import { COLORS } from '@/constants/colors'
 import { DeleteIcon } from '@/assets/icons'
 
-import { BaseModal, type BaseModalChildrenProps } from '@/components'
+import {
+    BaseModal,
+    type BaseModalChildrenProps
+} from '@/components/modals/BaseModal'
 
 type ProfileModalProps = {
     likes: string[]

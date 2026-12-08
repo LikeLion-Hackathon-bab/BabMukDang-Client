@@ -47,8 +47,8 @@ const writeCollapsed = (value: boolean) => {
 const PIN_BASE =
     'flex items-center justify-center rounded-full font-semibold leading-none shadow-drop-1 cursor-pointer select-none'
 // 색은 내 선택(주황)이 먼저, 크기는 지금 보고 있는 식당이 크다. 카드의 '내 선택' 표시와 같은 색이다.
-const PIN_SMALL = 'size-24 text-[12px]'
-const PIN_BIG = 'size-32 text-[14px]'
+const PIN_SMALL = 'size-24 text-12'
+const PIN_BIG = 'size-32 text-14'
 const PIN_IDLE = 'bg-white border border-gray-3 text-gray-7'
 const PIN_MINE = 'bg-primary-main text-white ring-2 ring-white'
 const PIN_ACTIVE = 'bg-gray-8 text-white'
@@ -215,7 +215,7 @@ export const RestaurantMap = memo(function RestaurantMap({
             const el = document.createElement('span')
             el.textContent = '만남'
             el.className =
-                'rounded-full bg-black px-8 py-4 text-[12px] font-semibold leading-none text-white shadow-drop-1'
+                'rounded-full bg-black px-8 py-4 text-12 font-semibold leading-none text-white shadow-drop-1'
             const overlay = new kakao.maps.CustomOverlay({
                 position: new kakao.maps.LatLng(meeting.lat, meeting.lng),
                 content: el,

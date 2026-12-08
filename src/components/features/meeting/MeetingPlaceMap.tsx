@@ -127,7 +127,7 @@ export function MeetingPlaceMap({
         pin.className = 'flex flex-col items-center'
         const label = document.createElement('span')
         label.className =
-            'shadow-drop-1 text-caption-medium max-w-[200px] truncate rounded-full bg-white px-8 py-4 text-black'
+            'shadow-drop-1 text-caption-medium max-w-200 truncate rounded-full bg-white px-8 py-4 text-black'
         label.textContent = found.name
         const dot = document.createElement('span')
         dot.className =

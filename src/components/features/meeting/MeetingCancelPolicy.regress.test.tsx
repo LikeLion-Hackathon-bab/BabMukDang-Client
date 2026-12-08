@@ -98,19 +98,19 @@ describe('그룹 약속 취소 정책(D-12)', () => {
 
     it('3명 이상이면 취소 창이 몇 명의 약속이 취소되는지 알린다', () => {
         expect(cancelCopy('cancel', 4).body).toContain(
-            '함께하는 3명 모두의 약속이 취소'
+            '함께하는 3명 모두의 밥약이 취소'
         )
         expect(cancelCopy('cancel', 2).body).toBe(
-            '함께하는 친구에게 취소 알림이 가요. 취소한 약속은 되돌릴 수 없어요.'
+            '함께하는 친구에게 취소 알림이 가요. 취소한 밥약은 되돌릴 수 없어요.'
         )
     })
 
-    it('빠지기 창은 나만 빠지고 약속은 남은 사람끼리 간다고 알린다', () => {
+    it('빠지기 창은 나만 빠지고 밥약은 남은 사람끼리 간다고 알린다', () => {
         const body = cancelCopy('leave', 3).body
         expect(body).toContain(
-            '나만 빠지고 약속은 남은 사람끼리 그대로 진행돼요'
+            '나만 빠지고 밥약은 남은 사람끼리 그대로 진행돼요'
         )
-        expect(body).toContain('약속을 만든 사람만 남으면 약속이 취소돼요')
+        expect(body).toContain('밥약을 만든 사람만 남으면 밥약이 취소돼요')
         expect(body).not.toContain('모두 빠지면')
     })
 
@@ -118,13 +118,13 @@ describe('그룹 약속 취소 정책(D-12)', () => {
         api.cancelMeeting.mockResolvedValue('CANCELLED')
         renderWith({ ...base, participants: people(3), canCancel: true })
         fireEvent.click(
-            screen.getAllByRole('button', { name: '약속 취소하기' })[0]
+            screen.getAllByRole('button', { name: '밥약 취소하기' })[0]
         )
-        expect(screen.getByText(/함께하는 2명 모두의 약속이 취소/)).toBeTruthy()
+        expect(screen.getByText(/함께하는 2명 모두의 밥약이 취소/)).toBeTruthy()
         const health = screen.getByRole('button', { name: '몸이 좋지 않아요' })
         fireEvent.click(health)
         expect(health.getAttribute('aria-pressed')).toBe('true')
-        fireEvent.click(confirmButton('약속 취소하기'))
+        fireEvent.click(confirmButton('밥약 취소하기'))
         await waitFor(() => expect(api.cancelMeeting).toHaveBeenCalledTimes(1))
         expect(api.cancelMeeting.mock.calls[0][1]).toBe('HEALTH')
     })
@@ -133,20 +133,20 @@ describe('그룹 약속 취소 정책(D-12)', () => {
         api.cancelMeeting.mockResolvedValue('CANCELLED')
         renderWith({ ...base, participants: people(3), canCancel: true })
         fireEvent.click(
-            screen.getAllByRole('button', { name: '약속 취소하기' })[0]
+            screen.getAllByRole('button', { name: '밥약 취소하기' })[0]
         )
         const sched = screen.getByRole('button', {
             name: '갑자기 일정이 생겼어요'
         })
         fireEvent.click(sched)
         fireEvent.click(sched)
-        fireEvent.click(confirmButton('약속 취소하기'))
+        fireEvent.click(confirmButton('밥약 취소하기'))
         await waitFor(() => expect(api.cancelMeeting).toHaveBeenCalledTimes(1))
         expect(api.cancelMeeting.mock.calls[0][1]).toBeUndefined()
         cleanup()
         renderWith({ ...base, participants: people(3), canLeave: true })
         fireEvent.click(
-            screen.getAllByRole('button', { name: '약속에서 빠지기' })[0]
+            screen.getAllByRole('button', { name: '밥약에서 빠지기' })[0]
         )
         expect(screen.queryByText(/이유를 고르면/)).toBeNull()
     })
