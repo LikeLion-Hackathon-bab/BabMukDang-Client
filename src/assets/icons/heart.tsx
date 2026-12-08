@@ -1,4 +1,4 @@
-import { HeartIcon } from '@/assets/icons'
+import { HeartIcon } from './base'
 import { COLORS } from '@/constants/colors'
 
 export const HeartDefaultIcon = ({ className }: { className?: string }) => {
