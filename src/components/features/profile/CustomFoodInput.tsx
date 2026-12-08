@@ -1,5 +1,5 @@
 import { useRef, useState } from 'react'
-import { GoodBadChip } from '@/components'
+import { GoodBadChip } from '@/components/shared/GoodBadChip'
 import { DeleteCircleIcon, SearchIcon } from '@/assets/icons'
 import { isSubmitEnter } from '@/lib/imeEnter'
 

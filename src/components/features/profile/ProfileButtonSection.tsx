@@ -1,6 +1,6 @@
 import { ArrowForwardIcon } from '@/assets/icons'
 import { Link, useNavigate } from 'react-router-dom'
-import { ModalTrigger } from '@/components'
+import { ModalTrigger } from '@/components/shared/ModalTrigger'
 import { ChallengeButton } from './ChallengeButton'
 import { useMerchantMe } from '@/query/merchantQuery'
 

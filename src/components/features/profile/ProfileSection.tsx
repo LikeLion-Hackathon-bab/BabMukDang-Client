@@ -1,6 +1,6 @@
-import { ModalTrigger } from '@/components'
+import { ModalTrigger } from '@/components/shared/ModalTrigger'
 import { ProfileAvatar } from '@/components/shared/ProfileAvatar'
-import { GoodBadChip } from '@/components'
+import { GoodBadChip } from '@/components/shared/GoodBadChip'
 import { ArrowForwardIcon, ModifyIcon } from '@/assets/icons'
 import { useNavigate } from 'react-router-dom'
 import { MemberTag } from '@/components/shared/MemberTag'
