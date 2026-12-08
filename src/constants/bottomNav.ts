@@ -1,1 +1,0 @@
-export const BOTTOM_NAVIGATION_HEIGHT = 90
