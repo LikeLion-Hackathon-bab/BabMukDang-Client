@@ -14,9 +14,9 @@ import {
 
 import {
     BaseModal,
-    type BaseModalChildrenProps,
-    GoodBadChip
-} from '@/components'
+    type BaseModalChildrenProps
+} from '@/components/modals/BaseModal'
+import { GoodBadChip } from '@/components/shared/GoodBadChip'
 
 type CouponNotifyProps = {
     restaurantName: string

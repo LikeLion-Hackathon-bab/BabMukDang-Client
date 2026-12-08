@@ -35,9 +35,10 @@ jobs:
       - name: 타입 검사
         run: npx tsc -b
       # 이미 있던 lint 오류는 eslint-suppressions.json에 묶어 두었다. 새 오류만 실패로 본다.
-      # 오류를 고쳐 묶음이 남으면 실패하지 않는다. 정리는 npx eslint . --prune-suppressions
+      # 오류를 고쳐 묶음이 남아도 실패한다(남은 묶음이 같은 종류의 새 오류를 조용히 통과시키지 않게).
+      # 고친 뒤에는 npx eslint . --prune-suppressions 로 묶음을 줄여 함께 올린다.
       - name: lint (새 오류만)
-        run: npx eslint . --quiet --pass-on-unpruned-suppressions
+        run: npx eslint . --quiet
       # 설정 4개(unit·stability·auth·regress)를 project 로 묶어 한 번에 돈다(vitest.all.config.ts).
       # 커버리지(@vitest/coverage-v8, MIT)는 네 묶음을 합친 값이다. 기준선 없이 숫자만 남긴다.
       - name: 단위 시험 (커버리지)
