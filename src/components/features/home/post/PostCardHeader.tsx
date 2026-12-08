@@ -196,7 +196,7 @@ export const PostCardHeader = ({
                 )}
                 {/* 케밥 버튼 */}
                 {/* 내 글은 수정·공개 범위·삭제, 남의 글은 숨기기·(태그 빼기)·신고 */}
-                {Number(userId) === authorId ? (
+                {isMine ? (
                     <KebabButton
                         label="내 게시물 더보기"
                         items={[
