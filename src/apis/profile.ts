@@ -87,13 +87,6 @@ export const isStaleProfileError = (e: unknown): boolean => {
 export const STALE_PROFILE_MESSAGE =
     '다른 기기에서 내 정보가 먼저 바뀌었어요. 최신 내용을 불러왔으니 확인하고 다시 저장해 주세요.'
 
-export const getProfile = async (): Promise<BaseResponse<ProfileResponse>> => {
-    const res = await client.get(
-        `${import.meta.env.VITE_BASE_API_URL}/members/me/profile`
-    )
-    return res.data
-}
-
 export const getMyProfileDetail = async (): Promise<
     BaseResponse<ProfileDetailResponse>
 > => {
