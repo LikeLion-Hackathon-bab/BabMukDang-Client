@@ -17,9 +17,6 @@ vi.mock('@/assets/icons', () => {
     }
 })
 vi.mock('@/store', () => ({ useAuthStore: () => ({ userId: '1' }) }))
-vi.mock('@/components', async () => ({
-    KebabButton: (await import('@/components/shared/KebabButton')).KebabButton
-}))
 
 import { CommentItem } from './CommentItem'
 import { ReplyCommentItem } from './ReplyCommentItem'

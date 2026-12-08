@@ -13,6 +13,7 @@ import {
 import { unregisterPushTokenBeforeLogout } from '@/apis/push'
 import { startKakaoLogin } from '@/lib/kakaoLogin'
 import { useAuthStore } from '@/store'
+import { COLORS } from '@/constants/colors'
 import { DemoLoginSheet } from './DemoLoginSheet'
 
 export function StartRegisterPage() {
@@ -45,7 +46,7 @@ export function StartRegisterPage() {
     return (
         <div className="inset-x-app fixed inset-y-0 z-2000 flex flex-col items-center justify-center">
             {/* 딤드 배경 */}
-            <div className="absolute inset-0 bg-[#1F1F1F]/40 backdrop-blur-[2px]" />
+            <div className="bg-dim/40 absolute inset-0 backdrop-blur-[2px]" />
             <img
                 src={SplashImg}
                 fetchPriority="high"
@@ -65,7 +66,7 @@ export function StartRegisterPage() {
                         className="h-100 w-100"
                     />
                     <LogoTextIcon
-                        fillcolor="#fff"
+                        fillcolor={COLORS.white}
                         role="img"
                         aria-label="밥먹댕"
                     />
@@ -78,7 +79,7 @@ export function StartRegisterPage() {
                     {loginError && (
                         <p
                             role={withdrawn ? 'status' : 'alert'}
-                            className="text-caption-medium rounded-8 bg-[#1F1F1F]/70 px-12 py-8 text-white">
+                            className="text-caption-medium rounded-8 bg-dim/70 px-12 py-8 text-white">
                             {loginError}
                         </p>
                     )}
@@ -136,7 +137,7 @@ export function KakaoLoginButton({ className }: { className?: string }) {
     }, [])
     return (
         <a
-            className={`flex w-full cursor-pointer items-center justify-center gap-12 rounded-full bg-[#FEDC2C] py-14 pr-16 pl-17 ${className} `}
+            className={`bg-kakao flex w-full cursor-pointer items-center justify-center gap-12 rounded-full py-14 pr-16 pl-17 ${className} `}
             href={href}
             onClick={e => {
                 e.preventDefault()
