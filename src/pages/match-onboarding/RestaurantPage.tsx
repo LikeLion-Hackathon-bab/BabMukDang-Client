@@ -4,6 +4,7 @@ import { RestaurantCard } from '@/components'
 import { RestaurantMap } from '@/components/features/onboarding/RestaurantMap'
 import { SkeletonBlock } from '@/components/shared/Skeleton'
 import { useSocket } from '@/contexts/SocketContext'
+import { useSocketEvent } from '@/hooks/useSocketEvent'
 import { usePlaceResolver, useResolvedPlace } from '@/hooks/useResolvedPlace'
 import { isValidPoint } from '@/lib/kakaoMapLinks'
 import type { KakaoPlaceDoc, PlaceRef, PlaceResolver } from '@/lib/placeRef'
@@ -137,17 +138,14 @@ export function RestaurantPage() {
             active = false
         }
     }, [initialState, resolver])
-    useEffect(() => {
-        if (!socket) return
-        const onNames = (data?: { names?: Record<string, string> }) => {
+    useSocketEvent<{ names?: Record<string, string> } | undefined>(
+        socket,
+        'restaurant-names-updated',
+        data => {
             if (data?.names && typeof data.names === 'object')
                 setNames(data.names)
         }
-        socket.on('restaurant-names-updated', onNames)
-        return () => {
-            socket.off('restaurant-names-updated', onNames)
-        }
-    }, [socket])
+    )
     useEffect(() => {
         if (initialState && initialState.stage === 'restaurant') {
             const state = initialState.initialState
@@ -183,9 +181,10 @@ export function RestaurantPage() {
         )
     }
     // 선택 갱신 구독: 소켓이 바뀌면(새로고침·토큰 갱신으로 재생성) 새 소켓에 다시 붙이고 이전 핸들러는 뗀다.
-    useEffect(() => {
-        if (!socket) return
-        const handlePickUpdated = (data: RestaurantPickUpdatedDto) => {
+    useSocketEvent<RestaurantPickUpdatedDto>(
+        socket,
+        'restaurant-pick-updated',
+        data => {
             if (!Array.isArray(data)) return
             picksRef.current = data
             setRestaurantList(prev =>
@@ -197,11 +196,7 @@ export function RestaurantPage() {
                 }))
             )
         }
-        socket.on('restaurant-pick-updated', handlePickUpdated)
-        return () => {
-            socket.off('restaurant-pick-updated', handlePickUpdated)
-        }
-    }, [socket])
+    )
     // 지도(7번): 목록 번호와 같은 숫자 핀. 좌표가 없는 식당은 핀만 뺀다
     const points = useMemo(
         () =>

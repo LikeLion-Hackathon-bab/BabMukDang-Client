@@ -51,7 +51,7 @@ function AdminReportList() {
         cn(
             'text-body1-semibold flex min-h-44 flex-1 items-center justify-center border-b-2',
             active
-                ? 'border-primary-main text-primary-main'
+                ? 'border-primary-main text-primary-700'
                 : 'border-transparent text-gray-5'
         )
 

@@ -129,9 +129,7 @@ export function UploadButton() {
             ref={rootRef}
             onFocusCapture={() => setHidden(false)}
             className={`right-app-20 fixed bottom-110 z-51 flex flex-col items-end gap-8 transition-[translate,opacity] duration-200 motion-reduce:transition-none ${
-                tucked
-                    ? 'pointer-events-none translate-y-[200px] opacity-0'
-                    : ''
+                tucked ? 'pointer-events-none translate-y-200 opacity-0' : ''
             }`}>
             {open && (
                 <div
@@ -237,7 +235,7 @@ function CameraIcon() {
             xmlns="http://www.w3.org/2000/svg">
             <path
                 d="M2.5 6.75C2.5 6.06 3.06 5.5 3.75 5.5H6L7.25 3.75H12.75L14 5.5H16.25C16.94 5.5 17.5 6.06 17.5 6.75V15C17.5 15.69 16.94 16.25 16.25 16.25H3.75C3.06 16.25 2.5 15.69 2.5 15V6.75Z"
-                stroke="#979797"
+                stroke={COLORS.gray4}
                 strokeWidth="1.5"
                 strokeLinejoin="round"
             />
@@ -245,7 +243,7 @@ function CameraIcon() {
                 cx="10"
                 cy="10.75"
                 r="3"
-                stroke="#979797"
+                stroke={COLORS.gray4}
                 strokeWidth="1.5"
             />
         </svg>

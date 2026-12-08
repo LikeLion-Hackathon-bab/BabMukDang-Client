@@ -172,7 +172,7 @@ export function FinishPage() {
                     <p
                         role="status"
                         style={{ '--motion-delay': '460ms' } as CSSProperties}
-                        className="rounded-12 text-body2-medium text-gray-8 motion-rise-in mt-12 max-w-full bg-[#FFF4ED] px-16 py-12 text-center break-keep">
+                        className="rounded-12 text-body2-medium text-gray-8 motion-rise-in bg-primary-100 mt-12 max-w-full px-16 py-12 text-center break-keep">
                         {stageBanner}
                     </p>
                 )}
