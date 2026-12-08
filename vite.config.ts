@@ -75,13 +75,32 @@ const buildCommit = (
     ''
 ).slice(0, 7)
 
+// 빌드 커밋은 JS 가 아니라 index.html 의 <meta name="app-commit"> 에 넣는다(C-PF1, src/lib/appVersion.ts 가 읽는다).
+// define 으로 넣으면 import.meta.env 객체를 통째로 쓰는 청크(index·firebase 등)에 커밋이 박히고,
+// 그 청크를 import 하는 청크의 파일 이름까지 연달아 바뀐다. 코드가 같아도 배포마다 청크 100여 개가 새 이름이 되어
+// 장기 캐시(/assets immutable)와 서비스워커 precache 가 매번 다시 받았다. index.html 은 no-cache 라 늘 새로 받는다.
+// 커밋이 바뀌면 index.html 이 바뀌므로 서비스워커도 새로 깔리고 새 버전 안내(Client#243)는 그대로 뜬다.
+const buildCommitMeta = (): Plugin => ({
+    name: 'build-commit-meta',
+    transformIndexHtml: () =>
+        buildCommit
+            ? [
+                  {
+                      tag: 'meta',
+                      attrs: { name: 'app-commit', content: buildCommit },
+                      injectTo: 'head'
+                  }
+              ]
+            : []
+})
+
 export default defineConfig({
     define: {
-        'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
-        'import.meta.env.VITE_APP_COMMIT': JSON.stringify(buildCommit)
+        'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion)
     },
     plugins: [
         dropDebugLogs(),
+        buildCommitMeta(),
         firebaseMessagingSw(),
         react(),
         tailwindcss(),

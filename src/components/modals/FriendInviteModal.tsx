@@ -6,7 +6,10 @@ import { Share2 } from 'lucide-react'
 import { DeleteIcon, ShareIcon } from '@/assets/icons'
 import { RandomCouponGraphic } from '@/assets/graphics'
 
-import { BaseModal, type BaseModalChildrenProps } from '@/components'
+import {
+    BaseModal,
+    type BaseModalChildrenProps
+} from '@/components/modals/BaseModal'
 import {
     clearPendingReferralCode,
     inviteLinkOf,

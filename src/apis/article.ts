@@ -41,15 +41,6 @@ export const getHomeArticles = async (
     return res.data as PageArticleSummaryResponse
 }
 
-export const getArticlesByAuthor = async (
-    authorId: number
-): Promise<PageArticleSummaryResponse> => {
-    const res = await client.get(
-        `${import.meta.env.VITE_BASE_API_URL}/articles/by-author/${authorId}`
-    )
-    return res.data as PageArticleSummaryResponse
-}
-
 export const postArticle = async (data: ArticlePostRequest): Promise<void> => {
     const res = await client.post(
         `${import.meta.env.VITE_BASE_API_URL}/articles`,

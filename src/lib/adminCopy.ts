@@ -1,5 +1,5 @@
 import { apiErrorOf } from './serverCopy'
-import type { AuditAction, MemberStatus, ModerationAction } from '@/apis/admin'
+import type { AuditAction, MemberStatus } from '@/apis/admin'
 
 export const ADMIN_FORBIDDEN_MESSAGE = '관리자만 볼 수 있어요.'
 export const REPORT_CONFLICT_MESSAGE =
@@ -14,12 +14,6 @@ export function isAdminForbidden(error: unknown): boolean {
 export function isReportConflict(error: unknown): boolean {
     const { code } = apiErrorOf(error)
     return code === 'REPORT_CONFLICT' || code === 'REPORT_ALREADY_RESOLVED'
-}
-
-export const MODERATION_ACTION_LABEL: Record<ModerationAction, string> = {
-    DISMISS: '문제 없음(기각)',
-    HIDE_CONTENT: '숨기기',
-    SUSPEND_MEMBER: '작성자 정지'
 }
 
 export const MEMBER_STATUS_LABEL: Record<MemberStatus, string> = {
