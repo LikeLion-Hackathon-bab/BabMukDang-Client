@@ -7,7 +7,6 @@ import {
     kstParts,
     parseServerTime
 } from './serverTime'
-import { formatNotificationTime } from '@/components/features/notification/notificationTime'
 
 // TZ=UTC 와 TZ=Asia/Seoul, TZ=America/Los_Angeles 에서 같은 결과여야 한다(계약 time-format.md).
 describe('serverTime', () => {
@@ -62,15 +61,9 @@ describe('serverTime', () => {
     })
     it('방금 쓴 알림은 -9시간이 아니라 방금 전', () => {
         const now = new Date('2026-11-28T08:10:30Z')
-        expect(formatNotificationTime('2026-11-28T17:10:00', now)).toBe(
-            '방금 전'
-        )
-        expect(formatNotificationTime('2026-11-28T14:10:00', now)).toBe(
-            '3시간 전'
-        )
-        expect(formatNotificationTime('2026-11-25T23:30:00', now)).toBe(
-            '2일 전'
-        )
+        expect(formatRelativeTime('2026-11-28T17:10:00', now)).toBe('방금 전')
+        expect(formatRelativeTime('2026-11-28T14:10:00', now)).toBe('3시간 전')
+        expect(formatRelativeTime('2026-11-25T23:30:00', now)).toBe('2일 전')
     })
 })
 

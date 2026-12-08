@@ -14,12 +14,10 @@ import {
     getArticle,
     getArticleComments,
     getHomeArticles,
-    getArticlesByAuthor,
     postArticle,
     presignArticle,
     uploadArticleS3,
     getArticlesByMember,
-    getMyArticles,
     deleteArticle,
     deleteArticleComment,
     likeArticle,
@@ -30,7 +28,6 @@ import {
     CommentPostRequest,
     LikePostResponse
 } from '@/apis/dto'
-import type { MyArticlesQuery } from '@/apis/article'
 
 export const useGetArticle = (articleId: number) => {
     const { data, isLoading, error, refetch } = useQuery({
@@ -78,14 +75,6 @@ export const useGetHomeArticles = () => {
         isFetchNextPageError,
         isFetching
     }
-}
-
-export const useGetArticlesByAuthor = (authorId: number) => {
-    const { data, isLoading, error } = useQuery({
-        queryKey: ['articlesByAuthor', authorId],
-        queryFn: () => getArticlesByAuthor(authorId)
-    })
-    return { data: data, isLoading, error }
 }
 
 type UploadAndPostVars = {
@@ -271,19 +260,6 @@ export const useGetArticlesByMember = (memberId: number) => {
         queryKey: ['articlesByMember', memberId],
         queryFn: () => getArticlesByMember(memberId),
         enabled: Number.isInteger(memberId) && memberId > 0
-    })
-    return { data: data, isLoading, error, refetch }
-}
-
-// 키 앞머리 ['myArticles'] 는 글 삭제 때 한꺼번에 무효화한다(PostCardHeader)
-export const useGetMyArticles = (
-    { type = 'written', from, to }: MyArticlesQuery = {},
-    enabled = true
-) => {
-    const { data, isLoading, error, refetch } = useQuery({
-        queryKey: ['myArticles', type, from ?? null, to ?? null],
-        queryFn: () => getMyArticles({ type, from, to }),
-        enabled
     })
     return { data: data, isLoading, error, refetch }
 }
