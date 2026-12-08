@@ -224,7 +224,7 @@ export function WithdrawPage() {
                                 onClick={() =>
                                     rememberResumePath(WITHDRAW_PATH)
                                 }
-                                className="text-body1-semibold text-gray-8 flex min-h-52 items-center justify-center rounded-full bg-[#FEDC2C]">
+                                className="text-body1-semibold text-gray-8 bg-kakao flex min-h-52 items-center justify-center rounded-full">
                                 카카오로 다시 로그인
                             </a>
                         </div>
