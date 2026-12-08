@@ -15,59 +15,61 @@ export const invitationRouteMap = {
     restaurant: 7
 }
 
+// 단계 제목·설명·투표 규칙 문구(DW4-2·DW4-8, C-UX8). 제목은 "~해 봐요"로, 마침표 없이 쓴다.
+// 규칙 라벨은 기호(1인 1투표) 대신 문장으로, 모바일이라 "클릭" 대신 "누르다"를 쓴다
 export const announcementRouteTitleMap = {
-    location: '만날 장소를 더 구체화 해봐요.',
-    'location-vote': '만날 장소를 정해보아요.',
+    location: '만날 장소 후보를 올려 봐요',
+    'location-vote': '만날 장소를 정해 봐요',
     'exclude-menu': '최근에 먹은 메뉴예요.\n오늘 빼고 싶은 메뉴를 골라 주세요.',
-    menu: '오늘의 메뉴를 골라보아요.',
-    restaurant: '만남 장소 근처 맛집 중 골라보아요.'
+    menu: '오늘 메뉴를 골라 봐요',
+    restaurant: '만날 장소 근처 식당을 골라 봐요'
 }
 
 export const invitationRouteTitleMap = {
-    date: '만날 날짜를 정해보아요.',
-    time: '만날 시간을 정해보아요.',
-    location: '만날 장소를 정해보아요.',
-    'location-vote': '만날 장소를 정해보아요.',
+    date: '만날 날짜를 정해 봐요',
+    time: '만날 시간을 정해 봐요',
+    location: '만날 장소 후보를 올려 봐요',
+    'location-vote': '만날 장소를 정해 봐요',
     'exclude-menu': '최근에 먹은 메뉴예요.\n오늘 빼고 싶은 메뉴를 골라 주세요.',
-    menu: '오늘의 메뉴를 골라보아요.',
-    restaurant: '만남 장소 근처 맛집 중 골라보아요.'
+    menu: '오늘 메뉴를 골라 봐요',
+    restaurant: '만날 장소 근처 식당을 골라 봐요'
 }
 
 export const announcementRouteDescriptionMap = {
     'exclude-menu':
         '누른 메뉴는 오늘 메뉴 후보에서 빠져요.\n아무것도 안 고르면 모두 괜찮다는 뜻이에요.',
     location:
-        '지도에 위치를 클릭하거나, 장소 검색을 통해 장소를 추가 할 수 있어요.\n장소 추가 후 투표해보아요! '
+        '지도를 누르거나 검색해서 장소를 추가할 수 있어요.\n다 올리면 다음 단계에서 투표해요.'
 }
 
 export const invitationRouteDescriptionMap = {
     'exclude-menu':
         '누른 메뉴는 오늘 메뉴 후보에서 빠져요.\n아무것도 안 고르면 모두 괜찮다는 뜻이에요.',
-    date: '함께 시간을 보낼 수 있는 날짜를 모두 골라 주세요!',
-    time: '가능한 시간대를 모두 골라 주세요',
+    date: '만날 수 있는 날짜를 모두 골라 주세요.',
+    time: '만날 수 있는 시간을 모두 골라 주세요.',
     location:
-        '지도에 위치를 클릭하거나, 장소 검색을 통해 장소를 추가 할 수 있어요.\n장소 추가 후 투표해보아요! '
+        '지도를 누르거나 검색해서 장소를 추가할 수 있어요.\n다 올리면 다음 단계에서 투표해요.'
 }
 
 export const announcementRouteVoteLimitMap = {
-    location: '1인 최대 2개 추가',
-    'location-vote': '1인 1투표',
+    location: '2개까지 추가할 수 있어요',
+    'location-vote': '하나만 고를 수 있어요',
     'exclude-menu': '여러 개 고를 수 있어요',
     // 한 사람 3개까지(Socket menu-limit, lib/roomNotice MENU_PICK_LIMIT)
     menu: '3개까지 고를 수 있어요',
-    restaurant: '1인 1투표'
+    restaurant: '하나만 고를 수 있어요'
 }
 
 export const invitationRouteVoteLimitMap = {
-    date: '중복 투표',
-    // 시간은 칸을 끌어 여러 개 고른다(TimePage aria-multiselectable). '1인 1투표'는 실제와 달랐다(DS-6)
+    date: '여러 날 고를 수 있어요',
+    // 시간은 칸을 끌어 여러 개 고른다(TimePage aria-multiselectable). '하나만 고를 수 있어요'는 실제와 달랐다(DS-6)
     time: '여러 칸 고를 수 있어요',
-    location: '1인 최대 2개 추가',
-    'location-vote': '1인 1투표',
+    location: '2개까지 추가할 수 있어요',
+    'location-vote': '하나만 고를 수 있어요',
     'exclude-menu': '여러 개 고를 수 있어요',
     // 한 사람 3개까지(Socket menu-limit, lib/roomNotice MENU_PICK_LIMIT)
     menu: '3개까지 고를 수 있어요',
-    restaurant: '1인 1투표'
+    restaurant: '하나만 고를 수 있어요'
 }
 
 // 하단 준비 버튼 이름(시안 1881:13900, 1983:72xx, 1878:65xx). 모르는 단계는 예전 이름을 쓴다

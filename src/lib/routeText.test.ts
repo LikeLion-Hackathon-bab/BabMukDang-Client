@@ -18,15 +18,15 @@ describe('routeTextByMatchType', () => {
                 announcementRouteTitleMap,
                 invitationRouteTitleMap
             )
-        ).toBe('만날 장소를 더 구체화 해봐요.')
+        ).toBe('만날 장소 후보를 올려 봐요')
         expect(
             routeTextByMatchType(
                 'invitation',
-                '/invitation/location/12',
+                '/invitation/date/12',
                 announcementRouteTitleMap,
                 invitationRouteTitleMap
             )
-        ).toBe('만날 장소를 정해보아요.')
+        ).toBe('만날 날짜를 정해 봐요')
     })
 
     it('표에 없는 단계는 undefined', () => {
