@@ -1,6 +1,6 @@
-import { ModalTrigger } from '@/components'
+import { ModalTrigger } from '@/components/shared/ModalTrigger'
 import { ProfileAvatar } from '@/components/shared/ProfileAvatar'
-import { GoodBadChip } from '@/components'
+import { GoodBadChip } from '@/components/shared/GoodBadChip'
 import { ArrowForwardIcon, ModifyIcon } from '@/assets/icons'
 import { useNavigate } from 'react-router-dom'
 import { MemberTag } from '@/components/shared/MemberTag'
@@ -53,7 +53,12 @@ export function ProfileSection({
 
                 <div className="flex max-w-full flex-col items-center gap-6 text-center break-words">
                     <div className="text-title2-semibold flex max-w-full flex-wrap items-baseline justify-center gap-x-6 text-black">
-                        <span className="min-w-0 break-words">{name}</span>
+                        {/* 친구 밥그릇은 머리에 제목이 없어 이름이 화면 제목이다(C-AX3). 내 밥그릇은 머리 제목이 h1 */}
+                        {isFriend ? (
+                            <h1 className="min-w-0 break-words">{name}</h1>
+                        ) : (
+                            <span className="min-w-0 break-words">{name}</span>
+                        )}
                         {memberId != null && <MemberTag memberId={memberId} />}
                     </div>
                     <div className="text-caption-medium text-gray-6">
