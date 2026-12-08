@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { ProfileDefaultIcon } from '@/assets/icons'
 import { InvitationResponse } from '@/apis/invitation'
 import { remainingText } from './invitationStatus'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 export function RecieveInvitationList({
     invitations
@@ -22,11 +23,11 @@ export function RecieveInvitationList({
             </div>
             {/* 하단 */}
             {invitations.length === 0 && (
-                <p
-                    role="status"
-                    className="text-body2-medium text-gray-5 py-8 text-center">
-                    아직 받은 초대장이 없어요.
-                </p>
+                <EmptyState
+                    size="inline"
+                    className="py-8"
+                    title="아직 받은 초대장이 없어요."
+                />
             )}
             <div className="flex flex-row justify-start gap-18 overflow-x-auto">
                 {invitations.map(invitation => (

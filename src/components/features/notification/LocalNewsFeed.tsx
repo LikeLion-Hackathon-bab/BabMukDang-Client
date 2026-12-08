@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
-import { EmptyNotiView } from '@/components/features/home/noti/EmptyNotiView'
+import { NotiEmptyState } from '@/components/features/home/noti/NotiEmptyState'
 import { getNotifications, type LocalNewsType } from '@/apis/notification'
 
 import { RelativeTime } from '@/components/shared/RelativeTime'
@@ -52,7 +52,10 @@ export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
     if (items.length === 0)
         return (
             <div className="py-40">
-                <EmptyNotiView isMatching={false} />
+                <NotiEmptyState
+                    variant="local"
+                    className="h-full pt-0 pb-90"
+                />
             </div>
         )
     return (

@@ -11,6 +11,7 @@ import {
 } from '@/lib/reportCopy'
 // 글자 묶음 클래스(text-body1-semibold 등)를 색 클래스와 같이 쓰므로 tailwind-merge 대신 clsx 로 잇는다
 import { clsx as cn } from 'clsx'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 // 설정 > 내 신고 내역. 최신부터(서버 순서 그대로)
 export function MyReportsPage() {
@@ -34,9 +35,10 @@ export function MyReportsPage() {
     return (
         <div className="rounded-12 mt-12 mb-24 flex flex-col bg-white">
             {list.length === 0 ? (
-                <p className="text-body1-semibold text-gray-7 px-16 py-60 text-center">
-                    신고한 내역이 없어요.
-                </p>
+                <EmptyState
+                    className="px-16 py-60"
+                    title="신고한 내역이 없어요."
+                />
             ) : (
                 <ul aria-label="내 신고 내역">
                     {list.map(report => (

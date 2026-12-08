@@ -1,10 +1,5 @@
 import { allergyLabels, dislikeLabels, likeLabels } from '@/apis/profile'
-import {
-    Link,
-    useLocation,
-    useNavigate,
-    useSearchParams
-} from 'react-router-dom'
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { useEffect, useRef } from 'react'
 import { isAxiosError } from 'axios'
 
@@ -35,6 +30,7 @@ import {
 } from '@/components/shared/Skeleton'
 import { useConfirm } from '@/components/shared/useConfirm'
 import { useNoticeStore } from '@/store/noticeStore'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 // /friend-profile?memberId=… (친구 목록·회원 검색·친구 요청함·알림에서 진입)
 // 친구가 아니어도 열린다. 관계(GET /friends/relation/{id})에 따라 친구 요청·요청 취소·수락·거절 버튼을 보이고,
@@ -154,16 +150,16 @@ export function FriendProfilePage() {
 
     if (notFound)
         return (
-            <div className="flex h-full flex-col items-center justify-center gap-12">
-                <span className="text-body2-medium text-gray-6">
-                    회원을 찾을 수 없어요.
-                </span>
-                <Link
-                    to="/matching?tab=invitation"
-                    className="rounded-12 text-body2-semibold text-gray-7 flex min-h-44 items-center bg-white px-16">
-                    친구 목록으로
-                </Link>
-            </div>
+            <EmptyState
+                icon="dish"
+                role="alert"
+                className="h-full justify-center"
+                title="회원을 찾을 수 없어요."
+                action={{
+                    label: '친구 목록으로',
+                    to: '/matching?tab=invitation'
+                }}
+            />
         )
     if (restricted)
         return (

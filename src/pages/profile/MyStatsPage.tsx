@@ -7,6 +7,7 @@ import { PeriodFilter } from '@/components/features/profile/PeriodFilter'
 import { usePeriodSearch } from '@/components/features/profile/usePeriodSearch'
 import { PERIOD_REJECTED, type PeriodKey } from '@/lib/statsPeriod'
 import { apiErrorOf } from '@/lib/serverCopy'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 const STATS_PERIODS: PeriodKey[] = ['7d', '30d', '3m', 'custom']
 const STATS_EMPTY = '이 기간에는 기록이 없어요'
@@ -144,9 +145,11 @@ function StatsBody({ s }: { s: MyStatistics }) {
                 id="stats-top-foods"
                 title="자주 먹은 음식">
                 {s.topFoods.length === 0 ? (
-                    <p className="text-body2-medium text-gray-5">
-                        이 기간에 고른 음식 기록이 없어요
-                    </p>
+                    <EmptyState
+                        size="inline"
+                        className="items-start text-left"
+                        title="이 기간에 고른 음식 기록이 없어요"
+                    />
                 ) : (
                     <BarList
                         rows={s.topFoods.map(f => ({
@@ -161,9 +164,11 @@ function StatsBody({ s }: { s: MyStatistics }) {
                 id="stats-time-of-day"
                 title="식사 시간대">
                 {s.mealCount === 0 ? (
-                    <p className="text-body2-medium text-gray-5">
-                        이 기간에 올린 식사 인증이 없어요
-                    </p>
+                    <EmptyState
+                        size="inline"
+                        className="items-start text-left"
+                        title="이 기간에 올린 식사 인증이 없어요"
+                    />
                 ) : (
                     <BarList rows={timeRows} />
                 )}

@@ -10,6 +10,7 @@ import {
 } from '@/apis/inquiry'
 import { formatServerMeetingTime } from '@/lib/serverTime'
 import { useSubScreen } from './useSubScreen'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 // 상태는 글자로 적는다(색만으로 나누지 않음)
 export function StatusBadge({ status }: { status: InquiryStatus }) {
@@ -72,16 +73,11 @@ export function InquiryListPage() {
                     </button>
                 </div>
             ) : items.length === 0 ? (
-                <div
-                    role="status"
-                    className="flex flex-col items-center gap-8 py-60">
-                    <span className="text-body1-semibold text-gray-5">
-                        아직 보낸 문의가 없어요
-                    </span>
-                    <span className="text-caption-medium text-gray-5 text-center break-keep">
-                        궁금한 점이나 불편한 점을 알려 주세요.
-                    </span>
-                </div>
+                <EmptyState
+                    className="py-60"
+                    title="아직 보낸 문의가 없어요"
+                    description="궁금한 점이나 불편한 점을 알려 주세요."
+                />
             ) : (
                 <ul className="rounded-12 flex flex-col bg-white">
                     {items.map(item => (
