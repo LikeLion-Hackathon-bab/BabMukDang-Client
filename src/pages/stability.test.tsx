@@ -528,8 +528,10 @@ describe('(8) 초대장 수락·거절 중복 방지', () => {
             )
         )
         // 없는 초대장은 안내만 보이고 누를 버튼을 그리지 않는다
-        expect(screen.getByText('없는 초대장이에요.')).toBeTruthy()
+        expect(screen.getByText('초대장을 찾을 수 없어요.')).toBeTruthy()
         expect(screen.queryByRole('button', { name: '수락하기' })).toBeNull()
+        // 빈 초대장 카드("from.")도 그리지 않는다(C-UX4)
+        expect(screen.queryByText(/^from\./)).toBeNull()
     })
 })
 
