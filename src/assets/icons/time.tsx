@@ -1,4 +1,4 @@
-import { TimeIcon } from '@/assets/icons'
+import { TimeIcon } from './base'
 import { COLORS } from '@/constants/colors'
 
 export const TimeWhiteIcon = () => {
