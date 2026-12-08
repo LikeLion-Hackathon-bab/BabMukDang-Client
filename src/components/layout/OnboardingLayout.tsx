@@ -8,10 +8,8 @@ import {
     ChatPreviewBubble,
     ToastMessage,
     OnboardingButton,
-    ProgressBar,
     OnboardingHeader,
-    StageTimerBar,
-    Header
+    StageTimerBar
 } from '@/components'
 import { useHeader, useBottomNav } from '@/hooks'
 import { LoadingText } from '@/components/shared/LoadState'

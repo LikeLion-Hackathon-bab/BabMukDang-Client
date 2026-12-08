@@ -25,38 +25,31 @@ import {
     likeLabels,
     supportsCustomFoods
 } from '@/apis/profile'
+import { PREFER_OPTIONS, knownLabelMap } from '@/apis/foodCodes'
+import { allergyGroupNotice } from '@/lib/allergyGroup'
 import {
-    ALLERGY_OPTIONS,
-    PREFER_OPTIONS,
-    knownLabelMap,
-    labelsToCodes
-} from '@/apis/foodCodes'
-import { allergyGroupNotice, allergyGroupOf, josa } from '@/lib/allergyGroup'
-import { unsavableFoodMessage } from '@/lib/profileFoodCheck'
-import {
-    CUSTOM_ALLERGY_LIMIT_MESSAGE,
     CUSTOM_ALLERGY_MAX,
-    CUSTOM_FOOD_LIMIT_MESSAGE,
     CUSTOM_FOOD_MAX,
     preferenceSaveErrorMessage
 } from '@/lib/customAllergy'
+import {
+    ALLERGY_CHOICES,
+    DISLIKE_CHOICES,
+    addLimitHint,
+    afterProfileSaved,
+    classifyCustomAllergy,
+    customFoodStep,
+    nextAllergies,
+    notIn,
+    profilePreferences,
+    profileSnapshot,
+    toggleLabel
+} from '@/lib/profileEditForm'
 import { useAllergyConsent } from '@/components/features/terms'
 import { useLeaveGuard } from '@/components/shared/useLeaveGuard'
 
-// 온보딩과 같은 선택지. 알레르기 화면의 12개를 저장되는 칸(알레르기·못 먹는 음식)에 맞게 나눈다.
-const DISLIKE_CHOICES = ALLERGY_OPTIONS.filter(o => o.kind === 'dislike')
-const ALLERGY_CHOICES = ALLERGY_OPTIONS.filter(o => o.kind === 'allergy')
-
-const addLimitHint = (max: number) => `직접 추가는 ${max}개까지 할 수 있어요.`
-
-// 선택지에 없는 값(예전 직접 입력, 다른 칸 선택지)
-const notIn = (values: string[], options: { label: string }[]) =>
-    values.filter(v => !options.some(o => o.label === v))
-
 const toggleIn = (set: Dispatch<SetStateAction<string[]>>) => (label: string) =>
-    set(prev =>
-        prev.includes(label) ? prev.filter(v => v !== label) : [...prev, label]
-    )
+    set(prev => toggleLabel(prev, label))
 
 export function ProfileEditPage() {
     const navigate = useNavigate()
@@ -101,44 +94,13 @@ export function ProfileEditPage() {
 
     // 직접 입력한 좋아하는/못 먹는 음식. 선택지 이름이면 그 칩을 선택하고, 아니면 글자로 넣는다.
     const addCustomFood = (kind: 'like' | 'dislike', raw: string) => {
-        const label = raw.trim()
-        if (!label) return
-        // 추천은 메뉴 이름에서 두 글자 이상만 찾는다(한 글자 '파'는 파스타까지 걸림).
-        if (label.length < 2) {
-            setToast('음식 이름을 두 글자 이상 써 주세요.')
-            return
-        }
-        const [mine, other, setMine, options, otherName] =
+        const [mine, other, setMine] =
             kind === 'like'
-                ? ([
-                      favoriteFoods,
-                      dislikedFoods,
-                      setFavoriteFoods,
-                      PREFER_OPTIONS,
-                      '못 먹는 음식'
-                  ] as const)
-                : ([
-                      dislikedFoods,
-                      favoriteFoods,
-                      setDislikedFoods,
-                      DISLIKE_CHOICES,
-                      '좋아하는 음식'
-                  ] as const)
-        const option = allergyGroupOf(label, options)
-        const name = option && options.includes(option) ? option.label : label
-        if (mine.includes(name)) return
-        // 서버는 같은 음식이 두 칸에 함께 있으면 저장을 막는다.
-        if (other.includes(name)) {
-            setToast(
-                `${name}${josa(name, '은', '는')} ${otherName}에 있어요. 거기서 먼저 지워 주세요.`
-            )
-            return
-        }
-        if (name === label && notIn(mine, options).length >= CUSTOM_FOOD_MAX) {
-            setToast(CUSTOM_FOOD_LIMIT_MESSAGE)
-            return
-        }
-        setMine(prev => [...prev, name])
+                ? [favoriteFoods, dislikedFoods, setFavoriteFoods]
+                : [dislikedFoods, favoriteFoods, setDislikedFoods]
+        const step = customFoodStep(kind, raw, mine, other)
+        if (step.type === 'toast') setToast(step.message)
+        if (step.type === 'add') setMine(prev => [...prev, step.name])
     }
 
     // 직접 입력 알레르기. 서버 한도(10개)는 코드가 없는 글자만 센다(handleSave의 labelsToCodes와 같은 기준).
@@ -158,62 +120,40 @@ export function ProfileEditPage() {
     }
 
     const addCustomAllergy = async (raw: string) => {
-        const label = raw.trim()
-        if (!label) return
-        // 다른 칸 선택지 이름이면 그 칸에서 고르게 한다(띄어쓰기는 무시).
-        const dislike = allergyGroupOf(label, DISLIKE_CHOICES)
-        if (dislike && DISLIKE_CHOICES.includes(dislike)) {
-            const name = dislike.label
-            setDislikedFoods(prev =>
-                prev.includes(name) ? prev : [...prev, name]
-            )
-            setToast(
-                `${name}${josa(name, '은', '는')} 못 먹는 음식에서 선택했어요.`
-            )
+        const kind = classifyCustomAllergy(raw)
+        if (kind.type === 'none') return
+        if (kind.type === 'toast') {
+            setToast(kind.message)
             return
         }
-        if (allergyGroupOf(label, PREFER_OPTIONS)) {
-            setToast('알레르기에는 재료 이름을 써 주세요.')
+        if (kind.type === 'dislike') {
+            setDislikedFoods(prev =>
+                prev.includes(kind.name) ? prev : [...prev, kind.name]
+            )
+            setToast(kind.message)
             return
         }
         // 묶음 재료(새우 → 갑각류)면 묶음 칩도 고른다. 추천이 재료표로 거르게 하려는 것.
-        const group = allergyGroupOf(label, ALLERGY_CHOICES)
         if (!(await consentToAddAllergy())) return
-        const isCode = (v: string) =>
-            knownLabelMap(detail ? detail.data.allergies : []).has(v)
-        const typed = group && group.label === label ? [] : [label]
-        const next = Array.from(
-            new Set([...allergies, ...(group ? [group.label] : []), ...typed])
+        const known = knownLabelMap(detail ? detail.data.allergies : [])
+        const result = nextAllergies(allergies, kind.label, kind.group, v =>
+            known.has(v)
         )
-        if (next.filter(v => !isCode(v)).length > CUSTOM_ALLERGY_MAX) {
-            setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
+        if ('limit' in result) {
+            setToast(result.limit)
             return
         }
-        setAllergies(next)
-        const notice = group && allergyGroupNotice(label, group)
+        setAllergies(result.next)
+        const notice = kind.group && allergyGroupNotice(kind.label, kind.group)
         if (notice) setToast(notice)
     }
     const { setTitle, resetHeader, setRightElement } = useHeader()
     // 칸을 채운 그때 값과 다르면(사진 포함) 나가기 전에 묻는다(DS-16). 칩 순서는 따지지 않는다.
-    const snapshotOf = (v: {
-        name: string
-        bio: string
-        likes: string[]
-        dislikes: string[]
-        allergies: string[]
-    }) =>
-        JSON.stringify([
-            v.name,
-            v.bio,
-            [...v.likes].sort(),
-            [...v.dislikes].sort(),
-            [...v.allergies].sort()
-        ])
     const filled = useRef<string | null>(null)
     const dirty =
         loaded &&
         (file !== null ||
-            snapshotOf({
+            profileSnapshot({
                 name,
                 bio,
                 likes: favoriteFoods,
@@ -248,15 +188,11 @@ export function ProfileEditPage() {
             const partial = e as PartialSaveError
             const snap = base.current
             if (partial.profileSaved && snap) {
-                const image = partial.savedImageUrl ?? null
-                const changed =
-                    snap.userName !== name.trim() ||
-                    snap.bio !== bio.trim() ||
-                    snap.profileImageUrl !== image
-                if (changed && snap.version !== undefined) snap.version += 1
-                snap.userName = name.trim()
-                snap.bio = bio.trim()
-                snap.profileImageUrl = image
+                base.current = afterProfileSaved(snap, {
+                    userName: name.trim(),
+                    bio: bio.trim(),
+                    profileImageUrl: partial.savedImageUrl ?? null
+                })
                 setFile(null)
             }
             setToast(
@@ -289,7 +225,7 @@ export function ProfileEditPage() {
         setDislikedFoods(dislikeLabels(me))
         // 직접 입력 알레르기도 함께 채워야 저장할 때 지워지지 않는다(F07)
         setAllergies(allergyLabels(me))
-        filled.current = snapshotOf({
+        filled.current = profileSnapshot({
             name: me.userName ?? '',
             bio: me.bio ?? '',
             likes: likeLabels(me),
@@ -313,41 +249,22 @@ export function ProfileEditPage() {
             setToast('이름을 입력해 주세요.')
             return
         }
-        const known = knownLabelMap(snap.items)
-        // 저장되지 않는 입력은 조용히 빼지 않고 알려서 고치게 한다(G1-04).
-        // 옛 서버는 직접 입력한 좋아하는/못 먹는 음식을 저장하지 않으므로 그 값도 알린다.
-        // 새 서버는 직접 입력을 저장하므로 두 칸에 같은 음식이 있는지만 저장 전에 본다.
-        const unsavable = unsavableFoodMessage(
-            favoriteFoods,
-            dislikedFoods,
-            known,
+        const { problem, hasAllergy, preferences } = profilePreferences(
+            {
+                likes: favoriteFoods,
+                dislikes: dislikedFoods,
+                allergies
+            },
+            knownLabelMap(snap.items),
             canTypeFoods
         )
-        if (unsavable) {
-            setToast(unsavable)
-            return
-        }
-        const liked = labelsToCodes(favoriteFoods, known)
-        const disliked = labelsToCodes(dislikedFoods, known)
-        const allergy = labelsToCodes(allergies, known)
-        // 서버가 직접 입력 알레르기를 10개까지만 받는다. 넘으면 이름만 바뀌고 취향은 실패한다.
-        if (allergy.custom.length > CUSTOM_ALLERGY_MAX) {
-            setToast(CUSTOM_ALLERGY_LIMIT_MESSAGE)
-            return
-        }
-        if (
-            liked.custom.length > CUSTOM_FOOD_MAX ||
-            disliked.custom.length > CUSTOM_FOOD_MAX
-        ) {
-            setToast(CUSTOM_FOOD_LIMIT_MESSAGE)
+        if (problem) {
+            setToast(problem)
             return
         }
         // 알레르기 동의 없이 알레르기가 남아 있으면(약관 기능 전에 저장한 회원) 서버가 400으로 막는다.
         // 저장 전에 동의를 받거나, 알레르기를 지우게 한다.
-        if (
-            allergy.codes.length + allergy.custom.length > 0 &&
-            !(await allergyConsent.ensure())
-        ) {
+        if (hasAllergy && !(await allergyConsent.ensure())) {
             setToast(
                 allergyConsent.declineMessage(
                     '알레르기를 지우거나 알레르기 정보 수집·이용에 동의해 주세요.'
@@ -355,7 +272,6 @@ export function ProfileEditPage() {
             )
             return
         }
-        // 알레르기 칸에 넣은 선택지가 비선호 분류라도 사용자가 넣은 칸을 따른다.
         save({
             userName,
             bio: bio.trim(),
@@ -363,22 +279,7 @@ export function ProfileEditPage() {
             file,
             version: snap.version,
             preferenceRevision: snap.preferenceRevision,
-            preferences: {
-                likedCodes: liked.codes,
-                dislikedCodes: disliked.codes.filter(
-                    code => !liked.codes.includes(code)
-                ),
-                allergyCodes: allergy.codes,
-                ...(canTypeFoods
-                    ? {
-                          customLikedFoods: liked.custom,
-                          customDislikedFoods: disliked.custom.filter(
-                              label => !liked.custom.includes(label)
-                          )
-                      }
-                    : {}),
-                customAllergyLabels: allergy.custom
-            }
+            preferences
         })
     }
     // 헤더 버튼은 한 번만 등록하므로 최신 상태를 ref로 읽는다.

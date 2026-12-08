@@ -15,7 +15,8 @@ import {
 
 import { restoreSession } from '@/apis/client'
 import { isDemoLoginEnabled } from '@/apis/auth'
-import { Header, BottomNavigation } from '@/components'
+import { Header } from '@/components/layout/Header'
+import { BottomNavigation } from '@/components/layout/BottomNavigation'
 import { GlobalNotice } from '@/components/shared/GlobalNotice'
 import { useAuthStore, useNoticeStore } from '@/store'
 import { useGetMyProfile, useOnboardingStatus } from '@/query'

@@ -1,6 +1,7 @@
 import { useCallback, useState, useEffect, useRef } from 'react'
 
 import { useSocket, type Candidate } from '@/contexts/SocketContext'
+import { useSocketEvent } from '@/hooks/useSocketEvent'
 import { KakaoMap, LocationCadidateItem, SearchInput } from '@/components'
 import { useKakaoMap, useResolvedPlaces } from '@/hooks'
 import {
@@ -263,16 +264,13 @@ export function LocationSelectionPage() {
     }, [initialState])
 
     // 후보 갱신 구독: 소켓이 바뀌면(새로고침·토큰 갱신으로 재생성) 새 소켓에 다시 붙이고 이전 핸들러는 뗀다.
-    useEffect(() => {
-        if (!socket) return
-        const handleCandidateAdded = (data: LocationOption[]) => {
+    useSocketEvent<LocationOption[]>(
+        socket,
+        'location-candidate-added',
+        data => {
             if (Array.isArray(data)) setLocationOptions(data)
         }
-        socket.on('location-candidate-added', handleCandidateAdded)
-        return () => {
-            socket.off('location-candidate-added', handleCandidateAdded)
-        }
-    }, [socket])
+    )
 
     // 후보 순서 그대로의 위치(못 찾은 후보는 빈칸)
     const pointsOfRef = useRef<({ lat: number; lng: number } | undefined)[]>([])
@@ -280,9 +278,10 @@ export function LocationSelectionPage() {
     // 이미 있는 장소를 넣으면 그 후보로 스크롤하고 잠깐 테두리를 보인다(C-RM3)
     const [highlightId, setHighlightId] = useState<string | null>(null)
     const itemRefs = useRef(new Map<string, HTMLDivElement>())
-    useEffect(() => {
-        if (!socket) return
-        const onDuplicate = (data?: { candidateId?: string }) => {
+    useSocketEvent<{ candidateId?: string } | undefined>(
+        socket,
+        'location-candidate-duplicate',
+        data => {
             const id = data?.candidateId
             if (typeof id !== 'string') return
             setHighlightId(id)
@@ -294,11 +293,7 @@ export function LocationSelectionPage() {
                 .get(id)
                 ?.scrollIntoView?.({ block: 'center', behavior: 'smooth' })
         }
-        socket.on('location-candidate-duplicate', onDuplicate)
-        return () => {
-            socket.off('location-candidate-duplicate', onDuplicate)
-        }
-    }, [socket, panToPoint])
+    )
     useEffect(() => {
         if (!highlightId) return
         const t = setTimeout(() => setHighlightId(null), 1200)
