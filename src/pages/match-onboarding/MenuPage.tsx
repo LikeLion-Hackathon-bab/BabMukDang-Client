@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
 import { useSocket } from '@/contexts/SocketContext'
-import { MenuCard, OnboardingHeader } from '@/components'
+import { MenuCard } from '@/components'
 import { ConfirmDialog } from '@/components/shared/SheetDialog'
 import { LoadingSkeleton, SkeletonBlock } from '@/components/shared/Skeleton'
 import { useResolvedPlace } from '@/hooks/useResolvedPlace'
@@ -17,10 +17,6 @@ export interface MenuRecommendationDto {
     recommended?: boolean
     // 약속 장소 식당 종류에 맞춰 먼저 올린 메뉴(새 Socket)
     fitsPlace?: boolean
-}
-interface initialState {
-    availableMenus: MenuRecommendationDto[]
-    menuPerUserSelections: Map<string, string[]>
 }
 interface MenuRecommendation extends MenuRecommendationDto {
     selectedUsers?: string[]
