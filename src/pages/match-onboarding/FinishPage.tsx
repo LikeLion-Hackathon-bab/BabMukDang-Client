@@ -80,7 +80,7 @@ export function FinishPage() {
             <div className="flex w-full flex-col items-center px-20">
                 {/* 시안처럼 두 줄로 끊는다 */}
                 <h1 className="text-title1-semibold motion-rise-in mb-32 text-center break-keep text-black">
-                    약속이 확정되었어요!
+                    밥약이 확정됐어요!
                     <br />
                     맛있는 시간 보내세요🎉
                 </h1>
