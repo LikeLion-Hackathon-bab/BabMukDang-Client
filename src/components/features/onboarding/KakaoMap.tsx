@@ -57,7 +57,7 @@ export function KakaoMap({
             })
             if (!kakaoMap) return
             createdRef.current = true
-            ref && (ref.current = kakaoMap)
+            if (ref) ref.current = kakaoMap
             setMap(kakaoMap)
             onMapReady?.(kakaoMap)
 

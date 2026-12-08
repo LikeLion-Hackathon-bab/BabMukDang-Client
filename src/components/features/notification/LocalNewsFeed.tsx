@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router-dom'
 
-import { EmptyNotiView } from '@/components'
+import { EmptyNotiView } from '@/components/features/home/noti/EmptyNotiView'
 import { getNotifications, type LocalNewsType } from '@/apis/notification'
 
 import { RelativeTime } from '@/components/shared/RelativeTime'
