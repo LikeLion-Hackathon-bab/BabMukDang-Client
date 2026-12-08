@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { CommentIcon, DeleteIcon } from '@/assets/icons'
 import { COLORS } from '@/constants/colors'
 import { useSocket } from '@/contexts/SocketContext'
-import { ChatInput } from '@/components/shared'
+import { ChatInput } from '@/components/shared/ChatInput'
 import { useAuthStore } from '@/store'
 import { useDialogFocus } from '@/hooks/useDialogFocus'
 import { isChatPayload } from '@/lib/roomNotice'
@@ -448,7 +448,7 @@ export function ChatButton({
                 <span
                     aria-hidden="true"
                     data-testid="chat-unread-badge"
-                    className="absolute -top-2 -right-2 flex h-18 min-w-18 items-center justify-center rounded-full bg-[#F04452] px-5 text-[11px] leading-none font-bold text-white tabular-nums">
+                    className="text-11 bg-primary-700 absolute -top-2 -right-2 flex h-18 min-w-18 items-center justify-center rounded-full px-5 leading-none font-bold text-white tabular-nums">
                     {count > 99 ? '99+' : count}
                 </span>
             )}

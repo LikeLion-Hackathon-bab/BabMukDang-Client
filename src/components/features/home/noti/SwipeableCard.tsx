@@ -9,8 +9,6 @@ import {
     takeUntil,
     map,
     throttleTime,
-    filter,
-    tap,
     first
 } from 'rxjs'
 
@@ -22,13 +20,6 @@ interface SwipeableCardProps {
     deleteButtonWidth?: number
     resistance?: number
     className?: string
-}
-
-interface SwipeableCardReturn {
-    translateX: number
-    isDragging: boolean
-    containerRef: React.RefObject<HTMLDivElement>
-    handleDelete: () => void
 }
 
 export function SwipeableCard({
@@ -160,7 +151,7 @@ export function SwipeableCard({
             scan(
                 (state, event) => {
                     const { distance, type } = event
-                    let newDistance = distance * resistance
+                    const newDistance = distance * resistance
                     if (type === 'drag') {
                         // 드래그 중 - 왼쪽으로만 스와이프 허용
                         let newX = Math.min(0, newDistance)

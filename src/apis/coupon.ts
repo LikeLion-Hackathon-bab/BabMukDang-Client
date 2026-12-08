@@ -72,11 +72,3 @@ export const cancelRedemption = async (couponId: number): Promise<void> => {
         `${import.meta.env.VITE_BASE_API_URL}/coupons/${couponId}/redemptions/current`
     )
 }
-
-// 예전 본인 사용 처리. 지금 화면은 쓰지 않는다(사용 코드 + 가맹점 직원 승인).
-// POST /api/v1/coupons/{couponId}/use (204)
-export const redeemCoupon = async (couponId: number): Promise<void> => {
-    await client.post(
-        `${import.meta.env.VITE_BASE_API_URL}/coupons/${couponId}/use`
-    )
-}

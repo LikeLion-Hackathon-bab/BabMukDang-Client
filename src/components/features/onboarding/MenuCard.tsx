@@ -1,4 +1,4 @@
-import { ThumbImg } from '@/components'
+import { ThumbImg } from '@/components/features/onboarding/ThumbImg'
 import { FriendProfileList } from './FriendProfileList'
 import { pressable } from '@/lib/pressable'
 

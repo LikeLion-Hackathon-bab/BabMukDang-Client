@@ -1,10 +1,11 @@
 import React, { useEffect, useRef } from 'react'
 import { isSubmitEnter } from '@/lib/imeEnter'
+import { COLORS } from '@/constants/colors'
 
 export function InvitationCard({
     Graphic,
     bgColor,
-    shade = '#cc3a08',
+    shade = COLORS.primary700,
     isEditing = false,
     from,
     showEditButton = false,
