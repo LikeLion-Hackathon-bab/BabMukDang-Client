@@ -1,4 +1,4 @@
-import { LocationIcon } from '@/assets/icons'
+import { LocationIcon } from './base'
 import { COLORS } from '@/constants/colors'
 
 export const LocationWhiteIcon = ({ className }: { className?: string }) => {

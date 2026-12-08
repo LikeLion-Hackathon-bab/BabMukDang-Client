@@ -39,17 +39,56 @@ export const register = () => {
         appUpdate.ready = true
         onUpdateReady()
     })
-    navigator.serviceWorker
-        .register('/service-worker.js', { scope: '/' })
-        .then(registration => {
-            document.addEventListener('visibilitychange', () => {
-                if (document.visibilityState !== 'visible') return
-                if (appUpdate.ready) onUpdateReady()
-                else if (navigator.onLine !== false)
-                    registration.update().catch(() => {})
+    afterPageSettles(() => {
+        navigator.serviceWorker
+            .register('/service-worker.js', { scope: '/' })
+            .then(registration => {
+                document.addEventListener('visibilitychange', () => {
+                    if (document.visibilityState !== 'visible') return
+                    if (appUpdate.ready) onUpdateReady()
+                    else if (navigator.onLine !== false)
+                        registration.update().catch(() => {})
+                })
             })
-        })
-        .catch(error => {
-            console.error('Service worker registration failed: ', error)
-        })
+            .catch(error => {
+                console.error('Service worker registration failed: ', error)
+            })
+    })
+}
+
+// 서비스워커는 깔리자마자 앱 청크 전체(precache 135개, brotli 약 450KB)를 받는다.
+// 처음 등록하던 때(첫 렌더 직후)는 이 내려받기가 홈 피드 API·첫 사진·글꼴과 대역을 나눠 첫 사진이 늦게 떴다(C-PF3).
+// load 만 기다리면 부족하다. SPA 라 load 는 JS·CSS 를 받은 직후(측정 1.4초)에 오고, 피드 사진은 그 뒤(2.8초)에 받는다.
+// 그래서 탭 화면 미리 받기(App.tsx preloadTabPagesWhenIdle)와 같은 방식으로 load 뒤 3초, 그다음 한가한 때 등록한다.
+// 업데이트 감지(controllerchange)는 register() 에서 바로 붙이므로 새 버전 안내 동작은 그대로다.
+export const REGISTER_DELAY_MS = 3000
+
+type Scheduler = {
+    addEventListener: (
+        type: 'load',
+        fn: () => void,
+        options: { once: boolean }
+    ) => void
+    setTimeout: (fn: () => void, ms: number) => unknown
+    requestIdleCallback?: (
+        fn: () => void,
+        options: { timeout: number }
+    ) => unknown
+}
+
+export function afterPageSettles(
+    run: () => void,
+    win: Scheduler = window,
+    doc: Pick<Document, 'readyState'> = document
+) {
+    const idle = () => {
+        if (typeof win.requestIdleCallback === 'function')
+            win.requestIdleCallback(run, { timeout: REGISTER_DELAY_MS })
+        else run()
+    }
+    const schedule = () => {
+        win.setTimeout(idle, REGISTER_DELAY_MS)
+    }
+    if (doc.readyState === 'complete') schedule()
+    else win.addEventListener('load', schedule, { once: true })
 }

@@ -1,4 +1,4 @@
-import { PeopleIcon } from '@/assets/icons'
+import { PeopleIcon } from './base'
 import { COLORS } from '@/constants/colors'
 
 export const PeopleWhiteIcon = () => {
