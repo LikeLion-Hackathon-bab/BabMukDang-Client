@@ -14,7 +14,11 @@ import { useNoticeStore } from '@/store/noticeStore'
 import { useQueryClient } from '@tanstack/react-query'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { useBlockPicker } from '@/components/features/report/useBlockPicker'
-import { useMatch, useNavigate } from 'react-router-dom'
+import { Link, useMatch, useNavigate } from 'react-router-dom'
+import {
+    friendProfilePath,
+    type FriendProfileLinkState
+} from '@/components/features/friend/friendLinks'
 import { useConfirm } from '@/components/shared/useConfirm'
 
 export const PostCardHeader = ({
@@ -41,6 +45,7 @@ export const PostCardHeader = ({
     onRemoveMyTag?: () => void
 }) => {
     const { userId } = useAuthStore()
+    const isMine = Number(userId) === Number(authorId)
     const navigate = useNavigate()
     // 작성자가 자기 자신을 태그한 값만 뺀다. 이름이 바로 옆에 있어서 칩이 겹친다.
     // 보는 사람이 태그된 경우("@나")는 남긴다.
@@ -141,13 +146,24 @@ export const PostCardHeader = ({
         <div className="flex w-full flex-row items-center justify-between gap-8">
             {/* 프로필 태그 */}
             <div className="flex min-w-0 flex-row flex-wrap gap-8">
-                {/* 프로필 */}
-                <div className="flex min-w-0 flex-row items-center gap-10 [&>svg]:shrink-0">
+                {/* 프로필: 이름·사진을 누르면 그 사람 밥그릇으로 간다(F78). 내 글이면 내 밥그릇 */}
+                <Link
+                    to={isMine ? '/profile' : friendProfilePath(authorId)}
+                    state={
+                        isMine
+                            ? undefined
+                            : ({
+                                  nickname: authorUsername,
+                                  profileImageUrl: null
+                              } satisfies FriendProfileLinkState)
+                    }
+                    aria-label={`${authorUsername} 프로필 보기`}
+                    className="rounded-8 flex min-w-0 flex-row items-center gap-10 [&>svg]:shrink-0">
                     <ProfileDefaultIcon />
                     <span className="text-body1-bold min-w-0 break-words text-black">
                         {authorUsername}
                     </span>
-                </div>
+                </Link>
                 {/* 태그된 친구(시안 1060:14145): 2명까지 "@이름", 넘으면 "@첫째" "@둘째 외 N인" */}
                 {tagLabels.length > 0 && (
                     <ul

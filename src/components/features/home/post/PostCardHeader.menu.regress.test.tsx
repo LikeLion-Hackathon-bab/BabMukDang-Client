@@ -147,3 +147,19 @@ describe('게시물 ⋯ 메뉴', () => {
         })
     })
 })
+
+describe('게시물 글쓴이 이름(F78)', () => {
+    it('남의 글은 이름을 누르면 그 사람 밥그릇 주소로 간다', () => {
+        me = '3'
+        view()
+        const link = screen.getByRole('link', { name: '서은우 프로필 보기' })
+        expect(link.getAttribute('href')).toBe('/friend-profile?memberId=2')
+    })
+
+    it('내 글은 내 밥그릇으로 간다', () => {
+        me = '2'
+        view()
+        const link = screen.getByRole('link', { name: '서은우 프로필 보기' })
+        expect(link.getAttribute('href')).toBe('/profile')
+    })
+})
