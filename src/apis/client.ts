@@ -408,6 +408,13 @@ export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
     if (!refreshPromise) {
         const before = useAuthStore.getState().accessToken
         refreshPromise = withRefreshLock(() => {
+            // 잠금을 기다리는 사이 이 탭이 로그아웃했으면(다른 탭 로그아웃 포함) 보내지 않는다.
+            // 서버 로그아웃이 실패해 쿠키가 남아 있으면 다시 로그인되고 로그아웃 표시까지 지워진다.
+            if (
+                sessionEnded ||
+                (before && !useAuthStore.getState().accessToken)
+            )
+                return Promise.reject(sessionEndedError())
             // 잠금을 기다리는 사이 다른 탭이 이미 갱신했으면 그 토큰을 쓴다. 회전된 쿠키로 또 보내지 않는다.
             const fresh = tokenFromOtherTab(before)
             return fresh ? Promise.resolve(adoptToken(fresh)) : requestRefresh()

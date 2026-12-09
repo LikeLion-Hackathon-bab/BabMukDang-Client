@@ -283,3 +283,49 @@ describe('여러 탭의 동시 갱신(C-BV1)', () => {
         expect(tab.expired).toHaveBeenCalledTimes(1)
     })
 })
+
+describe('잠금을 기다리는 사이 로그아웃(C-BV1)', () => {
+    afterEach(() => {
+        Reflect.deleteProperty(navigator, 'locks')
+    })
+
+    it('다른 탭이 로그아웃하면 잠금을 받은 뒤에도 갱신을 보내지 않는다', async () => {
+        // 다른 탭이 잠금을 쥐고 있다
+        let release!: () => void
+        let tail: Promise<unknown> = new Promise<void>(r => (release = r))
+        Object.defineProperty(navigator, 'locks', {
+            value: {
+                request: (
+                    _name: string,
+                    optsOrTask: unknown,
+                    maybeTask?: () => Promise<unknown>
+                ) => {
+                    const task = (
+                        typeof optsOrTask === 'function'
+                            ? optsOrTask
+                            : maybeTask
+                    ) as () => Promise<unknown>
+                    const run = tail.then(() => task())
+                    tail = run.catch(() => undefined)
+                    return run
+                }
+            },
+            configurable: true
+        })
+        localStorage.setItem('auth-storage', persisted(token('6', -10)))
+        const tab = await load()
+        const post = vi.spyOn(axios, 'post').mockResolvedValue({
+            data: { data: { accessToken: token('6') } }
+        })
+        const pending = tab.client.refreshTokens()
+        // 다른 탭에서 로그아웃했고 서버에는 못 알렸다(쿠키가 남음)
+        localStorage.setItem('auth-storage', persisted(null))
+        localStorage.setItem('bmd-pending-logout', '1')
+        tab.client.handleAuthStorageChange(persisted(null))
+        release()
+        await expect(pending).rejects.toBeTruthy()
+        expect(post).not.toHaveBeenCalled()
+        expect(tab.useAuthStore.getState().accessToken).toBeNull()
+        expect(localStorage.getItem('bmd-pending-logout')).toBe('1')
+    })
+})
