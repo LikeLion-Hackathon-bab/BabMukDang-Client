@@ -78,3 +78,18 @@ describe('홈에서 숨기기(#348)', () => {
         ).toHaveLength(1)
     })
 })
+
+// 숨기기·공개 범위 바꾸기 뒤 친구 프로필의 글 목록(['articlesByMember', id])도 다시 받게 한다(C-CL6).
+// 예전에는 어느 쿼리도 쓰지 않는 'articlesByAuthor' 를 무효화해 친구 프로필 목록이 낡은 채 남았다.
+describe('친구 프로필 글 목록 새로 받기(C-CL6)', () => {
+    it('홈에서 숨기면 친구 프로필 글 목록을 낡음으로 표시한다', async () => {
+        const { cache, result } = setup({ content: [post(1)] })
+        cache.setQueryData(['articlesByMember', 2], { data: [post(1)] })
+        act(() => result.current.mutate({ articleId: 1, hidden: true }))
+        await waitFor(() =>
+            expect(
+                cache.getQueryState(['articlesByMember', 2])?.isInvalidated
+            ).toBe(true)
+        )
+    })
+})
