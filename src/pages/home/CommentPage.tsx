@@ -59,7 +59,7 @@ export function CommentPage() {
         }
     )
     useEffect(() => {
-        setTitle('게시물')
+        setTitle('밥 인증')
         hideBottomNav()
         return () => {
             resetHeader()
@@ -200,7 +200,7 @@ export function CommentPage() {
     return (
         <div className="flex flex-col gap-32 pt-16">
             {articleLoading && (
-                <LoadingSkeleton text="게시물을 불러오는 중…">
+                <LoadingSkeleton text="밥 인증을 불러오는 중…">
                     <PostCardSkeleton />
                 </LoadingSkeleton>
             )}
@@ -210,7 +210,7 @@ export function CommentPage() {
                     <p
                         role="alert"
                         className="text-body2-medium text-gray-6">
-                        게시물을 찾을 수 없어요. 삭제됐거나 운영정책에 따라
+                        밥 인증을 찾을 수 없어요. 삭제됐거나 운영정책에 따라
                         숨겨졌을 수 있어요.
                     </p>
                     <Link
@@ -222,7 +222,7 @@ export function CommentPage() {
             )}
             {articleError && !articleGone && !article && (
                 <LoadError
-                    text="게시물을 불러오지 못했어요."
+                    text="밥 인증을 불러오지 못했어요."
                     onRetry={() => refetchArticle()}
                 />
             )}
