@@ -9,6 +9,7 @@ import {
 import { ARTICLE_LIST_ROOTS, patchArticleLike } from '@/lib/articleCachePatch'
 import { compressImage } from '@/lib/compressImage'
 import { IDEMPOTENT_RETRY } from '@/lib/transientError'
+import { apiErrorOf } from '@/lib/serverCopy'
 import { mergeHomePages, nextHomePage } from '@/lib/homeFeed'
 import {
     getArticle,
@@ -32,7 +33,10 @@ import {
 export const useGetArticle = (articleId: number) => {
     const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['article', articleId],
-        queryFn: () => getArticle(articleId)
+        queryFn: () => getArticle(articleId),
+        // 없는 글·숨긴 글(404)은 다시 물어도 같다. 한 번 더 기다리지 않고 바로 안내한다
+        retry: (failureCount, error) =>
+            apiErrorOf(error).status !== 404 && failureCount < 1
     })
     return { data: data, isLoading, error, refetch }
 }
