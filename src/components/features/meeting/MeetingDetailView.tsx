@@ -3,6 +3,7 @@ import { LocationGrayIcon, PeopleGrayIcon, TimeGrayIcon } from '@/assets/icons'
 import { KebabButton } from '@/components/shared/KebabButton'
 import { TagPerson } from '@/components/shared/TagPerson'
 import { MemberTag } from '@/components/shared/MemberTag'
+import { LoadError } from '@/components/shared/LoadState'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { useBlockPicker } from '@/components/features/report/useBlockPicker'
 import { useAuthStore } from '@/store'
@@ -76,12 +77,11 @@ export function MeetingDetailView({
                 </p>
             )}
             {isError && !notFound && (
-                <button
-                    type="button"
-                    className="rounded-12 text-body2-semibold text-gray-7 min-h-44 bg-white px-16"
-                    onClick={onRetry}>
-                    상세를 불러오지 못했어요. 다시 불러오기
-                </button>
+                <LoadError
+                    text="상세를 불러오지 못했어요."
+                    onRetry={onRetry}
+                    className="py-8"
+                />
             )}
             <section
                 aria-busy={isLoading}

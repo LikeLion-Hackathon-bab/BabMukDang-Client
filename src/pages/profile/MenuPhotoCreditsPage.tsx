@@ -123,7 +123,7 @@ export function MenuPhotoCreditsPage() {
                         </p>
                         {/* 기술 세부는 접어 둔다(DS-22, DW4-15) */}
                         <details className="mt-4">
-                            <summary className="cursor-pointer underline underline-offset-2">
+                            <summary className="relative -my-14 cursor-pointer py-14 underline underline-offset-2">
                                 바꾼 내용 자세히
                             </summary>
                             <p className="mt-4">
@@ -164,7 +164,7 @@ export function MenuPhotoCreditsPage() {
                     value={keyword}
                     onChange={e => setKeyword(e.target.value)}
                     placeholder="메뉴 이름으로 찾기"
-                    className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 bg-transparent focus:outline-none"
+                    className="text-body1-medium text-gray-7 placeholder:text-gray-3 -my-10 min-w-0 flex-1 bg-transparent py-10 focus:outline-none"
                 />
             </label>
 
