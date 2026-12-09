@@ -57,7 +57,7 @@ export function EditPostPage() {
     const { setTitle, resetHeader } = useHeader()
     const { hideBottomNav, resetBottomNav } = useBottomNav()
     useEffect(() => {
-        setTitle('게시물 고치기')
+        setTitle('밥 인증 고치기')
         hideBottomNav()
         return () => {
             resetHeader()
@@ -89,7 +89,7 @@ export function EditPostPage() {
             <p
                 role="status"
                 className="text-body2-medium text-gray-5 px-20 pt-40 text-center">
-                게시물을 불러오는 중…
+                밥 인증을 불러오는 중…
             </p>
         )
     if (error || tagsError || !article || !tags)
@@ -98,8 +98,8 @@ export function EditPostPage() {
                 <LoadError
                     text={
                         apiErrorOf(error).status === 404
-                            ? '게시물을 찾을 수 없어요. 삭제됐을 수 있어요.'
-                            : '게시물을 불러오지 못했어요.'
+                            ? '밥 인증을 찾을 수 없어요. 삭제됐을 수 있어요.'
+                            : '밥 인증을 불러오지 못했어요.'
                     }
                     onRetry={() => {
                         refetchArticle()

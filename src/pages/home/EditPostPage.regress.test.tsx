@@ -241,7 +241,7 @@ describe('글 고치기', () => {
                 .getByRole('link', { name: '이의 제기하기' })
                 .getAttribute('href')
         ).toBe('/settings/inquiries/new?appeal=article-1')
-        expect(screen.queryByText(/게시물을 찾을 수 없어요/)).toBeNull()
+        expect(screen.queryByText(/밥 인증을 찾을 수 없어요/)).toBeNull()
     })
 
     it('고치는 사이 숨겨져 저장이 404 ARTICLE_HIDDEN 이면 다시 불러와 숨김 안내로 바뀐다(C-UX2c)', () => {
@@ -278,7 +278,7 @@ describe('글 고치기', () => {
             data: { code: 'ARTICLE_NOT_FOUND' }
         })
         page()
-        expect(screen.getByText(/게시물을 찾을 수 없어요/)).toBeTruthy()
+        expect(screen.getByText(/밥 인증을 찾을 수 없어요/)).toBeTruthy()
         expect(screen.queryByRole('link', { name: '이의 제기하기' })).toBeNull()
     })
 })
