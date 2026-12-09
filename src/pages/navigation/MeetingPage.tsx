@@ -134,7 +134,7 @@ export function MeetingPage() {
                 onCancelDone={outcome => {
                     if (outcome === 'CANCELLED') {
                         setDetailNotice(
-                            '약속을 취소했어요. 함께하던 친구에게 알림이 갔어요.'
+                            '밥약을 취소했어요. 함께하던 친구에게 알림이 갔어요.'
                         )
                         return
                     }
@@ -143,8 +143,8 @@ export function MeetingPage() {
                     closeDetail()
                     setListNotice(
                         outcome === 'LEFT_AND_CANCELLED'
-                            ? '약속에서 빠졌어요. 남은 사람이 없어 약속이 취소됐어요.'
-                            : '약속에서 빠졌어요.'
+                            ? '밥약에서 빠졌어요. 남은 사람이 없어 밥약이 취소됐어요.'
+                            : '밥약에서 빠졌어요.'
                     )
                 }}
             />
