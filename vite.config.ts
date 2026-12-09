@@ -7,6 +7,7 @@ import svgr from 'vite-plugin-svgr'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { firebasePushSettingsFromEnv } from './src/lib/firebaseEnv'
+import { cdnPreconnectTags } from './src/lib/cdnPreconnect'
 
 // 서비스 워커는 import.meta.env 를 못 읽는다. src/firebase-messaging-sw.js 템플릿에
 // VITE_FIREBASE_* 설정과 firebase 버전을 넣어 /firebase-messaging-sw.js 로 내보낸다(빌드: 산출물 파일, 개발: 미들웨어).
@@ -51,6 +52,18 @@ const firebaseMessagingSw = (): Plugin => {
                 source
             })
         }
+    }
+}
+
+// 첫 사진(LCP)을 받는 CDN 에 미리 연결한다(C-PF6, src/lib/cdnPreconnect.ts). VITE_CDN_URL 이 없으면 넣지 않는다.
+const cdnPreconnect = (): Plugin => {
+    let env: Record<string, unknown> = {}
+    return {
+        name: 'cdn-preconnect',
+        configResolved(config) {
+            env = config.env
+        },
+        transformIndexHtml: () => cdnPreconnectTags(env)
     }
 }
 
@@ -104,6 +117,7 @@ export default defineConfig({
         firebaseMessagingSw(),
         react(),
         tailwindcss(),
+        cdnPreconnect(),
         svgr({
             include: '**/*.svg?react',
             svgrOptions: {
