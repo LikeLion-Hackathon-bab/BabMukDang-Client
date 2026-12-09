@@ -12,9 +12,10 @@ import {
 } from '@/query'
 import { findInHomeFeed, type HomeFeedData } from '@/lib/homeFeed'
 import { useQueryClient } from '@tanstack/react-query'
-import type { NotificationItem } from '@/apis/notification'
-import { appealPath, isMyHiddenArticle } from '@/lib/hiddenArticle'
-import { buttonClass } from '@/components/shared/buttonStyle'
+import {
+    HiddenArticleNotice,
+    useIsMyHiddenArticle
+} from '@/components/features/home/post/HiddenArticleNotice'
 import { buildCommentTree } from '@/lib'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { LoadError } from '@/components/shared/LoadState'
@@ -82,13 +83,7 @@ export function CommentPage() {
     // 단건 조회 응답에는 태그 목록이 없어 피드 캐시에 있으면 그 값을 쓴다.
     const cache = useQueryClient()
     // 운영자가 숨긴 내 글이면 "없는 글" 대신 숨김 안내와 이의 제기 길을 준다(C-UX2)
-    const myHidden =
-        articleGone &&
-        isMyHiddenArticle(
-            articleError,
-            Number(postId),
-            cache.getQueryData<NotificationItem[]>(['notifications', 'ALARM'])
-        )
+    const myHidden = useIsMyHiddenArticle(articleError, Number(postId))
     const feedTags =
         findInHomeFeed(
             cache.getQueryData<HomeFeedData>(['homeArticles']),
@@ -209,31 +204,7 @@ export function CommentPage() {
                     <PostCardSkeleton />
                 </LoadingSkeleton>
             )}
-            {myHidden && (
-                <div className="flex flex-col items-center gap-12 px-20 py-40 text-center">
-                    <h2 className="text-body1-semibold text-gray-8 break-keep">
-                        내 밥 인증이 운영정책에 따라 숨겨졌어요
-                    </h2>
-                    <p
-                        role="alert"
-                        className="text-body2-medium text-gray-6 break-keep">
-                        다른 사람에게는 보이지 않아요. 잘못된 조치라고 생각하면
-                        이의를 알려 주세요. 운영자가 다시 확인하고 답해 드려요.
-                    </p>
-                    <div className="flex flex-col items-center gap-8">
-                        <Link
-                            to={appealPath(Number(postId))}
-                            className={buttonClass({ color: 'dark' })}>
-                            이의 제기하기
-                        </Link>
-                        <Link
-                            to="/"
-                            className={buttonClass({ color: 'weak' })}>
-                            홈으로 가기
-                        </Link>
-                    </div>
-                </div>
-            )}
+            {myHidden && <HiddenArticleNotice articleId={Number(postId)} />}
             {articleGone && !myHidden && (
                 <div className="flex flex-col items-center gap-12 py-40 text-center">
                     <p
