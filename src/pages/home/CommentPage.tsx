@@ -59,7 +59,8 @@ export function CommentPage() {
         }
     )
     useEffect(() => {
-        setTitle('밥 인증')
+        // 머리 제목 '게시물'은 시안(1165:22337) 문구라 둔다. 본문 안내만 '밥 인증'으로 쓴다
+        setTitle('게시물')
         hideBottomNav()
         return () => {
             resetHeader()
