@@ -19,6 +19,7 @@ import {
 import { buildCommentTree } from '@/lib'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { LoadError } from '@/components/shared/LoadState'
+import { buttonClass } from '@/components/shared/buttonStyle'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { useBlockPicker } from '@/components/features/report/useBlockPicker'
 import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
@@ -214,9 +215,10 @@ export function CommentPage() {
                         밥 인증을 찾을 수 없어요. 삭제됐거나 운영정책에 따라
                         숨겨졌을 수 있어요.
                     </p>
+                    {/* 숨김 안내(HiddenArticleNotice)의 홈 버튼과 같은 모양 */}
                     <Link
                         to="/"
-                        className="rounded-12 text-body2-semibold text-gray-7 flex min-h-44 items-center bg-white px-16">
+                        className={buttonClass({ color: 'weak' })}>
                         홈으로 가기
                     </Link>
                 </div>
