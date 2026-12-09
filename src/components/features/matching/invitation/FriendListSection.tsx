@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom'
 import { GROUP_INVITEE_MAX, GROUP_INVITEE_MIN } from '@/apis/invitation'
 import { FriendCard } from './InvitationFriendCard'
 import { FilterList } from '@/components/shared/FilterList'
+import { EmptyState } from '@/components/shared/EmptyState'
 import { SearchInput } from '@/components/shared/SearchInput'
 import { INVITATION_FILTER_LIST } from '@/constants/filters'
 import { buttonClass } from '@/components/shared/buttonStyle'
@@ -91,11 +92,11 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                 />
                 <div className="flex flex-col gap-10">
                     {visibleFriends.length === 0 ? (
-                        <p
-                            role="status"
-                            className="text-body2-medium text-gray-5 py-24 text-center">
-                            {emptyText}
-                        </p>
+                        <EmptyState
+                            size="inline"
+                            className="py-24"
+                            title={emptyText}
+                        />
                     ) : (
                         visibleFriends.map(friend => (
                             <FriendCard
