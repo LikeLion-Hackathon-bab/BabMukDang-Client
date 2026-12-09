@@ -221,7 +221,7 @@ export function MeetingPage() {
                             참석 확인이 필요해요
                         </h2>
                         <p className="text-caption-medium text-gray-6 break-keep">
-                            약속 시각부터 24시간 안에 남겨 주세요. 두 명 이상
+                            밥약 시각부터 24시간 안에 남겨 주세요. 두 명 이상
                             남기면 함께 먹은 밥약으로 기록돼요.
                         </p>
                     </div>
