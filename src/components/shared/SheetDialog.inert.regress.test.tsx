@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { inertOutside } from '@/hooks/inertOutside'
 import { SheetDialog } from './SheetDialog'
+import { Toast } from './Toast'
 
 afterEach(() => {
     cleanup()
@@ -86,5 +87,39 @@ describe('inertOutside', () => {
         expect($('app').hasAttribute('inert')).toBe(false)
         expect($('nav').hasAttribute('inert')).toBe(false)
         expect($('was').hasAttribute('inert')).toBe(true)
+    })
+})
+
+describe('토스트 자리(C-AX10)', () => {
+    it('시트가 열린 동안에도 토스트 자리는 막지 않아 안내가 읽힌다', () => {
+        function WithToast() {
+            const [open, setOpen] = useState(false)
+            return (
+                <div>
+                    <button
+                        type="button"
+                        onClick={() => setOpen(true)}>
+                        열기
+                    </button>
+                    <Toast open={open}>저장하지 못했어요.</Toast>
+                    {open && (
+                        <SheetDialog
+                            title="시트"
+                            onClose={() => setOpen(false)}>
+                            <button type="button">안쪽 버튼</button>
+                        </SheetDialog>
+                    )}
+                </div>
+            )
+        }
+        const { container } = render(<WithToast />)
+        fireEvent.click(screen.getByRole('button', { name: '열기' }))
+        expect(container.hasAttribute('inert')).toBe(true)
+        const region = document.getElementById('toast-region')!
+        expect(region.parentElement).toBe(document.body)
+        expect(region.closest('[inert]')).toBeNull()
+        expect(screen.getByRole('status').textContent).toBe(
+            '저장하지 못했어요.'
+        )
     })
 })
