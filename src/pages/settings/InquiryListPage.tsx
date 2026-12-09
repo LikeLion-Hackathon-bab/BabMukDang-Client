@@ -11,6 +11,7 @@ import {
 import { formatServerMeetingTime } from '@/lib/serverTime'
 import { useSubScreen } from './useSubScreen'
 import { EmptyState } from '@/components/shared/EmptyState'
+import { LoadError } from '@/components/shared/LoadState'
 
 // 상태는 글자로 적는다(색만으로 나누지 않음)
 export function StatusBadge({ status }: { status: InquiryStatus }) {
@@ -64,14 +65,10 @@ export function InquiryListPage() {
                     문의 내역을 불러오는 중…
                 </p>
             ) : query.isError ? (
-                <div role="alert">
-                    <button
-                        type="button"
-                        className="rounded-12 text-body2-semibold text-gray-7 min-h-44 w-full bg-white px-16"
-                        onClick={() => query.refetch()}>
-                        문의 내역을 불러오지 못했어요. 다시 불러오기
-                    </button>
-                </div>
+                <LoadError
+                    text="문의 내역을 불러오지 못했어요."
+                    onRetry={() => query.refetch()}
+                />
             ) : items.length === 0 ? (
                 <EmptyState
                     className="py-60"

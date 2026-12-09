@@ -100,11 +100,10 @@ describe('내 문의 내역(C-SUP1)', () => {
             .mockRejectedValueOnce(new Error('x'))
             .mockResolvedValueOnce(pageOf([summary(1, 'RECEIVED')]))
         renderAt('/settings/inquiries', routes)
-        fireEvent.click(
-            await screen.findByRole('button', {
-                name: '문의 내역을 불러오지 못했어요. 다시 불러오기'
-            })
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            '문의 내역을 불러오지 못했어요.'
         )
+        fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
         expect(await screen.findByRole('link', { name: /문의 1/ })).toBeTruthy()
     })
 

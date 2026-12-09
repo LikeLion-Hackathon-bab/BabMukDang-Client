@@ -6,6 +6,9 @@ import {
     pastSlots
 } from '@/lib/pastTimeSlots'
 
+// 손가락 입력 뒤 이 시간 안의 마우스 이벤트는 브라우저가 따라 보내는 호환 이벤트로 본다
+const TOUCH_MOUSE_GAP_MS = 1000
+
 export function TimePage() {
     return (
         <div className="min-h-full">
@@ -132,8 +135,17 @@ const TimePicker = ({
         onChange?.(selected, ranges)
     }, [onChange, ranges, selected])
 
+    // 끌기를 시작했는지. 창 전체의 mouseup·touchend 를 듣기 때문에, 끌지 않았는데 다른 곳(다음 버튼·채팅)에서
+    // 손을 떼도 pick-times 를 보냈다(C-BV2). 이 칸 목록에서 누른 뒤에 뗄 때만 보낸다.
+    const draggingRef = useRef(false)
+    // 마지막 손가락 입력 시각. 톡 누르면 브라우저가 touchend 뒤에 mousedown 을 한 번 더 보내
+    // 방금 고른 칸이 다시 풀렸다. 손가락 입력 직후의 마우스 이벤트는 무시한다.
+    const lastTouchAt = useRef(0)
     useEffect(() => {
-        const handleMouseUp = () => {
+        const handleMouseUp = (e: Event) => {
+            if (e.type !== 'mouseup') lastTouchAt.current = Date.now()
+            if (!draggingRef.current) return
+            draggingRef.current = false
             setIsDragging(false)
             // 드래그 종료 시 서버에 전송
             const times = ranges.map(r => `${r.start}–${r.end}`)
@@ -141,18 +153,22 @@ const TimePicker = ({
         }
         window.addEventListener('mouseup', handleMouseUp)
         window.addEventListener('touchend', handleMouseUp)
+        window.addEventListener('touchcancel', handleMouseUp)
         return () => {
             window.removeEventListener('mouseup', handleMouseUp)
             window.removeEventListener('touchend', handleMouseUp)
+            window.removeEventListener('touchcancel', handleMouseUp)
         }
     }, [ranges, socket, withSeq])
 
     // row 기준으로 slot 선택
     const handleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
+        if (Date.now() - lastTouchAt.current < TOUCH_MOUSE_GAP_MS) return
         const index = getIndexFromClientY(e.clientY)
         if (past[index]) return
         const willSelect = !selected[index]
         setDragModeSelect(willSelect)
+        draggingRef.current = true
         setIsDragging(true)
         setSlot(index, willSelect)
     }
@@ -164,12 +180,14 @@ const TimePicker = ({
     }
 
     const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+        lastTouchAt.current = Date.now()
         const touch = e.touches[0]
         if (!touch) return
         const index = getIndexFromClientY(touch.clientY)
         if (past[index]) return
         const willSelect = !selected[index]
         setDragModeSelect(willSelect)
+        draggingRef.current = true
         setIsDragging(true)
         setSlot(index, willSelect)
     }
