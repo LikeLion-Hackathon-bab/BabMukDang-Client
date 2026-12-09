@@ -1,7 +1,8 @@
-import { useId, useRef, type ReactNode } from 'react'
+import { useEffect, useId, useRef, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 
 import { useDialogFocus } from '@/hooks/useDialogFocus'
+import { useVisualViewportBox } from '@/hooks/useVisualViewportBox'
 // 글자 묶음 클래스(text-body1-semibold 등)를 색 클래스와 같이 쓰므로 tailwind-merge 대신 clsx 로 잇는다
 import { clsx as cn } from 'clsx'
 
@@ -32,12 +33,31 @@ export function SheetDialog({
     const titleId = useId()
     const descId = useId()
     useDialogFocus(ref, true, onClose)
+    // 가상 키보드(C-MB8). iOS Safari·Android Chrome 기본값은 키보드가 올라와도 레이아웃 높이가 그대로라
+    // 아래 시트의 버튼이 키보드 뒤로 가고, 브라우저가 화면을 밀어 올려 시트 머리가 잘린다.
+    // 키보드가 떠 있는 동안 바깥 틀을 보이는 영역(visualViewport)에 맞춘다(채팅 시트 AX-05 와 같은 방법).
+    const box = useVisualViewportBox(true)
+    // 시트가 옮겨지거나 줄면 초점 입력이 시트 스크롤 안에서 보이게 한다
+    useEffect(() => {
+        const active = document.activeElement
+        if (
+            box &&
+            active instanceof HTMLElement &&
+            ref.current?.contains(active)
+        )
+            active.scrollIntoView({ block: 'nearest' })
+    }, [box?.top, box?.height])
     const dialog = (
         <div
             className={cn(
                 'fixed inset-0 z-3000 flex justify-center',
                 variant === 'sheet' ? 'items-end' : 'items-center px-35'
             )}
+            style={
+                box
+                    ? { top: box.top, height: box.height, bottom: 'auto' }
+                    : undefined
+            }
             // 포털이라도 React 이벤트는 부모로 올라간다(캐러셀 카드 누름 등). 여기서 끊는다.
             onClick={e => e.stopPropagation()}
             onMouseDown={e => e.stopPropagation()}
@@ -57,6 +77,18 @@ export function SheetDialog({
                 aria-labelledby={titleId}
                 aria-describedby={description ? descId : undefined}
                 tabIndex={-1}
+                // 키보드가 떠 있으면 dvh 가 줄지 않으니 보이는 높이로 자른다. 홈 막대는 키보드 뒤라 아래 여백도 줄인다
+                style={
+                    box
+                        ? {
+                              maxHeight:
+                                  variant === 'sheet'
+                                      ? box.height - 8
+                                      : box.height - 32,
+                              ...(variant === 'sheet' && { paddingBottom: 16 })
+                          }
+                        : undefined
+                }
                 className={cn(
                     'relative flex max-h-[90dvh] flex-col gap-16 overflow-y-auto bg-white',
                     // 아래 시트는 화면 끝까지 그려진다(viewport-fit=cover). 아이폰 홈 막대·안드로이드 제스처 막대에
