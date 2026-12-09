@@ -23,12 +23,15 @@ function getRegion(): HTMLElement | null {
 
 // 닫힌 토스트는 높이를 0으로 접어(grid-rows 0fr) 다른 토스트를 밀어 올리지 않는다.
 // role=status 상자는 늘 남겨 두어 내용이 바뀔 때 화면 읽기 프로그램이 읽게 한다.
+// placement='top' 은 머리 영역 바로 아래에 띄운다. 댓글 화면처럼 아래 입력창이 토스트 자리를 가리는 화면에서 쓴다.
 export function Toast({
     open,
-    children
+    children,
+    placement = 'bottom'
 }: {
     open: boolean
     children?: ReactNode
+    placement?: 'bottom' | 'top'
 }) {
     const toast = (
         <div
@@ -50,6 +53,12 @@ export function Toast({
             </div>
         </div>
     )
+    if (placement === 'top')
+        return (
+            <div className="w-app pointer-events-none fixed top-60 left-1/2 z-50 -translate-x-1/2 px-20">
+                {toast}
+            </div>
+        )
     const region = getRegion()
     return region ? createPortal(toast, region) : toast
 }
