@@ -52,4 +52,14 @@ describe('isMyHiddenArticle (C-UX2)', () => {
         expect(isMyHiddenArticle(httpError(500), 5, alarms)).toBe(false)
         expect(isMyHiddenArticle(null, 5, alarms)).toBe(false)
     })
+    it('알림을 아직 불러오지 않았어도(다른 기기·바로 들어옴) 서버 코드만으로 안다(C-UX2b)', () => {
+        expect(
+            isMyHiddenArticle(httpError(404, 'ARTICLE_HIDDEN'), 5, undefined)
+        ).toBe(true)
+    })
+    it('옛 서버이고 알림도 없으면 없는 글로 본다(C-UX2b)', () => {
+        expect(
+            isMyHiddenArticle(httpError(404, 'ARTICLE_NOT_FOUND'), 5, undefined)
+        ).toBe(false)
+    })
 })

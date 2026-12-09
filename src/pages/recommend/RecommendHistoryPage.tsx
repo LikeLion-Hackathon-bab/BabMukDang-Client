@@ -1,6 +1,5 @@
 import { useEffect } from 'react'
 import { useInfiniteQuery } from '@tanstack/react-query'
-import { Link } from 'react-router-dom'
 
 import { useHeader } from '@/hooks'
 import { formatServerDateTime } from '@/lib/serverTime'
@@ -10,6 +9,7 @@ import {
     type MenuRecommendationHistoryItem
 } from '@/apis/recommendation'
 import { secondaryAction } from '@/components/features/recommend/recommendLinks'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 const PAGE_SIZE = 20
 
@@ -68,18 +68,11 @@ export function RecommendHistoryPage() {
                 </div>
             )}
             {history.isSuccess && rows.length === 0 && (
-                <div className="flex flex-col gap-8">
-                    <p
-                        role="status"
-                        className="text-body2-medium text-gray-6">
-                        아직 받은 추천이 없어요.
-                    </p>
-                    <Link
-                        to="/recommend"
-                        className={secondaryAction}>
-                        메뉴 추천받기
-                    </Link>
-                </div>
+                <EmptyState
+                    className="py-60"
+                    title="아직 받은 추천이 없어요."
+                    action={{ label: '메뉴 추천받기', to: '/recommend' }}
+                />
             )}
             {rows.length > 0 && (
                 <ul

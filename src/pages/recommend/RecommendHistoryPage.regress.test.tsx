@@ -11,6 +11,14 @@ vi.mock('@/hooks', () => ({
         resetHeader: () => {}
     })
 }))
+// 시험 설정에는 svgr 이 없어 그림 컴포넌트를 빈 svg 로 바꾼다(빈 화면 EmptyState 그림)
+vi.mock('@/assets/icons', async () => {
+    const actual =
+        await vi.importActual<Record<string, unknown>>('@/assets/icons')
+    return Object.fromEntries(
+        Object.keys(actual).map(key => [key, () => <svg />])
+    )
+})
 const getHistory = vi.hoisted(() => vi.fn())
 vi.mock('@/apis/recommendation', () => ({
     getMyRecommendationHistory: (page: number, size: number) =>
@@ -134,6 +142,14 @@ describe('지난 추천', () => {
             '추천 기록을 불러오지 못했어요'
         )
         fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
-        expect(await screen.findByText('아직 받은 추천이 없어요.')).toBeTruthy()
+        expect((await screen.findByRole('status')).textContent).toContain(
+            '아직 받은 추천이 없어요.'
+        )
+        // 다음 할 일은 메뉴 추천 화면으로 가는 링크
+        expect(
+            screen
+                .getByRole('link', { name: '메뉴 추천받기' })
+                .getAttribute('href')
+        ).toBe('/recommend')
     })
 })

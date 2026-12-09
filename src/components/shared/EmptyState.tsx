@@ -69,7 +69,8 @@ export function EmptyState({
     title: ReactNode
     description?: ReactNode
     action?: EmptyStateAction
-    role?: 'status' | 'alert'
+    // null: 화면에 이미 상태 알림 칸이 있어 이 글은 알림으로 읽히지 않게 할 때
+    role?: 'status' | 'alert' | null
     className?: string
 }) {
     const s = STYLE[size]
@@ -83,7 +84,7 @@ export function EmptyState({
             {size === 'page' && <Illustration icon={icon} />}
             {/* 알림 범위(role)는 글자에만 둔다. 버튼 이름까지 함께 읽히지 않게 */}
             <div
-                role={role}
+                role={role ?? undefined}
                 className={`flex w-full flex-col ${s.box}`}>
                 {/* 글자 묶음 클래스와 색 클래스를 함께 쓰므로 tailwind-merge(cn) 대신 문자열로 잇는다 */}
                 <span className={`${s.title} break-keep whitespace-pre-line`}>

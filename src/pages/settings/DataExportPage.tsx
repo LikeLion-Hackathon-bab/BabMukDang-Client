@@ -14,6 +14,7 @@ import { formatServerMeetingTime, parseServerTime } from '@/lib/serverTime'
 import { kakaoLoginUrl } from './kakaoLoginUrl'
 import { useSubScreen } from './useSubScreen'
 import { buttonClass } from '@/components/shared/buttonStyle'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 export const DATA_EXPORT_PATH = '/settings/data-export'
 const KEY = ['data-export']
@@ -258,11 +259,17 @@ export function DataExportPage() {
                         </button>
                     </>
                 ) : (
-                    <p className="text-body2-medium text-gray-6">
-                        {latest
-                            ? '지난 요청은 만료됐어요. 새로 요청해 주세요.'
-                            : '아직 요청한 적이 없어요.'}
-                    </p>
+                    // 이 화면은 아래 안내 칸이 상태 알림을 맡는다. 알림 칸이 둘이 되지 않게 role 을 뺀다
+                    <EmptyState
+                        size="inline"
+                        role={null}
+                        className="items-start text-left"
+                        title={
+                            latest
+                                ? '지난 요청은 만료됐어요. 새로 요청해 주세요.'
+                                : '아직 요청한 적이 없어요.'
+                        }
+                    />
                 )}
             </section>
 
