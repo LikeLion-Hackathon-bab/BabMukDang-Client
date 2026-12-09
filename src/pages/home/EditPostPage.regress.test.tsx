@@ -244,6 +244,31 @@ describe('글 고치기', () => {
         expect(screen.queryByText(/게시물을 찾을 수 없어요/)).toBeNull()
     })
 
+    it('고치는 사이 숨겨져 저장이 404 ARTICLE_HIDDEN 이면 다시 불러와 숨김 안내로 바뀐다(C-UX2c)', () => {
+        const hidden = new AxiosError('x', '404', undefined, undefined, {
+            status: 404,
+            statusText: '',
+            headers: {},
+            config: { headers: new AxiosHeaders() },
+            data: { code: 'ARTICLE_HIDDEN' }
+        })
+        mutate.mockImplementation((_vars, opts) => opts.onError(hidden))
+        // 다시 불러오면 서버가 상세도 ARTICLE_HIDDEN 으로 답한다
+        refetch.mockImplementation(() => {
+            articleError = hidden
+        })
+        page()
+        fireEvent.click(screen.getByRole('button', { name: /식사 시간 점심/ }))
+        fireEvent.click(screen.getByRole('button', { name: '고친 내용 저장' }))
+        expect(refetch).toHaveBeenCalled()
+        expect(
+            screen.getByRole('heading', {
+                name: '내 밥 인증이 운영정책에 따라 숨겨졌어요'
+            })
+        ).toBeTruthy()
+        expect(screen.queryByText(/삭제됐을 수 있어요/)).toBeNull()
+    })
+
     it('옛 서버의 404(ARTICLE_NOT_FOUND)는 지금처럼 없는 글 안내', () => {
         articleError = new AxiosError('x', '404', undefined, undefined, {
             status: 404,

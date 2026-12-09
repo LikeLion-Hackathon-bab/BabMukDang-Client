@@ -10,6 +10,7 @@ import { LoadError } from '@/components/shared/LoadState'
 import { useBottomNav, useHeader, useKakaoMap } from '@/hooks'
 import { toMealTimeLabel } from '@/constants/post'
 import { apiErrorOf } from '@/lib/serverCopy'
+import { HIDDEN_ARTICLE_CODE } from '@/lib/hiddenArticle'
 import {
     HiddenArticleNotice,
     useIsMyHiddenArticle
@@ -250,8 +251,13 @@ function EditForm({
                 onError: e => {
                     const copy = editErrorCopy(e)
                     setMessage(copy)
-                    if (apiErrorOf(e).code === 'ARTICLE_EDIT_CONFLICT')
+                    const { code } = apiErrorOf(e)
+                    if (code === 'ARTICLE_EDIT_CONFLICT') onReload(copy)
+                    // 고치는 사이 숨겨졌다. 다시 불러오면 화면이 숨김 안내와 이의 제기 길로 바뀐다(C-UX2c)
+                    if (code === HIDDEN_ARTICLE_CODE) {
+                        leaveGuard.release()
                         onReload(copy)
+                    }
                 }
             }
         )
