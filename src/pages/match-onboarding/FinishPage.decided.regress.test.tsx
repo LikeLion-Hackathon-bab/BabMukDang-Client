@@ -2,22 +2,13 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
+import { createSocketEvents } from '@/test/fakeSocket'
 
-type Handler = (...args: unknown[]) => void
-const handlers = new Map<string, Handler[]>()
-const fire = (event: string, ...args: unknown[]) => {
-    for (const h of handlers.get(event) ?? []) h(...args)
-}
+const events = createSocketEvents()
+const { handlers, fire } = events
 const socketObj = {
-    on: (e: string, h: Handler) => {
-        handlers.set(e, [...(handlers.get(e) ?? []), h])
-    },
-    off: (e: string, h: Handler) => {
-        handlers.set(
-            e,
-            (handlers.get(e) ?? []).filter(x => x !== h)
-        )
-    },
+    on: events.on,
+    off: events.off,
     connect: vi.fn(),
     disconnect: vi.fn(),
     close: vi.fn(),

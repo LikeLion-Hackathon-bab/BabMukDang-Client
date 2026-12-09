@@ -29,14 +29,18 @@ const m = (
     canConfirmAttendance: false,
     ...over
 })
-const data = vi.hoisted(() => ({ list: [] as MeetingResponse[] }))
+const data = vi.hoisted(() => ({
+    list: [] as MeetingResponse[] | undefined,
+    error: null as Error | null,
+    refetch: () => {}
+}))
 
 vi.mock('@/query/meetingQuery', () => ({
     useGetMeetings: () => ({
         data: data.list,
         isLoading: false,
-        error: null,
-        refetch: vi.fn()
+        error: data.error,
+        refetch: data.refetch
     })
 }))
 vi.mock('@/hooks', () => ({
@@ -98,7 +102,11 @@ function Search() {
     return <output data-testid="search">{useLocation().search}</output>
 }
 
-afterEach(cleanup)
+afterEach(() => {
+    cleanup()
+    data.error = null
+    data.refetch = () => {}
+})
 
 describe('MeetingPage 참석 확인 묶음(D-02)', () => {
     it('예정 탭 맨 위에 참석 확인이 필요한 밥약이 보이고, 지난 탭에도 남는다', () => {
@@ -176,5 +184,58 @@ describe('MeetingPage 참석 확인 묶음(D-02)', () => {
             '?detail=ANNOUNCEMENT%3A2'
         )
         expect(screen.getByText('상세 어제 국밥')).toBeTruthy()
+    })
+})
+
+// v04: 목록을 못 받으면 화면 전체가 버튼 하나로 바뀌어 제목과 분류 탭까지 사라졌다
+describe('MeetingPage 목록 불러오기 실패(C-UI7)', () => {
+    it('제목과 분류 탭은 남고 목록 자리에만 다시 불러오기가 보인다', () => {
+        const refetch = vi.fn()
+        data.list = undefined
+        data.error = new Error('network')
+        data.refetch = refetch
+        render(
+            <MemoryRouter>
+                <MeetingPage />
+            </MemoryRouter>
+        )
+        expect(screen.getByRole('heading', { name: '내 밥약' })).toBeTruthy()
+        expect(screen.getByText('지난 밥약')).toBeTruthy()
+        expect(screen.getByRole('alert').textContent).toBe(
+            '밥약을 불러오지 못했어요.'
+        )
+        // 빈 상태 문구로 보이지 않는다
+        expect(screen.queryByText('아직 확정된 밥약이 없어요')).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
+        expect(refetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('전에 받은 목록이 있으면 새로 받기에 실패해도 목록을 그대로 보이고, 최신이 아닐 수 있다고 알린다', () => {
+        const refetch = vi.fn()
+        data.list = [m(3, '다음 주 초밥')]
+        data.error = new Error('network')
+        data.refetch = refetch
+        render(
+            <MemoryRouter>
+                <MeetingPage />
+            </MemoryRouter>
+        )
+        expect(screen.getByText('다음 주 초밥')).toBeTruthy()
+        expect(screen.getByRole('alert').textContent).toBe(
+            '밥약을 새로 불러오지 못했어요. 아래 목록은 최신이 아닐 수 있어요.'
+        )
+        fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
+        expect(refetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('새로 받기에 성공하면 알림이 없다', () => {
+        data.list = [m(3, '다음 주 초밥')]
+        render(
+            <MemoryRouter>
+                <MeetingPage />
+            </MemoryRouter>
+        )
+        expect(screen.getByText('다음 주 초밥')).toBeTruthy()
+        expect(screen.queryByRole('alert')).toBeNull()
     })
 })
