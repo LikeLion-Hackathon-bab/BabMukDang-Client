@@ -98,7 +98,7 @@ export function StartRegisterPage() {
                     <span className="text-caption-medium text-primary-100 text-center break-keep">
                         {withdrawn
                             ? '같은 카카오 계정으로 다시 시작하면 새 계정으로 가입돼요.'
-                            : '로그인 후 식사 취향 테스트를 완료해 주세요.'}
+                            : '좋아하는 메뉴를 고르면 바로 시작할 수 있어요.'}
                     </span>
                     <nav
                         aria-label="약관"
