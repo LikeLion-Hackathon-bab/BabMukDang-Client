@@ -43,10 +43,10 @@ describe('notificationKind (F25)', () => {
             )
         ).toBe(true)
     })
-    it('모집이 끝난 내 공고 알림은 공고 보러 가기로 안내한다(TimeToEat #506)', () => {
+    it('모집이 끝난 내 공고 알림은 다른 공고 알림과 같이 공고 보기로 안내한다(TimeToEat #506)', () => {
         expect(notificationKind('ANNOUNCEMENT_EXPIRED')).toEqual({
             icon: 'matching',
-            action: '공고 보러 가기'
+            action: '공고 보기'
         })
     })
     it('밥약·대기실에서 빠진 알림은 실제로 열리는 곳에 맞춰 버튼 문구를 바꾼다(C-UX1)', () => {
