@@ -6,6 +6,7 @@ import { MEMBER_SEARCH_MAX } from '@/apis/friends'
 import { isSearchableQuery, useMemberSearch } from '@/query/friendsQuery'
 import { MemberRow } from '@/components/features/friend'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { EmptyState } from '@/components/shared/EmptyState'
 import { SearchIcon } from '@/assets/icons'
 import { searchErrorMessage } from '@/lib/friendRequestCopy'
 import { FriendInviteModal } from '@/components/modals/FriendInviteModal'
@@ -129,8 +130,10 @@ function NoResult({ query }: { query: string }) {
 
 function Hint({ text }: { text: string }) {
     return (
-        <p className="text-body2-medium text-gray-5 px-20 py-60 text-center break-keep">
-            {text}
-        </p>
+        <EmptyState
+            size="inline"
+            className="px-20 py-60"
+            title={text}
+        />
     )
 }
