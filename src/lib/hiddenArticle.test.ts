@@ -63,3 +63,60 @@ describe('isMyHiddenArticle (C-UX2)', () => {
         ).toBe(false)
     })
 })
+
+// 운영자가 숨김을 풀면 CONTENT_RESTORED 알림(주소 /post/<id>)이 온다(C-BV4).
+// 풀린 뒤 글쓴이가 지운 글을 열면 옛 서버는 ARTICLE_NOT_FOUND 를 준다. 그때 '숨겨졌어요'로 보이면 안 된다.
+describe('숨김이 풀린 글(C-BV4)', () => {
+    const at = (
+        id: number,
+        type: string,
+        url: string,
+        createdAt: string
+    ): NotificationItem => ({ ...noti(type, url), id, createdAt })
+    const notFound = () => httpError(404, 'ARTICLE_NOT_FOUND')
+
+    it('숨김 알림보다 복구 알림이 더 새로우면 숨긴 글로 보지 않는다', () => {
+        const alarms = [
+            at(2, 'CONTENT_RESTORED', '/post/5', '2026-12-01T11:00:00'),
+            at(1, 'CONTENT_HIDDEN', appealPath(5), '2026-12-01T10:00:00')
+        ]
+        expect(isMyHiddenArticle(notFound(), 5, alarms)).toBe(false)
+    })
+    it('복구 뒤 다시 숨겨졌으면 숨긴 글로 본다', () => {
+        const alarms = [
+            at(3, 'CONTENT_HIDDEN', appealPath(5), '2026-12-01T12:00:00'),
+            at(2, 'CONTENT_RESTORED', '/post/5', '2026-12-01T11:00:00'),
+            at(1, 'CONTENT_HIDDEN', appealPath(5), '2026-12-01T10:00:00')
+        ]
+        expect(isMyHiddenArticle(notFound(), 5, alarms)).toBe(true)
+    })
+    it('같은 초에 오면 알림 번호가 큰 쪽을 나중으로 본다', () => {
+        const alarms = [
+            at(7, 'CONTENT_RESTORED', '/post/5', '2026-12-01T10:00:00'),
+            at(6, 'CONTENT_HIDDEN', appealPath(5), '2026-12-01T10:00:00')
+        ]
+        expect(isMyHiddenArticle(notFound(), 5, alarms)).toBe(false)
+    })
+    it('이 글의 댓글 복구나 다른 글 복구는 세지 않는다', () => {
+        const alarms = [
+            at(
+                3,
+                'CONTENT_RESTORED',
+                '/post/5?comment=9',
+                '2026-12-01T12:00:00'
+            ),
+            at(2, 'CONTENT_RESTORED', '/post/55', '2026-12-01T11:00:00'),
+            at(1, 'CONTENT_HIDDEN', appealPath(5), '2026-12-01T10:00:00')
+        ]
+        expect(isMyHiddenArticle(notFound(), 5, alarms)).toBe(true)
+    })
+    it('서버가 ARTICLE_HIDDEN 을 주면 알림과 상관없이 숨긴 글이다', () => {
+        const alarms = [
+            at(2, 'CONTENT_RESTORED', '/post/5', '2026-12-01T11:00:00'),
+            at(1, 'CONTENT_HIDDEN', appealPath(5), '2026-12-01T10:00:00')
+        ]
+        expect(
+            isMyHiddenArticle(httpError(404, 'ARTICLE_HIDDEN'), 5, alarms)
+        ).toBe(true)
+    })
+})

@@ -1,20 +1,14 @@
 import { cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
+import { createSocketEvents } from '@/test/fakeSocket'
 
 // 식당 맞춤 메뉴(약속 장소가 식당일 때)
-type Handler = (...args: unknown[]) => void
-const handlers = new Map<string, Handler[]>()
+const events = createSocketEvents()
+const { handlers } = events
 const socketObj = {
-    on: (e: string, h: Handler) => {
-        handlers.set(e, [...(handlers.get(e) ?? []), h])
-    },
-    off: (e: string, h: Handler) => {
-        handlers.set(
-            e,
-            (handlers.get(e) ?? []).filter(x => x !== h)
-        )
-    },
+    on: events.on,
+    off: events.off,
     emit: vi.fn()
 }
 const rerollMenu = vi.fn()

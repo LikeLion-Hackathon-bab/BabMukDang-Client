@@ -15,6 +15,7 @@ const READY_COUNTDOWN_SEC = 2
 export function OnboardingButton() {
     const {
         socket,
+        connected,
         readyCount,
         participantCount,
         stage,
@@ -60,6 +61,7 @@ export function OnboardingButton() {
     }, [readyCount, participantCount, isSelfReady])
 
     const onClickReady = () => {
+        // 누르는 순간에는 소켓 객체의 실제 상태를 본다(그리는 값보다 최신)
         if (!socket?.connected) return
         const next = !isSelfReady
         // 새로운 상태 값으로 소켓 이벤트 발생
@@ -83,18 +85,20 @@ export function OnboardingButton() {
                     준비한 친구 {readyCount}/{participantCount}명
                 </p>
             )}
+            {/* 그리기는 Provider 의 connected 로 한다. 소켓 객체의 connected 는 바뀌어도 다시 그리지 않아
+                Provider 값(memo)과 어긋날 수 있었다(C-BV3) */}
             <button
-                disabled={!socket?.connected}
+                disabled={!connected}
                 onClick={onClickReady}
                 // 누를 수 있는 동안은 주색 계열 바탕과 테두리로 둔다. 예전에는 늘 회색이라 꺼진 버튼처럼 보였다.
                 // 회색은 소켓이 끊겨 정말 못 누를 때만 쓴다(DS-5)
                 className={`relative h-full w-full overflow-hidden rounded-full border p-0 ${
-                    socket?.connected
+                    connected
                         ? 'border-primary-300 text-gray-8'
                         : 'text-gray-5 border-transparent'
                 }`}
                 style={{
-                    backgroundColor: socket?.connected
+                    backgroundColor: connected
                         ? COLORS.primary100
                         : COLORS.gray2
                 }}>

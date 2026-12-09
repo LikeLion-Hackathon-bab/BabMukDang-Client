@@ -40,7 +40,7 @@ export function SearchInput({
                 autoComplete="off"
                 placeholder={placeholder}
                 aria-label={placeholder ?? '검색어'}
-                className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 appearance-none bg-transparent focus:outline-none [&::-webkit-search-cancel-button]:hidden"
+                className="text-body1-medium text-gray-7 placeholder:text-gray-3 -my-10 min-w-0 flex-1 appearance-none bg-transparent py-10 focus:outline-none [&::-webkit-search-cancel-button]:hidden"
                 value={searchKeyword}
                 onChange={e => setSearchKeyword(e.target.value)}
                 onKeyDown={handleKeyPress}
@@ -51,14 +51,14 @@ export function SearchInput({
                         onClick={clearSearch}
                         type="button"
                         aria-label="입력 지우기"
-                        className="-my-14 flex h-44 w-24 items-center justify-center">
+                        className="relative -my-14 flex h-44 w-24 items-center justify-center before:absolute before:inset-y-0 before:-right-5 before:left-0 before:content-['']">
                         <DeleteCircleIcon />
                     </button>
                 )}
                 <button
                     type="button"
                     aria-label="검색"
-                    className="-my-12 flex h-44 w-24 items-center justify-center"
+                    className="relative -my-12 flex h-44 w-24 items-center justify-center before:absolute before:inset-y-0 before:-right-16 before:-left-5 before:content-['']"
                     onClick={() => handleSearch(searchKeyword)}>
                     <SearchIcon />
                 </button>

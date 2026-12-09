@@ -47,7 +47,6 @@ export function patchArticleLike<T>(
 export const ARTICLE_LIST_ROOTS = new Set([
     'homeArticles',
     'article',
-    'articlesByAuthor',
     'articlesByMember',
     'myArticles',
     'friends'

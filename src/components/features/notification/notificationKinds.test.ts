@@ -35,7 +35,7 @@ describe('notificationKind (F25)', () => {
     })
     it('운영 조치 알림은 이의 제기·게시글로 안내한다(E-05)', () => {
         expect(notificationKind('CONTENT_HIDDEN').action).toBe('이의 제기하기')
-        expect(notificationKind('CONTENT_RESTORED').action).toBe('게시글 보기')
+        expect(notificationKind('CONTENT_RESTORED').action).toBe('밥 인증 보기')
         expect(
             isInternalPath(
                 '/settings/inquiries/new?appeal=article-8',
@@ -43,10 +43,10 @@ describe('notificationKind (F25)', () => {
             )
         ).toBe(true)
     })
-    it('모집이 끝난 내 공고 알림은 공고 보러 가기로 안내한다(TimeToEat #506)', () => {
+    it('모집이 끝난 내 공고 알림은 다른 공고 알림과 같이 공고 보기로 안내한다(TimeToEat #506)', () => {
         expect(notificationKind('ANNOUNCEMENT_EXPIRED')).toEqual({
             icon: 'matching',
-            action: '공고 보러 가기'
+            action: '공고 보기'
         })
     })
     it('밥약·대기실에서 빠진 알림은 실제로 열리는 곳에 맞춰 버튼 문구를 바꾼다(C-UX1)', () => {

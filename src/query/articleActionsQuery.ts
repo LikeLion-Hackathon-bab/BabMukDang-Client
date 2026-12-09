@@ -75,10 +75,12 @@ export const useUndoHideInMyFeed = () => {
         )
 }
 
+// 글이 보이는 목록을 다시 받게 한다. 친구 프로필 글 목록 키는 'articlesByMember' 다(C-CL6).
+// 예전 'articlesByAuthor' 는 어느 쿼리도 쓰지 않아 친구 프로필 목록이 낡은 채 남았다.
 function refreshArticleLists(cache: QueryClient, articleId: number) {
     cache.invalidateQueries({ queryKey: ['homeArticles'] })
     cache.invalidateQueries({ queryKey: ['myArticles'] })
-    cache.invalidateQueries({ queryKey: ['articlesByAuthor'] })
+    cache.invalidateQueries({ queryKey: ['articlesByMember'] })
     cache.invalidateQueries({ queryKey: ['article', articleId] })
 }
 

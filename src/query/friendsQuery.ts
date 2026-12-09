@@ -74,8 +74,7 @@ export const useRemoveFriend = (
         for (const queryKey of [
             ['memberProfile', memberId],
             ['memberProfileDetail', memberId],
-            ['articlesByMember', memberId],
-            ['articlesByAuthor', memberId]
+            ['articlesByMember', memberId]
         ])
             cache.invalidateQueries({ queryKey, refetchType: 'none' })
     }
