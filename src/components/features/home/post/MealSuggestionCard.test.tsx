@@ -59,6 +59,7 @@ import {
     MEAL_SUGGESTION_CONFLICT_COPY,
     MEAL_SUGGESTION_DONE_MS,
     MEAL_SUGGESTION_ERROR_COPY,
+    MEAL_SUGGESTION_HIDDEN_COPY,
     MEAL_SUGGESTION_POLL_MAX,
     MEAL_SUGGESTION_POLL_MS,
     MEAL_SUGGESTION_RETRY_MS,
@@ -631,6 +632,27 @@ describe('MealSuggestionCard', () => {
         await flush()
         expect(onError).toHaveBeenCalledWith(MEAL_SUGGESTION_CONFLICT_COPY)
         expect(getMealSuggestion).toHaveBeenCalledTimes(2)
+    })
+
+    it('보는 사이 숨겨진 글(404 ARTICLE_HIDDEN)이면 숨김 문구를 넘기고 글을 다시 받는다', async () => {
+        getMealSuggestion.mockResolvedValue(pending())
+        putMealSuggestion.mockRejectedValue(
+            new AxiosError('Not Found', 'ERR_BAD_REQUEST', undefined, null, {
+                status: 404,
+                data: {
+                    code: 'ARTICLE_HIDDEN',
+                    message: '운영정책에 따라 숨겨진 글입니다.'
+                }
+            } as AxiosResponse)
+        )
+        const { onError, cache } = draw()
+        const invalidate = vi.spyOn(cache, 'invalidateQueries')
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '냉면' }))
+        await flush()
+        expect(onError).toHaveBeenCalledWith(MEAL_SUGGESTION_HIDDEN_COPY)
+        expect(onError).not.toHaveBeenCalledWith(MEAL_SUGGESTION_ERROR_COPY)
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['article', 7] })
     })
 
     it('다시 받다 실패해도 카드를 지우지 않는다', async () => {
