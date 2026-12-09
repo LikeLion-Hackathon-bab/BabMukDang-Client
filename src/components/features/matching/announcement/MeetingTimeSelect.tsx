@@ -92,9 +92,10 @@ export function MeetingTimeSelect({
                             aria-checked={selected}
                             disabled={isDayDisabled(d.value, now)}
                             onClick={() => pickDay(d.value)}
+                            // 고른 칸 글자는 primary-800(primary-200 위 6.3:1). primary-700 은 4.1:1 로 14px 글자 기준 4.5:1 에 못 미쳤다
                             className={`rounded-6 text-body2-medium flex h-32 flex-1 items-center justify-center gap-4 disabled:opacity-40 ${
                                 selected
-                                    ? 'bg-primary-200 text-primary-700'
+                                    ? 'bg-primary-200 text-primary-800'
                                     : 'bg-gray-1 text-gray-7'
                             }`}>
                             {d.label}

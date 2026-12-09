@@ -159,7 +159,7 @@ export const PostCardHeader = ({
                               } satisfies FriendProfileLinkState)
                     }
                     aria-label={`${authorUsername} 프로필 보기`}
-                    className="rounded-8 flex min-w-0 flex-row items-center gap-10 [&>svg]:shrink-0">
+                    className="rounded-8 relative flex min-w-0 flex-row items-center gap-10 before:absolute before:inset-x-0 before:-inset-y-4 before:content-[''] [&>svg]:shrink-0">
                     <ProfileDefaultIcon />
                     <span className="text-body1-bold min-w-0 break-words text-black">
                         {authorUsername}

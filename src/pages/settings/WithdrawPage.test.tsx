@@ -104,8 +104,8 @@ describe('회원 탈퇴 화면(E2E-26)', () => {
         expect(gone.some(l => l.includes('식사 인증 글 3개'))).toBe(true)
         expect(gone.some(l => l.includes('친구 4명'))).toBe(true)
         expect(gone.some(l => l.includes('쿠폰 '))).toBe(false)
-        expect(kept.some(l => l.includes('확정된 약속 2개'))).toBe(true)
-        expect(gone.some(l => l.includes('확정된 약속'))).toBe(false)
+        expect(kept.some(l => l.includes('확정된 밥약 2개'))).toBe(true)
+        expect(gone.some(l => l.includes('확정된 밥약'))).toBe(false)
     })
 
     // A-09: 숫자가 모두 0인 회원에게는 세 줄만 보여 무엇이 지워지는지 알 수 없었다
@@ -121,9 +121,9 @@ describe('회원 탈퇴 화면(E2E-26)', () => {
         expect(gone.join(' ')).toContain('보낸 초대')
         expect(gone.join(' ')).toContain('한마디')
         expect(gone.join(' ')).toContain('쿠폰')
-        expect(kept.join(' ')).toContain('지난 약속')
+        expect(kept.join(' ')).toContain('지난 밥약')
         expect(kept.join(' ')).toContain('약관 동의 기록')
-        expect(kept.some(l => l.includes('확정된 약속'))).toBe(false)
+        expect(kept.some(l => l.includes('확정된 밥약'))).toBe(false)
     })
 
     it('화면에 지워지는 것과 남는 것 두 묶음을 그린다', async () => {

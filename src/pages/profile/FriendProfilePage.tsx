@@ -148,18 +148,22 @@ export function FriendProfilePage() {
             error.response?.status === 404 &&
             (isMe || relationQuery.isError))
 
+    // 머리에 제목이 없는 화면이라 화면 제목(h1)을 읽기 전용으로 둔다(이름을 못 받았을 때)
     if (notFound)
         return (
-            <EmptyState
-                icon="dish"
-                role="alert"
-                className="h-full justify-center"
-                title="회원을 찾을 수 없어요."
-                action={{
-                    label: '친구 목록으로',
-                    to: '/matching?tab=invitation'
-                }}
-            />
+            <>
+                <h1 className="sr-only">친구 프로필</h1>
+                <EmptyState
+                    icon="dish"
+                    role="alert"
+                    className="h-full justify-center"
+                    title="회원을 찾을 수 없어요."
+                    action={{
+                        label: '친구 목록으로',
+                        to: '/matching?tab=invitation'
+                    }}
+                />
+            </>
         )
     if (restricted)
         return (

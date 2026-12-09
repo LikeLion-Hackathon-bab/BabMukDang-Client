@@ -72,7 +72,7 @@ describe('내 정보 내려받기(C-SUP1)', () => {
         expect(
             screen.getByRole('region', { name: '파일에 담기는 내용' })
                 .textContent
-        ).toContain('친구 목록(닉네임만)')
+        ).toContain('친구 목록(이름만)')
         expect(
             screen.queryByRole('button', { name: '내려받기 요청' })
         ).toBeNull()
