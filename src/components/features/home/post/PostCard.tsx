@@ -28,11 +28,16 @@ export function PostCard({
     post,
     isComment = false,
     onRemoveMyTag,
-    priority = false
+    priority = false,
+    deferImage = false,
+    onImageSettled
 }: {
     post: Post
     isComment?: boolean
     priority?: boolean
+    // 홈 2번째 카드부터: 첫 카드 사진이 올 때까지 사진을 받지 않는다(C-PF7)
+    deferImage?: boolean
+    onImageSettled?: () => void
     onRemoveMyTag?: () => void
 }) {
     return (
@@ -57,12 +62,14 @@ export function PostCard({
                 mealTime={post.mealTime}
                 isComment={isComment}
                 priority={priority || isComment}
+                deferImage={deferImage}
+                onImageSettled={onImageSettled}
             />
             {post.restaurant?.placeId && (
                 <div className="w-full">
                     <PostCardFooter
                         restaurantInfo={post.restaurant}
-                        imageUrl={post.imageUrl}
+                        imageUrl={deferImage ? null : post.imageUrl}
                     />
                 </div>
             )}

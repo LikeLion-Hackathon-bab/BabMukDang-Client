@@ -14,7 +14,9 @@ export const PostCardContent = ({
     mealTime,
     likedByMe,
     likeCount,
-    priority = false
+    priority = false,
+    deferImage = false,
+    onImageSettled
 }: {
     postImageUrl: string
     postId: number
@@ -26,6 +28,10 @@ export const PostCardContent = ({
     commentCount: number
     // 첫 화면에 바로 보이는 사진이면 늦게 불러오지 않고 먼저 받는다(PF-06, 홈 첫 카드·글 상세)
     priority?: boolean
+    // 첫 카드 사진이 다 올 때까지 이 사진은 받지 않는다(C-PF7, 홈 2번째 카드부터). 그동안 회색 자리만 보인다
+    deferImage?: boolean
+    // 사진을 다 받았거나 못 받았을 때(홈 첫 카드가 뒤 카드 사진을 풀어 준다)
+    onImageSettled?: () => void
 }) => {
     const [isLiked, setIsLiked] = useState(likedByMe)
     const [currentLikeCount, setCurrentLikeCount] = useState(likeCount)
@@ -72,6 +78,8 @@ export const PostCardContent = ({
                     decoding="async"
                     src={postImageUrl}
                     alt="밥 인증 사진"
+                    onLoad={onImageSettled}
+                    onError={onImageSettled}
                     className="h-full w-full object-cover"
                 />
             ) : (
@@ -82,14 +90,18 @@ export const PostCardContent = ({
                     data-press="off"
                     onClick={onClickComment}
                     className="block h-full w-full">
-                    <img
-                        loading={priority ? 'eager' : 'lazy'}
-                        fetchPriority={priority ? 'high' : 'auto'}
-                        decoding="async"
-                        src={postImageUrl}
-                        alt="밥 인증 사진"
-                        className="h-full w-full object-cover"
-                    />
+                    {deferImage ? null : (
+                        <img
+                            loading={priority ? 'eager' : 'lazy'}
+                            fetchPriority={priority ? 'high' : 'auto'}
+                            decoding="async"
+                            src={postImageUrl}
+                            alt="밥 인증 사진"
+                            onLoad={onImageSettled}
+                            onError={onImageSettled}
+                            className="h-full w-full object-cover"
+                        />
+                    )}
                 </button>
             )}
             {mealLabel && (
