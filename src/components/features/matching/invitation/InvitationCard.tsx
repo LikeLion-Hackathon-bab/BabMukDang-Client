@@ -99,7 +99,7 @@ export function InvitationCard({
                         aria-pressed={isEditing}
                         data-focus-ring="light"
                         disabled={editDisabled}
-                        className="rounded-5 w-full border-1 border-white/70 px-27 py-5 disabled:opacity-50"
+                        className="rounded-5 relative w-full border-1 border-white/70 px-27 py-5 before:absolute before:inset-x-0 before:-inset-y-5 before:content-[''] disabled:opacity-50"
                         onClick={() => setIsEditing?.(!isEditing)}>
                         <span className="text-body2-medium text-white">
                             메시지 문구 수정하기

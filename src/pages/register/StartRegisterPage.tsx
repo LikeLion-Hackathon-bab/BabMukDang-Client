@@ -65,11 +65,14 @@ export function StartRegisterPage() {
                         height={100}
                         className="h-100 w-100"
                     />
-                    <LogoTextIcon
-                        fillcolor={COLORS.white}
-                        role="img"
-                        aria-label="밥먹댕"
-                    />
+                    {/* 글자 로고가 이 화면의 제목(h1). flex 로 감싸 글자 줄 높이 때문에 생기는 틈이 없게 한다 */}
+                    <h1 className="flex">
+                        <LogoTextIcon
+                            fillcolor={COLORS.white}
+                            role="img"
+                            aria-label="밥먹댕"
+                        />
+                    </h1>
                     {/* 처음 온 사람에게 무엇을 하는 앱인지 한 줄(DS-27, DM5-12). 사진 위라 굵은 흰 글자 */}
                     <p className="text-body1-semibold text-center text-white [text-shadow:0_1px_4px_rgba(0,0,0,0.35)]">
                         친구랑 오늘 밥, 바로 밥약 잡기
