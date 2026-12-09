@@ -74,7 +74,7 @@ describe('알림 없이 대기실만 있을 때(C-UX7)', () => {
                 </MemoryRouter>
             </QueryClientProvider>
         )
-        expect(await screen.findByText('아직 받은 알림이 없어요.')).toBeTruthy()
+        expect(await screen.findByText('도착한 알림이 없어요')).toBeTruthy()
         expect(
             await screen.findByRole('button', {
                 name: '성수동 공고 대기실 입장'

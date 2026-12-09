@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom'
 import { useHeader } from '@/hooks'
 import { useAuditLogs } from '@/query/adminQuery'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { EmptyState } from '@/components/shared/EmptyState'
 import { formatReportDate } from '@/lib/reportCopy'
 import { auditActionLabel, isAdminForbidden } from '@/lib/adminCopy'
 import { AdminForbidden, AdminGate } from './AdminGate'
@@ -45,9 +46,10 @@ function AuditLogList() {
     return (
         <div className="w-app -ml-20 flex flex-col bg-white pb-40">
             {items.length === 0 ? (
-                <p className="text-body1-semibold text-gray-6 px-20 py-60 text-center">
-                    아직 처리 기록이 없어요.
-                </p>
+                <EmptyState
+                    className="px-20 py-60"
+                    title="아직 처리 기록이 없어요."
+                />
             ) : (
                 <ul aria-label="처리 기록">
                     {items.map(log => (

@@ -59,4 +59,17 @@ describe('EmptyState', () => {
         button.click()
         expect(onClick).toHaveBeenCalledOnce()
     })
+
+    it('role=null: 화면에 다른 알림 칸이 있으면 글자만 보이고 알림 칸은 만들지 않는다', () => {
+        render(
+            <EmptyState
+                size="inline"
+                role={null}
+                title="아직 요청한 적이 없어요."
+            />
+        )
+        expect(screen.getByText('아직 요청한 적이 없어요.')).toBeTruthy()
+        expect(screen.queryByRole('status')).toBeNull()
+        expect(screen.queryByRole('alert')).toBeNull()
+    })
 })

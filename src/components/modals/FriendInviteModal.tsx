@@ -23,6 +23,7 @@ import {
 } from '@/query/referralQuery'
 import { invitedStatusLabel, inviteeStatusLabel } from '@/lib/referralStatus'
 import { isDefinitiveReferralError } from '@/lib/referralError'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 // 받은 코드를 다시 확인하지 않고 쓰는 시간
 const FRESH_MS = 30 * 1000
@@ -435,9 +436,11 @@ function ReferralStatusSection() {
                 </p>
             )}
             {status.invitees.length === 0 ? (
-                <p className="text-caption-medium text-gray-5">
-                    아직 내 코드로 가입한 친구가 없어요.
-                </p>
+                <EmptyState
+                    size="inline"
+                    className="items-start text-left"
+                    title="아직 내 코드로 가입한 친구가 없어요."
+                />
             ) : (
                 <ul className="flex flex-col gap-6">
                     {status.invitees.map(item => (
