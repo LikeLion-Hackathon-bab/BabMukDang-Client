@@ -2,12 +2,14 @@
 // 태그를 거절한 친구는 다시 고를 수 없다. 다른 기기에서 먼저 고쳤으면(409) 안내하고 다시 불러온다.
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AxiosError, AxiosHeaders } from 'axios'
 import type { ArticleTagResponse } from '@/apis/article'
 
 let article: Record<string, unknown>
 let tags: ArticleTagResponse[]
+let articleError: AxiosError | null = null
 const refetch = vi.fn()
 const mutate = vi.fn()
 vi.mock('@/store', () => ({ useAuthStore: () => ({ userId: '2' }) }))
@@ -31,9 +33,9 @@ vi.mock('@/hooks', () => ({
 }))
 vi.mock('@/query', () => ({
     useGetArticle: () => ({
-        data: article,
+        data: articleError ? undefined : article,
         isLoading: false,
-        error: null,
+        error: articleError,
         refetch
     }),
     useArticleTags: () => ({
@@ -70,21 +72,24 @@ const tag = (memberId: number, status: ArticleTagResponse['status']) => ({
 
 const page = () =>
     render(
-        <MemoryRouter initialEntries={['/post/1/edit']}>
-            <Routes>
-                <Route
-                    path="/post/:postId/edit"
-                    element={<EditPostPage />}
-                />
-                <Route
-                    path="/post/:postId"
-                    element={<p>글 화면</p>}
-                />
-            </Routes>
-        </MemoryRouter>
+        <QueryClientProvider client={new QueryClient()}>
+            <MemoryRouter initialEntries={['/post/1/edit']}>
+                <Routes>
+                    <Route
+                        path="/post/:postId/edit"
+                        element={<EditPostPage />}
+                    />
+                    <Route
+                        path="/post/:postId"
+                        element={<p>글 화면</p>}
+                    />
+                </Routes>
+            </MemoryRouter>
+        </QueryClientProvider>
     )
 
 beforeEach(() => {
+    articleError = null
     mutate.mockReset()
     refetch.mockReset()
     article = {
@@ -215,5 +220,40 @@ describe('글 고치기', () => {
         fireEvent.click(screen.getByRole('button', { name: /식사 시간 점심/ }))
         fireEvent.click(screen.getByRole('button', { name: '고친 내용 저장' }))
         expect(screen.getByText('글 화면')).toBeTruthy()
+    })
+
+    it('운영자가 숨긴 내 글(404 ARTICLE_HIDDEN)이면 숨김 안내와 이의 제기 버튼(C-UX2b)', () => {
+        articleError = new AxiosError('x', '404', undefined, undefined, {
+            status: 404,
+            statusText: '',
+            headers: {},
+            config: { headers: new AxiosHeaders() },
+            data: { code: 'ARTICLE_HIDDEN' }
+        })
+        page()
+        expect(
+            screen.getByRole('heading', {
+                name: '내 밥 인증이 운영정책에 따라 숨겨졌어요'
+            })
+        ).toBeTruthy()
+        expect(
+            screen
+                .getByRole('link', { name: '이의 제기하기' })
+                .getAttribute('href')
+        ).toBe('/settings/inquiries/new?appeal=article-1')
+        expect(screen.queryByText(/게시물을 찾을 수 없어요/)).toBeNull()
+    })
+
+    it('옛 서버의 404(ARTICLE_NOT_FOUND)는 지금처럼 없는 글 안내', () => {
+        articleError = new AxiosError('x', '404', undefined, undefined, {
+            status: 404,
+            statusText: '',
+            headers: {},
+            config: { headers: new AxiosHeaders() },
+            data: { code: 'ARTICLE_NOT_FOUND' }
+        })
+        page()
+        expect(screen.getByText(/게시물을 찾을 수 없어요/)).toBeTruthy()
+        expect(screen.queryByRole('link', { name: '이의 제기하기' })).toBeNull()
     })
 })

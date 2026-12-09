@@ -10,6 +10,7 @@ import {
     splitExclusions,
     type ExclusionsByVoter
 } from '@/lib/menuExclusion'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 interface Menu {
     code: string
@@ -75,16 +76,12 @@ export function MenuExcludePage() {
         userRecentMenus.every(u => (u.menuList ?? []).length === 0)
     if (allEmpty)
         return (
-            <div
-                role="status"
-                className="rounded-12 flex flex-col items-center gap-8 bg-white p-24 text-center">
-                <p className="text-body1-medium text-gray-7">
-                    아직 최근에 먹은 메뉴 기록이 없어요.
-                </p>
-                <p className="text-caption-medium text-gray-5">
-                    밥 인증을 하면 다음 약속부터 기록이 쌓여요.
-                </p>
-            </div>
+            <EmptyState
+                size="inline"
+                className="rounded-12 bg-white p-24"
+                title="아직 최근에 먹은 메뉴 기록이 없어요."
+                description="밥 인증을 하면 다음 약속부터 기록이 쌓여요."
+            />
         )
     return (
         <div className="flex flex-col gap-24">
@@ -170,9 +167,11 @@ const MenuExcludeList = ({
                 className="w-fit px-18"
             />
             {menuList.length === 0 && (
-                <p className="text-caption-medium text-gray-5">
-                    최근에 먹은 메뉴 기록이 없어요.
-                </p>
+                <EmptyState
+                    size="inline"
+                    className="items-start text-left"
+                    title="최근에 먹은 메뉴 기록이 없어요."
+                />
             )}
             <ul className="w-app -ml-20 flex h-fit gap-10 overflow-x-auto pr-20 pl-20">
                 {menuList.map(menu => (
