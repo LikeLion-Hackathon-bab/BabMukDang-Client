@@ -248,7 +248,7 @@ function SentRow({
 }
 
 const ACTION_CLASS =
-    'rounded-8 text-caption-semibold flex min-h-44 shrink-0 items-center justify-center px-12'
+    'rounded-8 text-body2-semibold flex min-h-44 shrink-0 items-center justify-center px-12'
 
 function RowAction({
     invitation,
