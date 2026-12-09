@@ -115,7 +115,7 @@ export function TermsPage() {
                                         onChange={e =>
                                             change(item, e.target.checked)
                                         }
-                                        className="accent-primary-700 size-22"
+                                        className="accent-primary-700 relative size-22"
                                     />
                                 </label>
                             </li>
