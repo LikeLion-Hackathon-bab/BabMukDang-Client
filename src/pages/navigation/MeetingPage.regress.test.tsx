@@ -210,9 +210,26 @@ describe('MeetingPage 목록 불러오기 실패(C-UI7)', () => {
         expect(refetch).toHaveBeenCalledTimes(1)
     })
 
-    it('전에 받은 목록이 있으면 새로 받기에 실패해도 목록을 그대로 보인다', () => {
+    it('전에 받은 목록이 있으면 새로 받기에 실패해도 목록을 그대로 보이고, 최신이 아닐 수 있다고 알린다', () => {
+        const refetch = vi.fn()
         data.list = [m(3, '다음 주 초밥')]
         data.error = new Error('network')
+        data.refetch = refetch
+        render(
+            <MemoryRouter>
+                <MeetingPage />
+            </MemoryRouter>
+        )
+        expect(screen.getByText('다음 주 초밥')).toBeTruthy()
+        expect(screen.getByRole('alert').textContent).toBe(
+            '밥약을 새로 불러오지 못했어요. 아래 목록은 최신이 아닐 수 있어요.'
+        )
+        fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
+        expect(refetch).toHaveBeenCalledTimes(1)
+    })
+
+    it('새로 받기에 성공하면 알림이 없다', () => {
+        data.list = [m(3, '다음 주 초밥')]
         render(
             <MemoryRouter>
                 <MeetingPage />
