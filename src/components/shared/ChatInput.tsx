@@ -52,7 +52,7 @@ export const ChatInput = forwardRef<
                         placeholder="메시지를 입력해 주세요."
                         aria-label="메시지 입력"
                         aria-describedby={showCount ? countId : undefined}
-                        className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 bg-transparent focus:outline-none"
+                        className="text-body1-medium text-gray-7 placeholder:text-gray-3 -my-10 min-w-0 flex-1 bg-transparent py-10 focus:outline-none"
                         value={newMessage}
                         maxLength={maxLength}
                         onChange={e => {
@@ -106,14 +106,14 @@ export const ChatInput = forwardRef<
                                 onMouseDown={keepInputFocus}
                                 type="button"
                                 aria-label="입력 지우기"
-                                className="-my-14 flex h-44 w-24 items-center justify-center">
+                                className="relative -my-14 flex h-44 w-24 items-center justify-center before:absolute before:inset-y-0 before:-right-5 before:left-0 before:content-['']">
                                 <DeleteCircleIcon />
                             </button>
                         )}
                         <button
                             type="button"
                             aria-label="메시지 보내기"
-                            className="-my-12 flex h-44 w-24 items-center justify-center"
+                            className="relative -my-12 flex h-44 w-24 items-center justify-center before:absolute before:inset-y-0 before:-right-16 before:-left-5 before:content-['']"
                             onPointerDown={keepInputFocus}
                             onMouseDown={keepInputFocus}
                             onClick={() => {

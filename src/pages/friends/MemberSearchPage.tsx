@@ -85,7 +85,7 @@ export function MemberSearchPage() {
                         aria-describedby={hintId}
                         value={input}
                         onChange={e => setInput(e.target.value)}
-                        className="text-body1-medium text-gray-7 placeholder:text-gray-4 min-w-0 flex-1 bg-transparent focus:outline-none"
+                        className="text-body1-medium text-gray-7 placeholder:text-gray-4 -my-10 min-w-0 flex-1 bg-transparent py-10 focus:outline-none"
                     />
                 </div>
                 <p

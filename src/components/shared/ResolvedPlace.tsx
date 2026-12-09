@@ -28,7 +28,7 @@ export function PlaceLatestLink({
             rel="noopener noreferrer"
             onClick={e => e.stopPropagation()}
             aria-label="카카오맵에서 최신 정보 확인 (새 창)"
-            className={`text-caption-medium text-gray-6 border-gray-2 relative z-10 inline-flex min-h-32 items-center rounded-full border bg-white px-10 ${className}`}>
+            className={`text-caption-medium text-gray-6 border-gray-2 relative z-10 inline-flex min-h-32 items-center rounded-full border bg-white px-10 before:absolute before:inset-x-0 before:-inset-y-7 before:content-[''] ${className}`}>
             카카오맵에서 최신 정보 확인
         </a>
     )
