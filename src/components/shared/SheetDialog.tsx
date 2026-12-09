@@ -59,8 +59,10 @@ export function SheetDialog({
                 tabIndex={-1}
                 className={cn(
                     'relative flex max-h-[90dvh] flex-col gap-16 overflow-y-auto bg-white',
+                    // 아래 시트는 화면 끝까지 그려진다(viewport-fit=cover). 아이폰 홈 막대·안드로이드 제스처 막대에
+                    // 버튼이 걸치지 않게 아래 여백을 기기 안전 영역+16px 이상으로 둔다(C-AX5)
                     variant === 'sheet'
-                        ? 'w-app rounded-t-20 px-20 pt-24 pb-32'
+                        ? 'w-app rounded-t-20 px-20 pt-24 pb-[max(32px,calc(env(safe-area-inset-bottom)+16px))]'
                         : 'rounded-16 w-full max-w-400 px-20 py-24'
                 )}>
                 <div className="flex flex-col gap-8">

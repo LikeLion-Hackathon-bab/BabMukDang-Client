@@ -1,10 +1,11 @@
-import { FormEvent, useEffect, useRef, useState } from 'react'
+import { FormEvent, useState } from 'react'
 import { AxiosError } from 'axios'
 
 import { DEMO_ACCOUNTS, demoLogin, demoLoginErrorMessage } from '@/apis/auth'
 import { unregisterPushTokenBeforeLogout } from '@/apis/push'
 import { useAuthStore } from '@/store'
 import { buttonClass } from '@/components/shared/buttonStyle'
+import { SheetDialog } from '@/components/shared/SheetDialog'
 
 /** 카카오 계정 없이 시연 회원으로 들어가는 시트. VITE_DEMO_LOGIN=true 빌드에서만 보인다. */
 export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
@@ -12,16 +13,6 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
     const [account, setAccount] = useState<number>(DEMO_ACCOUNTS[0].account)
     const [error, setError] = useState<string | null>(null)
     const [pending, setPending] = useState(false)
-    const inputRef = useRef<HTMLInputElement>(null)
-
-    useEffect(() => {
-        inputRef.current?.focus()
-        const onKey = (e: KeyboardEvent) => {
-            if (e.key === 'Escape') onClose()
-        }
-        window.addEventListener('keydown', onKey)
-        return () => window.removeEventListener('keydown', onKey)
-    }, [onClose])
 
     const submit = async (e: FormEvent) => {
         e.preventDefault()
@@ -49,31 +40,22 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
         }
     }
 
+    // 모양과 초점은 공통 SheetDialog 하나를 쓴다(C-AX5). 예전에는 시트를 손으로 그려 Tab 이 시트 밖으로 나갔다.
+    // SheetDialog 가 하는 일: body 에 그리기, 열리면 첫 입력으로 초점, Tab 은 시트 안에서만, Esc·바깥 누름으로 닫기,
+    // 닫히면 여는 버튼으로 초점 돌려주기.
     return (
-        <div className="fixed inset-0 z-3000 flex items-end justify-center">
-            <button
-                type="button"
-                aria-label="시연 로그인 닫기"
-                className="bg-dim/60 absolute inset-0"
-                onClick={onClose}
-            />
+        <SheetDialog
+            title="시연 계정으로 시작"
+            onClose={onClose}
+            closeLabel="시연 로그인 닫기">
             <form
-                role="dialog"
-                aria-modal="true"
-                aria-labelledby="demo-login-title"
                 onSubmit={submit}
-                className="rounded-t-20 relative flex w-full max-w-480 flex-col gap-16 bg-white px-20 pt-24 pb-32">
-                <h2
-                    id="demo-login-title"
-                    className="text-body1-semibold text-gray-8">
-                    시연 계정으로 시작
-                </h2>
+                className="flex flex-col gap-16">
                 <label className="flex flex-col gap-8">
                     <span className="text-caption-medium text-gray-6">
                         시연 코드
                     </span>
                     <input
-                        ref={inputRef}
                         type="password"
                         autoComplete="off"
                         value={secret}
@@ -89,7 +71,7 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
                         {DEMO_ACCOUNTS.map(a => (
                             <label
                                 key={a.account}
-                                className={`rounded-8 text-16 flex min-h-44 cursor-pointer items-center justify-center border px-8 ${
+                                className={`rounded-8 text-16 has-[:focus-visible]:outline-primary-main flex min-h-44 cursor-pointer items-center justify-center border px-8 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 ${
                                     account === a.account
                                         ? 'border-primary-500 text-primary-700 font-semibold'
                                         : 'border-gray-2 text-gray-7'
@@ -114,17 +96,26 @@ export function DemoLoginSheet({ onClose }: { onClose: () => void }) {
                         {error}
                     </p>
                 )}
-                <button
-                    type="submit"
-                    disabled={!secret.trim() || pending}
-                    className={buttonClass({
-                        color: 'primary',
-                        size: 'lg',
-                        off: !pending && !secret.trim()
-                    })}>
-                    {pending ? '들어가는 중…' : '시작하기'}
-                </button>
+                <div className="flex gap-8">
+                    {/* 화면낭독기 사용자는 Esc 가 없을 수 있어 닫는 버튼을 시트 안에 둔다(신고 시트와 같음) */}
+                    <button
+                        type="button"
+                        onClick={onClose}
+                        className={`flex-1 ${buttonClass({ color: 'weak', size: 'lg' })}`}>
+                        취소
+                    </button>
+                    <button
+                        type="submit"
+                        disabled={!secret.trim() || pending}
+                        className={`flex-1 ${buttonClass({
+                            color: 'primary',
+                            size: 'lg',
+                            off: !pending && !secret.trim()
+                        })}`}>
+                        {pending ? '들어가는 중…' : '시작하기'}
+                    </button>
+                </div>
             </form>
-        </div>
+        </SheetDialog>
     )
 }
