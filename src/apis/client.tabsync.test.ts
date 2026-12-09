@@ -1,6 +1,6 @@
 // 탭 사이 계정 전환·로그아웃 회귀 시험. 실행: npm run test:auth
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import axios from 'axios'
+import axios, { AxiosError, AxiosHeaders } from 'axios'
 
 function b64url(obj: object) {
     return btoa(JSON.stringify(obj))
@@ -162,5 +162,124 @@ describe('다른 탭의 auth-storage 변경', () => {
         useAuthStore.getState().switchAccount(token('7'))
         expect(writes.length).toBeGreaterThan(0)
         expect(writes.every(w => w !== null)).toBe(true)
+    })
+})
+
+// 탭 사이 갱신 한 번만(C-BV1). Spring 은 refresh 토큰을 회전한다.
+// 두 탭이 같은 쿠키로 동시에 갱신하면 늦은 쪽이 "두 번 전 토큰"이 되어 401 을 받고, 그 탭이 로그아웃하면서 다른 탭까지 끝냈다.
+function installFakeLocks() {
+    let tail: Promise<unknown> = Promise.resolve()
+    const request = vi.fn(
+        (
+            _name: string,
+            optsOrTask: unknown,
+            maybeTask?: () => Promise<unknown>
+        ) => {
+            const task = (
+                typeof optsOrTask === 'function' ? optsOrTask : maybeTask
+            ) as () => Promise<unknown>
+            const run = tail.then(() => task())
+            tail = run.catch(() => undefined)
+            return run
+        }
+    )
+    Object.defineProperty(navigator, 'locks', {
+        value: { request },
+        configurable: true
+    })
+    return request
+}
+
+describe('여러 탭의 동시 갱신(C-BV1)', () => {
+    afterEach(() => {
+        Reflect.deleteProperty(navigator, 'locks')
+    })
+
+    it('Web Locks 가 있으면 두 탭이 동시에 갱신해도 서버에는 한 번만 보낸다', async () => {
+        installFakeLocks()
+        const old = token('6', -10)
+        localStorage.setItem('auth-storage', persisted(old))
+        const tabA = await load()
+        const tabB = await load()
+        expect(tabA.useAuthStore.getState().accessToken).toBe(old)
+        expect(tabB.useAuthStore.getState().accessToken).toBe(old)
+        const next = token('6')
+        const post = vi.spyOn(axios, 'post').mockImplementation(
+            () =>
+                new Promise(resolve =>
+                    setTimeout(
+                        () =>
+                            resolve({
+                                data: { data: { accessToken: next } }
+                            }),
+                        20
+                    )
+                )
+        )
+        await Promise.all([
+            tabA.client.refreshTokens(),
+            tabB.client.refreshTokens()
+        ])
+        expect(post).toHaveBeenCalledTimes(1)
+        expect(tabA.useAuthStore.getState().accessToken).toBe(next)
+        expect(tabB.useAuthStore.getState().accessToken).toBe(next)
+        expect(tabA.expired).not.toHaveBeenCalled()
+        expect(tabB.expired).not.toHaveBeenCalled()
+    })
+
+    it('Web Locks 가 없을 때 다른 탭이 먼저 회전해 401 을 받으면, 그 탭이 저장한 토큰을 쓰고 로그아웃하지 않는다', async () => {
+        const old = token('6', -10)
+        localStorage.setItem('auth-storage', persisted(old))
+        const tab = await load()
+        const fromOtherTab = token('6')
+        vi.spyOn(axios, 'post').mockImplementation(async () => {
+            // 이 요청이 서버에서 처리되는 사이 다른 탭이 먼저 회전하고 새 토큰을 저장했다
+            localStorage.setItem('auth-storage', persisted(fromOtherTab))
+            throw new AxiosError('401', '401', undefined, undefined, {
+                status: 401,
+                statusText: '',
+                headers: {},
+                config: { headers: new AxiosHeaders() },
+                data: { code: 401 }
+            })
+        })
+        await tab.client.refreshTokens()
+        expect(tab.expired).not.toHaveBeenCalled()
+        expect(tab.useAuthStore.getState().accessToken).toBe(fromOtherTab)
+    })
+
+    it('다른 탭이 저장한 토큰이 없으면 전처럼 세션을 끝낸다', async () => {
+        const old = token('6', -10)
+        localStorage.setItem('auth-storage', persisted(old))
+        const tab = await load()
+        vi.spyOn(axios, 'post').mockRejectedValue(
+            new AxiosError('401', '401', undefined, undefined, {
+                status: 401,
+                statusText: '',
+                headers: {},
+                config: { headers: new AxiosHeaders() },
+                data: { code: 401 }
+            })
+        )
+        await expect(tab.client.refreshTokens()).rejects.toBeTruthy()
+        expect(tab.expired).toHaveBeenCalledTimes(1)
+    })
+
+    it('다른 탭이 저장한 토큰이 다른 계정이면 받아 쓰지 않는다', async () => {
+        const old = token('6', -10)
+        localStorage.setItem('auth-storage', persisted(old))
+        const tab = await load()
+        vi.spyOn(axios, 'post').mockImplementation(async () => {
+            localStorage.setItem('auth-storage', persisted(token('7')))
+            throw new AxiosError('401', '401', undefined, undefined, {
+                status: 401,
+                statusText: '',
+                headers: {},
+                config: { headers: new AxiosHeaders() },
+                data: { code: 401 }
+            })
+        })
+        await expect(tab.client.refreshTokens()).rejects.toBeTruthy()
+        expect(tab.expired).toHaveBeenCalledTimes(1)
     })
 })
