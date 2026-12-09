@@ -1,38 +1,21 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { createSocketEvents } from '@/test/fakeSocket'
 
 // ST-03·ST-04·FL-06: 끊김 안내 띠, 서버가 끊은 연결 다시 붙기, 끊긴 동안 잠금
-type Handler = (...args: unknown[]) => void
-const handlers = new Map<string, Handler[]>()
-const managerHandlers = new Map<string, Handler[]>()
-const fire = (event: string, ...args: unknown[]) => {
-    for (const h of handlers.get(event) ?? []) h(...args)
-}
+const events = createSocketEvents()
+const { handlers, fire } = events
+// socket.io Manager(socket.io) 이벤트도 같은 대역으로
+const manager = createSocketEvents()
+const managerHandlers = manager.handlers
 const socketObj = {
     connected: false,
     disconnected: true,
     active: false,
-    io: {
-        on: (e: string, h: Handler) => {
-            managerHandlers.set(e, [...(managerHandlers.get(e) ?? []), h])
-        },
-        off: (e: string, h: Handler) => {
-            managerHandlers.set(
-                e,
-                (managerHandlers.get(e) ?? []).filter(x => x !== h)
-            )
-        }
-    },
-    on: (e: string, h: Handler) => {
-        handlers.set(e, [...(handlers.get(e) ?? []), h])
-    },
-    off: (e: string, h: Handler) => {
-        handlers.set(
-            e,
-            (handlers.get(e) ?? []).filter(x => x !== h)
-        )
-    },
+    io: { on: manager.on, off: manager.off },
+    on: events.on,
+    off: events.off,
     connect: vi.fn(),
     disconnect: vi.fn(),
     close: vi.fn(),
@@ -168,7 +151,7 @@ describe('조율방 연결 상태(ST-03·ST-04·FL-06)', () => {
         act(() => drop('transport close', true))
         act(() => fire('connect_error', new Error('xhr poll error')))
         act(() => {
-            for (const h of managerHandlers.get('reconnect_failed') ?? []) h()
+            manager.fire('reconnect_failed')
         })
         expect(screen.getByRole('alert').textContent).toContain(
             '인터넷 연결을 확인하고'

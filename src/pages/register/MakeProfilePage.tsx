@@ -89,7 +89,7 @@ export function MakeProfilePage() {
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
                             aria-label="앨범에서 사진 선택"
-                            className="bg-gray-2 absolute right-0 bottom-0 flex size-41 items-center justify-center rounded-full">
+                            className="bg-gray-2 absolute right-0 bottom-0 flex size-41 items-center justify-center rounded-full before:absolute before:-inset-2 before:content-['']">
                             <AlbumIcon />
                         </button>
                         <input
@@ -125,7 +125,7 @@ export function MakeProfilePage() {
                                 draft.setNameInput(next)
                             }}
                             placeholder="이름을 입력해 주세요."
-                            className="text-body1-medium text-gray-6 w-full min-w-0 flex-1 bg-transparent focus:outline-none"
+                            className="text-body1-medium text-gray-6 relative -my-10 w-full min-w-0 flex-1 bg-transparent py-10 focus:outline-none"
                         />
                         <span
                             aria-hidden="true"
