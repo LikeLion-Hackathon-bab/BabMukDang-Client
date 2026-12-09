@@ -102,7 +102,7 @@ export function TermsPage() {
                                         {agreementStateLabel(item)}
                                     </span>
                                 </div>
-                                <label className="flex min-h-44 cursor-pointer items-center gap-8">
+                                <label className="relative flex min-h-44 cursor-pointer items-center gap-8 before:absolute before:-inset-x-11 before:inset-y-0 before:content-['']">
                                     <span className="sr-only">
                                         {item.title}
                                     </span>

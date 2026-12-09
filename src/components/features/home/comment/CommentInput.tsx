@@ -86,7 +86,7 @@ export function CommentInput({
                     }
                     aria-label={replyTo ? '답글 입력' : '댓글 입력'}
                     aria-describedby={describedBy}
-                    className="text-body1-medium text-gray-7 placeholder:text-gray-3 read-only:text-gray-5 min-w-0 flex-1 bg-transparent focus:outline-none"
+                    className="text-body1-medium text-gray-7 placeholder:text-gray-3 read-only:text-gray-5 -my-10 min-w-0 flex-1 bg-transparent py-10 focus:outline-none"
                     value={value}
                     // 서버 한도와 같은 기준(UTF-16 길이, Java String.length)으로 막는다
                     maxLength={COMMENT_MAX_LENGTH}
@@ -106,7 +106,7 @@ export function CommentInput({
                             onPointerDown={e => e.preventDefault()}
                             type="button"
                             aria-label="입력 지우기"
-                            className="-my-14 flex h-44 w-24 items-center justify-center">
+                            className="relative -my-14 flex h-44 w-24 items-center justify-center before:absolute before:inset-y-0 before:-right-5 before:-left-15 before:content-['']">
                             <DeleteCircleIcon />
                         </button>
                     )}
@@ -114,7 +114,7 @@ export function CommentInput({
                         type="button"
                         aria-label={sending ? '댓글 보내는 중' : '댓글 보내기'}
                         aria-disabled={sending || undefined}
-                        className="-my-12 flex h-44 w-24 items-center justify-center"
+                        className="relative -my-12 flex h-44 w-24 items-center justify-center before:absolute before:inset-y-0 before:-right-16 before:-left-5 before:content-['']"
                         onPointerDown={e => e.preventDefault()}
                         onClick={() => {
                             if (!sending) onSubmit()
