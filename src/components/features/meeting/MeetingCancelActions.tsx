@@ -179,7 +179,7 @@ function ConfirmContent({
                                 onClick={() =>
                                     onNote(note === n.code ? null : n.code)
                                 }
-                                className={`text-body2-semibold rounded-full border px-12 py-8 ${
+                                className={`text-body2-semibold relative rounded-full border px-12 py-8 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] ${
                                     note === n.code
                                         ? 'border-primary-500 bg-primary-100 text-primary-700'
                                         : 'border-gray-3 text-gray-7 bg-white'
