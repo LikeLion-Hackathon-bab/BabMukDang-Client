@@ -1,3 +1,4 @@
+import { HIDDEN_ARTICLE_CODE } from '@/lib/hiddenArticle'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { parseServerTime } from '@/lib/serverTime'
 
@@ -24,6 +25,9 @@ export const editErrorCopy = (error: unknown): string => {
         return '나만 보기 글에는 친구를 새로 태그할 수 없어요.'
     if (code === 'NOT_OWNED_IMAGE' || code === 'INVALID_IMAGE_URL')
         return '이 사진은 쓸 수 없어요. 사진을 다시 골라 주세요.'
+    // 고치는 사이 운영자가 숨긴 글(서버는 숨긴 글 고치기를 막는다, TimeToEat #635)
+    if (code === HIDDEN_ARTICLE_CODE)
+        return '운영정책에 따라 숨겨진 글이라 고칠 수 없어요.'
     if (code === 'NO_PERMISSION' || status === 403)
         return '내가 올린 글만 고칠 수 있어요.'
     if (status === 404) return '글을 찾을 수 없어요. 삭제됐을 수 있어요.'
