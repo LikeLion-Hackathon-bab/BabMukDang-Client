@@ -11,6 +11,7 @@ import { buttonClass } from './buttonStyle'
 // 아래에서 올라오는 시트 모양 대화상자(시연 로그인 시트와 같은 모양).
 // 캐러셀처럼 transform 이 걸린 부모 안에서도 화면 기준으로 뜨게 body 에 그린다.
 // 초점은 useDialogFocus(BaseModal 과 같음): 열리면 안으로, Tab 은 안에서만, 닫히면 여는 버튼으로.
+// 열린 동안 바깥(#root 등)은 inert 라 화면 읽기 프로그램도 시트 안만 읽는다(C-AX10).
 export function SheetDialog({
     title,
     description,
@@ -32,7 +33,7 @@ export function SheetDialog({
     const ref = useRef<HTMLDivElement>(null)
     const titleId = useId()
     const descId = useId()
-    useDialogFocus(ref, true, onClose)
+    useDialogFocus(ref, true, onClose, { inertOutside: true })
     // 가상 키보드(C-MB8). iOS Safari·Android Chrome 기본값은 키보드가 올라와도 레이아웃 높이가 그대로라
     // 아래 시트의 버튼이 키보드 뒤로 가고, 브라우저가 화면을 밀어 올려 시트 머리가 잘린다.
     // 키보드가 떠 있는 동안 바깥 틀을 보이는 영역(visualViewport)에 맞춘다(채팅 시트 AX-05 와 같은 방법).
@@ -49,6 +50,7 @@ export function SheetDialog({
     }, [box?.top, box?.height])
     const dialog = (
         <div
+            data-dialog-layer
             className={cn(
                 'fixed inset-0 z-3000 flex justify-center',
                 variant === 'sheet' ? 'items-end' : 'items-center px-35'

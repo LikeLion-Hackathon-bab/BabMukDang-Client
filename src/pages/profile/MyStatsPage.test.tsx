@@ -204,9 +204,10 @@ describe('내 식사 통계(C-STAT1)', () => {
     it('불러오지 못하면 빈 상태와 다른 오류 문구와 다시 불러오기를 보인다', async () => {
         api.getMyStatistics.mockRejectedValueOnce(new Error('x'))
         renderPage()
-        const retry = await screen.findByRole('button', {
-            name: '통계를 불러오지 못했어요. 다시 불러오기'
-        })
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            '통계를 불러오지 못했어요.'
+        )
+        const retry = screen.getByRole('button', { name: '다시 불러오기' })
         expect(screen.queryByText('이 기간에는 기록이 없어요')).toBeNull()
         fireEvent.click(retry)
         expect(await screen.findByText('6회')).toBeTruthy()
@@ -225,7 +226,7 @@ describe('내 식사 통계(C-STAT1)', () => {
             '기간을 다시 골라 주세요'
         )
         expect(
-            screen.queryByRole('button', { name: /통계를 불러오지 못했어요/ })
+            screen.queryByRole('button', { name: '다시 불러오기' })
         ).toBeNull()
     })
 })
