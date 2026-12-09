@@ -56,7 +56,7 @@ export function CustomFoodInput({
                     autoComplete="off"
                     placeholder={placeholder}
                     aria-label={label ?? placeholder}
-                    className="text-body1-medium text-gray-7 placeholder:text-gray-3 min-w-0 flex-1 bg-transparent focus:outline-none"
+                    className="text-body1-medium text-gray-7 placeholder:text-gray-3 -my-10 min-w-0 flex-1 bg-transparent py-10 focus:outline-none"
                     onChange={e => setText(e.target.value)}
                     onKeyDown={e => {
                         // 사파리 확정 Enter(keyCode 229)도 넘긴다(AX-11)
@@ -71,7 +71,7 @@ export function CustomFoodInput({
                         <button
                             type="button"
                             aria-label="입력 지우기"
-                            className="-my-14 flex h-44 w-24 items-center justify-center"
+                            className="relative -my-14 flex h-44 w-24 items-center justify-center before:absolute before:inset-y-0 before:-right-5 before:left-0 before:content-['']"
                             onClick={() => {
                                 setText('')
                                 inputRef.current?.focus()
@@ -82,7 +82,7 @@ export function CustomFoodInput({
                     <button
                         type="button"
                         aria-label="추가"
-                        className="-my-12 flex h-44 w-24 items-center justify-center"
+                        className="relative -my-12 flex h-44 w-24 items-center justify-center before:absolute before:inset-y-0 before:-right-16 before:-left-5 before:content-['']"
                         onClick={submit}>
                         <SearchIcon />
                     </button>
