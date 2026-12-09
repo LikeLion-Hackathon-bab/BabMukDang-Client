@@ -134,7 +134,7 @@ export function MeetingPage() {
                 onCancelDone={outcome => {
                     if (outcome === 'CANCELLED') {
                         setDetailNotice(
-                            '약속을 취소했어요. 함께하던 친구에게 알림이 갔어요.'
+                            '밥약을 취소했어요. 함께하던 친구에게 알림이 갔어요.'
                         )
                         return
                     }
@@ -143,8 +143,8 @@ export function MeetingPage() {
                     closeDetail()
                     setListNotice(
                         outcome === 'LEFT_AND_CANCELLED'
-                            ? '약속에서 빠졌어요. 남은 사람이 없어 약속이 취소됐어요.'
-                            : '약속에서 빠졌어요.'
+                            ? '밥약에서 빠졌어요. 남은 사람이 없어 밥약이 취소됐어요.'
+                            : '밥약에서 빠졌어요.'
                     )
                 }}
             />
@@ -221,7 +221,7 @@ export function MeetingPage() {
                             참석 확인이 필요해요
                         </h2>
                         <p className="text-caption-medium text-gray-6 break-keep">
-                            약속 시각부터 24시간 안에 남겨 주세요. 두 명 이상
+                            밥약 시각부터 24시간 안에 남겨 주세요. 두 명 이상
                             남기면 함께 먹은 밥약으로 기록돼요.
                         </p>
                     </div>
