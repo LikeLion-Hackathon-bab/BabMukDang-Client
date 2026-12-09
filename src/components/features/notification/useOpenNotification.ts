@@ -20,7 +20,7 @@ const WAITING = /^\/(announcement|invitation)\/waiting\/(\d+|g\d+)$/
 // 대기실이 이미 끝났거나(확정 409, 사라짐 404·410) 다시 열 수 없을 때 받는 응답
 const FINISHED_ROOM_STATUS = [404, 409, 410]
 export const FINISHED_ROOM_NOTICE =
-    '이미 끝난 대기실이에요. 정해진 약속은 내 밥약에서 볼 수 있어요.'
+    '이미 끝난 대기실이에요. 정해진 밥약은 내 밥약에서 볼 수 있어요.'
 
 type OpenResult = { url: string | null; finished?: boolean }
 

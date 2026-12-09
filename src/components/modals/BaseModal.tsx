@@ -72,7 +72,8 @@ export function BaseModal({
         return () => el.removeEventListener('toggle', onToggle)
     }, [])
 
-    useDialogFocus(popoverRef, shown)
+    // 열린 동안 바깥은 inert(C-AX10). popover 는 #root 안에 있어 조상은 두고 형제만 막는다
+    useDialogFocus(popoverRef, shown, undefined, { inertOutside: true })
 
     // 시트가 열린 채 새로고침하면 모달 표시가 남은 기록에 서게 된다. 그 표시를 지워 뒤로가기가 헛돌지 않게 한다.
     useEffect(() => {

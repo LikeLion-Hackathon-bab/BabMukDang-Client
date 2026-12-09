@@ -41,7 +41,6 @@ export function useRoomEvents({
     room: RoomState
 }) {
     const {
-        stage,
         stageRef,
         stageSeqRef,
         freshConnectRef,
@@ -206,9 +205,13 @@ export function useRoomEvents({
                     }))
             }
             setStage(data.stage)
-            navigate(`/${matchType}/${data.stage}/${roomId}`, {
-                replace: true
-            })
+            // 바로 뒤에 오는 room-assigned 가 같은 묶음에서 처리돼도 이 단계를 읽게 그리기 전에 맞춘다(C-RM4)
+            stageRef.current = data.stage
+            // 방 번호 없이 들어왔으면 주소는 room-assigned 가 만든다('/단계/undefined' 로 가지 않게)
+            if (roomId)
+                navigate(`/${matchType}/${data.stage}/${roomId}`, {
+                    replace: true
+                })
             setIsSelfReady(false)
         })
 
@@ -226,10 +229,11 @@ export function useRoomEvents({
                 setTimeSelections(data.initialState)
             }
         })
-        // 방이 자동 할당되었을 때, URL을 갱신하여 roomId를 반영
+        // 방이 자동 할당되었을 때, URL을 갱신하여 roomId를 반영.
+        // 리스너는 소켓마다 한 번 붙으므로 단계는 붙일 때 값(stage)이 아니라 지금 값(stageRef)을 쓴다(C-RM4)
         on('room-assigned', (data: { roomId: string }) => {
             if (!roomId && data?.roomId) {
-                navigate(`/${matchType}/${stage}/${data.roomId}`, {
+                navigate(`/${matchType}/${stageRef.current}/${data.roomId}`, {
                     replace: true
                 })
             }

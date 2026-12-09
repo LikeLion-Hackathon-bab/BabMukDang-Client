@@ -112,8 +112,8 @@ export function HomePage() {
         }
         setAnnounce(
             result.isError
-                ? '게시물을 새로 불러오지 못했어요.'
-                : '게시물을 새로 불러왔어요.'
+                ? '밥 인증을 새로 불러오지 못했어요.'
+                : '밥 인증을 새로 불러왔어요.'
         )
     }, [refetch, prepareNext])
     const { refresh, isRefreshing } = usePullToRefresh(contentRef, onRefresh, {
@@ -195,14 +195,14 @@ export function HomePage() {
                 />
                 {isLoading ? (
                     <LoadingSkeleton
-                        text="게시물을 불러오는 중…"
+                        text="밥 인증을 불러오는 중…"
                         className="flex flex-col gap-48">
                         <PostCardSkeleton />
                         <PostCardSkeleton />
                     </LoadingSkeleton>
                 ) : error && postList.length === 0 ? (
                     <LoadError
-                        text="게시물을 불러오지 못했어요."
+                        text="밥 인증을 불러오지 못했어요."
                         onRetry={() => refetch()}
                     />
                 ) : postList.length === 0 ? (
@@ -223,10 +223,10 @@ export function HomePage() {
                                 ref={moreRef}
                                 className="w-full">
                                 {isFetchingNextPage ? (
-                                    <LoadingText text="게시물을 더 불러오는 중…" />
+                                    <LoadingText text="밥 인증을 더 불러오는 중…" />
                                 ) : isFetchNextPageError ? (
                                     <LoadError
-                                        text="게시물을 더 불러오지 못했어요."
+                                        text="밥 인증을 더 불러오지 못했어요."
                                         onRetry={() => {
                                             if (!isFetching) fetchNextPage()
                                         }}
@@ -237,7 +237,7 @@ export function HomePage() {
                                         className="text-body2-semibold text-gray-7 min-h-44 w-full py-12 text-center"
                                         disabled={isFetching}
                                         onClick={() => fetchNextPage()}>
-                                        게시물 더 보기
+                                        밥 인증 더 보기
                                     </button>
                                 )}
                             </div>
