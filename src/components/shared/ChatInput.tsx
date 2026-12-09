@@ -106,7 +106,7 @@ export const ChatInput = forwardRef<
                                 onMouseDown={keepInputFocus}
                                 type="button"
                                 aria-label="입력 지우기"
-                                className="relative -my-14 flex h-44 w-24 items-center justify-center before:absolute before:inset-y-0 before:-right-5 before:-left-15 before:content-['']">
+                                className="relative -my-14 flex h-44 w-24 items-center justify-center before:absolute before:inset-y-0 before:-right-5 before:left-0 before:content-['']">
                                 <DeleteCircleIcon />
                             </button>
                         )}
