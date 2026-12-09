@@ -22,6 +22,18 @@ const HEX_ALLOWED = new Set([
     'pages/match/ReadInvitationPage.tsx'
 ])
 
+// 글자 묶음 클래스(text-title1-bold, text-caption-medium …)는 main.css 에 손으로 정의한 일반 클래스다.
+// Tailwind 가 만들어 주지 않으므로, 정의 없는 이름(예: text-caption-semibold)을 쓰면 아무 오류 없이
+// 글자 크기·굵기가 빠진 채 그려진다(C-UI5). 쓰는 이름이 모두 main.css 에 있는지 본다.
+const TYPO_CLASS = /\btext-(?:title[12]|body[12]|caption)(?:-[a-z0-9]+)*/g
+const DEFINED_TYPO = new Set(
+    [
+        ...fs
+            .readFileSync(path.join(SRC, 'main.css'), 'utf8')
+            .matchAll(/^\.(text-[a-z0-9-]+)\s*\{/gm)
+    ].map(m => m[1])
+)
+
 const files = (dir: string): string[] =>
     fs.readdirSync(dir, { withFileTypes: true }).flatMap(d => {
         const p = path.join(dir, d.name)
@@ -53,6 +65,17 @@ describe('디자인 토큰 규칙', () => {
                     m => `${rel}: ${m[0]}`
                 )
             )
+        expect(found).toEqual([])
+    })
+
+    it('글자 묶음 클래스는 main.css 에 정의된 이름만 쓴다', () => {
+        // 시험이 빈 목록으로 그냥 통과하지 않게 정의를 읽었는지 먼저 본다
+        expect(DEFINED_TYPO.has('text-caption-medium')).toBe(true)
+        const found = all.flatMap(({ rel, src }) =>
+            [...src.matchAll(TYPO_CLASS)]
+                .filter(m => !DEFINED_TYPO.has(m[0]))
+                .map(m => `${rel}: ${m[0]}`)
+        )
         expect(found).toEqual([])
     })
 })
