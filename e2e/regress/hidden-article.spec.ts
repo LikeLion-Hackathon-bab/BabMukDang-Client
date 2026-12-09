@@ -37,7 +37,7 @@ for (const where of ['', '/edit']) {
             'href',
             `/settings/inquiries/new?appeal=article-${ARTICLE}`
         )
-        await expect(page.getByText('게시물을 찾을 수 없어요')).toHaveCount(0)
+        await expect(page.getByText('밥 인증을 찾을 수 없어요')).toHaveCount(0)
     })
 
     test(`옛 서버 ARTICLE_NOT_FOUND 이고 숨김 알림이 없으면 /post/${ARTICLE}${where} 는 없는 글 안내`, async ({
@@ -45,7 +45,7 @@ for (const where of ['', '/edit']) {
     }) => {
         await serveArticle(page, 'ARTICLE_NOT_FOUND')
         await page.goto(`/post/${ARTICLE}${where}`)
-        await expect(page.getByText(/게시물을 찾을 수 없어요/)).toBeVisible()
+        await expect(page.getByText(/밥 인증을 찾을 수 없어요/)).toBeVisible()
         await expect(notice(page)).toHaveCount(0)
         await expect(
             page.getByRole('link', { name: '이의 제기하기' })

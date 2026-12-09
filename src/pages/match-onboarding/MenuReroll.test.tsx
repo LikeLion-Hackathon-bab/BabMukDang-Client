@@ -1,22 +1,13 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createSocketEvents } from '@/test/fakeSocket'
 
 // AI 메뉴 다시 추천받기(C-RM3)
-type Handler = (...args: unknown[]) => void
-const handlers = new Map<string, Handler[]>()
-const fire = (event: string, ...args: unknown[]) => {
-    for (const h of handlers.get(event) ?? []) h(...args)
-}
+const events = createSocketEvents()
+const { handlers, fire } = events
 const socketObj = {
-    on: (e: string, h: Handler) => {
-        handlers.set(e, [...(handlers.get(e) ?? []), h])
-    },
-    off: (e: string, h: Handler) => {
-        handlers.set(
-            e,
-            (handlers.get(e) ?? []).filter(x => x !== h)
-        )
-    },
+    on: events.on,
+    off: events.off,
     emit: vi.fn()
 }
 const rerollMenu = vi.fn()

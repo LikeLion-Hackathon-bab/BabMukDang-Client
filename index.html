@@ -69,11 +69,102 @@
             content="summary_large_image" />
         <title>밥은 먹고 댕기나</title>
         <!-- Pretendard 는 src/main.css 에서 npm 패키지로 함께 배포한다(외부 CDN 의존 없음) -->
-        <!-- <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/reset-css@5.0.2/reset.min.css"> -->
         <!-- 카카오 지도 SDK는 지도 화면에서만 받는다(src/hooks/useKakaoMap.ts loadKakaoMapSdk). -->
     </head>
     <body>
-        <div id="root"></div>
+        <!-- 첫 방문(서비스워커 캐시 전)에 JS 를 받는 동안 흰 화면 대신 로고 한 장을 먼저 그린다(C-PF4).
+             CSS 가 오기 전에도 같게 보이도록 모양은 style 속성으로 둔다. 글자는 그리지 않는다(웹 글꼴을 먼저 받지 않게).
+             React 가 처음 그리면(createRoot.render) #root 안이 통째로 바뀌어 저절로 사라진다. -->
+        <div id="root">
+            <div
+                id="boot-splash"
+                style="
+                    position: fixed;
+                    inset: 0;
+                    display: flex;
+                    align-items: center;
+                    justify-content: center;
+                    background: #ffffff;
+                ">
+                <svg
+                    xmlns="http://www.w3.org/2000/svg"
+                    role="img"
+                    aria-label="밥먹댕을 여는 중"
+                    width="88"
+                    height="88"
+                    fill="none"
+                    viewBox="0 0 125.538 125.538">
+                    <rect
+                        width="125.538"
+                        height="125.538"
+                        fill="#FF6D3B"
+                        rx="22.028" />
+                    <rect
+                        width="5.205"
+                        height="51.546"
+                        x="83.319"
+                        y="16.746"
+                        fill="#2E2E2E"
+                        rx="1.569"
+                        transform="rotate(13.62 83.319 16.746)" />
+                    <rect
+                        width="5.205"
+                        height="51.546"
+                        x="96.038"
+                        y="21.484"
+                        fill="#2E2E2E"
+                        rx="1.569"
+                        transform="rotate(23.11 96.038 21.484)" />
+                    <path
+                        fill="#412B23"
+                        d="M93.995 75.543c0 3.75-.802 7.462-2.36 10.926s-3.843 6.61-6.722 9.262c-2.88 2.651-6.298 4.754-10.06 6.189a33.3 33.3 0 0 1-11.866 2.173c-4.072 0-8.105-.738-11.867-2.173s-7.18-3.538-10.06-6.189-5.163-5.798-6.721-9.262a26.6 26.6 0 0 1-2.36-10.926z" />
+                    <path
+                        fill="url(#boot-logo-a)"
+                        d="M106.096 61.181a36.7 36.7 0 0 1-3.282 15.123c-2.166 4.794-5.342 9.15-9.345 12.82s-8.755 6.58-13.985 8.566a46.5 46.5 0 0 1-16.498 3.008A46.5 46.5 0 0 1 46.49 97.69c-5.23-1.986-9.983-4.897-13.986-8.566s-7.178-8.026-9.345-12.82a36.7 36.7 0 0 1-3.281-15.123h86.219" />
+                    <ellipse
+                        cx="62.986"
+                        cy="61.171"
+                        fill="url(#boot-logo-b)"
+                        rx="43.109"
+                        ry="14.937" />
+                    <path
+                        fill="#fff"
+                        d="M64.202 33.121c6.804 0 12.632 2.673 15.057 6.466q.708.072 1.426.185c7.066 1.133 12.598 5.015 14.094 9.415 5.638 1.632 9.561 5.26 9.561 9.475 0 2.67-1.575 5.104-4.162 6.945-5.904 4.638-20.547 7.921-37.677 7.921-14.152 0-26.606-2.243-33.838-5.636-4.825-1.997-7.987-5.507-7.823-9.374.157-3.716 3.346-6.845 8.009-8.488.685-4.898 6.442-9.554 14.11-10.994 2.371-.445 4.684-.535 6.82-.322 2.713-3.324 8.154-5.593 14.423-5.593" />
+                    <path
+                        stroke="#EBEBEB"
+                        stroke-linecap="round"
+                        stroke-width="2.615"
+                        d="m48.646 54.926 1.728.027m12.395 7.82 1.882.915m8.056-8.864 1.824-1.464m-6.784-10.692 2.332-.18m-21.433 3.578 1.603-1.078M34.523 62.773l2.58.942M88.4 61.05l1.948-1.934" />
+                    <defs>
+                        <linearGradient
+                            id="boot-logo-a"
+                            x1="62.986"
+                            x2="62.986"
+                            y1="82.169"
+                            y2="100.698"
+                            gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#292929" />
+                            <stop
+                                offset="1"
+                                stop-color="#783C27" />
+                        </linearGradient>
+                        <linearGradient
+                            id="boot-logo-b"
+                            x1="106.096"
+                            x2="19.877"
+                            y1="61.171"
+                            y2="61.171"
+                            gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#727272" />
+                            <stop
+                                offset="1"
+                                stop-color="#D8D8D8" />
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </div>
+        </div>
+        <noscript>밥먹댕은 JavaScript 를 켜야 쓸 수 있어요.</noscript>
         <script
             type="module"
             src="/src/main.tsx"></script>
