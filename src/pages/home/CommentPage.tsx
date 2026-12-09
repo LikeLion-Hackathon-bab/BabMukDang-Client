@@ -26,6 +26,7 @@ import { MealSuggestionCard } from '@/components/features/home/post/MealSuggesti
 import { useMyTagRemoval } from '@/components/features/home/post/TagRequestPanel'
 import { useAuthStore } from '@/store'
 import { useConfirm } from '@/components/shared/useConfirm'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 type TreeComment = ReturnType<typeof buildCommentTree>[number]
 export function CommentPage() {
     const { resetHeader, setTitle } = useHeader()
@@ -301,43 +302,12 @@ export function CommentPage() {
             {reportUi}
             {blockUi}
             {confirmDialog}
-            <CommentToast
+            {/* 댓글 입력창이 화면 아래에 있어 아래 토스트 자리는 입력창과 되돌린 글을 가린다. 머리 바로 아래에 띄운다 */}
+            <ActionToast
                 message={toast}
                 onClose={() => setToast(null)}
+                placement="top"
             />
-        </div>
-    )
-}
-
-// 댓글 입력창이 화면 아래에 있어 공용 ActionToast(하단 고정)가 입력창과 되돌린 글을 가린다.
-// 같은 모양으로 헤더 바로 아래에 띄운다.
-function CommentToast({
-    message,
-    onClose
-}: {
-    message: string | null
-    onClose: () => void
-}) {
-    // 부모가 다시 그려져도 타이머가 초기화되지 않게 최신 onClose만 ref로 본다.
-    const closeRef = useRef(onClose)
-    closeRef.current = onClose
-    useEffect(() => {
-        if (!message) return
-        const timer = setTimeout(() => closeRef.current(), 3000)
-        return () => clearTimeout(timer)
-    }, [message])
-    return (
-        <div
-            role="status"
-            aria-live="polite"
-            className={`w-app fixed top-68 left-1/2 z-50 -translate-x-1/2 px-20 transition-opacity duration-300 ${
-                message ? 'opacity-100' : 'pointer-events-none opacity-0'
-            }`}>
-            {message && (
-                <div className="text-14 rounded-12 flex items-center justify-center bg-black/80 px-16 py-21 text-center text-white shadow-lg">
-                    {message}
-                </div>
-            )}
         </div>
     )
 }
