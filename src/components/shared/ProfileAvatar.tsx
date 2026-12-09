@@ -11,12 +11,15 @@ import { cn } from '@/lib/utils'
 export function ProfileAvatar({
     src,
     label,
-    className
+    className,
+    loading
 }: {
     src?: string | null
     /** 읽어 주는 이름. 예) "김민준 프로필 사진". 옆에 이름 글자가 있으면 비운다 */
     label?: string
     className?: string
+    /** 목록처럼 여러 장이면 'lazy'. 비우면 브라우저 기본(바로 받기) */
+    loading?: 'lazy' | 'eager'
 }) {
     const [failedSrc, setFailedSrc] = useState<string | null>(null)
     const show = Boolean(src) && failedSrc !== src
@@ -32,6 +35,7 @@ export function ProfileAvatar({
         <img
             src={src ?? undefined}
             alt={label ?? ''}
+            loading={loading}
             decoding="async"
             onError={() => setFailedSrc(src ?? null)}
             className={cn(

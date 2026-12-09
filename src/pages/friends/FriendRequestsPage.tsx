@@ -90,7 +90,7 @@ function RequestList({ box }: { box: FriendRequestBox }) {
                         : '받은 친구 요청이 없어요.'
                 }
                 action={{
-                    label: '닉네임으로 친구 찾기',
+                    label: '이름으로 친구 찾기',
                     to: '/members/search'
                 }}
             />

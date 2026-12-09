@@ -86,7 +86,7 @@ function AuditLogList() {
                                         {' · '}
                                         <Link
                                             to={`/admin/reports/${log.reportId}`}
-                                            className="text-gray-7 inline-flex min-h-44 items-center underline">
+                                            className="text-gray-7 relative inline-flex min-h-44 items-center underline before:absolute before:-inset-x-4 before:inset-y-0 before:content-['']">
                                             신고 #{log.reportId}
                                         </Link>
                                     </>

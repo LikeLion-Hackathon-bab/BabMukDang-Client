@@ -171,8 +171,8 @@ export function GroupInvitationPage() {
                           : group.status === 'CONFIRMED'
                             ? group.hasMeeting
                                 ? group.meetingCancelled
-                                    ? '정해진 약속이 취소됐어요.'
-                                    : '약속이 정해졌어요.'
+                                    ? '정해진 밥약이 취소됐어요.'
+                                    : '밥약이 정해졌어요.'
                                 : !inRoster
                                   ? '확정됐어요. 수락하지 않아서 이번 대기실에는 들어가지 않아요.'
                                   : `확정됐어요. 수락한 친구 ${accepted}명과 대기실에서 약속을 정해요.`
