@@ -13,7 +13,7 @@ export type NotificationIconName =
 
 const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     POST_TAGGED: { icon: 'people', action: '태그 확인하기' },
-    POST_LIKED: { icon: 'heart', action: '게시글 보기' },
+    POST_LIKED: { icon: 'heart', action: '밥 인증 보기' },
     COMMENT_CREATED: { icon: 'comment', action: '댓글 보기' },
     REPLY_CREATED: { icon: 'comment', action: '답글 보기' },
     ANNOUNCEMENT_JOINED: { icon: 'matching', action: '공고 보기' },
@@ -44,7 +44,7 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     FRIEND_REQUEST_ACCEPTED: { icon: 'people', action: '친구 프로필 보기' },
     // 운영자가 내 글·댓글을 숨김·복구(E-05). 숨김은 이의 제기 문의로, 복구는 글로 간다
     CONTENT_HIDDEN: { icon: 'comment', action: '이의 제기하기' },
-    CONTENT_RESTORED: { icon: 'comment', action: '게시글 보기' }
+    CONTENT_RESTORED: { icon: 'comment', action: '밥 인증 보기' }
 }
 
 const DEFAULT_KIND = {

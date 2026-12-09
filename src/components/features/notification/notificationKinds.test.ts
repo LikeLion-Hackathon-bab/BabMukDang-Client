@@ -35,7 +35,7 @@ describe('notificationKind (F25)', () => {
     })
     it('운영 조치 알림은 이의 제기·게시글로 안내한다(E-05)', () => {
         expect(notificationKind('CONTENT_HIDDEN').action).toBe('이의 제기하기')
-        expect(notificationKind('CONTENT_RESTORED').action).toBe('게시글 보기')
+        expect(notificationKind('CONTENT_RESTORED').action).toBe('밥 인증 보기')
         expect(
             isInternalPath(
                 '/settings/inquiries/new?appeal=article-8',
