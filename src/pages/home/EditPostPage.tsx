@@ -10,6 +10,10 @@ import { LoadError } from '@/components/shared/LoadState'
 import { useBottomNav, useHeader, useKakaoMap } from '@/hooks'
 import { toMealTimeLabel } from '@/constants/post'
 import { apiErrorOf } from '@/lib/serverCopy'
+import {
+    HiddenArticleNotice,
+    useIsMyHiddenArticle
+} from '@/components/features/home/post/HiddenArticleNotice'
 import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
 import { createLatestGuard } from '@/lib/latestRequest'
 import type { ResolvedPlace } from '@/lib/placeRef'
@@ -75,7 +79,10 @@ export function EditPostPage() {
         error: tagsError,
         refetch: refetchTags
     } = useArticleTags(articleId)
+    const myHidden = useIsMyHiddenArticle(error, articleId)
 
+    // 운영자가 숨긴 내 글이면 고치기 화면에서도 글 화면과 같은 안내를 보인다(C-UX2b)
+    if (myHidden) return <HiddenArticleNotice articleId={articleId} />
     if (isLoading || tagsLoading)
         return (
             <p
