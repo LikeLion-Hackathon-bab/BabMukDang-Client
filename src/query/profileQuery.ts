@@ -22,10 +22,12 @@ export const useGetMyProfile = () => {
     })
 }
 
-export const useGetMyProfileDetail = () => {
+// 고치기 화면은 staleTime 0 으로 부른다. 들어올 때 늘 새 버전을 받아야 다른 기기 저장과 부딪히지 않는다(C-SP3)
+export const useGetMyProfileDetail = (options: { staleTime?: number } = {}) => {
     return useQuery({
         queryKey: ['myProfileDetail'],
-        queryFn: () => getMyProfileDetail()
+        queryFn: () => getMyProfileDetail(),
+        ...options
     })
 }
 

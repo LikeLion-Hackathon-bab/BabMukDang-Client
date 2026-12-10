@@ -58,13 +58,14 @@ const marketingOf = (status: AgreementStatus | undefined) =>
     status?.items?.find(item => item.type === 'MARKETING') ?? null
 
 // 광고 동의는 약관 화면과 같은 캐시(MY_AGREEMENTS_KEY)에서 MARKETING 항목만 골라 쓴다.
-// 이 화면은 staleTime 기본값(0)이라 들어올 때마다 새로 받는다. 약관 화면은 Infinity 그대로.
+// 이 화면은 staleTime 0 이라 들어올 때마다 새로 받는다(전역 기본값 30초와 다름, C-SP3). 약관 화면은 Infinity 그대로.
 // 약관 동의 API가 없는 서버(404)면 광고 항목을 숨긴다. 다시 묻지 않는다.
 export const useMarketingAgreement = () =>
     useQuery({
         queryKey: MY_AGREEMENTS_KEY,
         queryFn: getMyAgreements,
         select: marketingOf,
+        staleTime: 0,
         retry: false
     })
 
