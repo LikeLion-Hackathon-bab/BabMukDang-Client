@@ -220,18 +220,44 @@ export const useLikeArticle = (
     return { mutate, isPending, error }
 }
 
+// 보낸 댓글(글·답글 대상·내용)마다 작성 키를 기억한다(C-SP6).
+// 서버가 댓글을 저장했는데 응답만 끊기면 화면은 실패로 보고 입력칸에 글이 남는다. 다시 누르면 예전에는
+// 같은 댓글이 하나 더 생기고 글쓴이에게 알림도 두 번 갔다. 같은 키로 다시 보내면 서버가 처음 댓글을 돌려준다.
+// 글쓰기 작성 키와 같게, 서버가 받았는지 모를 때(keepForRetry)만 남기고 성공이나 4xx 면 버린다.
+const commentAttempts = new Map<string, string>()
+const commentSignature = (articleId: number, comment: CommentPostRequest) =>
+    JSON.stringify([
+        articleId,
+        comment.parentCommentId ?? null,
+        comment.content
+    ])
+
 export const useCommentArticle = (
     onSuccess: () => void,
     onError: (e: Error) => void
 ) => {
     const { mutate, isPending, error } = useMutation({
-        mutationFn: ({
+        mutationFn: async ({
             articleId,
             comment
         }: {
             articleId: number
             comment: CommentPostRequest
-        }) => postArticleComment(articleId, comment),
+        }) => {
+            const sig = commentSignature(articleId, comment)
+            let key = commentAttempts.get(sig)
+            if (!key) {
+                key = newIdempotencyKey()
+                commentAttempts.set(sig, key)
+            }
+            try {
+                await postArticleComment(articleId, comment, key)
+            } catch (e) {
+                if (!keepForRetry(e)) commentAttempts.delete(sig)
+                throw e
+            }
+            commentAttempts.delete(sig)
+        },
         onSuccess,
         onError
     })

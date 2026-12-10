@@ -68,13 +68,18 @@ export const likeArticle = async (
     return res.data
 }
 
+// 같은 Idempotency-Key 로 다시 보내면 서버가 처음 만든 댓글을 돌려준다(응답이 끊겨 다시 눌러도 1건, C-SP6)
 export const postArticleComment = async (
     articleId: number,
-    data: CommentPostRequest
+    data: CommentPostRequest,
+    idempotencyKey?: string
 ): Promise<void> => {
     const res = await client.post(
         `${import.meta.env.VITE_BASE_API_URL}/articles/${articleId}/comments`,
-        data
+        data,
+        idempotencyKey
+            ? { headers: { 'Idempotency-Key': idempotencyKey } }
+            : undefined
     )
     return res.data as void
 }
