@@ -11,6 +11,7 @@ import { loadMenuCategories, type MenuCategory } from '@/lib/menuCategories'
 import { withEuro } from '@/lib/koreanParticle'
 import { ThumbImg } from '@/components/features/onboarding/ThumbImg'
 import { MenuSearchPanel } from './MenuSearchPanel'
+import { MealExtrasSection } from './MealExtrasSection'
 
 // 글을 막 올리면 인식 대기 행이 생기기 전일 수 있다(204). 한 번만 다시 묻는다.
 export const MEAL_SUGGESTION_RETRY_MS = 3000
@@ -35,6 +36,16 @@ export const MEAL_SUGGESTION_HIDDEN_COPY =
     '운영정책에 따라 숨겨진 글이라 메뉴를 바꿀 수 없어요.'
 
 const MAX_CANDIDATES = 3
+
+/** 대표 메뉴 이름과 같이 먹은 메뉴 수. 예) '짜장면 외 2개' */
+export function mealLabelWithExtras(data: {
+    current: MealSuggestion['current']
+    extras?: MealSuggestion['extras']
+}): string {
+    const label = data.current?.label ?? ''
+    const more = data.extras?.length ?? 0
+    return more > 0 ? `${label} 외 ${more}개` : label
+}
 
 type Pick = { code: string | null; label: string | null; customName?: string }
 
@@ -202,32 +213,52 @@ export function MealSuggestionCard({
 
     const settled = data === null || data.status !== 'PENDING'
     if (settled && !editing) {
+        const confirmed = data?.status === 'CONFIRMED' && data.current
+        // 같이 먹은 메뉴는 대표가 정해진 글에서만, 그 필드를 주는 새 서버일 때만 보인다
+        const showExtras =
+            confirmed &&
+            (data.extras !== undefined || data.extraCandidates !== undefined)
         const summary =
             data === null
                 ? '이 글의 메뉴를 아직 기록하지 않았어요'
-                : data.status === 'CONFIRMED' && data.current
-                  ? `기록한 메뉴: ${data.current.label}`
+                : confirmed
+                  ? `기록한 메뉴: ${mealLabelWithExtras(data)}`
                   : '메뉴를 기록하지 않았어요'
         return (
             <section
                 aria-labelledby={titleId}
-                className="shadow-drop-1 rounded-12 flex items-center justify-between gap-12 bg-white px-16 py-8">
-                <h2
-                    id={titleId}
-                    className="text-body2-medium text-gray-7 min-w-0 break-keep">
-                    {summary}
-                </h2>
-                <button
-                    ref={summaryButtonRef}
-                    type="button"
-                    onClick={() => {
-                        setEditing(true)
-                        // 후보가 없으면 바로 찾기 칸을 연다
-                        setSearching(candidates.length === 0)
-                    }}
-                    className="text-body2-semibold text-primary-800 min-h-44 shrink-0 px-8">
-                    {data?.status === 'CONFIRMED' ? '바꾸기' : '메뉴 고르기'}
-                </button>
+                className="shadow-drop-1 rounded-12 flex flex-col bg-white px-16 py-8">
+                <div className="flex items-center justify-between gap-12">
+                    <h2
+                        id={titleId}
+                        className="text-body2-medium text-gray-7 min-w-0 break-keep">
+                        {summary}
+                    </h2>
+                    <button
+                        ref={summaryButtonRef}
+                        type="button"
+                        onClick={() => {
+                            setEditing(true)
+                            // 후보가 없으면 바로 찾기 칸을 연다
+                            setSearching(candidates.length === 0)
+                        }}
+                        className="text-body2-semibold text-primary-800 min-h-44 shrink-0 px-8">
+                        {data?.status === 'CONFIRMED'
+                            ? '바꾸기'
+                            : '메뉴 고르기'}
+                    </button>
+                </div>
+                {showExtras && (
+                    <MealExtrasSection
+                        articleId={articleId}
+                        data={data}
+                        copy={{
+                            conflict: MEAL_SUGGESTION_CONFLICT_COPY,
+                            hidden: MEAL_SUGGESTION_HIDDEN_COPY
+                        }}
+                        onError={onError}
+                    />
+                )}
             </section>
         )
     }
@@ -335,6 +366,21 @@ export function MealSuggestionCard({
                     })}
                 </div>
             )}
+            {/* 자동 저장된 대표가 있으면 "맞나요?" 아래에서도 같이 먹은 메뉴를 고를 수 있다 */}
+            {data?.current &&
+                !editing &&
+                (data.extras !== undefined ||
+                    data.extraCandidates !== undefined) && (
+                    <MealExtrasSection
+                        articleId={articleId}
+                        data={data}
+                        copy={{
+                            conflict: MEAL_SUGGESTION_CONFLICT_COPY,
+                            hidden: MEAL_SUGGESTION_HIDDEN_COPY
+                        }}
+                        onError={onError}
+                    />
+                )}
             {showSearch ? (
                 <MenuSearchPanel
                     disabled={choose.isPending}

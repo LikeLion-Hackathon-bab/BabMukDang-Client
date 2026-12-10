@@ -23,6 +23,22 @@ export interface MealSuggestionCandidate {
     confidence: number
 }
 
+// 같이 먹은 메뉴의 종류. 서버가 메뉴 목록으로 정한다(MAIN = 한 끼 식사, SIDE = 반찬·곁들이)
+export type MealExtraKind = 'MAIN' | 'SIDE'
+
+export interface MealExtra {
+    code: string
+    label: string
+    kind: MealExtraKind
+}
+
+export interface MealExtraCandidate extends MealExtra {
+    confidence: number
+}
+
+// 같이 먹은 메뉴는 한 글에 이만큼까지 기록한다(서버도 같은 수로 막는다)
+export const MEAL_EXTRAS_MAX = 5
+
 export interface MealSuggestion {
     status: MealSuggestionStatus
     analysis: MealAnalysisStatus
@@ -30,6 +46,38 @@ export interface MealSuggestion {
     revision: number | null
     current: { code: string; label: string } | null
     candidates: MealSuggestionCandidate[]
+    // 같이 먹은 메뉴(저장된 것)와 사진에서 더 찾은 후보. 대표와 같은 코드는 서버가 뺀다.
+    // 예전 서버는 이 둘을 주지 않는다(undefined). 그때는 화면에서 영역을 숨긴다.
+    extras?: MealExtra[]
+    extraCandidates?: MealExtraCandidate[]
+}
+
+const kindOf = (value: unknown): MealExtraKind =>
+    value === 'MAIN' ? 'MAIN' : 'SIDE'
+
+// 배열이 아니면 undefined(예전 서버). 모양이 틀린 항목은 버리고, 같은 코드는 한 번만 둔다
+function parseExtras(value: unknown): MealExtraCandidate[] | undefined {
+    if (!Array.isArray(value)) return undefined
+    const seen = new Set<string>()
+    const list: MealExtraCandidate[] = []
+    for (const item of value as Record<string, unknown>[]) {
+        if (
+            !item ||
+            typeof item.code !== 'string' ||
+            typeof item.label !== 'string' ||
+            seen.has(item.code)
+        )
+            continue
+        seen.add(item.code)
+        list.push({
+            code: item.code,
+            label: item.label,
+            kind: kindOf(item.kind),
+            confidence:
+                typeof item.confidence === 'number' ? item.confidence : 0
+        })
+    }
+    return list
 }
 
 // 글 상세·댓글처럼 article 컨트롤러는 본문을 그대로 준다. 회원 쪽 응답처럼
@@ -64,13 +112,24 @@ export function parseMealSuggestion(body: unknown): MealSuggestion | null {
         typeof raw.revision === 'number' && Number.isInteger(raw.revision)
             ? raw.revision
             : null
-    return {
+    const parsed: MealSuggestion = {
         status,
         analysis,
         revision,
         current: current && typeof current.label === 'string' ? current : null,
         candidates
     }
+    const extras = parseExtras(raw.extras)
+    const extraCandidates = parseExtras(raw.extraCandidates)
+    // 대표와 같은 코드는 같이 먹은 메뉴로 보이지 않는다(서버가 빼지만 한 번 더 거른다)
+    const notMain = (e: MealExtra) => e.code !== parsed.current?.code
+    if (extras)
+        parsed.extras = extras
+            .filter(notMain)
+            .map(({ code, label, kind }) => ({ code, label, kind }))
+    if (extraCandidates)
+        parsed.extraCandidates = extraCandidates.filter(notMain)
+    return parsed
 }
 
 const urlOf = (articleId: number) =>
@@ -98,5 +157,19 @@ export const putMealSuggestion = async (
     const base = customName ? { code: null, customName } : { code }
     const body = typeof revision === 'number' ? { ...base, revision } : base
     const res = await client.put(urlOf(articleId), body)
+    return parseMealSuggestion(res.data)
+}
+
+/**
+ * 같이 먹은 메뉴를 통째로 바꾼다(PUT .../meal-suggestion/extras). 최대 MEAL_EXTRAS_MAX개.
+ * 대표 메뉴가 없으면 409, 대표와 같은 코드·없는 코드는 400. revision 이 다르면 409.
+ */
+export const putMealExtras = async (
+    articleId: number,
+    codes: string[],
+    revision?: number | null
+): Promise<MealSuggestion | null> => {
+    const body = typeof revision === 'number' ? { codes, revision } : { codes }
+    const res = await client.put(`${urlOf(articleId)}/extras`, body)
     return parseMealSuggestion(res.data)
 }
