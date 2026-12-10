@@ -6,6 +6,7 @@ import { KakaoMap, LocationCadidateItem, SearchInput } from '@/components'
 import { useKakaoMap, useResolvedPlaces } from '@/hooks'
 import {
     isPoint,
+    PLACE_SEARCH_RADIUS_M,
     refFromDoc,
     roundedPoint,
     type PlaceRef
@@ -213,7 +214,10 @@ export function LocationSelectionPage() {
                 : '지도 가운데에서 가까운 순'
         // 거리순으로 받으면 주소에 걸린 가까운 곳이 목록을 채워 찾는 이름이 빠진다(C-PS1).
         // 정확도순으로 받고 nameMatchesFirst 가 이름 맞는 곳 먼저, 그 안은 가까운 순으로 늘어놓는다.
-        const options = base ? { location: base } : undefined
+        // 반경을 둬서 흔한 검색어(국밥 등)가 먼 곳을 보이지 않게 한다(C-PS2)
+        const options = base
+            ? { location: base, radius: PLACE_SEARCH_RADIUS_M }
+            : undefined
         createPlaces()?.keywordSearch(
             query,
             (data: PlaceResult[], status: string) => {
