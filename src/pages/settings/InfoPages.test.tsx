@@ -101,9 +101,12 @@ describe('공지사항', () => {
         expect(body.textContent).toContain('친구와 즉흥적으로 밥 약속')
     })
 
-    it('첫 공지는 서비스 소개이고 날짜 형식이 맞다', () => {
-        expect(NOTICES[0].title).toContain('소개')
+    it('서비스 소개 공지가 있고, 날짜 형식이 맞고, 최신이 위에 있다', () => {
+        expect(NOTICES.some(n => n.title.includes('소개'))).toBe(true)
         for (const n of NOTICES) expect(n.date).toMatch(/^\d{4}-\d{2}-\d{2}$/)
+        const dates = NOTICES.map(n => n.date)
+        expect(dates).toEqual([...dates].sort().reverse())
+        expect(new Set(NOTICES.map(n => n.id)).size).toBe(NOTICES.length)
     })
 })
 
