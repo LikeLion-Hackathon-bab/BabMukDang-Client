@@ -117,31 +117,27 @@ test('미리 받기가 401 이면 앱이 갱신하고 다시 받아 그린다', 
 })
 
 // 첫 카드 사진(LCP)을 피드 미리 받기 직후에 preload 한다(C-SP1). img 와 같은 요청이라 사진은 한 번만 받는다.
-const PIXEL = Buffer.from(
-    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
-    'base64'
-)
-
 test('첫 카드 사진을 미리 받고, 카드가 그려져도 다시 받지 않는다', async ({
     context,
-    page
+    page,
+    baseURL
 }) => {
     const token = jwt('1', 3600)
+    // 사진은 dev 서버의 정적 파일을 쓴다. route 로 가로채면 브라우저 버전에 따라 캐시를 안 써서
+    // preload 와 img 가 따로 받는 것처럼 보인다. 가로채지 않고 실제 요청 수만 센다.
+    const photoUrl = `${baseURL}/og-image.png?feed=501`
+    const photoFeed = {
+        ...feed,
+        content: [{ ...feed.content[0], imageUrl: photoUrl }]
+    }
     const photoCalls: string[] = []
+    page.on('request', req => {
+        if (req.url() === photoUrl) photoCalls.push(req.url())
+    })
     await mockBackend(context, (route, { path }) => {
         if (path === '/api/v1/preferences/me/meta')
             return json(route, onboarded)
-        if (path === '/api/v1/articles/home') return json(route, feed)
-    })
-    // mockBackend 가 cdn 을 막으므로 그 뒤에 둔다(나중에 건 route 가 먼저)
-    await context.route(/^http:\/\/cdn\.regress\.test\/uploads\//, route => {
-        photoCalls.push(route.request().url())
-        return route.fulfill({
-            status: 200,
-            contentType: 'image/png',
-            headers: { 'cache-control': 'max-age=86400' },
-            body: PIXEL
-        })
+        if (path === '/api/v1/articles/home') return json(route, photoFeed)
     })
     await signInWith(context, token)
     await page.goto('/')
@@ -152,10 +148,10 @@ test('첫 카드 사진을 미리 받고, 카드가 그려져도 다시 받지 �
         .toBe(true)
     const preload = page.locator('link[rel="preload"][as="image"]')
     await expect(preload).toHaveCount(1)
-    await expect(preload).toHaveAttribute('href', feed.content[0].imageUrl)
+    await expect(preload).toHaveAttribute('href', photoUrl)
     await expect(preload).toHaveAttribute('fetchpriority', 'high')
     await page.waitForTimeout(500)
-    expect(photoCalls).toEqual([feed.content[0].imageUrl])
+    expect(photoCalls).toEqual([photoUrl])
 })
 
 test('홈이 아니면 사진을 미리 받지 않는다', async ({ context, page }) => {
