@@ -19,7 +19,10 @@ import {
 } from '@/components/features/matching/invitation/invitationStatus'
 
 const HANDLED_MESSAGE = '이미 처리됐거나 취소된 초대장이에요.'
-const NOT_FOUND_MESSAGE = '없는 초대장이에요.'
+const NOT_FOUND_MESSAGE = '초대장을 찾을 수 없어요.'
+// 왜 없는지와 다음 할 일을 함께 알린다(C-UX4). 취소·만료된 초대장은 상태와 함께 와서
+// 여기 오지 않는다. 404·403 은 내가 보내거나 받은 초대장이 아니거나 없는 번호일 때다
+const NOT_FOUND_HINT = '나에게 온 초대장이 아니거나 주소가 잘못됐을 수 있어요.'
 // 초대를 받은 뒤 친구를 끊은 경우. 수락은 안 되고 거절만 된다(TimeToEat#324)
 const NO_LONGER_FRIEND_MESSAGE =
     '친구가 아니어서 이 초대를 수락할 수 없어요. 거절만 할 수 있어요.'
@@ -135,6 +138,9 @@ export function ReadInvitationPage() {
             {!isLoading && notFound && (
                 <div className="flex flex-col items-center gap-8">
                     <p role="alert">{NOT_FOUND_MESSAGE}</p>
+                    <p className="text-body2-medium text-gray-6 px-20 text-center break-keep">
+                        {NOT_FOUND_HINT}
+                    </p>
                     <Link
                         to="/matching?tab=invitation"
                         className="text-body2-semibold min-h-44 underline">
@@ -183,12 +189,15 @@ export function ReadInvitationPage() {
                     </Link>
                 </div>
             )}
-            <InvitationCard
-                Graphic={<CardBobGraphic />}
-                editText={invitation?.message ?? ''}
-                bgColor="bg-gradient-to-b to-[#FF5E27] from-[#FFA484]"
-                from={invitation?.inviterName ?? ''}
-            />
+            {/* 불러오는 중이거나 없는 초대장이면 빈 카드("from.")를 그리지 않는다(C-UX4) */}
+            {invitation && (
+                <InvitationCard
+                    Graphic={<CardBobGraphic />}
+                    editText={invitation.message ?? ''}
+                    bgColor="bg-gradient-to-b to-[#FF5E27] from-[#FFA484]"
+                    from={invitation.inviterName ?? ''}
+                />
+            )}
             {groupPath && open && !closedText && (
                 <p className="text-caption-medium text-gray-6 text-center break-keep">
                     여러 친구에게 함께 보낸 그룹 초대예요. 보낸 친구가 확정하면

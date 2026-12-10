@@ -55,6 +55,12 @@ describe('고치기 오류 문구', () => {
         expect(editErrorCopy(apiError(403, 'NO_PERMISSION'))).toBe(
             '내가 올린 글만 고칠 수 있어요.'
         )
+        expect(editErrorCopy(apiError(404, 'ARTICLE_HIDDEN'))).toBe(
+            '운영정책에 따라 숨겨진 글이라 고칠 수 없어요.'
+        )
+        expect(editErrorCopy(apiError(404, 'ARTICLE_NOT_FOUND'))).toBe(
+            '글을 찾을 수 없어요. 삭제됐을 수 있어요.'
+        )
         expect(editErrorCopy(apiError(500, 'X'))).toBe(
             '고친 내용을 저장하지 못했어요. 다시 시도해 주세요.'
         )

@@ -10,7 +10,7 @@ import { HomePage } from '@/pages/navigation/HomePage'
 import { StartRegisterPage } from '@/pages/register/StartRegisterPage'
 import { Layout, RegisterLayout } from '@/components'
 import { register } from '@/lib/serviceWorkerRegistration'
-import { lazy, Suspense, useEffect } from 'react'
+import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { lazyPage } from '@/lib/lazyPage'
 import { isRegisterPath } from '@/lib/onboardingGuard'
 import { EmptyState } from '@/components/shared/EmptyState'
@@ -247,30 +247,43 @@ const RecommendHistoryPage = lazyPage(
 )
 
 // 테스트 페이지는 개발 서버에서만 라우팅하고 운영 번들에는 넣지 않는다.
-const GPSPage = import.meta.env.DEV
-    ? lazy(() =>
-          import('@/pages/test/GPSPage').then(m => ({ default: m.GPSPage }))
-      )
-    : null
-const NotificationPage = import.meta.env.DEV
-    ? lazy(() =>
-          import('@/pages/test/NotificationPage').then(m => ({
-              default: m.NotificationPage
-          }))
-      )
-    : null
-const PushNotificationPage = import.meta.env.DEV
-    ? lazy(() =>
-          import('@/pages/test/PushNotificationPage').then(m => ({
-              default: m.PushNotificationPage
-          }))
-      )
-    : null
-const TestPage = import.meta.env.DEV
-    ? lazy(() =>
-          import('@/pages/test/TestPage').then(m => ({ default: m.TestPage }))
-      )
-    : null
+// 운영 빌드에서는 import.meta.env.DEV 가 false 로 바뀌어 아래 import() 가 통째로 빠진다.
+const DEV_ROUTES: PageRoute[] = import.meta.env.DEV
+    ? [
+          {
+              path: '/gps',
+              Page: lazy(() =>
+                  import('@/pages/test/GPSPage').then(m => ({
+                      default: m.GPSPage
+                  }))
+              )
+          },
+          {
+              path: '/notifications',
+              Page: lazy(() =>
+                  import('@/pages/test/NotificationPage').then(m => ({
+                      default: m.NotificationPage
+                  }))
+              )
+          },
+          {
+              path: '/push',
+              Page: lazy(() =>
+                  import('@/pages/test/PushNotificationPage').then(m => ({
+                      default: m.PushNotificationPage
+                  }))
+              )
+          },
+          {
+              path: '/test',
+              Page: lazy(() =>
+                  import('@/pages/test/TestPage').then(m => ({
+                      default: m.TestPage
+                  }))
+              )
+          }
+      ]
+    : []
 
 function NotFoundPage() {
     // 공통 빈 화면 모양(DS-20). 밑줄 글자 대신 버튼으로 홈에 간다
@@ -328,6 +341,111 @@ function preloadTabPagesWhenIdle() {
     }
 }
 
+// 주소 표. 주소와 화면 하나씩만 적는다. 그리는 방법은 아래 AppRoutes 한 곳에서 정한다.
+type PageRoute = { path: string; Page: ComponentType }
+
+// 하단 내비가 있는 기본 틀(Layout) 안의 화면
+const LAYOUT_ROUTES: PageRoute[] = [
+    // 네비게이션 페이지
+    { path: '/', Page: HomePage },
+    { path: '/profile', Page: ProfilePage },
+    { path: '/meeting', Page: MeetingPage },
+    { path: '/matching', Page: MatchingPage },
+
+    // 홈 페이지
+    { path: '/search-restaurant', Page: SearchRestaurantPage },
+    { path: '/noti', Page: NotiStoragePage },
+    { path: '/recommend', Page: MenuRecommendPage },
+    { path: '/recommend/menus', Page: MenuPickPage },
+    { path: '/recommend/places', Page: NearbyPlacesPage },
+    { path: '/recommend/history', Page: RecommendHistoryPage },
+    { path: '/upload', Page: UploadPage },
+    { path: '/post/:postId', Page: CommentPage },
+    { path: '/post/:postId/edit', Page: EditPostPage },
+
+    // 매치 페이지
+    { path: '/send-invitation/:userId', Page: SendInvitationPage },
+    { path: '/read-invitation/:invitationId', Page: ReadInvitationPage },
+    { path: '/invitation-group/:groupId', Page: GroupInvitationPage },
+    { path: '/send-group-invitation', Page: SendInvitationPage },
+
+    // 프로필 페이지
+    { path: '/coupon', Page: CouponStoragePage },
+    // 가맹점 직원: 손님 쿠폰 사용 코드 확인·승인
+    { path: '/merchant', Page: MerchantPage },
+    { path: '/settings/notifications', Page: NotificationSettingsPage },
+    { path: '/profile-edit', Page: ProfileEditPage },
+    { path: '/bob-check-history', Page: BobCheckHistoryPage },
+    { path: '/my-stats', Page: MyStatsPage },
+    { path: '/credits/menu-photos', Page: MenuPhotoCreditsPage },
+    { path: '/challenge', Page: ChallengePage },
+    { path: '/terms', Page: TermsPage },
+    { path: '/terms/:type', Page: TermsDetailPage },
+    { path: '/settings', Page: SettingsPage },
+    { path: '/settings/blocks', Page: BlockedMembersPage },
+    { path: '/settings/reports', Page: MyReportsPage },
+
+    // 관리자 페이지: 관리자가 아니면(403) 안내만 보인다
+    { path: '/admin/reports', Page: AdminReportsPage },
+    { path: '/admin/reports/:reportId', Page: AdminReportDetailPage },
+    { path: '/admin/audit-logs', Page: AdminAuditLogsPage },
+    { path: '/settings/withdraw', Page: WithdrawPage },
+    { path: '/settings/notices', Page: NoticesPage },
+    { path: '/settings/version', Page: VersionPage },
+    { path: '/settings/inquiries/new', Page: InquiryFormPage },
+    { path: '/settings/inquiries', Page: InquiryListPage },
+    { path: '/settings/inquiries/:id', Page: InquiryDetailPage },
+    { path: '/settings/data-export', Page: DataExportPage },
+    { path: '/friend-profile', Page: FriendProfilePage },
+
+    // 친구 찾기·친구 요청
+    { path: '/members/search', Page: MemberSearchPage },
+    { path: '/friends/requests', Page: FriendRequestsPage }
+]
+
+// 회원가입 온보딩 페이지(RegisterLayout)
+const REGISTER_ROUTES: PageRoute[] = [
+    { path: '/allergic-menu', Page: AllergicMenuPage },
+    { path: '/prefer-menu', Page: PreferMenuPage },
+    { path: '/onboarding/terms', Page: TermsAgreePage },
+    { path: '/onboarding', Page: MakeProfilePage },
+    { path: '/login', Page: StartRegisterPage },
+    { path: '/finish-register', Page: FinishRegisterPage },
+    { path: '/invite', Page: InvitePage }
+]
+
+// 매칭 대기실 단계(OnboardingLayout). 단계마다 방 번호 없는 주소(자동 참가)와 있는 주소 두 개를 만든다.
+const ONBOARDING_STAGE_PAGES: [stage: string, Page: ComponentType][] = [
+    ['waiting', WaitingPage],
+    ['location', LocationSelectionPage],
+    ['menu', MenuPage],
+    ['restaurant', RestaurantPage],
+    ['exclude-menu', MenuExcludePage],
+    ['location-vote', LocationVotePage],
+    ['finish', FinishPage],
+    ['time', TimePage],
+    ['date', DatePage]
+]
+const ONBOARDING_ROUTES: PageRoute[] = [
+    ...ONBOARDING_STAGE_PAGES.map(([stage, Page]) => ({
+        path: `/:matchType/${stage}`,
+        Page
+    })),
+    ...ONBOARDING_STAGE_PAGES.map(([stage, Page]) => ({
+        path: `/:matchType/${stage}/:roomId`,
+        Page
+    }))
+]
+
+const renderRoutes = (routes: PageRoute[]) =>
+    routes.map(({ path, Page }) => (
+        <Route
+            key={path}
+            path={path}
+            element={<Page />}
+        />
+    ))
+
 // 데이터 라우터로 감싼다(DS-16). 기존 <Routes> 표는 그대로 두고, 작성 중 나가기 확인(useBlocker)을
 // 쓰려면 createBrowserRouter 가 필요하다. 모든 주소를 이 한 경로가 받아 아래 표로 넘긴다.
 function AppRoutes() {
@@ -335,341 +453,25 @@ function AppRoutes() {
         <Suspense fallback={null}>
             <Routes>
                 <Route element={<Layout />}>
-                    {/* 네비게이션 페이지 */}
-                    <Route
-                        path="/"
-                        element={<HomePage />}
-                    />
-                    <Route
-                        path="/profile"
-                        element={<ProfilePage />}
-                    />
-                    <Route
-                        path="/meeting"
-                        element={<MeetingPage />}
-                    />
-                    <Route
-                        path="/matching"
-                        element={<MatchingPage />}
-                    />
-
-                    {/* 홈 페이지 */}
-                    <Route
-                        path="/search-restaurant"
-                        element={<SearchRestaurantPage />}
-                    />
-                    <Route
-                        path="/noti"
-                        element={<NotiStoragePage />}
-                    />
-                    <Route
-                        path="/recommend"
-                        element={<MenuRecommendPage />}
-                    />
-                    <Route
-                        path="/recommend/menus"
-                        element={<MenuPickPage />}
-                    />
-                    <Route
-                        path="/recommend/places"
-                        element={<NearbyPlacesPage />}
-                    />
-                    <Route
-                        path="/recommend/history"
-                        element={<RecommendHistoryPage />}
-                    />
-                    <Route
-                        path="/upload"
-                        element={<UploadPage />}
-                    />
-                    <Route
-                        path="/post/:postId"
-                        element={<CommentPage />}
-                    />
-                    <Route
-                        path="/post/:postId/edit"
-                        element={<EditPostPage />}
-                    />
-
-                    {/* 매치 페이지 */}
-                    <Route
-                        path="/send-invitation/:userId"
-                        element={<SendInvitationPage />}
-                    />
-                    <Route
-                        path="/read-invitation/:invitationId"
-                        element={<ReadInvitationPage />}
-                    />
-                    <Route
-                        path="/invitation-group/:groupId"
-                        element={<GroupInvitationPage />}
-                    />
-                    <Route
-                        path="/send-group-invitation"
-                        element={<SendInvitationPage />}
-                    />
-
-                    {/* 프로필 페이지 */}
-                    <Route
-                        path="/coupon"
-                        element={<CouponStoragePage />}
-                    />
-                    {/* 가맹점 직원: 손님 쿠폰 사용 코드 확인·승인 */}
-                    <Route
-                        path="/merchant"
-                        element={<MerchantPage />}
-                    />
-                    <Route
-                        path="/settings/notifications"
-                        element={<NotificationSettingsPage />}
-                    />
-                    <Route
-                        path="/profile-edit"
-                        element={<ProfileEditPage />}
-                    />
-                    <Route
-                        path="/bob-check-history"
-                        element={<BobCheckHistoryPage />}
-                    />
-                    <Route
-                        path="/my-stats"
-                        element={<MyStatsPage />}
-                    />
-                    <Route
-                        path="/credits/menu-photos"
-                        element={<MenuPhotoCreditsPage />}
-                    />
-                    <Route
-                        path="/challenge"
-                        element={<ChallengePage />}
-                    />
-                    <Route
-                        path="/terms"
-                        element={<TermsPage />}
-                    />
-                    <Route
-                        path="/terms/:type"
-                        element={<TermsDetailPage />}
-                    />
-                    <Route
-                        path="/settings"
-                        element={<SettingsPage />}
-                    />
-                    <Route
-                        path="/settings/blocks"
-                        element={<BlockedMembersPage />}
-                    />
-                    <Route
-                        path="/settings/reports"
-                        element={<MyReportsPage />}
-                    />
-
-                    {/* 관리자 페이지: 관리자가 아니면(403) 안내만 보인다 */}
-                    <Route
-                        path="/admin/reports"
-                        element={<AdminReportsPage />}
-                    />
-                    <Route
-                        path="/admin/reports/:reportId"
-                        element={<AdminReportDetailPage />}
-                    />
-                    <Route
-                        path="/admin/audit-logs"
-                        element={<AdminAuditLogsPage />}
-                    />
-                    <Route
-                        path="/settings/withdraw"
-                        element={<WithdrawPage />}
-                    />
-                    <Route
-                        path="/settings/notices"
-                        element={<NoticesPage />}
-                    />
-                    <Route
-                        path="/settings/version"
-                        element={<VersionPage />}
-                    />
-                    <Route
-                        path="/settings/inquiries/new"
-                        element={<InquiryFormPage />}
-                    />
-                    <Route
-                        path="/settings/inquiries"
-                        element={<InquiryListPage />}
-                    />
-                    <Route
-                        path="/settings/inquiries/:id"
-                        element={<InquiryDetailPage />}
-                    />
-                    <Route
-                        path="/settings/data-export"
-                        element={<DataExportPage />}
-                    />
-                    <Route
-                        path="/friend-profile"
-                        element={<FriendProfilePage />}
-                    />
-
-                    {/* 친구 찾기·친구 요청 */}
-                    <Route
-                        path="/members/search"
-                        element={<MemberSearchPage />}
-                    />
-                    <Route
-                        path="/friends/requests"
-                        element={<FriendRequestsPage />}
-                    />
-
-                    {/* 회원가입 온보딩 페이지 */}
+                    {renderRoutes(LAYOUT_ROUTES)}
                     <Route element={<RegisterLayout />}>
-                        <Route
-                            path="/allergic-menu"
-                            element={<AllergicMenuPage />}
-                        />
-                        <Route
-                            path="/prefer-menu"
-                            element={<PreferMenuPage />}
-                        />
-                        <Route
-                            path="/onboarding/terms"
-                            element={<TermsAgreePage />}
-                        />
-                        <Route
-                            path="/onboarding"
-                            element={<MakeProfilePage />}
-                        />
-                        <Route
-                            path="/login"
-                            element={<StartRegisterPage />}
-                        />
-                        <Route
-                            path="/finish-register"
-                            element={<FinishRegisterPage />}
-                        />
-                        <Route
-                            path="/invite"
-                            element={<InvitePage />}
-                        />
+                        {renderRoutes(REGISTER_ROUTES)}
                     </Route>
-
-                    {/* 매칭 온보딩 페이지 */}
                     <Route element={<OnboardingLayout />}>
-                        {/* Auto-join routes without explicit roomId */}
-                        <Route
-                            path="/:matchType/waiting"
-                            element={<WaitingPage />}
-                        />
-                        <Route
-                            path="/:matchType/location"
-                            element={<LocationSelectionPage />}
-                        />
-                        <Route
-                            path="/:matchType/menu"
-                            element={<MenuPage />}
-                        />
-                        <Route
-                            path="/:matchType/restaurant"
-                            element={<RestaurantPage />}
-                        />
-                        <Route
-                            path="/:matchType/exclude-menu"
-                            element={<MenuExcludePage />}
-                        />
-                        <Route
-                            path="/:matchType/location-vote"
-                            element={<LocationVotePage />}
-                        />
-                        <Route
-                            path="/:matchType/finish"
-                            element={<FinishPage />}
-                        />
-                        <Route
-                            path="/:matchType/time"
-                            element={<TimePage />}
-                        />
-                        <Route
-                            path="/:matchType/date"
-                            element={<DatePage />}
-                        />
-                        <Route
-                            path="/:matchType/waiting/:roomId"
-                            element={<WaitingPage />}
-                        />
-                        <Route
-                            path="/:matchType/location/:roomId"
-                            element={<LocationSelectionPage />}
-                        />
-                        <Route
-                            path="/:matchType/menu/:roomId"
-                            element={<MenuPage />}
-                        />
-                        <Route
-                            path="/:matchType/restaurant/:roomId"
-                            element={<RestaurantPage />}
-                        />
-                        <Route
-                            path="/:matchType/exclude-menu/:roomId"
-                            element={<MenuExcludePage />}
-                        />
-                        <Route
-                            path="/:matchType/location-vote/:roomId"
-                            element={<LocationVotePage />}
-                        />
-                        <Route
-                            path="/:matchType/finish/:roomId"
-                            element={<FinishPage />}
-                        />
-                        <Route
-                            path="/:matchType/time/:roomId"
-                            element={<TimePage />}
-                        />
-                        <Route
-                            path="/:matchType/date/:roomId"
-                            element={<DatePage />}
-                        />
+                        {renderRoutes(ONBOARDING_ROUTES)}
                     </Route>
-
                     {/* 테스트 페이지: 개발 서버 전용 */}
-                    {import.meta.env.DEV &&
-                        GPSPage &&
-                        NotificationPage &&
-                        PushNotificationPage &&
-                        TestPage && (
-                            <>
-                                <Route
-                                    path="/gps"
-                                    element={
-                                        <Suspense>
-                                            <GPSPage />
-                                        </Suspense>
-                                    }
-                                />
-                                <Route
-                                    path="/notifications"
-                                    element={
-                                        <Suspense>
-                                            <NotificationPage />
-                                        </Suspense>
-                                    }
-                                />
-                                <Route
-                                    path="/push"
-                                    element={
-                                        <Suspense>
-                                            <PushNotificationPage />
-                                        </Suspense>
-                                    }
-                                />
-                                <Route
-                                    path="/test"
-                                    element={
-                                        <Suspense>
-                                            <TestPage />
-                                        </Suspense>
-                                    }
-                                />
-                            </>
-                        )}
+                    {DEV_ROUTES.map(({ path, Page }) => (
+                        <Route
+                            key={path}
+                            path={path}
+                            element={
+                                <Suspense>
+                                    <Page />
+                                </Suspense>
+                            }
+                        />
+                    ))}
                     <Route
                         path="*"
                         element={<NotFoundPage />}

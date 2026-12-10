@@ -101,7 +101,7 @@ export function BottomNavigation({ items }: BottomNavigationProps) {
                                       ? 'true'
                                       : undefined
                             }
-                            className="flex min-h-44 min-w-0 flex-1 flex-col items-center gap-4 rounded-lg text-center break-keep">
+                            className="rounded-10 flex min-h-44 min-w-0 flex-1 flex-col items-center gap-4 text-center break-keep">
                             <item.icon
                                 aria-hidden="true"
                                 className="size-24 min-h-24 min-w-24"

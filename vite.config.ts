@@ -7,6 +7,7 @@ import svgr from 'vite-plugin-svgr'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { firebasePushSettingsFromEnv } from './src/lib/firebaseEnv'
+import { cdnPreconnectTags } from './src/lib/cdnPreconnect'
 
 // 서비스 워커는 import.meta.env 를 못 읽는다. src/firebase-messaging-sw.js 템플릿에
 // VITE_FIREBASE_* 설정과 firebase 버전을 넣어 /firebase-messaging-sw.js 로 내보낸다(빌드: 산출물 파일, 개발: 미들웨어).
@@ -54,6 +55,18 @@ const firebaseMessagingSw = (): Plugin => {
     }
 }
 
+// 첫 사진(LCP)을 받는 CDN 에 미리 연결한다(C-PF6, src/lib/cdnPreconnect.ts). VITE_CDN_URL 이 없으면 넣지 않는다.
+const cdnPreconnect = (): Plugin => {
+    let env: Record<string, unknown> = {}
+    return {
+        name: 'cdn-preconnect',
+        configResolved(config) {
+            env = config.env
+        },
+        transformIndexHtml: () => cdnPreconnectTags(env)
+    }
+}
+
 // 운영 빌드에서 console.log·console.debug 호출을 지운다. 화면 곳곳에 남은 디버그 로그가
 // 프로필·초대 목록·글 본문 같은 사용자 데이터를 브라우저 콘솔에 찍고 있었다. warn·error는 남긴다.
 // 개발 서버와 vitest(serve)에는 적용하지 않는다.
@@ -75,16 +88,36 @@ const buildCommit = (
     ''
 ).slice(0, 7)
 
+// 빌드 커밋은 JS 가 아니라 index.html 의 <meta name="app-commit"> 에 넣는다(C-PF1, src/lib/appVersion.ts 가 읽는다).
+// define 으로 넣으면 import.meta.env 객체를 통째로 쓰는 청크(index·firebase 등)에 커밋이 박히고,
+// 그 청크를 import 하는 청크의 파일 이름까지 연달아 바뀐다. 코드가 같아도 배포마다 청크 100여 개가 새 이름이 되어
+// 장기 캐시(/assets immutable)와 서비스워커 precache 가 매번 다시 받았다. index.html 은 no-cache 라 늘 새로 받는다.
+// 커밋이 바뀌면 index.html 이 바뀌므로 서비스워커도 새로 깔리고 새 버전 안내(Client#243)는 그대로 뜬다.
+const buildCommitMeta = (): Plugin => ({
+    name: 'build-commit-meta',
+    transformIndexHtml: () =>
+        buildCommit
+            ? [
+                  {
+                      tag: 'meta',
+                      attrs: { name: 'app-commit', content: buildCommit },
+                      injectTo: 'head'
+                  }
+              ]
+            : []
+})
+
 export default defineConfig({
     define: {
-        'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
-        'import.meta.env.VITE_APP_COMMIT': JSON.stringify(buildCommit)
+        'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion)
     },
     plugins: [
         dropDebugLogs(),
+        buildCommitMeta(),
         firebaseMessagingSw(),
         react(),
         tailwindcss(),
+        cdnPreconnect(),
         svgr({
             include: '**/*.svg?react',
             svgrOptions: {

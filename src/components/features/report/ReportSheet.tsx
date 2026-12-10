@@ -171,7 +171,7 @@ export function ReportSheet({
                             )
                             setError(null)
                         }}
-                        className="rounded-8 border-gray-2 text-body1-medium placeholder:text-gray-4 resize-none border px-12 py-12"
+                        className="rounded-8 border-gray-2 text-body1-medium placeholder:text-gray-4 resize-none scroll-mb-80 border px-12 py-12"
                     />
                     <span
                         id={countId}
@@ -187,7 +187,9 @@ export function ReportSheet({
                         {error}
                     </p>
                 )}
-                <div className="flex gap-8">
+                {/* 키보드가 떠서 시트가 줄면 시트 안이 스크롤된다. 그때도 보내기 버튼이 보이게 아래에 붙인다.
+                    입력칸은 scroll-mb 로 이 줄 위까지 스크롤된다(C-MB8) */}
+                <div className="sticky bottom-0 -mt-8 flex gap-8 bg-white pt-8">
                     <button
                         type="button"
                         onClick={onClose}

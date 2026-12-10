@@ -23,6 +23,9 @@ import {
 } from '@/lib/pullRefresh'
 import { TAB_RESELECT_EVENT } from '@/components/layout/tabReselect'
 
+// 첫 사진이 이만큼 안 오면 기다리지 않고 나머지 사진도 받는다(망이 멈춘 경우)
+const FIRST_PHOTO_WAIT_MS = 8_000
+
 export function HomePage() {
     const { setLeftElement, hideCenterElement, resetHeader, showRightButton } =
         useHeader()
@@ -39,6 +42,16 @@ export function HomePage() {
         isFetching
     } = useGetHomeArticles()
     // 목록 끝이 화면에 들어오면 다음 10건을 불러온다. 실패하면 자동으로 다시 부르지 않고 버튼을 보여 준다.
+    // 첫 카드 사진을 먼저 받는다(C-PF7). 2번째 이후 카드 사진도 lazy 지만 브라우저가 미리 받는 거리 안이라
+    // 첫 사진과 같이 내려받으며 대역을 나눴다. 느린 4G 에서 첫 사진(LCP)이 몇 초씩 늦었다.
+    // 첫 사진이 오거나(실패 포함) 일정 시간이 지나면 나머지 사진을 받는다.
+    const [firstPhotoDone, setFirstPhotoDone] = useState(false)
+    const settleFirstPhoto = useCallback(() => setFirstPhotoDone(true), [])
+    useEffect(() => {
+        if (firstPhotoDone) return
+        const timer = window.setTimeout(settleFirstPhoto, FIRST_PHOTO_WAIT_MS)
+        return () => window.clearTimeout(timer)
+    }, [firstPhotoDone, settleFirstPhoto])
     const moreRef = useRef<HTMLDivElement>(null)
     useEffect(() => {
         const el = moreRef.current
@@ -112,8 +125,8 @@ export function HomePage() {
         }
         setAnnounce(
             result.isError
-                ? '게시물을 새로 불러오지 못했어요.'
-                : '게시물을 새로 불러왔어요.'
+                ? '밥 인증을 새로 불러오지 못했어요.'
+                : '밥 인증을 새로 불러왔어요.'
         )
     }, [refetch, prepareNext])
     const { refresh, isRefreshing } = usePullToRefresh(contentRef, onRefresh, {
@@ -195,14 +208,14 @@ export function HomePage() {
                 />
                 {isLoading ? (
                     <LoadingSkeleton
-                        text="게시물을 불러오는 중…"
+                        text="밥 인증을 불러오는 중…"
                         className="flex flex-col gap-48">
                         <PostCardSkeleton />
                         <PostCardSkeleton />
                     </LoadingSkeleton>
                 ) : error && postList.length === 0 ? (
                     <LoadError
-                        text="게시물을 불러오지 못했어요."
+                        text="밥 인증을 불러오지 못했어요."
                         onRetry={() => refetch()}
                     />
                 ) : postList.length === 0 ? (
@@ -216,6 +229,10 @@ export function HomePage() {
                                 post={post}
                                 isComment={false}
                                 priority={i === 0}
+                                deferImage={i > 0 && !firstPhotoDone}
+                                onImageSettled={
+                                    i === 0 ? settleFirstPhoto : undefined
+                                }
                             />
                         ))}
                         {hasNextPage && (
@@ -223,10 +240,10 @@ export function HomePage() {
                                 ref={moreRef}
                                 className="w-full">
                                 {isFetchingNextPage ? (
-                                    <LoadingText text="게시물을 더 불러오는 중…" />
+                                    <LoadingText text="밥 인증을 더 불러오는 중…" />
                                 ) : isFetchNextPageError ? (
                                     <LoadError
-                                        text="게시물을 더 불러오지 못했어요."
+                                        text="밥 인증을 더 불러오지 못했어요."
                                         onRetry={() => {
                                             if (!isFetching) fetchNextPage()
                                         }}
@@ -237,7 +254,7 @@ export function HomePage() {
                                         className="text-body2-semibold text-gray-7 min-h-44 w-full py-12 text-center"
                                         disabled={isFetching}
                                         onClick={() => fetchNextPage()}>
-                                        게시물 더 보기
+                                        밥 인증 더 보기
                                     </button>
                                 )}
                             </div>

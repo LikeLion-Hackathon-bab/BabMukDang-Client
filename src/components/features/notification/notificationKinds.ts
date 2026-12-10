@@ -13,7 +13,7 @@ export type NotificationIconName =
 
 const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     POST_TAGGED: { icon: 'people', action: '태그 확인하기' },
-    POST_LIKED: { icon: 'heart', action: '게시글 보기' },
+    POST_LIKED: { icon: 'heart', action: '밥 인증 보기' },
     COMMENT_CREATED: { icon: 'comment', action: '댓글 보기' },
     REPLY_CREATED: { icon: 'comment', action: '답글 보기' },
     ANNOUNCEMENT_JOINED: { icon: 'matching', action: '공고 보기' },
@@ -21,9 +21,9 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     ANNOUNCEMENT_UPDATED: { icon: 'matching', action: '바뀐 공고 보기' },
     ANNOUNCEMENT_CANCELED: { icon: 'matching', action: '다른 공고 보기' },
     // 참여자 없이 모집 시간이 끝난 내 공고(TimeToEat #506). 서버 주소는 매칭 공고 탭
-    ANNOUNCEMENT_EXPIRED: { icon: 'matching', action: '공고 보러 가기' },
+    ANNOUNCEMENT_EXPIRED: { icon: 'matching', action: '공고 보기' },
     // E2E-12: 빈자리 알림 / 승인제 신청·결과
-    SEAT_OPENED: { icon: 'matching', action: '공고 보러 가기' },
+    SEAT_OPENED: { icon: 'matching', action: '공고 보기' },
     JOIN_REQUESTED: { icon: 'people', action: '신청 확인하기' },
     JOIN_APPROVED: { icon: 'matching', action: '공고 보기' },
     JOIN_REJECTED: { icon: 'matching', action: '다른 공고 보기' },
@@ -44,7 +44,7 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     FRIEND_REQUEST_ACCEPTED: { icon: 'people', action: '친구 프로필 보기' },
     // 운영자가 내 글·댓글을 숨김·복구(E-05). 숨김은 이의 제기 문의로, 복구는 글로 간다
     CONTENT_HIDDEN: { icon: 'comment', action: '이의 제기하기' },
-    CONTENT_RESTORED: { icon: 'comment', action: '게시글 보기' }
+    CONTENT_RESTORED: { icon: 'comment', action: '밥 인증 보기' }
 }
 
 const DEFAULT_KIND = {
@@ -52,8 +52,22 @@ const DEFAULT_KIND = {
     action: '자세히 보기'
 }
 
-export function notificationKind(type: string) {
-    return KINDS[type] ?? DEFAULT_KIND
+// 한 type 이 상황마다 다른 곳으로 가는 알림. 버튼 문구는 실제로 열리는 주소를 보고 고른다.
+// MEETING_LEFT: 확정된 밥약에서 빠짐 → 밥약 상세, 마감 뒤 대기실에서 나감 → 대기실,
+// 작성자만 남아 다시 모집하거나 대기실이 닫힘 → 공고 탭(TimeToEat N-B5)
+const ACTION_BY_URL: Record<string, (url: string) => string | undefined> = {
+    MEETING_LEFT: url => {
+        if (/^\/(announcement|invitation)\/waiting\//.test(url))
+            return '대기실 입장하기'
+        if (url.startsWith('/matching')) return '공고 보기'
+        return undefined
+    }
+}
+
+export function notificationKind(type: string, url?: string | null) {
+    const kind = KINDS[type] ?? DEFAULT_KIND
+    const action = url ? ACTION_BY_URL[type]?.(url) : undefined
+    return action ? { ...kind, action } : kind
 }
 
 // 서버가 준 url 중 앱 안 경로만 navigate 로 연다. 그 밖(외부 주소·javascript: 등)은 열지 않는다.

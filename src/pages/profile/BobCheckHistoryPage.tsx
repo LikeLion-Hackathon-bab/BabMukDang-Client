@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Link, useLocation, useNavigationType } from 'react-router-dom'
 import { useMyArticlesInfinite } from '@/query/myArticlesQuery'
 import { toBobHistoryCells, BobHistoryCell } from '@/lib/bobHistory'
-import { EmptyViewIcon } from '@/assets/icons'
 import { TabHeader } from '@/components/shared/TabHeader'
 import { PeriodFilter } from '@/components/features/profile/PeriodFilter'
 import { usePeriodSearch } from '@/components/features/profile/usePeriodSearch'
@@ -13,6 +12,7 @@ import {
     LoadingSkeleton,
     PhotoGridSkeleton
 } from '@/components/shared/Skeleton'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 type HistoryType = 'written' | 'tagged'
 const HISTORY_TABS: { key: HistoryType; label: string }[] = [
@@ -249,23 +249,21 @@ function HistoryList({
         )
     if (list.length === 0)
         return (
-            <div
-                role="status"
-                className="flex flex-col items-center gap-10 py-80">
-                <EmptyViewIcon aria-hidden="true" />
-                <span className="text-body1-semibold text-gray-5 text-center break-keep">
-                    {range
+            <EmptyState
+                className="py-80"
+                title={
+                    range
                         ? '이 기간에는 기록이 없어요'
                         : type === 'tagged'
                           ? '아직 태그된 밥 인증이 없어요'
-                          : '아직 밥 인증 내역이 없어요'}
-                </span>
-                <span className="text-caption-medium text-gray-5 text-center break-keep">
-                    {type === 'tagged'
+                          : '아직 밥 인증 내역이 없어요'
+                }
+                description={
+                    type === 'tagged'
                         ? '친구가 식사 인증에 나를 태그하면 여기에 모여요.'
-                        : '홈에서 먹은 밥을 올려 보세요.'}
-                </span>
-            </div>
+                        : '홈에서 먹은 밥을 올려 보세요.'
+                }
+            />
         )
     return (
         <div

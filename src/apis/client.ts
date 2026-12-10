@@ -119,6 +119,11 @@ function sessionEndedError() {
     )
 }
 
+export const SESSION_EXPIRED_NOTICE =
+    '로그인이 만료됐어요. 다시 로그인해 주세요.'
+// 토큰을 가진 채 쓰다가 갱신이 거절됐는지. 처음 온 사람(토큰 없음)에게는 만료 안내를 띄우지 않는다.
+let hadSessionWhenExpired = false
+
 function defaultSessionExpiredHandler() {
     if (typeof window === 'undefined') return
     if (window.location.pathname.startsWith('/login')) return
@@ -127,7 +132,23 @@ function defaultSessionExpiredHandler() {
     if (opensWithoutLogin(window.location.pathname)) return
     skipLeaveWarning()
     rememberResumeFrom(window.location.pathname, window.location.search) // FL-02
-    window.location.replace('/login')
+    if (!hadSessionWhenExpired) {
+        window.location.replace('/login')
+        return
+    }
+    // 쓰던 중에 로그인이 풀린 사람에게는 왜 로그인 화면인지 알린다(C-AX1).
+    // 로그인 화면은 location.state.notice 를 읽는다(CE-34). React Router 는 history.state.usr 를 state 로 쓰고,
+    // 새로 불러와도 같은 기록의 state 는 남는다. 그래서 주소와 state 를 바꾼 뒤 새로 불러온다(location.replace 와 같은 기록 한 칸).
+    window.history.replaceState(
+        {
+            usr: { notice: SESSION_EXPIRED_NOTICE },
+            key: 'expired',
+            idx: (window.history.state as { idx?: number } | null)?.idx ?? 0
+        },
+        '',
+        '/login'
+    )
+    window.location.reload()
 }
 
 let sessionExpiredHandler: () => void = defaultSessionExpiredHandler
@@ -262,12 +283,118 @@ function expireSession() {
             // 저장소를 못 쓰면 지울 것도 없다
         }
     }
+    hadSessionWhenExpired = Boolean(useAuthStore.getState().accessToken)
     useAuthStore.getState().logout()
     sessionExpiredHandler()
 }
 
+// 탭 사이 갱신 잠금 이름(C-BV1). 같은 출처의 모든 탭이 같이 쓴다.
+const REFRESH_LOCK = 'bmd-auth-refresh'
+// 잠금을 이만큼 기다려도 못 받으면(다른 탭이 멈춤) 잠금 없이 갱신한다. 갱신 시간 제한보다 조금 길게.
+const REFRESH_LOCK_WAIT_MS = REQUEST_TIMEOUT_MS.refresh + 2_000
+
 /**
- * refresh 쿠키로 새 토큰을 받는다. 동시에 여러 곳에서 불러도 요청은 하나만 나간다.
+ * 탭 사이에서도 갱신을 한 번에 하나만 한다(C-BV1).
+ * refreshPromise 는 탭 안에서만 하나다. 탭이 둘이면 같은 refresh 쿠키로 동시에 갱신해,
+ * 늦게 처리된 쪽이 회전 전 토큰(두 번 전 토큰)이 되어 401 을 받았다. 그 탭이 로그아웃하면 저장소가 비면서 다른 탭도 끝났다.
+ * Web Locks(Chrome 69·Safari 15.4·Firefox 96·삼성 인터넷 10 이상)가 없으면 잠금 없이 전처럼 보낸다.
+ */
+function withRefreshLock<T>(task: () => Promise<T>): Promise<T> {
+    const locks = typeof navigator === 'undefined' ? undefined : navigator.locks
+    if (!locks?.request) return task()
+    const controller =
+        typeof AbortController === 'undefined'
+            ? undefined
+            : new AbortController()
+    let started = false
+    const timer = setTimeout(() => controller?.abort(), REFRESH_LOCK_WAIT_MS)
+    // 콜백이 돌려준 Promise 가 끝날 때까지 잠금을 쥐고, 그 결과로 끝난다
+    const locked = locks.request(
+        REFRESH_LOCK,
+        { signal: controller?.signal },
+        () => {
+            started = true
+            clearTimeout(timer)
+            return task()
+        }
+    ) as Promise<T>
+    return locked.catch(error => {
+        clearTimeout(timer)
+        // 잠금을 받기 전에 실패(기다림 시간 초과 등)했으면 잠금 없이 한다
+        if (!started) return task()
+        throw error
+    })
+}
+
+/** 다른 탭이 저장한 접근 토큰(zustand persist 가 localStorage 에 쓴 값) */
+function storedAccessToken(): string | null {
+    try {
+        const raw = localStorage.getItem(AUTH_STORAGE_KEY)
+        return raw ? (JSON.parse(raw)?.state?.accessToken ?? null) : null
+    } catch {
+        return null
+    }
+}
+
+/**
+ * 이 탭이 갱신을 시작한 뒤 다른 탭이 먼저 갱신해 저장한 토큰. 없으면 null.
+ * 시작할 때 들고 있던 토큰과 달라야 하고, 만료되지 않았고, 같은 계정이어야 한다.
+ * 다른 계정 토큰은 받지 않는다. 계정 전환은 storage 이벤트(handleAuthStorageChange)가 맡는다.
+ */
+function tokenFromOtherTab(before: string | null): string | null {
+    const stored = storedAccessToken()
+    if (!stored || stored === before || isTokenExpiring(stored)) return null
+    const mine = tokenSubject(before) ?? useAuthStore.getState().userId
+    const theirs = tokenSubject(stored)
+    if (!theirs || (mine && String(mine) !== theirs)) return null
+    return stored
+}
+
+function adoptToken(accessToken: string): BaseResponse<TokenResponse> {
+    useAuthStore.getState().setTokens({ accessToken })
+    proactiveRefreshDisabled = isTokenExpiring(accessToken)
+    return {
+        code: 200,
+        message: 'OK',
+        data: { accessToken } as TokenResponse
+    }
+}
+
+function requestRefresh(): Promise<BaseResponse<TokenResponse>> {
+    return axios
+        .post<BaseResponse<TokenResponse>>(
+            `${import.meta.env.VITE_BASE_API_URL}${REFRESH_PATH}`,
+            null,
+            // 갱신이 멈추면 기다리던 요청이 모두 함께 멈춘다. 시간이 지나면 실패로 풀어
+            // 기다리던 요청도 같은 오류로 끝나게 한다. 시간 초과는 확정 실패가 아니라 토큰은 둔다.
+            { withCredentials: true, timeout: REQUEST_TIMEOUT_MS.refresh }
+        )
+        .then(({ data }) => {
+            // 보안 S2: 본문에 refreshToken이 와도(옛 서버) 무시한다. 쿠키만 쓴다.
+            const accessToken = data?.data?.accessToken
+            // 200인데 토큰이 없으면 저장된 토큰을 undefined로 덮지 않고 실패로 처리한다.
+            if (!accessToken)
+                throw new Error('refresh 응답에 accessToken이 없습니다.')
+            const before = useAuthStore.getState()
+            const prevSubject =
+                tokenSubject(before.accessToken) ?? before.userId
+            const nextSubject = tokenSubject(accessToken)
+            if (
+                prevSubject &&
+                nextSubject &&
+                String(prevSubject) !== nextSubject
+            ) {
+                onAccountChanged(accessToken)
+                return data
+            }
+            useAuthStore.getState().setTokens({ accessToken })
+            proactiveRefreshDisabled = isTokenExpiring(accessToken)
+            return data
+        })
+}
+
+/**
+ * refresh 쿠키로 새 토큰을 받는다. 동시에 여러 곳에서 불러도 요청은 하나만 나간다(탭 사이도, C-BV1).
  * 서버가 갱신을 거절했을 때만 로그아웃하고, 네트워크 오류는 토큰을 지우지 않는다.
  */
 export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
@@ -279,38 +406,27 @@ export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
         return Promise.reject(sessionEndedError())
     }
     if (!refreshPromise) {
-        refreshPromise = axios
-            .post<BaseResponse<TokenResponse>>(
-                `${import.meta.env.VITE_BASE_API_URL}${REFRESH_PATH}`,
-                null,
-                // 갱신이 멈추면 기다리던 요청이 모두 함께 멈춘다. 시간이 지나면 실패로 풀어
-                // 기다리던 요청도 같은 오류로 끝나게 한다. 시간 초과는 확정 실패가 아니라 토큰은 둔다.
-                { withCredentials: true, timeout: REQUEST_TIMEOUT_MS.refresh }
+        const before = useAuthStore.getState().accessToken
+        refreshPromise = withRefreshLock(() => {
+            // 잠금을 기다리는 사이 이 탭이 로그아웃했으면(다른 탭 로그아웃 포함) 보내지 않는다.
+            // 서버 로그아웃이 실패해 쿠키가 남아 있으면 다시 로그인되고 로그아웃 표시까지 지워진다.
+            if (
+                sessionEnded ||
+                (before && !useAuthStore.getState().accessToken)
             )
-            .then(({ data }) => {
-                // 보안 S2: 본문에 refreshToken이 와도(옛 서버) 무시한다. 쿠키만 쓴다.
-                const accessToken = data?.data?.accessToken
-                // 200인데 토큰이 없으면 저장된 토큰을 undefined로 덮지 않고 실패로 처리한다.
-                if (!accessToken)
-                    throw new Error('refresh 응답에 accessToken이 없습니다.')
-                const before = useAuthStore.getState()
-                const prevSubject =
-                    tokenSubject(before.accessToken) ?? before.userId
-                const nextSubject = tokenSubject(accessToken)
-                if (
-                    prevSubject &&
-                    nextSubject &&
-                    String(prevSubject) !== nextSubject
-                ) {
-                    onAccountChanged(accessToken)
-                    return data
-                }
-                useAuthStore.getState().setTokens({ accessToken })
-                proactiveRefreshDisabled = isTokenExpiring(accessToken)
-                return data
-            })
+                return Promise.reject(sessionEndedError())
+            // 잠금을 기다리는 사이 다른 탭이 이미 갱신했으면 그 토큰을 쓴다. 회전된 쿠키로 또 보내지 않는다.
+            const fresh = tokenFromOtherTab(before)
+            return fresh ? Promise.resolve(adoptToken(fresh)) : requestRefresh()
+        })
             .catch(error => {
-                if (isDefinitiveRefreshFailure(error)) expireSession()
+                if (isDefinitiveRefreshFailure(error)) {
+                    // 잠금이 없는 브라우저: 다른 탭이 먼저 회전해 이 탭 쿠키가 낡았으면 401 이 온다.
+                    // 브라우저 쿠키는 이미 새 것이고 다른 탭이 새 토큰을 저장했다. 로그아웃하지 않고 그 토큰을 쓴다.
+                    const fresh = tokenFromOtherTab(before)
+                    if (fresh) return adoptToken(fresh)
+                    expireSession()
+                }
                 throw error
             })
             .finally(() => {

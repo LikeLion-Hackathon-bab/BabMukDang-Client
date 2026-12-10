@@ -11,6 +11,7 @@ import {
 } from '@/lib/kakaoMapLinks'
 import type { MeetingPlace } from '@/apis/meeting'
 import { useResolvedPlace } from '@/hooks/useResolvedPlace'
+import { SkeletonBlock } from '@/components/shared/Skeleton'
 import { parsePlaceRef, placeLinkOf, safeKakaoPlaceUrl } from '@/lib/placeRef'
 
 type Lookup =
@@ -127,7 +128,7 @@ export function MeetingPlaceMap({
         pin.className = 'flex flex-col items-center'
         const label = document.createElement('span')
         label.className =
-            'shadow-drop-1 text-caption-medium max-w-[200px] truncate rounded-full bg-white px-8 py-4 text-black'
+            'shadow-drop-1 text-caption-medium max-w-200 truncate rounded-full bg-white px-8 py-4 text-black'
         label.textContent = found.name
         const dot = document.createElement('span')
         dot.className =
@@ -148,12 +149,7 @@ export function MeetingPlaceMap({
 
     // 키가 없거나 SDK 를 못 받으면 지도 대신 찾기 링크만 둔다
     if (lookup.state === 'loading' && !error)
-        return (
-            <div
-                aria-hidden="true"
-                className="rounded-12 bg-gray-2 h-160 animate-pulse"
-            />
-        )
+        return <SkeletonBlock className="rounded-12 h-160" />
 
     if (!found || error)
         return (

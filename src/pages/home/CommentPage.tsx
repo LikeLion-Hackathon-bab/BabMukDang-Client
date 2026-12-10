@@ -12,9 +12,14 @@ import {
 } from '@/query'
 import { findInHomeFeed, type HomeFeedData } from '@/lib/homeFeed'
 import { useQueryClient } from '@tanstack/react-query'
+import {
+    HiddenArticleNotice,
+    useIsMyHiddenArticle
+} from '@/components/features/home/post/HiddenArticleNotice'
 import { buildCommentTree } from '@/lib'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { LoadError } from '@/components/shared/LoadState'
+import { buttonClass } from '@/components/shared/buttonStyle'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
 import { useBlockPicker } from '@/components/features/report/useBlockPicker'
 import { LoadingSkeleton, PostCardSkeleton } from '@/components/shared/Skeleton'
@@ -22,6 +27,7 @@ import { MealSuggestionCard } from '@/components/features/home/post/MealSuggesti
 import { useMyTagRemoval } from '@/components/features/home/post/TagRequestPanel'
 import { useAuthStore } from '@/store'
 import { useConfirm } from '@/components/shared/useConfirm'
+import { ActionToast } from '@/components/features/profile/ActionToast'
 type TreeComment = ReturnType<typeof buildCommentTree>[number]
 export function CommentPage() {
     const { resetHeader, setTitle } = useHeader()
@@ -55,6 +61,7 @@ export function CommentPage() {
         }
     )
     useEffect(() => {
+        // 머리 제목 '게시물'은 시안(1165:22337) 문구라 둔다. 본문 안내만 '밥 인증'으로 쓴다
         setTitle('게시물')
         hideBottomNav()
         return () => {
@@ -78,6 +85,8 @@ export function CommentPage() {
     const articleGone = apiErrorOf(articleError).status === 404
     // 단건 조회 응답에는 태그 목록이 없어 피드 캐시에 있으면 그 값을 쓴다.
     const cache = useQueryClient()
+    // 운영자가 숨긴 내 글이면 "없는 글" 대신 숨김 안내와 이의 제기 길을 준다(C-UX2)
+    const myHidden = useIsMyHiddenArticle(articleError, Number(postId))
     const feedTags =
         findInHomeFeed(
             cache.getQueryData<HomeFeedData>(['homeArticles']),
@@ -194,28 +203,30 @@ export function CommentPage() {
     return (
         <div className="flex flex-col gap-32 pt-16">
             {articleLoading && (
-                <LoadingSkeleton text="게시물을 불러오는 중…">
+                <LoadingSkeleton text="밥 인증을 불러오는 중…">
                     <PostCardSkeleton />
                 </LoadingSkeleton>
             )}
-            {articleGone && (
+            {myHidden && <HiddenArticleNotice articleId={Number(postId)} />}
+            {articleGone && !myHidden && (
                 <div className="flex flex-col items-center gap-12 py-40 text-center">
                     <p
                         role="alert"
                         className="text-body2-medium text-gray-6">
-                        게시물을 찾을 수 없어요. 삭제됐거나 운영정책에 따라
+                        밥 인증을 찾을 수 없어요. 삭제됐거나 운영정책에 따라
                         숨겨졌을 수 있어요.
                     </p>
+                    {/* 숨김 안내(HiddenArticleNotice)의 홈 버튼과 같은 모양 */}
                     <Link
                         to="/"
-                        className="rounded-12 text-body2-semibold text-gray-7 flex min-h-44 items-center bg-white px-16">
+                        className={buttonClass({ color: 'weak' })}>
                         홈으로 가기
                     </Link>
                 </div>
             )}
             {articleError && !articleGone && !article && (
                 <LoadError
-                    text="게시물을 불러오지 못했어요."
+                    text="밥 인증을 불러오지 못했어요."
                     onRetry={() => refetchArticle()}
                 />
             )}
@@ -294,43 +305,12 @@ export function CommentPage() {
             {reportUi}
             {blockUi}
             {confirmDialog}
-            <CommentToast
+            {/* 댓글 입력창이 화면 아래에 있어 아래 토스트 자리는 입력창과 되돌린 글을 가린다. 머리 바로 아래에 띄운다 */}
+            <ActionToast
                 message={toast}
                 onClose={() => setToast(null)}
+                placement="top"
             />
-        </div>
-    )
-}
-
-// 댓글 입력창이 화면 아래에 있어 공용 ActionToast(하단 고정)가 입력창과 되돌린 글을 가린다.
-// 같은 모양으로 헤더 바로 아래에 띄운다.
-function CommentToast({
-    message,
-    onClose
-}: {
-    message: string | null
-    onClose: () => void
-}) {
-    // 부모가 다시 그려져도 타이머가 초기화되지 않게 최신 onClose만 ref로 본다.
-    const closeRef = useRef(onClose)
-    closeRef.current = onClose
-    useEffect(() => {
-        if (!message) return
-        const timer = setTimeout(() => closeRef.current(), 3000)
-        return () => clearTimeout(timer)
-    }, [message])
-    return (
-        <div
-            role="status"
-            aria-live="polite"
-            className={`w-app fixed top-68 left-1/2 z-50 -translate-x-1/2 px-20 transition-opacity duration-300 ${
-                message ? 'opacity-100' : 'pointer-events-none opacity-0'
-            }`}>
-            {message && (
-                <div className="text-14 rounded-12 flex items-center justify-center bg-black/80 px-16 py-21 text-center text-white shadow-lg">
-                    {message}
-                </div>
-            )}
         </div>
     )
 }

@@ -119,7 +119,7 @@ export function MenuSearchPanel({
                     {results.length > 0 && (
                         <ul
                             aria-label="찾은 메뉴"
-                            className="flex max-h-[264px] flex-col overflow-y-auto">
+                            className="flex max-h-264 flex-col overflow-y-auto">
                             {results.map(menu => (
                                 <li key={menu.id}>
                                     <button

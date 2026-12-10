@@ -10,6 +10,8 @@ import {
 } from '@/apis/inquiry'
 import { formatServerMeetingTime } from '@/lib/serverTime'
 import { useSubScreen } from './useSubScreen'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { LoadError } from '@/components/shared/LoadState'
 
 // 상태는 글자로 적는다(색만으로 나누지 않음)
 export function StatusBadge({ status }: { status: InquiryStatus }) {
@@ -63,25 +65,16 @@ export function InquiryListPage() {
                     문의 내역을 불러오는 중…
                 </p>
             ) : query.isError ? (
-                <div role="alert">
-                    <button
-                        type="button"
-                        className="rounded-12 text-body2-semibold text-gray-7 min-h-44 w-full bg-white px-16"
-                        onClick={() => query.refetch()}>
-                        문의 내역을 불러오지 못했어요. 다시 불러오기
-                    </button>
-                </div>
+                <LoadError
+                    text="문의 내역을 불러오지 못했어요."
+                    onRetry={() => query.refetch()}
+                />
             ) : items.length === 0 ? (
-                <div
-                    role="status"
-                    className="flex flex-col items-center gap-8 py-60">
-                    <span className="text-body1-semibold text-gray-5">
-                        아직 보낸 문의가 없어요
-                    </span>
-                    <span className="text-caption-medium text-gray-5 text-center break-keep">
-                        궁금한 점이나 불편한 점을 알려 주세요.
-                    </span>
-                </div>
+                <EmptyState
+                    className="py-60"
+                    title="아직 보낸 문의가 없어요"
+                    description="궁금한 점이나 불편한 점을 알려 주세요."
+                />
             ) : (
                 <ul className="rounded-12 flex flex-col bg-white">
                     {items.map(item => (

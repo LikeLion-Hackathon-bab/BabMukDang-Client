@@ -1,5 +1,4 @@
 import { pressable } from '@/lib/pressable'
-import { useState } from 'react'
 
 type Item = {
     name: string

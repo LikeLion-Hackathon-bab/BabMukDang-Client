@@ -1,38 +1,21 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
+import { createSocketEvents } from '@/test/fakeSocket'
 
 // ST-03·ST-04·FL-06: 끊김 안내 띠, 서버가 끊은 연결 다시 붙기, 끊긴 동안 잠금
-type Handler = (...args: unknown[]) => void
-const handlers = new Map<string, Handler[]>()
-const managerHandlers = new Map<string, Handler[]>()
-const fire = (event: string, ...args: unknown[]) => {
-    for (const h of handlers.get(event) ?? []) h(...args)
-}
+const events = createSocketEvents()
+const { handlers, fire } = events
+// socket.io Manager(socket.io) 이벤트도 같은 대역으로
+const manager = createSocketEvents()
+const managerHandlers = manager.handlers
 const socketObj = {
     connected: false,
     disconnected: true,
     active: false,
-    io: {
-        on: (e: string, h: Handler) => {
-            managerHandlers.set(e, [...(managerHandlers.get(e) ?? []), h])
-        },
-        off: (e: string, h: Handler) => {
-            managerHandlers.set(
-                e,
-                (managerHandlers.get(e) ?? []).filter(x => x !== h)
-            )
-        }
-    },
-    on: (e: string, h: Handler) => {
-        handlers.set(e, [...(handlers.get(e) ?? []), h])
-    },
-    off: (e: string, h: Handler) => {
-        handlers.set(
-            e,
-            (handlers.get(e) ?? []).filter(x => x !== h)
-        )
-    },
+    io: { on: manager.on, off: manager.off },
+    on: events.on,
+    off: events.off,
     connect: vi.fn(),
     disconnect: vi.fn(),
     close: vi.fn(),
@@ -46,7 +29,7 @@ vi.mock('@/components/features/profile/ActionToast', () => ({
     ActionToast: () => null
 }))
 
-import { SocketProvider } from './SocketContext'
+import { SocketProvider, useSocket } from './SocketContext'
 import { useAuthStore } from '@/store/authStore'
 
 const connectNow = () => {
@@ -168,7 +151,7 @@ describe('조율방 연결 상태(ST-03·ST-04·FL-06)', () => {
         act(() => drop('transport close', true))
         act(() => fire('connect_error', new Error('xhr poll error')))
         act(() => {
-            for (const h of managerHandlers.get('reconnect_failed') ?? []) h()
+            manager.fire('reconnect_failed')
         })
         expect(screen.getByRole('alert').textContent).toContain(
             '인터넷 연결을 확인하고'
@@ -184,5 +167,83 @@ describe('조율방 연결 상태(ST-03·ST-04·FL-06)', () => {
         act(() => vi.advanceTimersByTime(800))
         expect(screen.queryByText(/다시 연결하는 중/)).toBeNull()
         expect(socketObj.connect).not.toHaveBeenCalled()
+    })
+
+    it('띠 글자만 바뀌면 useSocket 을 쓰는 화면은 다시 그리지 않는다', () => {
+        let renders = 0
+        function StageScreen() {
+            useSocket()
+            renders += 1
+            return <button type="button">날짜 선택 완료</button>
+        }
+        render(
+            <MemoryRouter initialEntries={['/announcement/date/3']}>
+                <Routes>
+                    <Route
+                        path="/:matchType/:stage/:roomId"
+                        element={
+                            <SocketProvider>
+                                <StageScreen />
+                            </SocketProvider>
+                        }
+                    />
+                </Routes>
+            </MemoryRouter>
+        )
+        act(() => connectNow())
+        const before = renders
+        // 끊김과 다시 붙음은 한 번씩 다시 그린다(준비 버튼이 socket.connected 로 그린다)
+        act(() => drop('transport close', true))
+        expect(renders).toBe(before + 1)
+        // '다시 연결하는 중' 띠가 뜨는 것만으로는 다시 그리지 않는다
+        act(() => vi.advanceTimersByTime(800))
+        expect(renders).toBe(before + 1)
+        act(() => connectNow())
+        expect(renders).toBe(before + 2)
+        // '다시 연결됐어요' 띠가 사라지는 것만으로도 다시 그리지 않는다
+        act(() => vi.advanceTimersByTime(2000))
+        expect(content().hasAttribute('inert')).toBe(false)
+        expect(renders).toBe(before + 2)
+        // 방 상태가 바뀌면 다시 그린다
+        act(() =>
+            fire('ready-state-changed', { readyCount: 1, participantCount: 2 })
+        )
+        expect(renders).toBe(before + 3)
+    })
+
+    it('붙고 끊길 때 socket.connected 로 그리는 준비 버튼도 바로 바뀐다(DS-5)', () => {
+        function ReadyButton() {
+            const { socket } = useSocket()
+            return (
+                <button
+                    type="button"
+                    disabled={!socket?.connected}>
+                    준비
+                </button>
+            )
+        }
+        render(
+            <MemoryRouter initialEntries={['/announcement/date/3']}>
+                <Routes>
+                    <Route
+                        path="/:matchType/:stage/:roomId"
+                        element={
+                            <SocketProvider>
+                                <ReadyButton />
+                            </SocketProvider>
+                        }
+                    />
+                </Routes>
+            </MemoryRouter>
+        )
+        const button = () =>
+            screen.getByRole('button', { name: '준비' }) as HTMLButtonElement
+        expect(button().disabled).toBe(true)
+        act(() => connectNow())
+        expect(button().disabled).toBe(false)
+        act(() => drop('transport close', true))
+        expect(button().disabled).toBe(true)
+        act(() => connectNow())
+        expect(button().disabled).toBe(false)
     })
 })

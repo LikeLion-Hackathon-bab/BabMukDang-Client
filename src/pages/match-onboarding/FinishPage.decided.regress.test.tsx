@@ -2,22 +2,13 @@
 import { act, cleanup, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter, Route, Routes, useParams } from 'react-router-dom'
+import { createSocketEvents } from '@/test/fakeSocket'
 
-type Handler = (...args: unknown[]) => void
-const handlers = new Map<string, Handler[]>()
-const fire = (event: string, ...args: unknown[]) => {
-    for (const h of handlers.get(event) ?? []) h(...args)
-}
+const events = createSocketEvents()
+const { handlers, fire } = events
 const socketObj = {
-    on: (e: string, h: Handler) => {
-        handlers.set(e, [...(handlers.get(e) ?? []), h])
-    },
-    off: (e: string, h: Handler) => {
-        handlers.set(
-            e,
-            (handlers.get(e) ?? []).filter(x => x !== h)
-        )
-    },
+    on: events.on,
+    off: events.off,
     connect: vi.fn(),
     disconnect: vi.fn(),
     close: vi.fn(),
@@ -90,7 +81,7 @@ describe('완료 화면의 자동 결정 안내(C-02)', () => {
                     '시간이 지나 준비한 사람 기준으로 식당(한솥)을 정했어요.'
             })
         )
-        expect(screen.getByText('약속이 확정되었어요!', { exact: false }))
+        expect(screen.getByText('밥약이 확정됐어요!', { exact: false }))
         expect(screen.getByRole('status').textContent).toBe(
             '시간이 지나 준비한 사람 기준으로 식당(한솥)을 정했어요.'
         )
@@ -113,7 +104,7 @@ describe('완료 화면의 자동 결정 안내(C-02)', () => {
     it('모두 골라서 넘어오면 안내가 없다', () => {
         draw()
         act(() => fire('stage-changed', { stage: 'finish' }))
-        expect(screen.getByText('약속이 확정되었어요!', { exact: false }))
+        expect(screen.getByText('밥약이 확정됐어요!', { exact: false }))
         expect(screen.queryByRole('status')).toBeNull()
     })
 })

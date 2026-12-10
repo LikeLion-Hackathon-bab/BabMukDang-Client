@@ -26,6 +26,7 @@ import {
     LoadingSkeleton,
     NotificationRowSkeleton
 } from '@/components/shared/Skeleton'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 const isFinishedRoom = (e: unknown) =>
     [404, 409, 410].includes(apiErrorOf(e).status ?? 0)
@@ -198,6 +199,14 @@ export function NotiStoragePage() {
             {tab === 'noti' && <PushOptInCard />}
             {tab === 'noti' && allEmpty && <NotiEmptyState />}
             {tab === 'noti' && !allEmpty && !noAlarms && <NotificationFeed />}
+            {/* 알림은 없고 대기실만 있으면 알림 칸이 아무 말 없이 비어 있었다. 비었다고 알린다(C-UX7) */}
+            {tab === 'noti' && !allEmpty && noAlarms && (
+                <EmptyState
+                    size="inline"
+                    className="px-20 py-24"
+                    title="도착한 알림이 없어요"
+                />
+            )}
             {tab === 'noti' && !allEmpty && !focusRooms && roomsSection}
             {tab === 'local' && noLocalNews && (
                 <NotiEmptyState variant="local" />
@@ -219,7 +228,7 @@ export function NotiStoragePage() {
                         setActiveFilter={setActiveFilter}
                         className="my-16 ml-18"
                     />
-                    {/* 빈 상태는 시안 1232:25503 그래픽+문구(EmptyNotiView)로 (13번 검증 결함 2, F27) */}
+                    {/* 빈 상태는 시안 1232:25503 그래픽+문구(NotiEmptyState)로 (13번 검증 결함 2, F27) */}
                     <LocalNewsFeed filterKey={activeFilter.key} />
                 </>
             )}

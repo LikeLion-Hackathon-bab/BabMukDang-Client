@@ -1,5 +1,6 @@
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { ArticleSummaryResponse } from '@/apis/dto'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 export function FriendProfileSection({
     friends,
@@ -62,9 +63,11 @@ export function FriendProfileSection({
                     className="py-20"
                 />
             ) : articles.length === 0 ? (
-                <p className="text-body2-medium text-gray-5 py-20 text-center">
-                    아직 밥 인증 내역이 없어요
-                </p>
+                <EmptyState
+                    size="inline"
+                    className="py-20"
+                    title="아직 밥 인증 내역이 없어요"
+                />
             ) : (
                 <div className="grid grid-cols-3 justify-items-center gap-12 pt-20">
                     {articles.map(article => (

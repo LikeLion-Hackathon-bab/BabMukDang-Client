@@ -2,6 +2,7 @@ import { useState } from 'react'
 
 import { NOTICES, type Notice } from '@/constants/notices'
 import { useSubScreen } from './useSubScreen'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 function formatDate(iso: string) {
     const [y, m, d] = iso.split('-').map(Number)
@@ -61,11 +62,10 @@ export function NoticesPage({ notices = NOTICES }: { notices?: Notice[] }) {
     useSubScreen('공지사항')
     if (notices.length === 0)
         return (
-            <p
-                role="status"
-                className="text-body2-medium text-gray-5 py-40 text-center">
-                아직 공지사항이 없어요
-            </p>
+            <EmptyState
+                className="py-60"
+                title="아직 공지사항이 없어요"
+            />
         )
     return (
         <ul className="rounded-12 mt-12 mb-24 bg-white">

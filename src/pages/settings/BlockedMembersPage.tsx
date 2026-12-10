@@ -8,6 +8,7 @@ import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { formatReportDate } from '@/lib/reportCopy'
 import { useNoticeStore } from '@/store/noticeStore'
 import { Avatar } from '@/components/shared/Avatar'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 // 설정 > 차단한 회원. 줄마다 해제(확인 → DELETE → 목록 다시 받기)
 export function BlockedMembersPage() {
@@ -52,14 +53,11 @@ export function BlockedMembersPage() {
     return (
         <div className="rounded-12 mt-12 mb-24 flex flex-col bg-white">
             {list.length === 0 ? (
-                <div className="flex flex-col items-center gap-8 px-16 py-60 text-center">
-                    <p className="text-body1-semibold text-gray-7">
-                        차단한 회원이 없어요.
-                    </p>
-                    <p className="text-body2-medium text-gray-5 break-keep">
-                        회원 프로필의 ⋮ 버튼에서 차단할 수 있어요.
-                    </p>
-                </div>
+                <EmptyState
+                    className="px-16 py-60"
+                    title="차단한 회원이 없어요."
+                    description="회원 프로필의 ⋮ 버튼에서 차단할 수 있어요."
+                />
             ) : (
                 <ul aria-label="차단한 회원 목록">
                     {list.map(member => (

@@ -22,6 +22,7 @@ import {
 
 import { useAuthStore } from '@/store'
 import { apiErrorOf } from '@/lib/serverCopy'
+import { LoadError } from '@/components/shared/LoadState'
 import {
     LoadingSkeleton,
     MeetingCardSkeleton,
@@ -134,7 +135,7 @@ export function MeetingPage() {
                 onCancelDone={outcome => {
                     if (outcome === 'CANCELLED') {
                         setDetailNotice(
-                            '약속을 취소했어요. 함께하던 친구에게 알림이 갔어요.'
+                            '밥약을 취소했어요. 함께하던 친구에게 알림이 갔어요.'
                         )
                         return
                     }
@@ -143,8 +144,8 @@ export function MeetingPage() {
                     closeDetail()
                     setListNotice(
                         outcome === 'LEFT_AND_CANCELLED'
-                            ? '약속에서 빠졌어요. 남은 사람이 없어 약속이 취소됐어요.'
-                            : '약속에서 빠졌어요.'
+                            ? '밥약에서 빠졌어요. 남은 사람이 없어 밥약이 취소됐어요.'
+                            : '밥약에서 빠졌어요.'
                     )
                 }}
             />
@@ -158,15 +159,10 @@ export function MeetingPage() {
                 <MeetingCardSkeleton />
             </LoadingSkeleton>
         )
-    if (error)
-        return (
-            <button
-                type="button"
-                className="rounded-12 text-body2-semibold text-gray-7 mt-40 min-h-44 w-full bg-white px-16"
-                onClick={() => refetch()}>
-                밥약을 불러오지 못했어요. 다시 불러오기
-            </button>
-        )
+    // 목록을 못 받았을 때도 제목·분류 탭은 그대로 두고 목록 자리에만 다시 불러오기를 보인다(v04)
+    const listFailed = Boolean(error) && meetings === undefined
+    // 전에 받은 목록이 있으면 목록은 두고, 새로 받지 못했다는 것만 위에 알린다(빠진·취소된 밥약이 남아 보일 수 있어서)
+    const refreshFailed = Boolean(error) && meetings !== undefined
     // 헤더는 아직 끝나지 않은 가장 가까운 밥약(19번 F67). 목록이 시각 내림차순이라 마지막 미완료 항목
     const upcoming = upcomingMeeting(meetingList)
     // 예정 탭 맨 위에 참석 확인이 필요한 밥약 묶음(D-02)
@@ -221,7 +217,7 @@ export function MeetingPage() {
                             참석 확인이 필요해요
                         </h2>
                         <p className="text-caption-medium text-gray-6 break-keep">
-                            약속 시각부터 24시간 안에 남겨 주세요. 두 명 이상
+                            밥약 시각부터 24시간 안에 남겨 주세요. 두 명 이상
                             남기면 함께 먹은 밥약으로 기록돼요.
                         </p>
                     </div>
@@ -239,8 +235,21 @@ export function MeetingPage() {
                 {pending.length > 0 && (
                     <h2 className="sr-only">{activeFilter.label}</h2>
                 )}
+                {listFailed && (
+                    <LoadError
+                        text="밥약을 불러오지 못했어요."
+                        onRetry={() => refetch()}
+                    />
+                )}
+                {refreshFailed && (
+                    <LoadError
+                        text="밥약을 새로 불러오지 못했어요. 아래 목록은 최신이 아닐 수 있어요."
+                        onRetry={() => refetch()}
+                        className="py-12"
+                    />
+                )}
                 {/* 빈 상태(19번 V1·V2): 밥약이 하나도 없을 때와 고른 분류에 없을 때 */}
-                {filtered.length === 0 && (
+                {!listFailed && filtered.length === 0 && (
                     <MeetingEmptyView
                         title={
                             meetingList.length === 0

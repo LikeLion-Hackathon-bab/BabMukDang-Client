@@ -12,6 +12,7 @@ import {
     primaryAction,
     secondaryAction
 } from '@/components/features/recommend/recommendLinks'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 // 첫 줄만 바로 받고 나머지 사진은 화면에 들어올 때 받는다.
 const EAGER_COUNT = 6
@@ -119,13 +120,20 @@ export function MenuPickPage() {
                 </div>
             )}
             {categories.isSuccess && shown.length === 0 && (
-                <p
-                    role="status"
-                    className="text-body2-medium text-gray-6 break-words">
-                    {keyword
-                        ? `'${keyword}'와(과) 맞는 메뉴 사진이 없어요. 위 버튼으로 이 이름 그대로 찾아볼 수 있어요.`
-                        : '고를 수 있는 메뉴가 없어요.'}
-                </p>
+                <EmptyState
+                    size="inline"
+                    className="items-start text-left break-words"
+                    title={
+                        keyword
+                            ? `'${keyword}'와(과) 맞는 메뉴 사진이 없어요.`
+                            : '고를 수 있는 메뉴가 없어요.'
+                    }
+                    description={
+                        keyword
+                            ? '위 버튼으로 이 이름 그대로 찾아볼 수 있어요.'
+                            : undefined
+                    }
+                />
             )}
             {shown.length > 0 && (
                 <ul

@@ -7,10 +7,12 @@ import { PeriodFilter } from '@/components/features/profile/PeriodFilter'
 import { usePeriodSearch } from '@/components/features/profile/usePeriodSearch'
 import { PERIOD_REJECTED, type PeriodKey } from '@/lib/statsPeriod'
 import { apiErrorOf } from '@/lib/serverCopy'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { LoadError } from '@/components/shared/LoadState'
 
 const STATS_PERIODS: PeriodKey[] = ['7d', '30d', '3m', 'custom']
 const STATS_EMPTY = '이 기간에는 기록이 없어요'
-const STATS_ERROR = '통계를 불러오지 못했어요. 다시 불러오기'
+const STATS_ERROR = '통계를 불러오지 못했어요.'
 
 const TIME_OF_DAY: {
     key: keyof MyStatistics['timeOfDay']
@@ -144,9 +146,11 @@ function StatsBody({ s }: { s: MyStatistics }) {
                 id="stats-top-foods"
                 title="자주 먹은 음식">
                 {s.topFoods.length === 0 ? (
-                    <p className="text-body2-medium text-gray-5">
-                        이 기간에 고른 음식 기록이 없어요
-                    </p>
+                    <EmptyState
+                        size="inline"
+                        className="items-start text-left"
+                        title="이 기간에 고른 음식 기록이 없어요"
+                    />
                 ) : (
                     <BarList
                         rows={s.topFoods.map(f => ({
@@ -161,9 +165,11 @@ function StatsBody({ s }: { s: MyStatistics }) {
                 id="stats-time-of-day"
                 title="식사 시간대">
                 {s.mealCount === 0 ? (
-                    <p className="text-body2-medium text-gray-5">
-                        이 기간에 올린 식사 인증이 없어요
-                    </p>
+                    <EmptyState
+                        size="inline"
+                        className="items-start text-left"
+                        title="이 기간에 올린 식사 인증이 없어요"
+                    />
                 ) : (
                     <BarList rows={timeRows} />
                 )}
@@ -211,14 +217,10 @@ export function MyStatsPage() {
                     {PERIOD_REJECTED}
                 </p>
             ) : stats.isError || !stats.data ? (
-                <div role="alert">
-                    <button
-                        type="button"
-                        className="rounded-12 text-body2-semibold text-gray-7 min-h-44 w-full bg-white px-16"
-                        onClick={() => stats.refetch()}>
-                        {STATS_ERROR}
-                    </button>
-                </div>
+                <LoadError
+                    text={STATS_ERROR}
+                    onRetry={() => stats.refetch()}
+                />
             ) : (
                 <StatsBody s={stats.data} />
             )}

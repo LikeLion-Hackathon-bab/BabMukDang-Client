@@ -9,17 +9,16 @@ import {
 import { ARTICLE_LIST_ROOTS, patchArticleLike } from '@/lib/articleCachePatch'
 import { compressImage } from '@/lib/compressImage'
 import { IDEMPOTENT_RETRY } from '@/lib/transientError'
+import { apiErrorOf } from '@/lib/serverCopy'
 import { mergeHomePages, nextHomePage } from '@/lib/homeFeed'
 import {
     getArticle,
     getArticleComments,
     getHomeArticles,
-    getArticlesByAuthor,
     postArticle,
     presignArticle,
     uploadArticleS3,
     getArticlesByMember,
-    getMyArticles,
     deleteArticle,
     deleteArticleComment,
     likeArticle,
@@ -30,12 +29,14 @@ import {
     CommentPostRequest,
     LikePostResponse
 } from '@/apis/dto'
-import type { MyArticlesQuery } from '@/apis/article'
 
 export const useGetArticle = (articleId: number) => {
     const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['article', articleId],
-        queryFn: () => getArticle(articleId)
+        queryFn: () => getArticle(articleId),
+        // 없는 글·숨긴 글(404)은 다시 물어도 같다. 한 번 더 기다리지 않고 바로 안내한다
+        retry: (failureCount, error) =>
+            apiErrorOf(error).status !== 404 && failureCount < 1
     })
     return { data: data, isLoading, error, refetch }
 }
@@ -78,14 +79,6 @@ export const useGetHomeArticles = () => {
         isFetchNextPageError,
         isFetching
     }
-}
-
-export const useGetArticlesByAuthor = (authorId: number) => {
-    const { data, isLoading, error } = useQuery({
-        queryKey: ['articlesByAuthor', authorId],
-        queryFn: () => getArticlesByAuthor(authorId)
-    })
-    return { data: data, isLoading, error }
 }
 
 type UploadAndPostVars = {
@@ -271,19 +264,6 @@ export const useGetArticlesByMember = (memberId: number) => {
         queryKey: ['articlesByMember', memberId],
         queryFn: () => getArticlesByMember(memberId),
         enabled: Number.isInteger(memberId) && memberId > 0
-    })
-    return { data: data, isLoading, error, refetch }
-}
-
-// 키 앞머리 ['myArticles'] 는 글 삭제 때 한꺼번에 무효화한다(PostCardHeader)
-export const useGetMyArticles = (
-    { type = 'written', from, to }: MyArticlesQuery = {},
-    enabled = true
-) => {
-    const { data, isLoading, error, refetch } = useQuery({
-        queryKey: ['myArticles', type, from ?? null, to ?? null],
-        queryFn: () => getMyArticles({ type, from, to }),
-        enabled
     })
     return { data: data, isLoading, error, refetch }
 }

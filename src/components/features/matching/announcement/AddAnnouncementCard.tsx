@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ANNOUNCEMENT_MESSAGE_MAX } from './announcementRules'
 import { UNLIMITED_TARGET_COUNT, isUnlimitedTargetCount } from './targetCount'
 import { MeetingTimeSelect } from './MeetingTimeSelect'
+import { COLORS } from '@/constants/colors'
 
 export function AddAnnouncementCard({
     announcementAddData,
@@ -157,7 +158,7 @@ export function AddAnnouncementCard({
                             aria-labelledby="announcement-participants-label"
                             className="rounded-6 flex items-center"
                             style={{
-                                background: '#F4F5F7',
+                                background: COLORS.gray1,
                                 padding: '5px 11px',
                                 height: 32,
                                 width: 144,
@@ -197,9 +198,9 @@ export function AddAnnouncementCard({
                         aria-pressed={unlimited}
                         onClick={toggleUnlimited}
                         // 보이는 높이는 32px 그대로, 누르는 곳만 위아래 6px 넓혀 44px(DS-25, DA3-12)
-                        className={`rounded-6 text-body2-medium relative flex h-32 w-full items-center justify-center before:absolute before:inset-x-0 before:-inset-y-6 before:content-[''] ${unlimited ? 'bg-primary-200 text-primary-700' : ''}`}
+                        className={`rounded-6 text-body2-medium relative flex h-32 w-full items-center justify-center before:absolute before:inset-x-0 before:-inset-y-6 before:content-[''] ${unlimited ? 'bg-primary-200 text-primary-800' : ''}`}
                         style={{
-                            background: unlimited ? undefined : '#F4F5F7'
+                            background: unlimited ? undefined : COLORS.gray1
                         }}>
                         제한 없음
                     </button>

@@ -6,6 +6,14 @@ const api = vi.hoisted(() => ({
     getMyInquiries: vi.fn(),
     getInquiry: vi.fn()
 }))
+// 시험 설정에는 svgr 이 없어 그림 컴포넌트를 빈 svg 로 바꾼다(빈 화면 EmptyState 그림)
+vi.mock('@/assets/icons', async () => {
+    const actual =
+        await vi.importActual<Record<string, unknown>>('@/assets/icons')
+    return Object.fromEntries(
+        Object.keys(actual).map(key => [key, () => <svg />])
+    )
+})
 vi.mock('@/apis/client', () => ({ client: {} }))
 vi.mock('@/apis/inquiry', async () => ({
     ...(await vi.importActual<Record<string, unknown>>('@/apis/inquiry')),
@@ -92,11 +100,10 @@ describe('내 문의 내역(C-SUP1)', () => {
             .mockRejectedValueOnce(new Error('x'))
             .mockResolvedValueOnce(pageOf([summary(1, 'RECEIVED')]))
         renderAt('/settings/inquiries', routes)
-        fireEvent.click(
-            await screen.findByRole('button', {
-                name: '문의 내역을 불러오지 못했어요. 다시 불러오기'
-            })
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            '문의 내역을 불러오지 못했어요.'
         )
+        fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
         expect(await screen.findByRole('link', { name: /문의 1/ })).toBeTruthy()
     })
 

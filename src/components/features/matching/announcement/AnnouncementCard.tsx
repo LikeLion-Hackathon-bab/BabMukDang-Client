@@ -6,13 +6,13 @@ import { useNow } from '@/hooks/useNow'
 import { useAuthStore } from '@/store'
 import { KebabButton } from '@/components/shared/KebabButton'
 import { useReportFlow } from '@/components/features/report/useReportFlow'
+import { Avatar } from '@/components/shared/Avatar'
 import {
-    ProfileDefaultIcon,
-    EmptyViewIcon,
     LocationWhiteIcon,
     TimeWhiteIcon,
     PeopleWhiteIcon
 } from '@/assets/icons'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 export function AnnouncementCard({
     announcement,
@@ -42,17 +42,12 @@ export function AnnouncementCard({
             }`}>
             {/* 작성자. 시안의 ⋮(공고 삭제, F35)는 보류 기능이라 남의 공고 카드의 ⋮에는 신고만 둔다 */}
             <div className="flex w-full items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
-                {announcement.author.profileImageUrl ? (
-                    <img
-                        loading="lazy"
-                        decoding="async"
-                        src={announcement.author.profileImageUrl}
-                        alt="profile"
-                        className="size-20 rounded-full"
-                    />
-                ) : (
-                    <ProfileDefaultIcon className="size-20" />
-                )}
+                {/* 이름은 옆 글자로 읽힌다. 사진이 깨지면 기본 그림(C-UX3) */}
+                <Avatar
+                    url={announcement.author.profileImageUrl || null}
+                    name={announcement.author.name}
+                    className="size-20"
+                />
                 <span className="text-body1-semibold min-w-0 flex-1 break-words break-keep">
                     {announcement.author.name}
                 </span>
@@ -144,19 +139,14 @@ export function AnnouncementCard({
                                     <li
                                         key={index}
                                         className="flex min-w-0 items-center gap-8 [&>img]:shrink-0 [&>svg]:shrink-0">
-                                        {participant.profileImageUrl ? (
-                                            <img
-                                                loading="lazy"
-                                                decoding="async"
-                                                src={
-                                                    participant.profileImageUrl
-                                                }
-                                                alt=""
-                                                className="size-20 rounded-full"
-                                            />
-                                        ) : (
-                                            <ProfileDefaultIcon className="size-20" />
-                                        )}
+                                        <Avatar
+                                            url={
+                                                participant.profileImageUrl ||
+                                                null
+                                            }
+                                            name={participant.name}
+                                            className="size-20"
+                                        />
                                         <span className="text-body2-medium min-w-0 break-words break-keep">
                                             {participant.name}
                                         </span>
@@ -174,14 +164,10 @@ export function AnnouncementCard({
 export function EmptyAnnouncementCard() {
     return (
         <div className="shadow-drop-1 rounded-16 h-353 w-280 max-w-full bg-white px-12 py-8">
-            <div className="flex h-full flex-col items-center justify-center gap-16">
-                <div className="flex w-136 flex-col items-center gap-16">
-                    <EmptyViewIcon />
-                    <span className="text-body1-semibold text-gray-5 text-center whitespace-pre-line">
-                        {'오늘은 아직 올라온\n공고가 없어요'}
-                    </span>
-                </div>
-            </div>
+            <EmptyState
+                className="h-full justify-center"
+                title={'오늘은 아직 올라온\n공고가 없어요'}
+            />
         </div>
     )
 }

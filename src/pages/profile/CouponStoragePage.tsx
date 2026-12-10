@@ -99,11 +99,15 @@ export function CouponStoragePage() {
             {data && (data.data ?? []).length === 0 && <CouponEmptyView />}
             {/* 다른 분류에는 쿠폰이 있는데 보관함이 비었다고 하지 않는다(CE-35) */}
             {data && (data.data ?? []).length > 0 && coupons.length === 0 && (
-                <p className="text-body2-medium text-gray-5 py-40 text-center">
-                    {activeFilter.key === 'used'
-                        ? '아직 사용한 쿠폰이 없어요'
-                        : '지금 쓸 수 있는 쿠폰이 없어요'}
-                </p>
+                <EmptyState
+                    size="inline"
+                    className="py-40"
+                    title={
+                        activeFilter.key === 'used'
+                            ? '아직 사용한 쿠폰이 없어요'
+                            : '지금 쓸 수 있는 쿠폰이 없어요'
+                    }
+                />
             )}
             {coupons.map(coupon => (
                 <CouponCard
@@ -148,6 +152,8 @@ const CouponCard = ({
     const couponType = COUPON_TYPE_LABEL[coupon.type] ?? coupon.type
     const expirationDate = formatExpiresAt(coupon.expiresAt)
     const modalId = `coupon-notify-modal-${coupon.couponId}`
+    // 쓴·지난 쿠폰은 바탕이 gray-2 라 gray-5 글자가 3.9:1 로 흐리다. gray-6(5.2:1)으로 올린다
+    const subText = isOff ? 'text-gray-6' : 'text-gray-5'
     return (
         <div className="relative w-full">
             {/* 카드 내용 */}
@@ -172,11 +178,12 @@ const CouponCard = ({
                                     isGood={true}
                                 />
                             </div>
-                            <span className="text-caption-medium text-gray-5 [overflow-wrap:anywhere]">
+                            <span
+                                className={`text-caption-medium ${subText} [overflow-wrap:anywhere]`}>
                                 {restaurantName}
                             </span>
                         </div>
-                        <span className="text-caption-medium text-gray-5">
+                        <span className={`text-caption-medium ${subText}`}>
                             사용기한: {expirationDate}
                         </span>
                     </div>

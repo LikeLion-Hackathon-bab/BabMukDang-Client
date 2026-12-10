@@ -1,17 +1,13 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { createSocketEvents } from '@/test/fakeSocket'
 
 // 소켓 대역: on 으로 붙은 핸들러를 직접 부른다
-type Handler = (...args: unknown[]) => void
-const handlers = new Map<string, Handler[]>()
+const events = createSocketEvents()
+const { handlers } = events
 const socket = {
-    on: (e: string, h: Handler) =>
-        handlers.set(e, [...(handlers.get(e) ?? []), h]),
-    off: (e: string, h: Handler) =>
-        handlers.set(
-            e,
-            (handlers.get(e) ?? []).filter(x => x !== h)
-        ),
+    on: events.on,
+    off: events.off,
     emit: vi.fn()
 }
 const fire = (e: string, data: unknown) =>

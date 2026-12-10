@@ -6,6 +6,7 @@ import { useHeader } from '@/hooks'
 import { useAdminReports } from '@/query/adminQuery'
 import type { ReportStatus } from '@/apis/report'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { EmptyState } from '@/components/shared/EmptyState'
 import {
     REPORT_STATUS_LABEL,
     REPORT_TARGET_LABEL,
@@ -51,7 +52,7 @@ function AdminReportList() {
         cn(
             'text-body1-semibold flex min-h-44 flex-1 items-center justify-center border-b-2',
             active
-                ? 'border-primary-main text-primary-main'
+                ? 'border-primary-main text-primary-700'
                 : 'border-transparent text-gray-5'
         )
 
@@ -121,11 +122,14 @@ function AdminReportList() {
                     onRetry={() => query.refetch()}
                 />
             ) : items.length === 0 ? (
-                <p className="text-body1-semibold text-gray-6 px-20 py-60 text-center">
-                    {pending
-                        ? '처리할 신고가 없어요.'
-                        : '처리한 신고가 없어요.'}
-                </p>
+                <EmptyState
+                    className="px-20 py-60"
+                    title={
+                        pending
+                            ? '처리할 신고가 없어요.'
+                            : '처리한 신고가 없어요.'
+                    }
+                />
             ) : (
                 <>
                     {total !== undefined && (

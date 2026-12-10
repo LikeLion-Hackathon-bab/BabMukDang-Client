@@ -28,7 +28,7 @@ const CODE_COPY: Record<string, string> = {
         '친구 요청을 더 보낼 수 없어요. 대기 중인 요청은 30개, 하루에는 50개까지 보낼 수 있어요. 보낸 요청을 정리하거나 내일 다시 시도해 주세요.',
     FRIEND_REQUEST_NOT_FOUND: '이미 없어진 친구 요청이에요.',
     FRIEND_REQUEST_CLOSED: '이미 처리된 친구 요청이에요.',
-    MEMBER_SEARCH_QUERY_INVALID: '닉네임을 2~20자로 입력해 주세요.',
+    MEMBER_SEARCH_QUERY_INVALID: '이름을 2~20자로 입력해 주세요.',
     MEMBER_SEARCH_TOO_FAST:
         '검색을 너무 자주 했어요. 잠시 후에, 하루 한도를 넘었다면 내일 다시 시도해 주세요.'
 }

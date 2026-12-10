@@ -17,7 +17,7 @@ import { cancelCopy, type Action, type Copy } from './meetingCancelCopy'
 // 서버(#331) 거절 사유는 이미 화면 문구(해요체)다. 403·404·409만 그대로 보이고 나머지는 기본 문구.
 const SHOWN_STATUS = [403, 404, 409]
 
-// 밥약 상세 아래 버튼(약속 취소 / 약속에서 빠지기)과 확인 창. 서버가 준 canCancel·canLeave로만 보인다.
+// 밥약 상세 아래 버튼(밥약 취소 / 밥약에서 빠지기)과 확인 창. 서버가 준 canCancel·canLeave로만 보인다.
 export function MeetingCancelActions({
     meeting,
     onDone
@@ -80,8 +80,8 @@ export function MeetingCancelActions({
             setError(
                 (status && SHOWN_STATUS.includes(status) && message) ||
                     (action === 'cancel'
-                        ? '약속을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.'
-                        : '약속에서 빠지지 못했어요. 잠시 후 다시 시도해 주세요.')
+                        ? '밥약을 취소하지 못했어요. 잠시 후 다시 시도해 주세요.'
+                        : '밥약에서 빠지지 못했어요. 잠시 후 다시 시도해 주세요.')
             )
             // 상태가 바뀌었을 수 있으니(다른 사람이 먼저 취소 등) 다시 불러온다
             queryClient.invalidateQueries({ queryKey: ['meeting-detail'] })
@@ -179,7 +179,7 @@ function ConfirmContent({
                                 onClick={() =>
                                     onNote(note === n.code ? null : n.code)
                                 }
-                                className={`text-caption-semibold rounded-full border px-12 py-8 ${
+                                className={`text-body2-semibold relative rounded-full border px-12 py-8 before:absolute before:inset-x-0 before:-inset-y-3 before:content-[''] ${
                                     note === n.code
                                         ? 'border-primary-500 bg-primary-100 text-primary-700'
                                         : 'border-gray-3 text-gray-7 bg-white'

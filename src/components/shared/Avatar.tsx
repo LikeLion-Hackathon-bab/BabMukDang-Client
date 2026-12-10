@@ -1,10 +1,8 @@
-import { useState } from 'react'
-import { clsx as cn } from 'clsx'
-// 그림 파일을 <img> 로 쓴다(컴포넌트로 바꾸는 svgr 없이도 같은 그림, 시험 환경 포함)
-import profileDefaultUrl from '@/assets/icons/icon_profile_default.svg'
+import { ProfileAvatar } from './ProfileAvatar'
 
-// 회원 사진(없거나 깨지면 앱 공통 기본 아바타 주황 사람, ProfileAvatar 와 같은 모양, DS-26 DV1-9).
-// 차단 목록·회원 검색·친구 요청함이 같이 쓴다. 이름은 옆에 글자로 있으므로 그림은 읽지 않는다.
+// 목록 한 줄의 회원 사진(차단 목록·회원 검색·친구 요청함). 이름은 옆 글자로 읽히므로 그림은 읽지 않는다.
+// 모양·기본 그림은 ProfileAvatar 하나에서 정한다(C-UI3). 여기서는 목록 기본 크기(size-40)만 둔다.
+// 목록 줄마다 하나씩 그려 수십 장이 될 수 있어 화면 밖 사진은 늦게 받는다(C-CL1). 기본 그림(앱 안 svg)은 그대로 받는다.
 export function Avatar({
     url,
     className
@@ -15,25 +13,11 @@ export function Avatar({
     /** 크기 클래스(기본 size-40) */
     className?: string
 }) {
-    const [failed, setFailed] = useState(false)
-    const size = className ?? 'size-40'
-    if (url && !failed)
-        return (
-            <img
-                src={url}
-                alt=""
-                onError={() => setFailed(true)}
-                className={cn(
-                    'bg-gray-2 shrink-0 rounded-full object-cover',
-                    size
-                )}
-            />
-        )
     return (
-        <img
-            src={profileDefaultUrl}
-            alt=""
-            className={cn('shrink-0 rounded-full', size)}
+        <ProfileAvatar
+            src={url}
+            className={className ?? 'size-40'}
+            loading="lazy"
         />
     )
 }

@@ -1,4 +1,6 @@
 import { client } from './client'
+import { useAuthStore } from '@/store'
+import { takeFeedPrefetch } from '@/lib/feedPrefetch'
 import {
     ArticleDetailResponse,
     ArticleEditRequest,
@@ -34,19 +36,16 @@ export const getArticleComments = async (
 export const getHomeArticles = async (
     page = 0
 ): Promise<PageArticleSummaryResponse> => {
-    const res = await client.get(
-        `${import.meta.env.VITE_BASE_API_URL}/articles/home`,
-        { params: { page } }
-    )
-    return res.data as PageArticleSummaryResponse
-}
-
-export const getArticlesByAuthor = async (
-    authorId: number
-): Promise<PageArticleSummaryResponse> => {
-    const res = await client.get(
-        `${import.meta.env.VITE_BASE_API_URL}/articles/by-author/${authorId}`
-    )
+    const url = `${import.meta.env.VITE_BASE_API_URL}/articles/home`
+    // 첫 쪽은 index.html 이 앱 JS 보다 먼저 보낸 요청 결과가 있으면 쓴다(C-PF8)
+    if (page === 0) {
+        const early = await takeFeedPrefetch(
+            `${url}?page=0`,
+            useAuthStore.getState().accessToken
+        )
+        if (early) return early
+    }
+    const res = await client.get(url, { params: { page } })
     return res.data as PageArticleSummaryResponse
 }
 

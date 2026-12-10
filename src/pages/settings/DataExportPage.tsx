@@ -14,18 +14,19 @@ import { formatServerMeetingTime, parseServerTime } from '@/lib/serverTime'
 import { kakaoLoginUrl } from './kakaoLoginUrl'
 import { useSubScreen } from './useSubScreen'
 import { buttonClass } from '@/components/shared/buttonStyle'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 export const DATA_EXPORT_PATH = '/settings/data-export'
 const KEY = ['data-export']
 
 export const EXPORT_CONTENTS = [
-    '내 정보: 닉네임·메일·소개·가입한 날',
+    '내 정보: 이름·메일·소개·가입한 날',
     '취향: 좋아하는 음식·못 먹는 음식·알레르기',
-    '내가 올린 식사 인증 글(사진 주소·식당·메뉴·태그한 친구 닉네임)과 내가 단 댓글',
-    '내가 태그된 글(날짜와 작성자 닉네임)',
+    '내가 올린 밥 인증(사진 주소·식당·메뉴·태그한 친구 이름)과 내가 단 댓글',
+    '내가 태그된 밥 인증(날짜와 올린 사람 이름)',
     '공고·참여·초대·확정된 밥약',
     '쿠폰, 알림 설정, 메뉴 추천 기록, 문의 내역',
-    '친구 목록(닉네임만)'
+    '친구 목록(이름만)'
 ]
 
 /** 응답 본문이 Blob 이어도(내려받기) 상태와 code 를 꺼낸다 */
@@ -258,11 +259,17 @@ export function DataExportPage() {
                         </button>
                     </>
                 ) : (
-                    <p className="text-body2-medium text-gray-6">
-                        {latest
-                            ? '지난 요청은 만료됐어요. 새로 요청해 주세요.'
-                            : '아직 요청한 적이 없어요.'}
-                    </p>
+                    // 이 화면은 아래 안내 칸이 상태 알림을 맡는다. 알림 칸이 둘이 되지 않게 role 을 뺀다
+                    <EmptyState
+                        size="inline"
+                        role={null}
+                        className="items-start text-left"
+                        title={
+                            latest
+                                ? '지난 요청은 만료됐어요. 새로 요청해 주세요.'
+                                : '아직 요청한 적이 없어요.'
+                        }
+                    />
                 )}
             </section>
 
@@ -291,7 +298,7 @@ export function DataExportPage() {
                         <a
                             href={kakaoLoginUrl()}
                             onClick={() => rememberResumePath(DATA_EXPORT_PATH)}
-                            className="text-body1-semibold text-gray-8 flex min-h-52 items-center justify-center rounded-full bg-[#FEDC2C]">
+                            className="text-body1-semibold text-gray-8 bg-kakao flex min-h-52 items-center justify-center rounded-full">
                             카카오로 다시 로그인
                         </a>
                     </div>

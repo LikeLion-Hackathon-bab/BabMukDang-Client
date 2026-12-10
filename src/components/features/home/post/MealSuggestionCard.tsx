@@ -1,5 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { apiErrorOf } from '@/lib/serverCopy'
+import { HIDDEN_ARTICLE_CODE } from '@/lib/hiddenArticle'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
     getMealSuggestion,
@@ -29,6 +30,9 @@ export const MEAL_SUGGESTION_STALE_COPY =
 // 409: 다른 기기에서 먼저 바꿨다. 새 상태를 다시 받는다.
 export const MEAL_SUGGESTION_CONFLICT_COPY =
     '다른 곳에서 먼저 바꿨어요. 다시 확인해 주세요.'
+// 404 ARTICLE_HIDDEN: 보는 사이 운영자가 숨긴 글. 서버가 메뉴 바꾸기를 막는다(TimeToEat #635).
+export const MEAL_SUGGESTION_HIDDEN_COPY =
+    '운영정책에 따라 숨겨진 글이라 메뉴를 바꿀 수 없어요.'
 
 const MAX_CANDIDATES = 3
 
@@ -154,7 +158,13 @@ export function MealSuggestionCard({
             cache.invalidateQueries({ queryKey: ['friends', 'meals'] })
         },
         onError: (error, variables) => {
-            const status = apiErrorOf(error).status
+            const { status, code } = apiErrorOf(error)
+            if (code === HIDDEN_ARTICLE_CODE) {
+                onError(MEAL_SUGGESTION_HIDDEN_COPY)
+                // 글을 다시 받으면 글 화면이 숨김 안내와 이의 제기 길로 바뀐다(C-UX2c)
+                cache.invalidateQueries({ queryKey: ['article', articleId] })
+                return
+            }
             if (status === 400 || status === 409) {
                 cache.invalidateQueries({ queryKey })
                 onError(

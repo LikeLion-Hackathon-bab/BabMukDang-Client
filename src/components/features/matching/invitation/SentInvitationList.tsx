@@ -1,6 +1,7 @@
 import { FROM_MATCHING, SENT_SECTION_ID } from './sendFlow'
 import { ActionToast } from '@/components/features/profile/ActionToast'
-import { useEffect, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
+import { useNow } from '@/hooks/useNow'
 import { Link } from 'react-router-dom'
 
 import { ProfileDefaultIcon } from '@/assets/icons'
@@ -13,19 +14,10 @@ import {
     effectiveStatus,
     remainingText
 } from './invitationStatus'
+import { EmptyState } from '@/components/shared/EmptyState'
 
 // 서버(#344) 거절 사유는 해요체 문구다. 403·404·409만 그대로 보이고 나머지는 기본 문구.
 const SHOWN_STATUS = [403, 404, 409]
-
-// 남은 시간 글자를 1분마다 다시 그린다(열어 둔 사이 마감이 지나면 '기한이 지났어요'로 바뀐다)
-function useNow(intervalMs = 60_000) {
-    const [now, setNow] = useState(() => new Date())
-    useEffect(() => {
-        const id = window.setInterval(() => setNow(new Date()), intervalMs)
-        return () => window.clearInterval(id)
-    }, [intervalMs])
-    return now
-}
 
 // 매칭 > 초대장 탭의 '보낸 초대장'. 대기 중이면 취소, 끝난 초대는 다시 초대, 수락됐으면 대기실·밥약으로.
 export function SentInvitationList({
@@ -33,7 +25,10 @@ export function SentInvitationList({
 }: {
     invitations: SentInvitationResponse[]
 }) {
-    const now = useNow()
+    // 남은 시간 글자를 1분마다, 그리고 화면이 다시 보일 때 다시 그린다(열어 둔 사이 마감이 지나면 '기한이 지났어요'로 바뀐다).
+    // 공용 훅을 쓴다(C-CL2). 따로 만든 훅은 화면이 다시 보일 때 갱신하지 않았다.
+    const nowMs = useNow()
+    const now = useMemo(() => new Date(nowMs), [nowMs])
     const [target, setTarget] = useState<SentInvitationResponse | null>(null)
     const [notice, setNotice] = useState('')
     // 닫히는 동안 이름이 비지 않게 마지막 대상을 남긴다
@@ -67,11 +62,11 @@ export function SentInvitationList({
                 보낸 초대장
             </h2>
             {invitations.length === 0 ? (
-                <p
-                    role="status"
-                    className="text-body2-medium text-gray-5 py-8 text-center">
-                    최근 30일 동안 보낸 초대장이 없어요.
-                </p>
+                <EmptyState
+                    size="inline"
+                    className="py-8"
+                    title="최근 30일 동안 보낸 초대장이 없어요."
+                />
             ) : (
                 <ul className="flex flex-col gap-12">
                     {groupRows(invitations).map(row =>
@@ -247,7 +242,7 @@ function SentRow({
 }
 
 const ACTION_CLASS =
-    'rounded-8 text-caption-semibold flex min-h-44 shrink-0 items-center justify-center px-12'
+    'rounded-8 text-body2-semibold flex min-h-44 shrink-0 items-center justify-center px-12'
 
 function RowAction({
     invitation,

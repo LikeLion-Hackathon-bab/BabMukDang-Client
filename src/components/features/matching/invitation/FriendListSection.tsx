@@ -3,7 +3,9 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GROUP_INVITEE_MAX, GROUP_INVITEE_MIN } from '@/apis/invitation'
 import { FriendCard } from './InvitationFriendCard'
-import { FilterList, SearchInput } from '@/components'
+import { FilterList } from '@/components/shared/FilterList'
+import { EmptyState } from '@/components/shared/EmptyState'
+import { SearchInput } from '@/components/shared/SearchInput'
 import { INVITATION_FILTER_LIST } from '@/constants/filters'
 import { buttonClass } from '@/components/shared/buttonStyle'
 import { sameNameIds } from '@/lib/memberTag'
@@ -70,7 +72,7 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                                 setPicking(p => !p)
                                 setPicked([])
                             }}
-                            className="text-caption-semibold text-primary-700 bg-primary-100 rounded-8 min-h-44 px-12">
+                            className="text-body2-semibold text-primary-700 bg-primary-100 rounded-8 min-h-44 px-12">
                             {picking ? '고르기 그만' : '여러 명 함께 초대'}
                         </button>
                     )}
@@ -90,11 +92,11 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                 />
                 <div className="flex flex-col gap-10">
                     {visibleFriends.length === 0 ? (
-                        <p
-                            role="status"
-                            className="text-body2-medium text-gray-5 py-24 text-center">
-                            {emptyText}
-                        </p>
+                        <EmptyState
+                            size="inline"
+                            className="py-24"
+                            title={emptyText}
+                        />
                     ) : (
                         visibleFriends.map(friend => (
                             <FriendCard

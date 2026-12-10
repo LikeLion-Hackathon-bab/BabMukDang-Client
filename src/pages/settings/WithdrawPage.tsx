@@ -56,10 +56,10 @@ export function withdrawalScope(p: WithdrawalPreview): {
     const kept: string[] = []
     if (p.upcomingMeetings > 0)
         kept.push(
-            `확정된 약속 ${p.upcomingMeetings}개는 남고, 함께하는 사람에게 '탈퇴한 회원'으로 보여요. 못 간다면 먼저 약속에서 빠지거나 취소해 주세요.`
+            `확정된 밥약 ${p.upcomingMeetings}개는 남고, 함께하는 사람에게 '탈퇴한 회원'으로 보여요. 못 간다면 먼저 밥약에서 빠지거나 취소해 주세요.`
         )
     kept.push(
-        "지난 약속과 다른 사람 글에 단 댓글은 '탈퇴한 회원' 이름으로 남아요.",
+        "지난 밥약과 다른 사람 글에 단 댓글은 '탈퇴한 회원' 이름으로 남아요.",
         '약관 동의 기록은 법에 따라 보관해요.',
         '같은 카카오 계정으로 다시 가입하면 새 계정으로 시작해요.'
     )
@@ -224,7 +224,7 @@ export function WithdrawPage() {
                                 onClick={() =>
                                     rememberResumePath(WITHDRAW_PATH)
                                 }
-                                className="text-body1-semibold text-gray-8 flex min-h-52 items-center justify-center rounded-full bg-[#FEDC2C]">
+                                className="text-body1-semibold text-gray-8 bg-kakao flex min-h-52 items-center justify-center rounded-full">
                                 카카오로 다시 로그인
                             </a>
                         </div>
