@@ -30,8 +30,9 @@ export const useGetInvitations = () => {
     return useQuery({
         queryKey: ['invitations'],
         queryFn: getInvitations,
-        // 앱으로 돌아오면 받은 초대를 새로 받는다(ST-09)
-        refetchOnWindowFocus: true
+        // 앱으로 돌아오면 받은 초대를 새로 받는다(ST-09). 화면에 들어올 때도 늘 새로 받는다(C-SP3)
+        refetchOnWindowFocus: true,
+        staleTime: 0
     })
 }
 
@@ -40,7 +41,8 @@ export const useGetSentInvitations = () => {
     return useQuery({
         queryKey: ['invitations', 'sent'],
         queryFn: getSentInvitations,
-        refetchOnWindowFocus: true
+        refetchOnWindowFocus: true,
+        staleTime: 0
     })
 }
 
