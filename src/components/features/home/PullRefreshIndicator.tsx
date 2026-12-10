@@ -13,14 +13,22 @@ function cdnUrl(src: string) {
 // 메뉴 사진 주소. categories.json 은 앱 전체가 한 번만 받는다(loadMenuCategories).
 function useMenuPhoto(id: string | undefined) {
     const [photo, setPhoto] = useState<string | null>(null)
+    const [avif, setAvif] = useState<string | null>(null)
     useEffect(() => {
         setPhoto(null)
+        setAvif(null)
         if (!id) return
         let alive = true
         loadMenuCategories()
             .then(list => {
                 const found = list.find(c => String(c.id) === id)
+                // 40px 동그라미라 480 WebP 대신 240 AVIF(srcset 첫 항목)를 쓴다. AVIF 못 읽는 브라우저는 <picture> 의 WebP
                 if (alive && found) setPhoto(cdnUrl(found.images.src))
+                const first = found?.images.avifSrcset
+                    ?.split(',')[0]
+                    ?.trim()
+                    .split(/\s+/)[0]
+                if (alive && first) setAvif(cdnUrl(first))
             })
             // 사진을 못 받으면 수저 그림으로 대신한다
             .catch(() => {})
@@ -28,7 +36,7 @@ function useMenuPhoto(id: string | undefined) {
             alive = false
         }
     }, [id])
-    return photo
+    return { photo, avif }
 }
 
 /**
@@ -39,7 +47,7 @@ function useMenuPhoto(id: string | undefined) {
  */
 export function PullRefreshIndicator() {
     const { phase, menu, meal } = usePullIndicator()
-    const photo = useMenuPhoto(menu?.id)
+    const { photo, avif } = useMenuPhoto(menu?.id)
     const refreshing = phase === 'refreshing'
     // 다 불러온 뒤 안내가 사라지는 동안(0.45초)은 계속 돌게 둔다. 바로 떼면 사진이 0도로 툭 튄다
     const [spinning, setSpinning] = useState(false)
@@ -62,12 +70,20 @@ export function PullRefreshIndicator() {
                         spinning ? 'ptr-spin' : ''
                     }`}>
                     {photo ? (
-                        <img
-                            src={photo}
-                            alt=""
-                            decoding="async"
-                            className="size-full object-cover"
-                        />
+                        <picture className="size-full">
+                            {avif && (
+                                <source
+                                    type="image/avif"
+                                    srcSet={avif}
+                                />
+                            )}
+                            <img
+                                src={photo}
+                                alt=""
+                                decoding="async"
+                                className="size-full object-cover"
+                            />
+                        </picture>
                     ) : (
                         <UtensilsCrossed
                             className="text-primary-500 size-20"

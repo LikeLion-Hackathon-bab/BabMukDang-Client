@@ -77,9 +77,17 @@ describe('공고 시간 입력(피그마 1614:15163, 오늘 기준)', () => {
                 1
             )
         ).toBe(true)
+        // 딱 40분인 칸은 1분 여유 때문에 막히고 그다음 칸부터 열린다
         expect(
             isMinuteDisabled(
                 { meridiem: 'AM', hour12: 12, minute: 30 },
+                late,
+                1
+            )
+        ).toBe(true)
+        expect(
+            isMinuteDisabled(
+                { meridiem: 'AM', hour12: 12, minute: 35 },
                 late,
                 1
             )
@@ -157,5 +165,48 @@ describe('공고 시간 입력(피그마 1614:15163, 오늘 기준)', () => {
         expect(
             earliestOpenMinute({ meridiem: 'PM', hour12: 1, minute: 0 }, now)
         ).toEqual({ meridiem: 'PM', hour12: 1, minute: 0 })
+    })
+})
+
+describe('분 중간에 연 시트: 열린 칸은 보낼 때도 통과한다', () => {
+    // 11:50:30 이면 12:30 은 40분이 안 남았다(39분 30초). 칸도 막혀야 보낼 때 막히는 일이 없다
+    const midMinute = parseServerTime('2026-11-28T11:50:30').getTime()
+    it('12:30 칸은 막히고 12:40 칸은 열린다', () => {
+        expect(
+            isMinuteDisabled(
+                { meridiem: 'PM', hour12: 12, minute: 30 },
+                midMinute
+            )
+        ).toBe(true)
+        expect(
+            isMinuteDisabled(
+                { meridiem: 'PM', hour12: 12, minute: 40 },
+                midMinute
+            )
+        ).toBe(false)
+        expect(isTooSoonMeetingAt('2026-11-28T12:30', midMinute)).toBe(true)
+        expect(isTooSoonMeetingAt('2026-11-28T12:40', midMinute)).toBe(false)
+    })
+    it('기본값도 40분 뒤 이후 가장 가까운 30분 단위', () => {
+        expect(defaultMeetingAt(midMinute)).toBe('2026-11-28T13:00')
+        // 딱 11:50:00 이어도 12:30 칸은 1분 여유로 막는다(화면 시각이 최대 30초 늦고 요청도 시간이 걸린다)
+        const onMinute = parseServerTime('2026-11-28T11:50:00').getTime()
+        expect(
+            isMinuteDisabled(
+                { meridiem: 'PM', hour12: 12, minute: 30 },
+                onMinute
+            )
+        ).toBe(true)
+        expect(
+            isMinuteDisabled(
+                { meridiem: 'PM', hour12: 12, minute: 35 },
+                onMinute
+            )
+        ).toBe(false)
+        // 30초 늦게 보내도 12:35 는 40분이 넘게 남는다
+        expect(isTooSoonMeetingAt('2026-11-28T12:35', onMinute + 30_000)).toBe(
+            false
+        )
+        expect(defaultMeetingAt(onMinute)).toBe('2026-11-28T13:00')
     })
 })

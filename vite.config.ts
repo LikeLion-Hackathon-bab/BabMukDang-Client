@@ -8,6 +8,11 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { firebasePushSettingsFromEnv } from './src/lib/firebaseEnv'
 import { cdnPreconnectTags } from './src/lib/cdnPreconnect'
+import { makeAppCssNonBlocking } from './src/lib/appCssHtml'
+import {
+    RUNTIME_CONFIG_PATH,
+    runtimeConfigJson
+} from './src/lib/runtimeConfigFile'
 
 // 서비스 워커는 import.meta.env 를 못 읽는다. src/firebase-messaging-sw.js 템플릿에
 // VITE_FIREBASE_* 설정과 firebase 버전을 넣어 /firebase-messaging-sw.js 로 내보낸다(빌드: 산출물 파일, 개발: 미들웨어).
@@ -55,6 +60,37 @@ const firebaseMessagingSw = (): Plugin => {
     }
 }
 
+// 소켓·presign 서버 주소를 번들 밖 /runtime-config.json 으로도 내보낸다(C-FU1, 보안 RX-3, src/lib/runtimeConfig.ts).
+// 서버 IP 가 바뀌어도 열어 둔 탭의 앱이 이 파일(늘 최신 배포, no-cache)을 먼저 읽어 새 주소로 간다.
+// 값은 VITE_WEBSOCKET_URL 그대로다. 비었으면 만들지 않는다(앱은 env 값을 쓴다).
+const RUNTIME_CONFIG_FILE = RUNTIME_CONFIG_PATH.slice(1)
+const runtimeConfigFile = (): Plugin => {
+    let source: string | null = null
+    return {
+        name: 'runtime-config',
+        configResolved(config) {
+            source = runtimeConfigJson(config.env)
+        },
+        configureServer(server) {
+            server.middlewares.use(RUNTIME_CONFIG_PATH, (_req, res, next) => {
+                const body = runtimeConfigJson(server.config.env)
+                if (!body) return next()
+                res.setHeader('Content-Type', 'application/json')
+                res.setHeader('Cache-Control', 'no-cache')
+                res.end(body)
+            })
+        },
+        generateBundle() {
+            if (!source) return
+            this.emitFile({
+                type: 'asset',
+                fileName: RUNTIME_CONFIG_FILE,
+                source
+            })
+        }
+    }
+}
+
 // 첫 사진(LCP)을 받는 CDN 에 미리 연결한다(C-PF6, src/lib/cdnPreconnect.ts). VITE_CDN_URL 이 없으면 넣지 않는다.
 const cdnPreconnect = (): Plugin => {
     let env: Record<string, unknown> = {}
@@ -66,6 +102,17 @@ const cdnPreconnect = (): Plugin => {
         transformIndexHtml: () => cdnPreconnectTags(env)
     }
 }
+
+// 첫 화면 CSS 가 그림을 막지 않게 한다(C-SP2, src/lib/appCss.ts). main.tsx 가 시트가 붙은 뒤에 앱을 그린다.
+// dev 서버는 CSS 를 JS 로 넣어서 해당 없다. order 'post' 라 vite 가 시트 태그를 넣은 뒤에 바꾼다.
+const appCssNonBlocking = (): Plugin => ({
+    name: 'app-css-non-blocking',
+    apply: 'build',
+    transformIndexHtml: {
+        order: 'post',
+        handler: html => makeAppCssNonBlocking(html)
+    }
+})
 
 // 운영 빌드에서 console.log·console.debug 호출을 지운다. 화면 곳곳에 남은 디버그 로그가
 // 프로필·초대 목록·글 본문 같은 사용자 데이터를 브라우저 콘솔에 찍고 있었다. warn·error는 남긴다.
@@ -115,9 +162,11 @@ export default defineConfig({
         dropDebugLogs(),
         buildCommitMeta(),
         firebaseMessagingSw(),
+        runtimeConfigFile(),
         react(),
         tailwindcss(),
         cdnPreconnect(),
+        appCssNonBlocking(),
         svgr({
             include: '**/*.svg?react',
             svgrOptions: {
@@ -150,7 +199,12 @@ export default defineConfig({
                 clientsClaim: true,
                 // Firebase 서비스워커는 자기 scope(/firebase-cloud-messaging-push-scope)로 따로 등록·갱신된다.
                 // 앱 서비스워커(scope /)의 precache 에 넣을 이유가 없어 뺀다.
-                globIgnores: ['**/node_modules/**/*', FIREBASE_SW_FILE],
+                // runtime-config.json 은 늘 서버에서 새로 받아야 한다(C-FU1). 기본 glob 에도 json 은 없지만 분명히 뺀다.
+                globIgnores: [
+                    '**/node_modules/**/*',
+                    FIREBASE_SW_FILE,
+                    RUNTIME_CONFIG_FILE
+                ],
                 // OAuth 콜백·API 내비게이션은 index.html로 돌리지 않고 서버로 보낸다.
                 navigateFallbackDenylist: [
                     /^\/oauth2\//,

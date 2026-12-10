@@ -35,9 +35,11 @@ export const useEnsureReferral = () => {
     const cache = useQueryClient()
     return useMutation({
         mutationFn: async (): Promise<{ code: string; link: string }> => {
+            // 친구가 방금 쓴 코드를 다시 나눠 주지 않게 캐시가 아니라 서버 값을 본다(전역 staleTime 30초, C-SP3)
             const mine = await cache.fetchQuery({
                 queryKey: ['myReferrals'],
-                queryFn: getMyReferrals
+                queryFn: getMyReferrals,
+                staleTime: 0
             })
             const now = Date.now()
             const usable = mine.data.find(

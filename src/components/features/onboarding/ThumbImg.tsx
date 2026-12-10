@@ -30,7 +30,8 @@ export function ThumbImg({
     onClick,
     aspectRatio,
     isExcluded,
-    ariaLabel
+    ariaLabel,
+    sizes
 }: {
     item: Item | undefined
     size: number | 'full'
@@ -40,6 +41,8 @@ export function ThumbImg({
     isExcluded?: boolean
     // 누를 수 있을 때 버튼 이름(예: '김치찌개 제외'). isExcluded가 눌림 상태가 된다.
     ariaLabel?: string
+    // 실제 표시 폭(CSS px). 없으면 categories.json 의 sizes(120px). 위치마다 맞춰야 DPR 2~3에서 알맞은 크기를 고른다
+    sizes?: string
 }) {
     const interactive = onClick
         ? pressable(onClick, {
@@ -84,7 +87,7 @@ export function ThumbImg({
                         item.images.avifSrcset,
                         import.meta.env.VITE_CDN_URL
                     )}
-                    sizes={item.images.sizes}
+                    sizes={sizes ?? item.images.sizes}
                 />
                 {/* 카드 이름이 이미 메뉴명이라 사진은 다시 읽지 않는다(A7) */}
                 <img

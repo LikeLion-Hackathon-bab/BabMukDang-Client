@@ -5,6 +5,8 @@ import {
     isPoint,
     parsePlaceRef,
     placeLinkOf,
+    placeSearchEmptyMessage,
+    PLACE_SEARCH_RADIUS_M,
     refFromDoc,
     roundedPoint,
     safeKakaoPlaceUrl,
@@ -25,7 +27,9 @@ const doc = (id: string, x = '127.0', y = '37.5'): KakaoPlaceDoc => ({
 /** 쪽마다 정해 둔 결과를 주는 카카오 대역 */
 function fakeKakao(
     pages: Record<string, KakaoPlaceDoc[][]>,
-    address?: { x: string; y: string }
+    address?: { x: string; y: string },
+    // 정확도순(기준점 없음)일 때만 다른 결과를 주고 싶을 때
+    accuracyPages: Record<string, KakaoPlaceDoc[][]> = {}
 ) {
     const calls: { q: string; o: Record<string, unknown> }[] = []
     const kakao: KakaoLike = {
@@ -55,7 +59,10 @@ function fakeKakao(
                     ) {
                         calls.push({ q, o })
                         if (q === '실패') return cb([], 'ERROR')
-                        const list = pages[q] ?? []
+                        const list =
+                            (o.sort !== 'distance' && accuracyPages[q]) ||
+                            pages[q] ||
+                            []
                         const page = (o.page as number) ?? 1
                         const data = list[page - 1] ?? []
                         cb(data, data.length ? 'OK' : 'ZERO_RESULT', {
@@ -198,6 +205,29 @@ describe('장소 참조(C-KP1)', () => {
         expect(last.o.location).toMatchObject({ lat: 37.62, lng: 127.07 })
     })
 
+    it('가까운 순 3쪽에 없으면 정확도순으로 한 번 더 찾는다(C-PS1)', async () => {
+        const { kakao, calls } = fakeKakao(
+            {
+                강남역: [[doc('5', '127.02', '37.49')]],
+                역삼역: [[doc('11')], [doc('12')], [doc('13')]]
+            },
+            undefined,
+            { 역삼역: [[doc('99')]] }
+        )
+        const r = createPlaceResolver(kakao)
+        const got = await r.resolve({
+            placeId: '99',
+            query: '역삼역',
+            near: { query: '강남역' }
+        })
+        expect(got).toBeDefined()
+        const last = calls[calls.length - 1]
+        expect(last.q).toBe('역삼역')
+        expect(last.o.sort).toBeUndefined()
+        expect(last.o.location).toMatchObject({ lat: 37.49, lng: 127.02 })
+        expect(last.o.radius).toBe(20000)
+    })
+
     it('못 찾으면 undefined(흔한 일), 카카오 호출 실패는 throw', async () => {
         const { kakao } = fakeKakao({ 국밥: [[doc('1')]] })
         const r = createPlaceResolver(kakao)
@@ -251,5 +281,20 @@ describe('장소 참조(C-KP1)', () => {
             { query: '장어', group: 'FD6' },
             ['2', '3', '4']
         )
+    })
+})
+
+describe('placeSearchEmptyMessage', () => {
+    it('반경 안에서 찾았으면 검색 반경 상수로 km 를 적는다', () => {
+        expect(placeSearchEmptyMessage(true)).toBe(
+            `근처 ${PLACE_SEARCH_RADIUS_M / 1000}km 안에 검색 결과가 없어요.`
+        )
+        expect(placeSearchEmptyMessage(true, 5000)).toBe(
+            '근처 5km 안에 검색 결과가 없어요.'
+        )
+    })
+
+    it('기준점 없이 찾았으면 반경을 말하지 않는다', () => {
+        expect(placeSearchEmptyMessage(false)).toBe('검색 결과가 없어요.')
     })
 })

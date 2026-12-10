@@ -19,7 +19,7 @@
             ]
         },
         {
-            "source": "/(service-worker.js|firebase-messaging-sw.js|index.html)",
+            "source": "/(service-worker.js|firebase-messaging-sw.js|index.html|runtime-config.json)",
             "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
         },
         {

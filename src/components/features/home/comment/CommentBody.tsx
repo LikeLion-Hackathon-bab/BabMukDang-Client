@@ -88,7 +88,7 @@ export function CommentBody({
             </div>
             <div
                 className={`flex flex-row items-center gap-4 ${editing ? 'hidden' : ''}`}>
-                {/* 키보드로도 누를 수 있게 버튼으로(12번 검증) */}
+                {/* 키보드로도 누를 수 있게 버튼으로(12번 검증). 옆 더보기는 누르는 영역을 오른쪽 여백으로 밀어 이 버튼을 덮지 않는다(C-FU6) */}
                 <button
                     type="button"
                     aria-label={`${commentAuthorName}님에게 답글 달기`}
@@ -101,6 +101,7 @@ export function CommentBody({
                 </button>
                 {isMine ? (
                     <KebabButton
+                        hitAlign="end"
                         label="내 댓글 더보기"
                         items={[
                             ...(onEdit
@@ -121,6 +122,7 @@ export function CommentBody({
                 ) : (
                     onReport && (
                         <KebabButton
+                            hitAlign="end"
                             label={`${commentAuthorName}님 댓글 더보기`}
                             items={[
                                 { label: '신고하기', onSelect: onReport },
