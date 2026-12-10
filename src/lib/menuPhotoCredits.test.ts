@@ -62,6 +62,30 @@ describe('parseMenuPhotoCredits', () => {
             expect(row.license.url, row.menu).toMatch(/^https?:\/\//)
         }
     })
+
+    it('실제 출처 파일에 같은 메뉴 코드가 두 번 나오지 않고, "같은 사진" 짝이 서로 맞다', () => {
+        const md = readFileSync(
+            path.resolve(__dirname, '../../public/CREDITS-menu-images.md'),
+            'utf8'
+        )
+        const rows = parseMenuPhotoCredits(md)
+        const codes = rows.map(row => row.code)
+        expect(new Set(codes).size).toBe(codes.length)
+        // 같은 원본 사진을 쓰는 메뉴끼리는 서로를 "같은 사진:" 칸에 적는다
+        const byPhoto = new Map<string, typeof rows>()
+        for (const row of rows) {
+            const key = row.photo.url ?? row.photo.text
+            byPhoto.set(key, [...(byPhoto.get(key) ?? []), row])
+        }
+        for (const row of rows) {
+            const others = (byPhoto.get(row.photo.url ?? row.photo.text) ?? [])
+                .filter(other => other.code !== row.code)
+                .map(other => other.menu)
+            const shared =
+                row.note.match(/같은 사진: (.+)$/)?.[1].split('·') ?? []
+            expect(shared.sort(), row.menu).toEqual(others.sort())
+        }
+    })
 })
 
 describe('filterMenuPhotoCredits', () => {
