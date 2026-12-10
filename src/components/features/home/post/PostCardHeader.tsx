@@ -211,7 +211,7 @@ export const PostCardHeader = ({
                 {/* 내 글은 수정·공개 범위·삭제, 남의 글은 숨기기·(태그 빼기)·신고 */}
                 {isMine ? (
                     <KebabButton
-                        label="내 게시물 더보기"
+                        label="내 밥 인증 더보기"
                         items={[
                             {
                                 label: '수정하기',
@@ -232,7 +232,7 @@ export const PostCardHeader = ({
                     />
                 ) : (
                     <KebabButton
-                        label={`${authorUsername}님 게시물 더보기`}
+                        label={`${authorUsername}님 밥 인증 더보기`}
                         items={[
                             hiddenInMyFeed
                                 ? {
