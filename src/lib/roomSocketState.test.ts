@@ -42,7 +42,11 @@ describe('linkStateOf: 위쪽 띠 상태', () => {
         [{ connectionFailed: true }, 'lost'],
         [{}, 'connecting'],
         // 소켓을 만들기 전(로그인 확인 중)에는 띠를 보이지 않는다
-        [{ hasSocket: false }, 'online']
+        [{ hasSocket: false }, 'online'],
+        // 다른 탭이 가져감·연결이 너무 많음(C-FU2). 다시 붙으면 사라진다
+        [{ replaced: true, retrying: true }, 'replaced'],
+        [{ busy: true, connectionFailed: true }, 'busy'],
+        [{ replaced: true, online: true }, 'online']
     ] as const)('%j → %s', (over, want) => {
         expect(linkStateOf(flags(over))).toBe(want)
     })

@@ -8,9 +8,10 @@ import {
 } from '@/lib/compressImage'
 import { isTokenExpiring, refreshTokens } from './client'
 import { REQUEST_TIMEOUT_MS } from './timeouts'
+import { resolveWsUrl } from '@/lib/runtimeConfig'
 
+// 주소(baseURL)는 요청마다 resolveWsUrl 로 정한다. 번들에 박힌 옛 서버 주소로 Bearer 토큰을 보내지 않게(C-FU1)
 const webSocketClient = axios.create({
-    baseURL: import.meta.env.VITE_WEBSOCKET_URL,
     withCredentials: false,
     timeout: REQUEST_TIMEOUT_MS.write
 })
@@ -115,6 +116,7 @@ const presign = async (
     const send = async (token: string) =>
         (
             await webSocketClient.post<Presigned>(path, body, {
+                baseURL: await resolveWsUrl(),
                 headers: { Authorization: `Bearer ${token}` }
             })
         ).data
