@@ -33,11 +33,40 @@
                 .then(function (r) {
                     return r.ok ? r.json() : null
                 })
+                .then(function (data) {
+                    preloadFirstPhoto(data)
+                    return data
+                })
                 .catch(function () {
                     return null
                 })
         }
     } catch (e) {
         // 미리 받기는 덤이다. 실패하면 앱이 평소대로 받는다
+    }
+
+    // 홈 LCP 는 첫 카드 사진이다. 예전에는 앱 JS 가 돌고 카드를 그린 뒤에야 사진을 요청해서
+    // 폰트와 대역을 나눠 늦었다(C-SP1). 피드가 오면 바로 첫 사진을 높은 우선순위로 받아 둔다.
+    // crossorigin 은 붙이지 않는다. img 와 같은 no-cors 요청이라야 브라우저가 한 번만 받는다.
+    function preloadFirstPhoto(data) {
+        try {
+            var first = data && data.content && data.content[0]
+            var src = first && first.imageUrl
+            if (typeof src !== 'string') return
+            // https 만. 로컬 http 개발 서버에서는 http 사진도 받는다
+            var okScheme =
+                /^https:\/\//.test(src) ||
+                (location.protocol === 'http:' && /^http:\/\//.test(src))
+            if (!okScheme) return
+            var link = document.createElement('link')
+            link.rel = 'preload'
+            link.as = 'image'
+            link.href = src
+            link.setAttribute('fetchpriority', 'high')
+            link.setAttribute('data-feed-photo', '')
+            document.head.appendChild(link)
+        } catch (e) {
+            // 사진 미리 받기도 덤이다
+        }
     }
 })()
