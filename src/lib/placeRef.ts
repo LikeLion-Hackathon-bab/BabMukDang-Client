@@ -196,6 +196,16 @@ export class PlaceSearchError extends Error {}
 /** 기준점 근처 정확도순 검색의 반경(미터). 카카오 최대값 20km */
 export const PLACE_SEARCH_RADIUS_M = 20000
 
+/** 장소 검색 결과가 없을 때 안내. 반경 안에서만 찾았으면 반경을 같이 알린다(C-PS3).
+ * 반경 숫자를 글자로 따로 적지 않고 위 상수에서 만든다(반경을 바꾸면 안내도 같이 바뀐다) */
+export function placeSearchEmptyMessage(
+    withinRadius: boolean,
+    radiusM: number = PLACE_SEARCH_RADIUS_M
+): string {
+    if (!withinRadius) return '검색 결과가 없어요.'
+    return `근처 ${radiusM / 1000}km 안에 검색 결과가 없어요.`
+}
+
 /** 검색 결과를 몇 쪽까지 보는가(한 쪽 15개, 카카오는 45개까지 준다) */
 const MAX_PAGES = 3
 /** 같은 참조는 이 시간 안에는 다시 찾지 않는다(화면이 열려 있는 동안만) */

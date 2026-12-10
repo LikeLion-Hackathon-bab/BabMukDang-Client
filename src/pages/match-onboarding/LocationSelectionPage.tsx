@@ -7,6 +7,7 @@ import { useKakaoMap, useResolvedPlaces } from '@/hooks'
 import {
     isPoint,
     PLACE_SEARCH_RADIUS_M,
+    placeSearchEmptyMessage,
     refFromDoc,
     roundedPoint,
     type PlaceRef
@@ -228,11 +229,7 @@ export function LocationSelectionPage() {
                 } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
                     setSearchResults([])
                     // 반경 안에서만 찾았으면 그렇다고 알려 준다(C-PS3)
-                    setSearchMessage(
-                        options
-                            ? '근처 20km 안에 검색 결과가 없어요.'
-                            : '검색 결과가 없어요.'
-                    )
+                    setSearchMessage(placeSearchEmptyMessage(!!options))
                 } else {
                     setSearchResults([])
                     setSearchMessage(
@@ -427,6 +424,7 @@ export function LocationSelectionPage() {
                     center={start ? start.center : null}
                     onMapReady={handleMapReady}
                     height="300px"></KakaoMap>
+                {/* 보이는 원은 40px, 누르는 영역은 투명 ::before 로 44px(C-FU6) */}
                 {!mapError && (
                     <button
                         type="button"
@@ -434,7 +432,7 @@ export function LocationSelectionPage() {
                         disabled={locating || !start}
                         aria-label="현재 위치로 이동"
                         aria-busy={locating}
-                        className="shadow-drop-1 text-gray-7 absolute right-0 bottom-12 z-200 flex size-40 items-center justify-center rounded-full bg-white disabled:opacity-60">
+                        className="shadow-drop-1 text-gray-7 absolute right-0 bottom-12 z-200 flex size-40 items-center justify-center rounded-full bg-white before:absolute before:-inset-2 before:content-[''] disabled:opacity-60">
                         <LocateFixed
                             size={20}
                             className={locating ? 'animate-pulse' : ''}

@@ -22,6 +22,8 @@ const socketObj = {
     removeAllListeners: vi.fn(),
     emit: vi.fn()
 }
+// 서버 주소는 바로 정한다(runtime-config.json 읽기는 runtimeConfig.test.ts 가 본다)
+vi.mock('@/lib/runtimeConfig', () => ({ wsUrlNow: () => 'http://ws.test' }))
 vi.mock('socket.io-client', () => ({ io: () => socketObj }))
 vi.mock('@/apis', () => ({ refresh: vi.fn(async () => undefined) }))
 vi.mock('@/apis/client', () => ({ isTokenExpiring: () => false }))
@@ -245,5 +247,134 @@ describe('조율방 연결 상태(ST-03·ST-04·FL-06)', () => {
         expect(button().disabled).toBe(true)
         act(() => connectNow())
         expect(button().disabled).toBe(false)
+    })
+})
+
+// C-FU2: 같은 사용자 연결 상한(Socket SC-1) 때문에 탭끼리 서로 끊는 연쇄를 막는다
+class FakeChannel {
+    static open: FakeChannel[] = []
+    onmessage: ((event: { data: unknown }) => void) | null = null
+    constructor(public name: string) {
+        FakeChannel.open.push(this)
+    }
+    postMessage(data: unknown) {
+        for (const c of FakeChannel.open)
+            if (c !== this && c.name === this.name) c.onmessage?.({ data })
+    }
+    close() {
+        FakeChannel.open = FakeChannel.open.filter(c => c !== this)
+    }
+}
+
+describe('다른 탭과 연결 상한(C-FU2)', () => {
+    beforeEach(() => {
+        vi.useFakeTimers()
+        handlers.clear()
+        managerHandlers.clear()
+        socketObj.connected = false
+        socketObj.disconnected = true
+        socketObj.active = false
+        socketObj.connect.mockReset()
+        FakeChannel.open = []
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async () => ({ json: async () => [] }))
+        )
+        vi.stubGlobal('BroadcastChannel', FakeChannel)
+        useAuthStore.setState({ accessToken: 'token' })
+    })
+    afterEach(() => {
+        cleanup()
+        vi.useRealTimers()
+        vi.unstubAllGlobals()
+    })
+
+    it('서버가 connection-replaced 를 보내고 끊으면 다시 붙지 않고, 누를 때만 여기서 다시 연다', async () => {
+        renderRoom()
+        act(() => connectNow())
+        act(() =>
+            fire('connection-replaced', {
+                reason: 'too-many-sockets',
+                message:
+                    '다른 탭이나 기기에서 대기실을 열어 이 연결을 닫았어요.'
+            })
+        )
+        await act(async () => drop('io server disconnect', false))
+        await act(async () => vi.advanceTimersByTime(15_000))
+        expect(socketObj.connect).not.toHaveBeenCalled()
+        expect(screen.getByRole('alert').textContent).toContain(
+            '다른 탭이나 기기에서 대기실을 열어'
+        )
+        act(() => screen.getByText('여기서 계속하기').click())
+        expect(socketObj.connect).toHaveBeenCalledTimes(1)
+        expect(screen.queryByRole('alert')).toBeNull()
+    })
+
+    it('옛 Socket 이라 까닭이 없어도, 방금 다른 탭이 대기실에 붙었으면 다시 붙지 않는다', async () => {
+        renderRoom()
+        act(() => connectNow())
+        const otherTab = new FakeChannel('bmd-room-tabs')
+        act(() =>
+            otherTab.postMessage({
+                type: 'room-open',
+                tabId: 'other-tab',
+                room: 'announcement:3'
+            })
+        )
+        await act(async () => drop('io server disconnect', false))
+        expect(socketObj.connect).not.toHaveBeenCalled()
+        expect(screen.getByRole('alert').textContent).toContain(
+            '다른 탭이나 기기에서 대기실을 열어'
+        )
+    })
+
+    it('다른 탭이 붙은 지 오래면 예전처럼 다시 붙는다', async () => {
+        renderRoom()
+        act(() => connectNow())
+        const otherTab = new FakeChannel('bmd-room-tabs')
+        otherTab.postMessage({
+            type: 'room-open',
+            tabId: 'other-tab',
+            room: 'announcement:3'
+        })
+        act(() => vi.advanceTimersByTime(6_000))
+        await act(async () => drop('io server disconnect', false))
+        expect(socketObj.connect).toHaveBeenCalledTimes(1)
+    })
+
+    it('이 탭이 붙기 시작하면(manager open)·붙으면 다른 탭에 알린다', () => {
+        const otherTab = new FakeChannel('bmd-room-tabs')
+        const got: unknown[] = []
+        otherTab.onmessage = e => got.push(e.data)
+        renderRoom()
+        act(() => manager.fire('open'))
+        act(() => connectNow())
+        expect(got).toHaveLength(2)
+        expect(got[0]).toMatchObject({
+            type: 'room-open',
+            room: 'announcement:3'
+        })
+    })
+
+    it('연결이 너무 많다는 거절은 retryAfterMs 뒤 한 번만 다시 붙고, 또 거절되면 탭을 닫으라고 안내한다', () => {
+        renderRoom()
+        const tooMany = () =>
+            Object.assign(new Error('Too many connections'), {
+                data: { reason: 'too-many-connections', retryAfterMs: 2000 }
+            })
+        act(() => fire('connect_error', tooMany()))
+        expect(screen.queryByRole('alert')).toBeNull()
+        act(() => vi.advanceTimersByTime(1999))
+        expect(socketObj.connect).not.toHaveBeenCalled()
+        act(() => vi.advanceTimersByTime(1))
+        expect(socketObj.connect).toHaveBeenCalledTimes(1)
+        act(() => fire('connect_error', tooMany()))
+        act(() => vi.advanceTimersByTime(30_000))
+        expect(socketObj.connect).toHaveBeenCalledTimes(1)
+        expect(screen.getByRole('alert').textContent).toContain(
+            '안 쓰는 탭을 닫고'
+        )
+        act(() => screen.getByText('다시 시도').click())
+        expect(socketObj.connect).toHaveBeenCalledTimes(2)
     })
 })
