@@ -73,7 +73,7 @@ export function EditPostPage() {
         isLoading,
         error,
         refetch: refetchArticle
-    } = useGetArticle(articleId)
+    } = useGetArticle(articleId, { staleTime: 0 })
     const {
         data: tags,
         isLoading: tagsLoading,

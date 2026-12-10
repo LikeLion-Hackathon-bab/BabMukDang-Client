@@ -45,6 +45,8 @@ export const useAdminReport = (reportId: number, enabled = true) =>
         queryKey: ['adminReport', reportId],
         queryFn: () => getAdminReport(reportId),
         enabled: enabled && Number.isInteger(reportId) && reportId > 0,
+        // 다른 운영자가 먼저 처리했을 수 있어 들어올 때마다 새 버전을 받는다(C-SP3)
+        staleTime: 0,
         retry: false
     })
 
