@@ -12,6 +12,7 @@ import {
 } from '@/lib/placeRef'
 import { LocateFixed } from 'lucide-react'
 import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
+import { nameMatchesFirst } from '@/lib/placeSearchOrder'
 import {
     grantedBrowserPosition,
     kakaoPlaceSearcher,
@@ -221,7 +222,7 @@ export function LocationSelectionPage() {
             query,
             (data: PlaceResult[], status: string) => {
                 if (status === kakao.maps.services.Status.OK) {
-                    setSearchResults(data)
+                    setSearchResults(nameMatchesFirst(data, query))
                     setSearchBase(options ? baseLabel : '')
                     setSearchMessage('')
                 } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
