@@ -5,6 +5,7 @@ import { io } from 'socket.io-client'
 import { refresh } from '@/apis'
 import { isTokenExpiring } from '@/apis/client'
 import { useAuthStore } from '@/store/authStore'
+import { wsUrlNow } from '@/lib/runtimeConfig'
 
 // 자동 재연결 횟수(약 1·2·4·5·5…초 간격, 합쳐 40초 안팎). 넘기면 '다시 시도'를 보인다(ST-04)
 const RECONNECT_ATTEMPTS = 10
@@ -41,36 +42,46 @@ export function useRoomSocket({
                 active = false
             }
         }
-        onNewSocket()
-        const s = io(`${import.meta.env.VITE_WEBSOCKET_URL}/${matchType}`, {
-            query: { roomId: roomId || '' },
-            reconnectionAttempts: RECONNECT_ATTEMPTS,
-            // Socket 은 연결되자마자 첫 상태(initial-state-response·chat-messages)를 보낸다.
-            // 리스너를 붙이기 전에 연결되면 그 상태를 놓쳐 대기실이 '0명'으로 남는다.
-            // 그래서 바로 연결하지 않고, 리스너를 다 붙인 뒤 connect() 한다.
-            autoConnect: false,
-            // 연결·재연결할 때마다 불린다. 그래서 늘 최신 토큰을 보낸다(ST-02).
-            // 곧 만료될 토큰이면 먼저 갱신한다(갱신은 client.ts 에서 한 번만 나간다). 서버는 토큰이 만료되면
-            // 연결을 닫으므로, 이렇게 하면 다시 붙을 때 만료 토큰으로 거절당하는 한 바퀴를 줄인다.
-            auth: cb => {
-                const token = useAuthStore.getState().accessToken
-                if (!token || !isTokenExpiring(token)) {
-                    cb({ token })
-                    return
+        // 서버 주소는 배포가 주는 runtime-config.json 에서 먼저 읽는다(C-FU1). 못 읽으면 env 값.
+        // 읽는 사이 방을 나가면(정리 함수) 소켓을 만들지 않는다.
+        let disposed = false
+        let s: Socket | null = null
+        const create = (base: string) => {
+            if (disposed) return
+            onNewSocket()
+            s = io(`${base}/${matchType}`, {
+                query: { roomId: roomId || '' },
+                reconnectionAttempts: RECONNECT_ATTEMPTS,
+                // Socket 은 연결되자마자 첫 상태(initial-state-response·chat-messages)를 보낸다.
+                // 리스너를 붙이기 전에 연결되면 그 상태를 놓쳐 대기실이 '0명'으로 남는다.
+                // 그래서 바로 연결하지 않고, 리스너를 다 붙인 뒤 connect() 한다.
+                autoConnect: false,
+                // 연결·재연결할 때마다 불린다. 그래서 늘 최신 토큰을 보낸다(ST-02).
+                // 곧 만료될 토큰이면 먼저 갱신한다(갱신은 client.ts 에서 한 번만 나간다). 서버는 토큰이 만료되면
+                // 연결을 닫으므로, 이렇게 하면 다시 붙을 때 만료 토큰으로 거절당하는 한 바퀴를 줄인다.
+                auth: cb => {
+                    const token = useAuthStore.getState().accessToken
+                    if (!token || !isTokenExpiring(token)) {
+                        cb({ token })
+                        return
+                    }
+                    refresh()
+                        .catch(() => undefined)
+                        .then(() =>
+                            cb({ token: useAuthStore.getState().accessToken })
+                        )
                 }
-                refresh()
-                    .catch(() => undefined)
-                    .then(() =>
-                        cb({ token: useAuthStore.getState().accessToken })
-                    )
-            }
-        })
-
-        setSocket(s)
+            })
+            setSocket(s)
+        }
+        const base = wsUrlNow()
+        if (typeof base === 'string') create(base)
+        else void base.then(create)
 
         return () => {
-            s.removeAllListeners()
-            s.close()
+            disposed = true
+            s?.removeAllListeners()
+            s?.close()
         }
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [hasToken, roomId, matchType]) // 로그인 여부·방이 바뀔 때만 새로 만든다(토큰 갱신은 그대로 둔다)

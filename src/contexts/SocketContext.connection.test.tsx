@@ -22,6 +22,8 @@ const socketObj = {
     removeAllListeners: vi.fn(),
     emit: vi.fn()
 }
+// 서버 주소는 바로 정한다(runtime-config.json 읽기는 runtimeConfig.test.ts 가 본다)
+vi.mock('@/lib/runtimeConfig', () => ({ wsUrlNow: () => 'http://ws.test' }))
 vi.mock('socket.io-client', () => ({ io: () => socketObj }))
 vi.mock('@/apis', () => ({ refresh: vi.fn(async () => undefined) }))
 vi.mock('@/apis/client', () => ({ isTokenExpiring: () => false }))
