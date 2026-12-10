@@ -301,7 +301,7 @@ describe('다른 탭과 연결 상한(C-FU2)', () => {
         await act(async () => vi.advanceTimersByTime(15_000))
         expect(socketObj.connect).not.toHaveBeenCalled()
         expect(screen.getByRole('alert').textContent).toContain(
-            '다른 탭에서 대기실을 열어'
+            '다른 탭이나 기기에서 대기실을 열어'
         )
         act(() => screen.getByText('여기서 계속하기').click())
         expect(socketObj.connect).toHaveBeenCalledTimes(1)
@@ -322,7 +322,7 @@ describe('다른 탭과 연결 상한(C-FU2)', () => {
         await act(async () => drop('io server disconnect', false))
         expect(socketObj.connect).not.toHaveBeenCalled()
         expect(screen.getByRole('alert').textContent).toContain(
-            '다른 탭에서 대기실을 열어'
+            '다른 탭이나 기기에서 대기실을 열어'
         )
     })
 
