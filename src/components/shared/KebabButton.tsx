@@ -13,12 +13,18 @@ export function KebabButton({
     onClick,
     items,
     label = '더보기',
-    className
+    className,
+    hitAlign = 'center'
 }: {
     onClick?: () => void
     items?: KebabMenuItem[]
     label?: string
     className?: string
+    /**
+     * 누르는 영역(투명 ::before 44px)을 어디에 둘지(C-FU6). center 는 아이콘 가운데.
+     * end 는 오른쪽(화면 여백 쪽)으로 밀어, 바로 왼쪽 버튼(댓글 답글 등)을 덮지 않는다
+     */
+    hitAlign?: 'center' | 'end'
 }) {
     const menuItems: KebabMenuItem[] =
         items ?? (onClick ? [{ label: '삭제하기', onSelect: onClick }] : [])
@@ -62,7 +68,12 @@ export function KebabButton({
                     e.stopPropagation()
                     setOpen(v => !v)
                 }}
-                className="relative flex flex-row items-center justify-center before:absolute before:top-1/2 before:left-1/2 before:size-44 before:-translate-1/2 before:content-['']">
+                className={cn(
+                    "relative flex flex-row items-center justify-center before:absolute before:top-1/2 before:size-44 before:content-['']",
+                    hitAlign === 'end'
+                        ? 'before:-right-20 before:-translate-y-1/2'
+                        : 'before:left-1/2 before:-translate-1/2'
+                )}>
                 <KebabIcon aria-hidden="true" />
             </button>
 
