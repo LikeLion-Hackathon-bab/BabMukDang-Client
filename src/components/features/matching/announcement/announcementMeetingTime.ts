@@ -86,6 +86,11 @@ function minuteOfDay(now: number) {
     const { hour, minute } = kstParts(new Date(now))
     return hour * 60 + minute
 }
+// 고를 수 있는 칸의 기준 분. 지금이 분 중간(초가 있음)이면 다음 분으로 올린다.
+// 버리면 11:50:30 에 12:30 칸이 열리는데, 보낼 때는 초까지 보는 isTooSoonMeetingAt·서버가 40분이 안 된다고 막는다.
+function leadBaseMinute(now: number) {
+    return minuteOfDay(now) + (now % 60_000 > 0 ? 1 : 0)
+}
 // day의 h:m을 고를 수 없는지: 지금부터 40분이 안 남았으면 막는다(모집할 시간이 없다)
 export function isPastSlot(
     hour24: number,
@@ -95,7 +100,7 @@ export function isPastSlot(
 ) {
     return (
         day * 24 * 60 + hour24 * 60 + minute <
-        minuteOfDay(now) + MEETING_LEAD_MINUTES
+        leadBaseMinute(now) + MEETING_LEAD_MINUTES
     )
 }
 
@@ -157,7 +162,7 @@ export function recruitDeadline(meetingAt: string, now: number) {
 
 // 처음 보여 줄 값: 지금부터 40분 뒤 이후 가장 가까운 30분 단위(오늘에 없으면 내일). 오늘 23:20이면 내일 00:00
 export function defaultMeetingAt(now: number) {
-    const earliest = minuteOfDay(now) + MEETING_LEAD_MINUTES
+    const earliest = leadBaseMinute(now) + MEETING_LEAD_MINUTES
     const next = Math.ceil(earliest / 30) * 30
     const day: MeetingDay = next >= 24 * 60 ? 1 : 0
     const inDay = next - day * 24 * 60
