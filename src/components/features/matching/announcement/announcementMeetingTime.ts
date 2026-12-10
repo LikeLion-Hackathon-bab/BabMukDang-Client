@@ -88,8 +88,11 @@ function minuteOfDay(now: number) {
 }
 // 고를 수 있는 칸의 기준 분. 지금이 분 중간(초가 있음)이면 다음 분으로 올린다.
 // 버리면 11:50:30 에 12:30 칸이 열리는데, 보낼 때는 초까지 보는 isTooSoonMeetingAt·서버가 40분이 안 된다고 막는다.
+// 여기에 1분을 더 둔다. 시간 칸은 30초마다 다시 그리고(useNow) 요청이 서버에 닿는 데도 시간이 걸려,
+// 딱 40분인 칸은 누르는 순간·서버에서 40분이 안 될 수 있다.
+const SLOT_MARGIN_MINUTES = 1
 function leadBaseMinute(now: number) {
-    return minuteOfDay(now) + (now % 60_000 > 0 ? 1 : 0)
+    return minuteOfDay(now) + (now % 60_000 > 0 ? 1 : 0) + SLOT_MARGIN_MINUTES
 }
 // day의 h:m을 고를 수 없는지: 지금부터 40분이 안 남았으면 막는다(모집할 시간이 없다)
 export function isPastSlot(
