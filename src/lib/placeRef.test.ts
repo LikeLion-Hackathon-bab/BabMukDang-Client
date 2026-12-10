@@ -5,6 +5,8 @@ import {
     isPoint,
     parsePlaceRef,
     placeLinkOf,
+    placeSearchEmptyMessage,
+    PLACE_SEARCH_RADIUS_M,
     refFromDoc,
     roundedPoint,
     safeKakaoPlaceUrl,
@@ -279,5 +281,20 @@ describe('장소 참조(C-KP1)', () => {
             { query: '장어', group: 'FD6' },
             ['2', '3', '4']
         )
+    })
+})
+
+describe('placeSearchEmptyMessage', () => {
+    it('반경 안에서 찾았으면 검색 반경 상수로 km 를 적는다', () => {
+        expect(placeSearchEmptyMessage(true)).toBe(
+            `근처 ${PLACE_SEARCH_RADIUS_M / 1000}km 안에 검색 결과가 없어요.`
+        )
+        expect(placeSearchEmptyMessage(true, 5000)).toBe(
+            '근처 5km 안에 검색 결과가 없어요.'
+        )
+    })
+
+    it('기준점 없이 찾았으면 반경을 말하지 않는다', () => {
+        expect(placeSearchEmptyMessage(false)).toBe('검색 결과가 없어요.')
     })
 })

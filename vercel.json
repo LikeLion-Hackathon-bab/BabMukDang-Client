@@ -12,12 +12,14 @@
                 { "key": "X-Frame-Options", "value": "DENY" },
                 { "key": "X-Content-Type-Options", "value": "nosniff" },
                 { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
-                { "key": "Permissions-Policy", "value": "camera=(self), geolocation=(self), microphone=(), payment=(), usb=()" },
+                { "key": "Permissions-Policy", "value": "camera=(), geolocation=(self), microphone=(), payment=(), usb=(), browsing-topics=()" },
+                { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
+                { "key": "Content-Security-Policy", "value": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" },
                 { "key": "Content-Security-Policy-Report-Only", "value": "default-src 'self'; script-src 'self' https://dapi.kakao.com https://*.daumcdn.net https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://*.sslip.io wss://*.sslip.io https://*.amazonaws.com https://*.cloudfront.net https://*.googleapis.com https://dapi.kakao.com https://www.gstatic.com; worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'" }
             ]
         },
         {
-            "source": "/(service-worker.js|firebase-messaging-sw.js|index.html)",
+            "source": "/(service-worker.js|firebase-messaging-sw.js|index.html|runtime-config.json)",
             "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
         },
         {

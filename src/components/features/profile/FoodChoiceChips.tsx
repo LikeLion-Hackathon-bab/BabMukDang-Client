@@ -56,8 +56,9 @@ export function FoodChoiceChips({
             onClick={() => onToggle(label)}
             className={cn(
                 // 보이는 높이 36px, 글자 14px. 고를 때 굵기를 바꾸지 않는다(칩 폭이 변해 줄이 다시 감긴다).
-                // 누르는 영역은 위아래로 4px씩 넓혀 44px.
-                'text-body2-medium relative flex h-36 items-center gap-4 rounded-full border px-14 before:absolute before:inset-x-0 before:-inset-y-4 before:content-[""]',
+                // 누르는 영역은 테두리 바깥 위아래로 4px씩 넓혀 44px(줄 간격 8px 의 절반이라 이웃 칩과 겹치지 않는다).
+                // ::before 는 테두리 안쪽 기준이라 테두리 1px 를 더해 -5 로 둔다. -4 일 때는 42px 이었다(C-FU6)
+                'text-body2-medium relative flex h-36 items-center gap-4 rounded-full border px-14 before:absolute before:-inset-x-1 before:-inset-y-5 before:content-[""]',
                 isOn ? on : 'border-gray-2 text-gray-6 bg-white'
             )}>
             {isOn && !removable && (
@@ -126,7 +127,7 @@ export function FoodChoiceChips({
                             if (!add.limitReached) openInput()
                         }}
                         className={cn(
-                            'text-body2-medium relative flex h-36 items-center gap-4 rounded-full border border-dashed bg-white px-14 before:absolute before:inset-x-0 before:-inset-y-4 before:content-[""]',
+                            'text-body2-medium relative flex h-36 items-center gap-4 rounded-full border border-dashed bg-white px-14 before:absolute before:-inset-x-1 before:-inset-y-5 before:content-[""]',
                             add.limitReached
                                 ? 'border-gray-3 text-gray-3 cursor-not-allowed'
                                 : 'border-gray-3 text-gray-6'
