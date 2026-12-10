@@ -193,6 +193,9 @@ export interface KakaoLike {
 
 export class PlaceSearchError extends Error {}
 
+/** 기준점 근처 정확도순 검색의 반경(미터). 카카오 최대값 20km */
+export const PLACE_SEARCH_RADIUS_M = 20000
+
 /** 검색 결과를 몇 쪽까지 보는가(한 쪽 15개, 카카오는 45개까지 준다) */
 const MAX_PAGES = 3
 /** 같은 참조는 이 시간 안에는 다시 찾지 않는다(화면이 열려 있는 동안만) */
@@ -203,6 +206,8 @@ export interface SearchOptions {
     radius?: number
     group?: string
     page?: number
+    /** 'accuracy' 면 기준점이 있어도 정확도순(반경 안에서) */
+    sort?: 'accuracy'
 }
 
 /** 다시 찾기 성공·실패 수. 실패율을 남기는 데 쓴다 */
@@ -241,7 +246,10 @@ export function createPlaceResolver(kakao: KakaoLike, now = () => Date.now()) {
         if (o.center) {
             options.location = new kakao.maps.LatLng(o.center.lat, o.center.lng)
             if (o.radius) options.radius = o.radius
-            if (services.SortBy?.DISTANCE !== undefined)
+            if (
+                o.sort !== 'accuracy' &&
+                services.SortBy?.DISTANCE !== undefined
+            )
                 options.sort = services.SortBy.DISTANCE
         }
         const key = `k|${query}|${JSON.stringify({ ...o })}`
@@ -363,14 +371,24 @@ export function createPlaceResolver(kakao: KakaoLike, now = () => Date.now()) {
             ? await resolve(ref.near).catch(() => undefined)
             : undefined
         const center = base ? { lat: base.lat, lng: base.lng } : undefined
-        // 기준점 가까운 순으로 먼저 찾고, placeId 가 거기 없으면 정확도순으로 한 번 더 본다.
-        // 가까운 순 45개를 주소에 걸린 가게들이 채우면 고른 곳(예: 역삼역)이 빠질 수 있다(C-PS1)
-        for (const c of center && ref.placeId
-            ? [center, undefined]
-            : [center]) {
+        // 기준점 가까운 순으로 먼저 찾고, placeId 가 거기 없으면 같은 기준점 반경 안 정확도순으로 한 번 더 본다.
+        // 가까운 순 45개를 주소에 걸린 가게들이 채우면 고른 곳(예: 역삼역)이 빠질 수 있다(C-PS1).
+        // 반경을 둬서 흔한 이름(스타벅스 등)이 먼 지점으로 바뀌지 않게 한다(C-PS2)
+        const tries: SearchOptions[] =
+            center && ref.placeId
+                ? [
+                      { center },
+                      {
+                          center,
+                          radius: PLACE_SEARCH_RADIUS_M,
+                          sort: 'accuracy'
+                      }
+                  ]
+                : [{ center }]
+        for (const t of tries) {
             for (let page = 1; page <= MAX_PAGES; page++) {
                 const { documents, isEnd } = await keyword(ref.query!, {
-                    center: c,
+                    ...t,
                     page,
                     group: ref.group
                 })

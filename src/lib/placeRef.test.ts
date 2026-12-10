@@ -222,7 +222,8 @@ describe('장소 참조(C-KP1)', () => {
         const last = calls[calls.length - 1]
         expect(last.q).toBe('역삼역')
         expect(last.o.sort).toBeUndefined()
-        expect(last.o.location).toBeUndefined()
+        expect(last.o.location).toMatchObject({ lat: 37.49, lng: 127.02 })
+        expect(last.o.radius).toBe(20000)
     })
 
     it('못 찾으면 undefined(흔한 일), 카카오 호출 실패는 throw', async () => {
