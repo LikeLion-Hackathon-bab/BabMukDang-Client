@@ -30,10 +30,15 @@ import {
     LikePostResponse
 } from '@/apis/dto'
 
-export const useGetArticle = (articleId: number) => {
+// 고치기 화면은 staleTime 0 으로 부른다. 들어올 때 늘 새 버전을 받는다(C-SP3)
+export const useGetArticle = (
+    articleId: number,
+    options: { staleTime?: number } = {}
+) => {
     const { data, isLoading, error, refetch } = useQuery({
         queryKey: ['article', articleId],
         queryFn: () => getArticle(articleId),
+        ...options,
         // 없는 글·숨긴 글(404)은 다시 물어도 같다. 한 번 더 기다리지 않고 바로 안내한다
         retry: (failureCount, error) =>
             apiErrorOf(error).status !== 404 && failureCount < 1
