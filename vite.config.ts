@@ -8,6 +8,7 @@ import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { firebasePushSettingsFromEnv } from './src/lib/firebaseEnv'
 import { cdnPreconnectTags } from './src/lib/cdnPreconnect'
+import { makeAppCssNonBlocking } from './src/lib/appCssHtml'
 
 // 서비스 워커는 import.meta.env 를 못 읽는다. src/firebase-messaging-sw.js 템플릿에
 // VITE_FIREBASE_* 설정과 firebase 버전을 넣어 /firebase-messaging-sw.js 로 내보낸다(빌드: 산출물 파일, 개발: 미들웨어).
@@ -67,6 +68,17 @@ const cdnPreconnect = (): Plugin => {
     }
 }
 
+// 첫 화면 CSS 가 그림을 막지 않게 한다(C-SP2, src/lib/appCss.ts). main.tsx 가 시트가 붙은 뒤에 앱을 그린다.
+// dev 서버는 CSS 를 JS 로 넣어서 해당 없다. order 'post' 라 vite 가 시트 태그를 넣은 뒤에 바꾼다.
+const appCssNonBlocking = (): Plugin => ({
+    name: 'app-css-non-blocking',
+    apply: 'build',
+    transformIndexHtml: {
+        order: 'post',
+        handler: html => makeAppCssNonBlocking(html)
+    }
+})
+
 // 운영 빌드에서 console.log·console.debug 호출을 지운다. 화면 곳곳에 남은 디버그 로그가
 // 프로필·초대 목록·글 본문 같은 사용자 데이터를 브라우저 콘솔에 찍고 있었다. warn·error는 남긴다.
 // 개발 서버와 vitest(serve)에는 적용하지 않는다.
@@ -118,6 +130,7 @@ export default defineConfig({
         react(),
         tailwindcss(),
         cdnPreconnect(),
+        appCssNonBlocking(),
         svgr({
             include: '**/*.svg?react',
             svgrOptions: {
