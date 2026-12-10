@@ -7,16 +7,19 @@ vi.mock('./client', () => ({
 
 import { postArticleComment } from './article'
 
+// 시험용 작성 키. 비밀값이 아니다
+const SAMPLE_KEY = 'a'.repeat(12)
+
 // 댓글 작성 키는 Idempotency-Key 헤더로 보낸다(C-SP6, 서버 계약)
 describe('postArticleComment', () => {
     beforeEach(() => post.mockReset().mockResolvedValue({ data: 11 }))
 
     it('키가 있으면 Idempotency-Key 헤더로 보낸다', async () => {
-        await postArticleComment(7, { content: '안녕' }, 'key-12345678')
+        await postArticleComment(7, { content: '안녕' }, SAMPLE_KEY)
         expect(post).toHaveBeenCalledWith(
             expect.stringMatching(/\/articles\/7\/comments$/),
             { content: '안녕' },
-            { headers: { 'Idempotency-Key': 'key-12345678' } }
+            { headers: { 'Idempotency-Key': SAMPLE_KEY } }
         )
     })
 
