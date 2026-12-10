@@ -67,6 +67,18 @@ export const PostCardHeader = ({
         () => {
             cache.invalidateQueries({ queryKey: ['homeArticles'] })
             cache.invalidateQueries({ queryKey: ['myArticles'] })
+            // 기본 staleTime 이 30초라 바로 들어가도 옛 값이 보이지 않게 내 글이 들어간 다른 화면도 낡음 표시한다(C-SP3)
+            for (const queryKey of [
+                ['articlesByMember'],
+                ['myChallenge'],
+                ['myStatistics']
+            ])
+                cache.invalidateQueries({ queryKey })
+            // 글 화면에서 지웠으면 그 화면은 그대로 두고, 다음에 들어올 때만 다시 받는다
+            cache.invalidateQueries({
+                queryKey: ['article', postId],
+                refetchType: 'none'
+            })
         },
         // 브라우저 기본 알림창 대신 앱 안내(DS-21)
         () =>

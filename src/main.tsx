@@ -8,6 +8,7 @@ import { isPreloadingPages } from './lib/lazyPage'
 import { appUpdate } from './lib/appUpdate'
 import { OfflineNotice } from './components/shared/OfflineNotice'
 import { setupNetworkStatus } from './lib/networkStatus'
+import { appCssReady } from './lib/appCss'
 
 // 첫 쿼리가 나가기 전에 연결 상태를 맞춘다(PW-04)
 setupNetworkStatus()
@@ -43,9 +44,13 @@ window.addEventListener('vite:preloadError', event => {
 // 버튼 누름 반응(main.css)이 아이폰에서도 보이도록 빈 처리기를 둔다(스크롤을 막지 않게 passive).
 document.addEventListener('touchstart', () => {}, { passive: true })
 
-createRoot(document.getElementById('root')!).render(
-    <ErrorBoundary>
-        <App />
-        <OfflineNotice />
-    </ErrorBoundary>
-)
+// 빌드에서는 앱 CSS 를 그림을 막지 않게 받는다(C-SP2). 시트가 붙기 전에 그리면 꾸밈 없는 화면이 보이므로
+// 붙은 뒤에 그린다. 그동안은 index.html 의 로고가 보인다.
+void appCssReady().then(() => {
+    createRoot(document.getElementById('root')!).render(
+        <ErrorBoundary>
+            <App />
+            <OfflineNotice />
+        </ErrorBoundary>
+    )
+})

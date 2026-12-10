@@ -58,7 +58,7 @@ export function ProfileEditPage() {
         isError,
         isFetching,
         refetch
-    } = useGetMyProfileDetail()
+    } = useGetMyProfileDetail({ staleTime: 0 })
     const [loaded, setLoaded] = useState(false)
     const [name, setName] = useState('')
     const [bio, setBio] = useState('')

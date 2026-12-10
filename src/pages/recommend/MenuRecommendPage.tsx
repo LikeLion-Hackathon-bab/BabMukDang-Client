@@ -59,6 +59,9 @@ export function MenuRecommendPage() {
     const reco = useQuery({
         queryKey: recommendationKey(recentMode),
         queryFn: () => getMyMenuRecommendation(TOP_K, { recentMode }),
+        // 다시 들어오면 서버가 cached=true 로 답해야 아래 detail 이 고른 것·숨긴 것을 받아 온다.
+        // 캐시(cached=false)를 그대로 쓰면 방금 고른 메뉴가 빠져 보인다(전역 staleTime 30초, C-SP3)
+        staleTime: 0,
         retry: false
     })
     const data = reco.data
