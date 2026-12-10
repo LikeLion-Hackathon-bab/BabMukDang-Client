@@ -1,21 +1,30 @@
 /**
- * 가까운 순 장소 검색 결과에서 이름에 검색어가 든 곳을 앞으로 올린다(C-PS1).
+ * 조율방 장소 검색 결과 순서(C-PS1).
  *
- * 카카오 키워드 검색은 주소에 걸린 곳도 돌려준다. 강남역 근처에서 "역삼역"을 찾으면
- * 지번 주소가 역삼동인 가까운 가게들이 앞을 채워 정작 역삼역이 목록에 안 보일 수 있다.
- * 이름에 검색어가 든 곳끼리, 나머지끼리는 원래(가까운) 순서를 그대로 둔다.
+ * 카카오 키워드 검색을 거리순(DISTANCE)으로 받으면 주소에 걸린 가까운 곳들이 15개를 채운다.
+ * 강남역 공고에서 "역삼역"을 찾으면 지번 주소가 역삼동인 가게들만 오고 역삼역은 빠질 수 있다.
+ * 그래서 정확도순으로 받고(기준점을 주면 거리도 같이 온다), 여기서
+ * 이름에 검색어가 든 곳을 앞에 두고 각 묶음 안은 가까운 순으로 다시 늘어놓는다.
  */
 const squash = (s: string) => s.replace(/\s+/g, '').toLowerCase()
 
-export function nameMatchesFirst<T extends { place_name: string }>(
-    results: readonly T[],
-    query: string
-): T[] {
+const meters = (d?: string) => {
+    const n = d === undefined || d === '' ? NaN : Number(d)
+    return Number.isFinite(n) ? n : Infinity
+}
+
+export function nameMatchesFirst<
+    T extends { place_name: string; distance?: string }
+>(results: readonly T[], query: string): T[] {
     const q = squash(query)
-    if (!q) return [...results]
+    const byDistance = (list: T[]) =>
+        list
+            .map((r, i) => ({ r, i, m: meters(r.distance) }))
+            .sort((a, b) => a.m - b.m || a.i - b.i)
+            .map(x => x.r)
     const hit: T[] = []
     const rest: T[] = []
     for (const r of results)
-        (squash(r.place_name ?? '').includes(q) ? hit : rest).push(r)
-    return [...hit, ...rest]
+        (q && squash(r.place_name ?? '').includes(q) ? hit : rest).push(r)
+    return [...byDistance(hit), ...byDistance(rest)]
 }

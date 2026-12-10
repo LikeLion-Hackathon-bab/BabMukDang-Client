@@ -363,17 +363,23 @@ export function createPlaceResolver(kakao: KakaoLike, now = () => Date.now()) {
             ? await resolve(ref.near).catch(() => undefined)
             : undefined
         const center = base ? { lat: base.lat, lng: base.lng } : undefined
-        for (let page = 1; page <= MAX_PAGES; page++) {
-            const { documents, isEnd } = await keyword(ref.query!, {
-                center,
-                page,
-                group: ref.group
-            })
-            const doc = ref.placeId
-                ? documents.find(d => String(d.id) === ref.placeId)
-                : documents[0]
-            if (doc) return fromDoc(doc)
-            if (!ref.placeId || isEnd) break
+        // 기준점 가까운 순으로 먼저 찾고, placeId 가 거기 없으면 정확도순으로 한 번 더 본다.
+        // 가까운 순 45개를 주소에 걸린 가게들이 채우면 고른 곳(예: 역삼역)이 빠질 수 있다(C-PS1)
+        for (const c of center && ref.placeId
+            ? [center, undefined]
+            : [center]) {
+            for (let page = 1; page <= MAX_PAGES; page++) {
+                const { documents, isEnd } = await keyword(ref.query!, {
+                    center: c,
+                    page,
+                    group: ref.group
+                })
+                const doc = ref.placeId
+                    ? documents.find(d => String(d.id) === ref.placeId)
+                    : documents[0]
+                if (doc) return fromDoc(doc)
+                if (!ref.placeId || isEnd) break
+            }
         }
         if (ref.placeId) return undefined
         return address(ref.query!)
