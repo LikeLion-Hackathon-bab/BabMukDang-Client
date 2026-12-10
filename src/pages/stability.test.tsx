@@ -181,10 +181,17 @@ vi.mock('@/components/shared/SearchInput', async () => ({
     SearchInput: (await import('@/components')).SearchInput
 }))
 
-const invitationMocks = {
+const invitationMocks: {
+    accept: ReturnType<typeof vi.fn>
+    reject: ReturnType<typeof vi.fn>
+    acceptPending: boolean
+    acceptHookOnError: ((e: unknown) => void) | undefined
+    list: { invitationId: number; inviterName: string; message: string }[]
+} = {
     accept: vi.fn(),
     reject: vi.fn(),
     acceptPending: false,
+    acceptHookOnError: undefined,
     list: [{ invitationId: 7, inviterName: '친구2', message: '같이 밥 먹자' }]
 }
 const sendMocks: {
@@ -256,10 +263,13 @@ vi.mock('@/query/invitationQuery', () => ({
               }
     },
     useCancelInvitation: () => ({ mutate: vi.fn(), isPending: false }),
-    useAcceptInvitation: () => ({
-        mutate: invitationMocks.accept,
-        isPending: invitationMocks.acceptPending
-    }),
+    useAcceptInvitation: (o?: { onError?: (e: unknown) => void }) => {
+        invitationMocks.acceptHookOnError = o?.onError
+        return {
+            mutate: invitationMocks.accept,
+            isPending: invitationMocks.acceptPending
+        }
+    },
     useRejectInvitation: () => ({
         mutate: invitationMocks.reject,
         isPending: false
@@ -509,6 +519,41 @@ describe('(8) 초대장 수락·거절 중복 방지', () => {
         act(() => opts.onError())
         fireEvent.click(screen.getByRole('button', { name: '수락하기' }))
         expect(invitationMocks.accept).toHaveBeenCalledTimes(2)
+    })
+
+    it('그룹 초대를 수락할 수 없으면 안내를 보이고 거절은 남긴다', () => {
+        render(page())
+        fireEvent.click(screen.getByRole('button', { name: '수락하기' }))
+        const opts = invitationMocks.accept.mock.calls[0][1] as {
+            onError: () => void
+        }
+        act(() => {
+            opts.onError()
+            invitationMocks.acceptHookOnError?.(
+                new AxiosError(
+                    'conflict',
+                    'ERR_BAD_REQUEST',
+                    undefined,
+                    undefined,
+                    {
+                        status: 409,
+                        statusText: 'Conflict',
+                        headers: {},
+                        config: {} as never,
+                        data: {
+                            code: 'INVITATION_GROUP_UNAVAILABLE',
+                            message: '이 그룹 초대는 수락할 수 없어요.'
+                        }
+                    }
+                )
+            )
+        })
+        expect(
+            screen.getByText(
+                '이 그룹 초대는 수락할 수 없어요. 거절만 할 수 있어요.'
+            )
+        ).toBeTruthy()
+        expect(screen.getByRole('button', { name: '거절하기' })).toBeTruthy()
     })
 
     it('요청 중이거나 초대장이 없으면 버튼을 막는다', () => {

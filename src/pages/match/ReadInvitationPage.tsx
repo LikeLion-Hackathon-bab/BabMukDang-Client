@@ -26,6 +26,9 @@ const NOT_FOUND_HINT = '나에게 온 초대장이 아니거나 주소가 잘못
 // 초대를 받은 뒤 친구를 끊은 경우. 수락은 안 되고 거절만 된다(TimeToEat#324)
 const NO_LONGER_FRIEND_MESSAGE =
     '친구가 아니어서 이 초대를 수락할 수 없어요. 거절만 할 수 있어요.'
+// 그룹 초대를 먼저 수락한 사람과 수락할 수 없는 관계인 경우. 이유는 말하지 않는다(TimeToEat 그룹 초대 차단)
+const GROUP_UNAVAILABLE_MESSAGE =
+    '이 그룹 초대는 수락할 수 없어요. 거절만 할 수 있어요.'
 
 export function ReadInvitationPage() {
     const { setTitle, resetHeader } = useHeader()
@@ -78,6 +81,10 @@ export function ReadInvitationPage() {
         // 초대를 받은 뒤 친구를 끊은 경우: 거절은 아직 되므로 닫지 않는다(TimeToEat#324)
         if (code === 'INVITATION_NO_LONGER_FRIEND') {
             setError(NO_LONGER_FRIEND_MESSAGE)
+            return
+        }
+        if (code === 'INVITATION_GROUP_UNAVAILABLE') {
+            setError(GROUP_UNAVAILABLE_MESSAGE)
             return
         }
         const handled = status === 404 || status === 409 || status === 403

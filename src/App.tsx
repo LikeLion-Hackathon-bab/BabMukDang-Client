@@ -13,6 +13,7 @@ import { register } from '@/lib/serviceWorkerRegistration'
 import { lazy, Suspense, useEffect, type ComponentType } from 'react'
 import { lazyPage } from '@/lib/lazyPage'
 import { isRegisterPath } from '@/lib/onboardingGuard'
+import { QUERY_DEFAULTS } from '@/lib/queryDefaults'
 import { EmptyState } from '@/components/shared/EmptyState'
 
 // 첫 화면(홈·로그인) 밖의 페이지는 경로에 처음 들어갈 때 받는다. 서비스워커가 모든 청크를 미리 캐시하므로
@@ -298,14 +299,7 @@ function NotFoundPage() {
     )
 }
 
-const queryClient = new QueryClient({
-    defaultOptions: {
-        queries: {
-            retry: 1,
-            refetchOnWindowFocus: false
-        }
-    }
-})
+const queryClient = new QueryClient({ defaultOptions: QUERY_DEFAULTS })
 // 하단 탭 화면(홈은 첫 묶음에 있다). 처음 누를 때 청크를 받느라 0.8~1초 반응이 없던 것을 막는다(PF-04).
 const TAB_PAGES = [MatchingPage, MeetingPage, ProfilePage]
 

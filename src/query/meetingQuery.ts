@@ -10,7 +10,9 @@ export const useGetMeetings = () => {
         enabled: Boolean(userId),
         queryFn: getMeetings,
         // 카카오톡 등에서 약속을 잡고 돌아오면 새로 받는다(ST-09). 전역 기본값은 끈 상태다.
-        refetchOnWindowFocus: true
+        refetchOnWindowFocus: true,
+        // 전역 staleTime(30초)과 달리 탭에 들어올 때마다 새로 받는다(C-SP3)
+        staleTime: 0
     })
     return { data: data?.data, isLoading, error, refetch }
 }

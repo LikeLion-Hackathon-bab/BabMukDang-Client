@@ -67,6 +67,18 @@ export const PostCardHeader = ({
         () => {
             cache.invalidateQueries({ queryKey: ['homeArticles'] })
             cache.invalidateQueries({ queryKey: ['myArticles'] })
+            // 기본 staleTime 이 30초라 바로 들어가도 옛 값이 보이지 않게 내 글이 들어간 다른 화면도 낡음 표시한다(C-SP3)
+            for (const queryKey of [
+                ['articlesByMember'],
+                ['myChallenge'],
+                ['myStatistics']
+            ])
+                cache.invalidateQueries({ queryKey })
+            // 글 화면에서 지웠으면 그 화면은 그대로 두고, 다음에 들어올 때만 다시 받는다
+            cache.invalidateQueries({
+                queryKey: ['article', postId],
+                refetchType: 'none'
+            })
         },
         // 브라우저 기본 알림창 대신 앱 안내(DS-21)
         () =>
@@ -199,7 +211,7 @@ export const PostCardHeader = ({
                 {/* 내 글은 수정·공개 범위·삭제, 남의 글은 숨기기·(태그 빼기)·신고 */}
                 {isMine ? (
                     <KebabButton
-                        label="내 게시물 더보기"
+                        label="내 밥 인증 더보기"
                         items={[
                             {
                                 label: '수정하기',
@@ -220,7 +232,7 @@ export const PostCardHeader = ({
                     />
                 ) : (
                     <KebabButton
-                        label={`${authorUsername}님 게시물 더보기`}
+                        label={`${authorUsername}님 밥 인증 더보기`}
                         items={[
                             hiddenInMyFeed
                                 ? {

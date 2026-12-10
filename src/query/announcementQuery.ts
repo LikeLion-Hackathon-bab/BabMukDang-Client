@@ -28,7 +28,9 @@ export const useGetAnnouncements = () => {
         // 기다리는 신청이 있을 때만 짧게 다시 묻고, 앱으로 돌아오면 바로 다시 묻는다
         refetchInterval: query =>
             joinRequestPollInterval(query.state.data?.data, myId),
-        refetchOnWindowFocus: true
+        refetchOnWindowFocus: true,
+        // 남은 자리·참여 상태라 화면에 들어올 때마다 새로 받는다(C-SP3)
+        staleTime: 0
     })
     return { data: data?.data, isLoading, error, refetch }
 }
@@ -144,6 +146,7 @@ export const useGetJoinRequests = (
         // 작성자가 목록을 보는 동안 새 신청·신청 취소를 바로 보인다
         refetchInterval: JOIN_REQUEST_POLL_MS,
         refetchOnWindowFocus: true,
+        staleTime: 0,
         enabled:
             enabled &&
             Number.isFinite(announcementId) &&

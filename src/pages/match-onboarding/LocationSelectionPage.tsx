@@ -6,12 +6,15 @@ import { KakaoMap, LocationCadidateItem, SearchInput } from '@/components'
 import { useKakaoMap, useResolvedPlaces } from '@/hooks'
 import {
     isPoint,
+    PLACE_SEARCH_RADIUS_M,
+    placeSearchEmptyMessage,
     refFromDoc,
     roundedPoint,
     type PlaceRef
 } from '@/lib/placeRef'
 import { LocateFixed } from 'lucide-react'
 import { kakaoMapErrorMessage } from '@/lib/kakaoMapEnv'
+import { nameMatchesFirst } from '@/lib/placeSearchOrder'
 import {
     grantedBrowserPosition,
     kakaoPlaceSearcher,
@@ -210,23 +213,23 @@ export function LocationSelectionPage() {
             start?.source === 'place' && placeName
                 ? `${placeName}에서 가까운 순`
                 : '지도 가운데에서 가까운 순'
-        const options =
-            base && kakao.maps.services.SortBy
-                ? {
-                      location: base,
-                      sort: kakao.maps.services.SortBy.DISTANCE
-                  }
-                : undefined
+        // 거리순으로 받으면 주소에 걸린 가까운 곳이 목록을 채워 찾는 이름이 빠진다(C-PS1).
+        // 정확도순으로 받고 nameMatchesFirst 가 이름 맞는 곳 먼저, 그 안은 가까운 순으로 늘어놓는다.
+        // 반경을 둬서 흔한 검색어(국밥 등)가 먼 곳을 보이지 않게 한다(C-PS2)
+        const options = base
+            ? { location: base, radius: PLACE_SEARCH_RADIUS_M }
+            : undefined
         createPlaces()?.keywordSearch(
             query,
             (data: PlaceResult[], status: string) => {
                 if (status === kakao.maps.services.Status.OK) {
-                    setSearchResults(data)
+                    setSearchResults(nameMatchesFirst(data, query))
                     setSearchBase(options ? baseLabel : '')
                     setSearchMessage('')
                 } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
                     setSearchResults([])
-                    setSearchMessage('검색 결과가 없어요.')
+                    // 반경 안에서만 찾았으면 그렇다고 알려 준다(C-PS3)
+                    setSearchMessage(placeSearchEmptyMessage(!!options))
                 } else {
                     setSearchResults([])
                     setSearchMessage(
@@ -421,6 +424,7 @@ export function LocationSelectionPage() {
                     center={start ? start.center : null}
                     onMapReady={handleMapReady}
                     height="300px"></KakaoMap>
+                {/* 보이는 원은 40px, 누르는 영역은 투명 ::before 로 44px(C-FU6) */}
                 {!mapError && (
                     <button
                         type="button"
@@ -428,7 +432,7 @@ export function LocationSelectionPage() {
                         disabled={locating || !start}
                         aria-label="현재 위치로 이동"
                         aria-busy={locating}
-                        className="shadow-drop-1 text-gray-7 absolute right-0 bottom-12 z-200 flex size-40 items-center justify-center rounded-full bg-white disabled:opacity-60">
+                        className="shadow-drop-1 text-gray-7 absolute right-0 bottom-12 z-200 flex size-40 items-center justify-center rounded-full bg-white before:absolute before:-inset-2 before:content-[''] disabled:opacity-60">
                         <LocateFixed
                             size={20}
                             className={locating ? 'animate-pulse' : ''}
