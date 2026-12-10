@@ -12,6 +12,7 @@ vi.mock('./client', () => ({
 import {
     getMealSuggestion,
     parseMealSuggestion,
+    putMealExtras,
     putMealSuggestion
 } from './mealSuggestion'
 
@@ -101,5 +102,80 @@ describe('meal-suggestion API', () => {
             { code: null, revision: 0 },
             { code: '02011027' }
         ])
+    })
+})
+
+describe('같이 먹은 메뉴(extras)', () => {
+    beforeEach(() => put.mockReset())
+    const main = { code: '02011027', label: '자장면' }
+
+    it('예전 서버처럼 extras·extraCandidates가 없으면 두 필드 모두 undefined', () => {
+        const parsed = parseMealSuggestion({ ...body, current: main })
+        expect(parsed).not.toHaveProperty('extras')
+        expect(parsed).not.toHaveProperty('extraCandidates')
+    })
+
+    it('모양이 틀린 항목·중복·대표와 같은 코드는 버리고, 모르는 kind는 SIDE로 읽는다', () => {
+        const parsed = parseMealSuggestion({
+            ...body,
+            status: 'CONFIRMED',
+            current: main,
+            extras: [
+                { code: '10014001', label: '탕수육', kind: 'MAIN' },
+                { code: '10014001', label: '탕수육', kind: 'MAIN' },
+                { code: '02011027', label: '자장면', kind: 'MAIN' },
+                { code: 7, label: '이상한 값' },
+                null,
+                { code: '12011008', label: '단무지무침', kind: 'WHAT' }
+            ],
+            extraCandidates: [
+                {
+                    code: '06012001',
+                    label: '군만두',
+                    confidence: 0.41,
+                    kind: 'SIDE'
+                },
+                { code: '02011027', label: '자장면', confidence: 0.9 }
+            ]
+        })
+        expect(parsed?.extras).toEqual([
+            { code: '10014001', label: '탕수육', kind: 'MAIN' },
+            { code: '12011008', label: '단무지무침', kind: 'SIDE' }
+        ])
+        expect(parsed?.extraCandidates).toEqual([
+            {
+                code: '06012001',
+                label: '군만두',
+                confidence: 0.41,
+                kind: 'SIDE'
+            }
+        ])
+    })
+
+    it('빈 배열은 빈 배열로 둔다(새 서버, 아직 없음)', () => {
+        const parsed = parseMealSuggestion({
+            ...body,
+            current: main,
+            extras: [],
+            extraCandidates: []
+        })
+        expect(parsed?.extras).toEqual([])
+        expect(parsed?.extraCandidates).toEqual([])
+    })
+
+    it('PUT .../extras 본문은 {codes, revision}, revision이 없으면 codes만', async () => {
+        put.mockResolvedValue({
+            status: 200,
+            data: { ...body, current: main, extras: [] }
+        })
+        const next = await putMealExtras(7, ['10014001'], 3)
+        await putMealExtras(7, [], null)
+        expect(put).toHaveBeenNthCalledWith(
+            1,
+            expect.stringMatching(/\/articles\/7\/meal-suggestion\/extras$/),
+            { codes: ['10014001'], revision: 3 }
+        )
+        expect(put.mock.calls[1][1]).toEqual({ codes: [] })
+        expect(next?.extras).toEqual([])
     })
 })
