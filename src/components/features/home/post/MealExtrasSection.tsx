@@ -98,10 +98,13 @@ export function MealExtrasSection({
 
     // 저장 중에는 보낸 목록을 먼저 보인다. 실패하면 저장된 목록으로 돌아간다
     const codes = save.isPending ? save.variables.codes : saved.map(e => e.code)
-    const chips: Chip[] = [...saved]
+    // 칩 자리는 누르고 빼도 바뀌지 않게 한다: 사진 후보 순서 → 찾아서 더한 메뉴(저장 순서)
+    const chips: Chip[] = []
     for (const c of data.extraCandidates ?? []) {
-        if (chips.length >= MEAL_EXTRAS_MAX * 2) break
         if (!chips.some(x => x.code === c.code)) chips.push(c)
+    }
+    for (const e of saved) {
+        if (!chips.some(x => x.code === e.code)) chips.push(e)
     }
     const added = save.isPending ? save.variables.added : undefined
     if (added && !chips.some(x => x.code === added.code)) chips.push(added)
@@ -160,10 +163,14 @@ export function MealExtrasSection({
                                 <button
                                     type="button"
                                     aria-pressed={pressed}
+                                    // 저장 중에는 disabled 대신 aria-disabled: 초점이 body 로 빠지지 않게
                                     disabled={
-                                        save.isPending || (!pressed && full)
+                                        !save.isPending && !pressed && full
                                     }
-                                    onClick={() => toggle(chip)}
+                                    aria-disabled={save.isPending || undefined}
+                                    onClick={() => {
+                                        if (!save.isPending) toggle(chip)
+                                    }}
                                     className={`flex min-h-44 max-w-full items-center gap-6 rounded-full border py-4 pr-12 pl-4 transition-colors disabled:opacity-60 ${
                                         pressed
                                             ? 'border-primary-main bg-primary-100'

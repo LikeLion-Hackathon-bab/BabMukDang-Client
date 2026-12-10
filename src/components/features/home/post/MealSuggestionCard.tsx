@@ -366,6 +366,21 @@ export function MealSuggestionCard({
                     })}
                 </div>
             )}
+            {/* 자동 저장된 대표가 있으면 "맞나요?" 아래에서도 같이 먹은 메뉴를 고를 수 있다 */}
+            {data?.current &&
+                !editing &&
+                (data.extras !== undefined ||
+                    data.extraCandidates !== undefined) && (
+                    <MealExtrasSection
+                        articleId={articleId}
+                        data={data}
+                        copy={{
+                            conflict: MEAL_SUGGESTION_CONFLICT_COPY,
+                            hidden: MEAL_SUGGESTION_HIDDEN_COPY
+                        }}
+                        onError={onError}
+                    />
+                )}
             {showSearch ? (
                 <MenuSearchPanel
                     disabled={choose.isPending}

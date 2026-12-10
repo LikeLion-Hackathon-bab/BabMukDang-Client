@@ -815,12 +815,32 @@ describe('MealSuggestionCard 같이 먹은 메뉴', () => {
             screen.getByRole('region', { name: '기록한 메뉴: 자장면 외 1개' })
         ).toBeTruthy()
         expect(extrasGroup()).toBeTruthy()
+        // 칩 자리는 사진 후보 순서 → 찾아서 더한 메뉴 순서로 고정한다
         expect(chipStates()).toEqual([
-            ['탕수육', 'true'],
+            ['단무지', 'false'],
+            ['군만두', 'false'],
+            ['탕수육', 'true']
+        ])
+        expect(screen.getByRole('button', { name: '메뉴 더하기' })).toBeTruthy()
+    })
+
+    it('자동 저장된 대표("맞나요?")에서도 같이 먹은 메뉴 칩을 보인다', async () => {
+        getMealSuggestion.mockResolvedValue({
+            ...confirmed([]),
+            status: 'PENDING' as const
+        })
+        draw()
+        await flush()
+        expect(
+            screen.getByRole('heading', {
+                name: '자장면으로 기록했어요. 맞나요?'
+            })
+        ).toBeTruthy()
+        expect(extrasGroup()).toBeTruthy()
+        expect(chipStates()).toEqual([
             ['단무지', 'false'],
             ['군만두', 'false']
         ])
-        expect(screen.getByRole('button', { name: '메뉴 더하기' })).toBeTruthy()
     })
 
     it('후보 칩을 누르면 목록 전체와 revision으로 PUT하고, 저장 중에는 눌린 채 잠근다', async () => {
@@ -838,7 +858,9 @@ describe('MealSuggestionCard 같이 먹은 메뉴', () => {
         )
         const chip = screen.getByRole('button', { name: '단무지' })
         expect(chip.getAttribute('aria-pressed')).toBe('true')
-        expect((chip as HTMLButtonElement).disabled).toBe(true)
+        // 저장 중에도 disabled 를 주지 않아 키보드 초점이 칩에 남는다
+        expect((chip as HTMLButtonElement).disabled).toBe(false)
+        expect(chip.getAttribute('aria-disabled')).toBe('true')
         expect(within(extrasGroup()).getByRole('status').textContent).toBe(
             MEAL_EXTRAS_SAVING_COPY
         )
