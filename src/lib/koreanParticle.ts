@@ -42,3 +42,24 @@ export function euroParticle(word: string): '으로' | '로' | '(으)로' {
 export function withEuro(word: string): string {
     return `${word}${euroParticle(word)}`
 }
+
+// 목적격 조사 '을/를'. 받침이 있으면 '을', 없으면 '를'. 모르면 '을(를)'
+export function eulParticle(word: string): '을' | '를' | '을(를)' {
+    const chars = Array.from(word.trim())
+    for (let i = chars.length - 1; i >= 0; i--) {
+        const ch = chars[i]
+        const code = ch.codePointAt(0) ?? 0
+        if (code >= HANGUL_START && code <= HANGUL_END)
+            return (code - HANGUL_START) % 28 === 0 ? '를' : '을'
+        if (ch >= '0' && ch <= '9')
+            // 0 영, 1 일, 3 삼, 6 육, 7 칠, 8 팔 은 받침이 있다
+            return '013678'.includes(ch) ? '을' : '를'
+        if (/[A-Za-z]/.test(ch)) return '을(를)'
+    }
+    return '을(를)'
+}
+
+/** '{label}을' 또는 '{label}를' */
+export function withEul(word: string): string {
+    return `${word}${eulParticle(word)}`
+}
