@@ -123,16 +123,19 @@ test('첫 카드 사진을 미리 받고, 카드가 그려져도 다시 받지 �
     baseURL
 }) => {
     const token = jwt('1', 3600)
-    // 사진은 dev 서버의 정적 파일을 쓴다. route 로 가로채면 브라우저 버전에 따라 캐시를 안 써서
-    // preload 와 img 가 따로 받는 것처럼 보인다. 가로채지 않고 실제 요청 수만 센다.
+    // 사진은 dev 서버의 정적 파일을 쓴다. 다른 API 를 route 로 가짜 응답하면 Playwright 가 캐시를 끄고,
+    // 옛 Chromium 은 그때 preload 를 img 에 넘기지 않고 다시 받는다(CI 139). 그래서 요청 수 대신
+    // 브라우저가 "preload 를 못 썼다"고 남기는 경고가 없는지 본다. 속성이 어긋나면 어느 버전이든 이 경고가 뜬다.
     const photoUrl = `${baseURL}/og-image.png?feed=501`
     const photoFeed = {
         ...feed,
         content: [{ ...feed.content[0], imageUrl: photoUrl }]
     }
-    const photoCalls: string[] = []
-    page.on('request', req => {
-        if (req.url() === photoUrl) photoCalls.push(req.url())
+    const preloadWarnings: string[] = []
+    page.on('console', msg => {
+        const text = msg.text()
+        if (/preload/i.test(text) && text.includes('og-image.png'))
+            preloadWarnings.push(text)
     })
     await mockBackend(context, (route, { path }) => {
         if (path === '/api/v1/preferences/me/meta')
@@ -151,7 +154,7 @@ test('첫 카드 사진을 미리 받고, 카드가 그려져도 다시 받지 �
     await expect(preload).toHaveAttribute('href', photoUrl)
     await expect(preload).toHaveAttribute('fetchpriority', 'high')
     await page.waitForTimeout(500)
-    expect(photoCalls).toEqual([photoUrl])
+    expect(preloadWarnings).toEqual([])
 })
 
 test('홈이 아니면 사진을 미리 받지 않는다', async ({ context, page }) => {
