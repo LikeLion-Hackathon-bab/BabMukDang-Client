@@ -115,3 +115,60 @@ test('미리 받기가 401 이면 앱이 갱신하고 다시 받아 그린다', 
     await expect(page).not.toHaveURL(/\/login/)
     expect(homeCalls.at(-1)).toBe(fresh)
 })
+
+// 첫 카드 사진(LCP)을 피드 미리 받기 직후에 preload 한다(C-SP1). img 와 같은 요청이라 사진은 한 번만 받는다.
+const PIXEL = Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+    'base64'
+)
+
+test('첫 카드 사진을 미리 받고, 카드가 그려져도 다시 받지 않는다', async ({
+    context,
+    page
+}) => {
+    const token = jwt('1', 3600)
+    const photoCalls: string[] = []
+    await mockBackend(context, (route, { path }) => {
+        if (path === '/api/v1/preferences/me/meta')
+            return json(route, onboarded)
+        if (path === '/api/v1/articles/home') return json(route, feed)
+    })
+    // mockBackend 가 cdn 을 막으므로 그 뒤에 둔다(나중에 건 route 가 먼저)
+    await context.route(/^http:\/\/cdn\.regress\.test\/uploads\//, route => {
+        photoCalls.push(route.request().url())
+        return route.fulfill({
+            status: 200,
+            contentType: 'image/png',
+            headers: { 'cache-control': 'max-age=86400' },
+            body: PIXEL
+        })
+    })
+    await signInWith(context, token)
+    await page.goto('/')
+    const photo = page.getByRole('img', { name: '밥 인증 사진' }).first()
+    await expect(photo).toBeVisible()
+    await expect
+        .poll(() => photo.evaluate(img => (img as HTMLImageElement).complete))
+        .toBe(true)
+    const preload = page.locator('link[rel="preload"][as="image"]')
+    await expect(preload).toHaveCount(1)
+    await expect(preload).toHaveAttribute('href', feed.content[0].imageUrl)
+    await expect(preload).toHaveAttribute('fetchpriority', 'high')
+    await page.waitForTimeout(500)
+    expect(photoCalls).toEqual([feed.content[0].imageUrl])
+})
+
+test('홈이 아니면 사진을 미리 받지 않는다', async ({ context, page }) => {
+    const token = jwt('1', 3600)
+    await mockBackend(context, (route, { path }) => {
+        if (path === '/api/v1/preferences/me/meta')
+            return json(route, onboarded)
+        if (path === '/api/v1/articles/home') return json(route, feed)
+    })
+    await signInWith(context, token)
+    await page.goto('/profile')
+    await page.waitForTimeout(1000)
+    await expect(
+        page.locator('link[rel="preload"][as="image"][data-feed-photo]')
+    ).toHaveCount(0)
+})
