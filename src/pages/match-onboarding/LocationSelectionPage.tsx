@@ -227,7 +227,12 @@ export function LocationSelectionPage() {
                     setSearchMessage('')
                 } else if (status === kakao.maps.services.Status.ZERO_RESULT) {
                     setSearchResults([])
-                    setSearchMessage('검색 결과가 없어요.')
+                    // 반경 안에서만 찾았으면 그렇다고 알려 준다(C-PS3)
+                    setSearchMessage(
+                        options
+                            ? '근처 20km 안에 검색 결과가 없어요.'
+                            : '검색 결과가 없어요.'
+                    )
                 } else {
                     setSearchResults([])
                     setSearchMessage(
