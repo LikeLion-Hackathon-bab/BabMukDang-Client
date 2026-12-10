@@ -15,11 +15,17 @@ export type ConnectionFlags = {
     backOnline: boolean
     retrying: boolean
     everOnline: boolean
+    /** 다른 탭이 연결을 가져가 이 탭은 다시 붙지 않는다(C-FU2) */
+    replaced?: boolean
+    /** 사용자 연결이 너무 많다는 거절이 다시 시도 뒤에도 이어진다(C-FU2) */
+    busy?: boolean
 }
 
 // 위쪽 띠에 보일 연결 상태(ST-03·ST-04, CE-29)
 export function linkStateOf(f: ConnectionFlags): RoomLinkState {
     if (f.connectionFailed && f.connectionDenied) return 'denied'
+    if (!f.online && f.replaced) return 'replaced'
+    if (!f.online && f.busy) return 'busy'
     if (f.online) return f.backOnline ? 'back' : 'online'
     if (f.retrying) return f.everOnline ? 'retrying' : 'connecting'
     if (f.connectionFailed) return 'lost'

@@ -86,7 +86,7 @@ export const PostCardContent = ({
                 // 화면 폭 전체 사진이라 작아지는 누름 반응을 끈다(main.css)
                 <button
                     type="button"
-                    aria-label="게시물 상세 보기"
+                    aria-label="밥 인증 상세 보기"
                     data-press="off"
                     onClick={onClickComment}
                     className="block h-full w-full">

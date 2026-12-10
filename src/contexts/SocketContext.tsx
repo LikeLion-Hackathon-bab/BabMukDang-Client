@@ -76,6 +76,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
     const { online, linkState, retryConnection } = useRoomConnection({
         socket,
         matchType,
+        roomId,
         navigate,
         stageRef: room.stageRef
     })
