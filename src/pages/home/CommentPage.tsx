@@ -117,7 +117,8 @@ export function CommentPage() {
     const [highlightId, setHighlightId] = useState<number | null>(null)
     const handledLink = useRef<number | null>(null)
     useEffect(() => {
-        if (!linkedComment || !commentsData) return
+        // 글 카드를 받기 전에 내려가면 카드가 그려지며 댓글이 화면 밖으로 밀린다. 글을 받은 뒤(실패 포함) 한다
+        if (!linkedComment || !commentsData || articleLoading) return
         if (handledLink.current === linkedComment) return
         handledLink.current = linkedComment
         const target = commentsData.find(c => c.commentId === linkedComment)
@@ -126,7 +127,7 @@ export function CommentPage() {
             return
         }
         setHighlightId(linkedComment)
-    }, [linkedComment, commentsData])
+    }, [linkedComment, commentsData, articleLoading])
     useEffect(() => {
         if (highlightId === null) return
         const el = document.getElementById(commentAnchorId(highlightId))
