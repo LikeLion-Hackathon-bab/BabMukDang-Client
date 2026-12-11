@@ -77,6 +77,8 @@ export function ProfileSection({
                             좋아해요!
                         </span>
                         <div className="flex min-w-0 flex-wrap justify-start gap-4">
+                            {/* 고른 메뉴가 없으면 이름표만 덩그러니 남지 않게 '아직 없어요'(C-UX11) */}
+                            {likes.length === 0 && <EmptyTaste />}
                             {likes.map(
                                 (menu, index) =>
                                     index < 3 && (
@@ -95,6 +97,9 @@ export function ProfileSection({
                             못 먹어요!
                         </span>
                         <div className="flex min-w-0 flex-wrap justify-start gap-4">
+                            {dislikes.length + allergies.length === 0 && (
+                                <EmptyTaste />
+                            )}
                             {[...dislikes, ...allergies].map(
                                 (menu, index) =>
                                     index < 3 && (
@@ -112,4 +117,8 @@ export function ProfileSection({
             </ModalTrigger>
         </section>
     )
+}
+
+function EmptyTaste() {
+    return <span className="text-caption-medium text-gray-5">아직 없어요</span>
 }

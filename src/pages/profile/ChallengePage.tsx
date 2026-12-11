@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/shared/LoadState'
 import {
     ChallengeDay0,
     ChallengeDay1,
@@ -87,12 +88,11 @@ export function ChallengePage() {
                         : undefined
                 }>
                 {isError ? (
-                    <button
-                        type="button"
-                        className="text-body2-medium text-gray-6"
-                        onClick={() => refetch()}>
-                        챌린지를 불러오지 못했어요. 다시 불러오기
-                    </button>
+                    <LoadError
+                        text="챌린지를 불러오지 못했어요."
+                        onRetry={() => refetch()}
+                        className="py-0"
+                    />
                 ) : isLoading ? (
                     <span className="text-body2-medium text-gray-5">
                         챌린지를 불러오는 중…

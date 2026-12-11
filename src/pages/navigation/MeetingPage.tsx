@@ -11,6 +11,7 @@ import {
     upcomingMeeting
 } from '@/components/features/meeting'
 import { meetingSections } from '@/components/features/meeting/meetingGroups'
+import { meetingDetailFromLink } from '@/components/features/meeting/meetingLink'
 import { MEETING_FILTER_LIST } from '@/constants/filters'
 import { useGetMeetings } from '@/query/meetingQuery'
 import { useQuery } from '@tanstack/react-query'
@@ -50,7 +51,11 @@ export function MeetingPage() {
     )
     // 상세는 주소에 둔다(?detail=TYPE:ID, DS-15). 뒤로 가기·스와이프·브라우저 뒤로가 목록으로 돌아오고
     // 새로고침해도 상세가 남는다.
-    const detailKey = params.get('detail')
+    // 알림은 /meeting?type=ANNOUNCEMENT&id=12 로 연다(Spring MeetingDirectory). 같은 상세로 본다(C-GP1)
+    const linkDetail = params.get('detail')
+        ? null
+        : meetingDetailFromLink(params.get('type'), params.get('id'))
+    const detailKey = params.get('detail') ?? linkDetail
     const meetingList = meetings ?? []
     const selected: MeetingResponse | null =
         (detailKey && meetingList.find(m => meetingKey(m) === detailKey)) ||
@@ -71,6 +76,8 @@ export function MeetingPage() {
         }
         const next = new URLSearchParams(params)
         next.delete('detail')
+        next.delete('type')
+        next.delete('id')
         setParams(next, { replace: true })
     }
     // 취소·빠지기 뒤 안내(#331). 상세에서 취소하면 상세에, 빠지면 목록에 보인다.
@@ -82,12 +89,21 @@ export function MeetingPage() {
         queryFn: () => getMeetingDetail(selected!),
         enabled: Boolean(userId) && selected !== null
     })
+    // 알림 주소를 상세 주소(?detail=)로 바꿔 둔다. 그래야 '목록으로'가 type·id 를 남기지 않고 목록을 연다
+    useEffect(() => {
+        if (!linkDetail) return
+        const next = new URLSearchParams(params)
+        next.delete('type')
+        next.delete('id')
+        next.set('detail', linkDetail)
+        setParams(next, { replace: true, state: location.state })
+    }, [linkDetail])
     // 목록은 머리 없이(본문의 '내 밥약' 제목), 상세는 다른 하위 화면과 같은 공통 머리(뒤로 + 가운데 제목, DS-27)
     const closeRef = useRef(closeDetail)
     closeRef.current = closeDetail
     // 목록을 받기 전에도 주소에 상세가 있으면 머리를 먼저 맞춘다(깜빡임 방지)
     const showingDetail = Boolean(detailKey)
-    useLayoutEffect(() => {
+    const applyHeader = () => {
         if (!showingDetail) {
             hideHeader()
             return
@@ -107,13 +123,16 @@ export function MeetingPage() {
                 </button>
             )
         })
-    }, [showingDetail])
-    useEffect(
-        () => () => {
+    }
+    useLayoutEffect(applyHeader, [showingDetail])
+    useEffect(() => {
+        // 다른 화면(알림함 등)에서 바로 상세로 오면 그 화면이 나가며 부르는 resetHeader 가
+        // 위 useLayoutEffect 보다 늦게 돌아 제목·'밥약 목록으로' 버튼이 지워진다(C-GP1). 한 번 더 맞춘다
+        applyHeader()
+        return () => {
             resetHeader()
-        },
-        []
-    )
+        }
+    }, [])
     // 주소의 밥약이 목록에 없으면(빠졌거나 지워짐) 목록으로 돌리고 알린다
     // 목록을 받은 뒤에만 판단한다(로그인 정보가 없어 쿼리가 꺼진 동안은 기다림)
     const missing = Boolean(detailKey) && meetings !== undefined && !selected

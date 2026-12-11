@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/shared/LoadState'
 import { useHeader } from '@/hooks'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import { Link, useLocation, useNavigationType } from 'react-router-dom'
@@ -238,14 +239,10 @@ function HistoryList({
         )
     if (error && list.length === 0)
         return (
-            <div role="alert">
-                <button
-                    type="button"
-                    className="rounded-12 text-body2-semibold text-gray-7 mt-24 min-h-44 w-full bg-white px-16"
-                    onClick={() => refetch()}>
-                    밥 인증 내역을 불러오지 못했어요. 다시 불러오기
-                </button>
-            </div>
+            <LoadError
+                text="밥 인증 내역을 불러오지 못했어요."
+                onRetry={() => refetch()}
+            />
         )
     if (list.length === 0)
         return (
@@ -293,12 +290,11 @@ function HistoryList({
                 </p>
             )}
             {isFetchNextPageError && (
-                <button
-                    type="button"
-                    className="rounded-12 text-body2-semibold text-gray-7 mt-16 min-h-44 w-full bg-white px-16"
-                    onClick={() => fetchNextPage()}>
-                    더 불러오지 못했어요. 다시 불러오기
-                </button>
+                <LoadError
+                    text="더 불러오지 못했어요."
+                    onRetry={() => fetchNextPage()}
+                    className="py-16"
+                />
             )}
         </div>
     )

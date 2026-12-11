@@ -61,6 +61,11 @@ function ProfileModalContent({
                         좋아해요!
                     </span>
                     <div className="flex flex-wrap justify-center gap-4">
+                        {likes.length === 0 && (
+                            <span className="text-caption-medium text-gray-5">
+                                아직 고른 메뉴가 없어요
+                            </span>
+                        )}
                         {likes.map((menu, index) => (
                             <span
                                 key={index}
@@ -77,6 +82,11 @@ function ProfileModalContent({
                         못 먹어요!
                     </span>
                     <div className="flex flex-wrap justify-center gap-4">
+                        {dislikes.length + allergies.length === 0 && (
+                            <span className="text-caption-medium text-gray-5">
+                                아직 고른 메뉴가 없어요
+                            </span>
+                        )}
                         {[...dislikes, ...allergies].map((menu, index) => (
                             <span
                                 key={index}

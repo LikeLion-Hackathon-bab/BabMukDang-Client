@@ -11,7 +11,7 @@ import {
     type NotificationItem
 } from '@/apis/notification'
 
-import { isInternalPath } from './notificationKinds'
+import { isInternalPath, notificationTarget } from './notificationKinds'
 
 // 대기실 경로는 입장 API(enter)를 먼저 불러야 열린다(NotiStoragePage 의 입장 버튼과 같은 순서).
 // 그룹 초대 대기실은 /invitation/waiting/g12 (TimeToEat #399)
@@ -124,7 +124,9 @@ export function useOpenNotification() {
             return { readDone }
         },
         mutationFn: async (noti: NotificationItem): Promise<OpenResult> => {
-            const url = isInternalPath(noti.url) ? noti.url : null
+            const url = isInternalPath(noti.url)
+                ? notificationTarget(noti.type, noti.url)
+                : null
             const match = url?.match(WAITING)
             if (match) {
                 // 대기실은 입장(enter)이 끝나야 열리므로 이것만 기다린다

@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/shared/LoadState'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useHeader } from '@/hooks'
@@ -61,12 +62,11 @@ export function TermsPage() {
             <section className="flex flex-col gap-8">
                 <h2 className="text-body1-semibold text-black">약관 보기</h2>
                 {isError && (
-                    <button
-                        type="button"
-                        onClick={() => refetch()}
-                        className="text-body2-medium text-primary-700 min-h-44 self-start underline">
-                        약관을 불러오지 못했어요. 다시 불러오기
-                    </button>
+                    <LoadError
+                        text="약관을 불러오지 못했어요."
+                        onRetry={() => refetch()}
+                        className="py-16"
+                    />
                 )}
                 <ul className="rounded-12 flex flex-col bg-white">
                     {(terms ?? []).map(t => (

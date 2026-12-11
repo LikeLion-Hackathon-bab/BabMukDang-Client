@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { LoadError } from '@/components/shared/LoadState'
 import { useHeader } from '@/hooks'
 import type { VerifyResult } from '@/apis/merchant'
 import {
@@ -216,12 +217,11 @@ export function MerchantPage() {
                     오늘 사용 내역 {history.data?.data.count ?? 0}건
                 </h2>
                 {history.isError && (
-                    <button
-                        type="button"
-                        className="text-body2-medium text-gray-6 min-h-44 self-start"
-                        onClick={() => history.refetch()}>
-                        사용 내역을 불러오지 못했어요. 다시 불러오기
-                    </button>
+                    <LoadError
+                        text="사용 내역을 불러오지 못했어요."
+                        onRetry={() => history.refetch()}
+                        className="py-16"
+                    />
                 )}
                 <ul className="flex flex-col gap-6">
                     {history.data?.data.items.map(item => (

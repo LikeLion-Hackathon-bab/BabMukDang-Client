@@ -1,4 +1,5 @@
 import { allergyLabels, dislikeLabels, likeLabels } from '@/apis/profile'
+import { LoadError } from '@/components/shared/LoadState'
 import { readPendingReferralCode } from '@/apis/referral'
 import { useEffect, useRef } from 'react'
 
@@ -26,9 +27,9 @@ import {
 export function ProfilePage() {
     const { hideHeader, resetHeader } = useHeader()
     const { data: profileData, isError, refetch } = useGetMyProfileDetail()
-    const { data: friendMeals, isError: friendsError } = useAllFriendMeals()
-    const { data: meetings, error: meetingsError } = useGetMeetings()
-    const { data: challenge, isError: challengeError } = useMyChallenge()
+    const { data: friendMeals } = useAllFriendMeals()
+    const { data: meetings } = useGetMeetings()
+    const { data: challenge } = useMyChallenge()
     const { mutate: logout } = useLogoutAccount()
     const profile = profileData?.data
     useEffect(() => {
@@ -98,12 +99,11 @@ export function ProfilePage() {
                 />
             ) : isError ? (
                 <section className="w-app -ml-20 flex h-200 flex-col items-center justify-center gap-12 bg-white py-20">
-                    <button
-                        type="button"
-                        className="text-body2-medium text-gray-6"
-                        onClick={() => refetch()}>
-                        프로필을 불러오지 못했어요. 다시 불러오기
-                    </button>
+                    <LoadError
+                        text="프로필을 불러오지 못했어요."
+                        onRetry={() => refetch()}
+                        className="py-0"
+                    />
                 </section>
             ) : (
                 <LoadingSkeleton text="프로필을 불러오는 중…">
@@ -111,27 +111,22 @@ export function ProfilePage() {
                 </LoadingSkeleton>
             )}
             <ProfileButtonSection
-                friends={
-                    friendsError && !friendMeals
-                        ? null
-                        : (friendMeals?.data.length ?? 0)
-                }
+                // 받기 전(불러오는 중)과 못 받았을 때 모두 '-'. 0 은 정말 0일 때만 보인다(C-UX10)
+                friends={friendMeals ? friendMeals.data.length : null}
                 completedMeetings={
-                    meetingsError && !meetings
-                        ? null
-                        : meetingList.filter(meeting => meeting.isCompleted)
+                    meetings
+                        ? meetingList.filter(meeting => meeting.isCompleted)
                               .length
+                        : null
                 }
                 uncompletedMeetings={
-                    meetingsError && !meetings
-                        ? null
-                        : meetingList.filter(meeting => !meeting.isCompleted)
+                    meetings
+                        ? meetingList.filter(meeting => !meeting.isCompleted)
                               .length
+                        : null
                 }
                 challengeCount={
-                    challengeError && !challenge
-                        ? null
-                        : (challenge?.data.week.completed ?? 0)
+                    challenge ? challenge.data.week.completed : null
                 }
             />
             <button
