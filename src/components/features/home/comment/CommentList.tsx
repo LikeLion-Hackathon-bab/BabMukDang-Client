@@ -24,7 +24,8 @@ export function CommentList({
     onEdit
 }: {
     comments: Comment[]
-    totalCommentCount: number
+    // 아직 못 받았거나 못 불러왔으면 null: '· 0' 처럼 없는 것으로 보이지 않게 숫자를 숨긴다(C-UX10)
+    totalCommentCount: number | null
     onClickReply: (commentId: number, authorUsername: string) => void
     onDelete: (commentId: number) => void
     onReport?: (commentId: number) => void
@@ -35,9 +36,11 @@ export function CommentList({
         <div className="flex flex-col gap-20">
             <div className="flex flex-row items-center gap-4">
                 <span className="text-title2-semibold text-gray-5">댓글</span>
-                <span className="text-body2-medium text-gray-5">
-                    · {totalCommentCount}
-                </span>
+                {totalCommentCount !== null && (
+                    <span className="text-body2-medium text-gray-5">
+                        · {totalCommentCount}
+                    </span>
+                )}
             </div>
             <div className="flex flex-col gap-15">
                 {comments.map(comment => (

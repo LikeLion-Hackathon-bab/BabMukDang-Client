@@ -265,7 +265,9 @@ export function CommentPage() {
                         className="flex flex-col gap-20">
                         <CommentList
                             comments={comments}
-                            totalCommentCount={totalCommentCount}
+                            totalCommentCount={
+                                commentsData ? totalCommentCount : null
+                            }
                             onClickReply={handleReply}
                             onDelete={handleDeleteComment}
                             onEdit={handleEditComment}
