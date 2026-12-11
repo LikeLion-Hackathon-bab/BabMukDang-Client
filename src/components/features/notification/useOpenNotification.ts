@@ -13,7 +13,7 @@ import {
 
 import { WAITING_PATH } from '@/lib/pushOpen'
 
-import { isInternalPath } from './notificationKinds'
+import { isInternalPath, notificationTarget } from './notificationKinds'
 
 // 대기실 경로는 입장 API(enter)를 먼저 불러야 열린다(NotiStoragePage 의 입장 버튼과 같은 순서).
 // 그룹 초대 대기실은 /invitation/waiting/g12 (TimeToEat #399). 푸시 서비스 워커와 같은 정규식을 쓴다(C-GP4).
@@ -125,7 +125,8 @@ export function useOpenNotification() {
             )
             return { readDone }
         },
-        mutationFn: (noti: NotificationItem) => resolveOpenPath(noti.url),
+        mutationFn: (noti: NotificationItem) =>
+            resolveOpenPath(noti.url, noti.type),
         // 읽음 요청이 끝난 뒤에 목록을 다시 받는다. 먼저 받으면 아직 안 읽은 값으로 잠깐 되돌아간다.
         onSettled: (_data, _error, _noti, context) => {
             if (context?.readDone) void context.readDone.finally(refreshList)
@@ -140,9 +141,14 @@ export function useOpenNotification() {
  * 이미 끝난 방이면 finished. 알림함 카드와 푸시 알림(usePushNotificationOpen)이 같이 쓴다.
  */
 export async function resolveOpenPath(
-    rawUrl: string | null | undefined
+    rawUrl: string | null | undefined,
+    type?: string
 ): Promise<OpenResult> {
-    const url = isInternalPath(rawUrl) ? rawUrl : null
+    const url = isInternalPath(rawUrl)
+        ? type
+            ? notificationTarget(type, rawUrl)
+            : rawUrl
+        : null
     const match = url?.split(/[?#]/)[0].match(WAITING)
     if (url && match) {
         // 대기실은 입장(enter)이 끝나야 열리므로 이것만 기다린다
