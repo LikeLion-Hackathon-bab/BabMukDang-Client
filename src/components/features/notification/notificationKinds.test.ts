@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
     isInternalPath,
     notificationKind,
+    notificationTarget,
     safeExternalUrl
 } from './notificationKinds'
 
@@ -115,5 +116,35 @@ describe('safeExternalUrl', () => {
         expect(safeExternalUrl('data:text/html,hi')).toBeNull()
         expect(safeExternalUrl('not a url')).toBeNull()
         expect(safeExternalUrl(null)).toBeNull()
+    })
+})
+
+// C-GP3: 거절 알림 버튼은 '다른 친구 초대하기'인데 서버 주소 /matching 은 공고 탭을 연다
+describe('notificationTarget (C-GP3)', () => {
+    it('초대 거절 알림은 매칭의 초대장 탭을 연다', () => {
+        expect(notificationTarget('INVITATION_REJECTED', '/matching')).toBe(
+            '/matching?tab=invitation'
+        )
+        expect(notificationKind('INVITATION_REJECTED').action).toBe(
+            '다른 친구 초대하기'
+        )
+    })
+
+    it('다른 알림·다른 주소는 그대로 둔다', () => {
+        expect(
+            notificationTarget(
+                'ANNOUNCEMENT_JOINED',
+                '/matching?tab=announcement'
+            )
+        ).toBe('/matching?tab=announcement')
+        expect(notificationTarget('JOIN_REJECTED', '/matching')).toBe(
+            '/matching'
+        )
+        expect(
+            notificationTarget(
+                'INVITATION_REJECTED',
+                '/matching?tab=invitation'
+            )
+        ).toBe('/matching?tab=invitation')
     })
 })
