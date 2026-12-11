@@ -101,4 +101,36 @@ describe('403 MEMBER_SUSPENDED', () => {
         await expect(page.mod.client.get('/friends')).rejects.toBeTruthy()
         expect(page.notices).toEqual([undefined])
     })
+
+    it('토큰 없이 들어와 갱신이 403 MEMBER_SUSPENDED 여도 로그인 화면에 정지 안내', async () => {
+        vi.resetModules()
+        const calls: string[] = []
+        const a = adapter(calls, () => ({ status: 403, data: SUSPENDED }))
+        const axios = (await import('axios')).default
+        axios.defaults.adapter = a
+        const mod = await import('./client')
+        mod.client.defaults.adapter = a
+        window.history.replaceState(null, '', '/')
+        const reload = vi.fn()
+        const replace = vi.fn()
+        const original = window.location
+        Object.defineProperty(window, 'location', {
+            configurable: true,
+            value: { ...original, pathname: '/', search: '', reload, replace }
+        })
+        try {
+            await expect(mod.restoreSession()).rejects.toBeTruthy()
+            expect(replace).not.toHaveBeenCalled()
+            expect(reload).toHaveBeenCalledTimes(1)
+            expect(
+                (window.history.state as { usr?: { notice?: string } }).usr
+                    ?.notice
+            ).toBe(mod.MEMBER_SUSPENDED_NOTICE)
+        } finally {
+            Object.defineProperty(window, 'location', {
+                configurable: true,
+                value: original
+            })
+        }
+    })
 })

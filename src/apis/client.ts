@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/store'
+import { MEMBER_SUSPENDED_NOTICE } from '@/lib/sessionNotice'
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import type { BaseResponse, TokenResponse } from './dto'
 import { skipLeaveWarning } from '@/lib/leaveWarning'
@@ -122,8 +123,7 @@ function sessionEndedError() {
 export const SESSION_EXPIRED_NOTICE =
     '로그인이 만료됐어요. 다시 로그인해 주세요.'
 // 운영 정책으로 정지된 계정(Spring 403 MEMBER_SUSPENDED). 모든 API 와 갱신이 403 이라 화면마다 실패만 보였다(A-API-1)
-export const MEMBER_SUSPENDED_NOTICE =
-    '운영 정책에 따라 이용이 제한된 계정이에요.'
+export { MEMBER_SUSPENDED_NOTICE }
 // 토큰을 가진 채 쓰다가 갱신이 거절됐는지. 처음 온 사람(토큰 없음)에게는 만료 안내를 띄우지 않는다.
 let hadSessionWhenExpired = false
 
@@ -135,7 +135,8 @@ function defaultSessionExpiredHandler(notice: string = SESSION_EXPIRED_NOTICE) {
     if (opensWithoutLogin(window.location.pathname)) return
     skipLeaveWarning()
     rememberResumeFrom(window.location.pathname, window.location.search) // FL-02
-    if (!hadSessionWhenExpired) {
+    // 정지 안내는 토큰 없이 들어온 경우(다시 카카오 로그인 → 갱신 403)에도 보인다
+    if (!hadSessionWhenExpired && notice === SESSION_EXPIRED_NOTICE) {
         window.location.replace('/login')
         return
     }
