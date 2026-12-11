@@ -36,7 +36,7 @@ describe('피드 사진 미루기(C-PF7)', () => {
         draw({ deferImage: true })
         expect(screen.queryByAltText('밥 인증 사진')).toBeNull()
         expect(
-            screen.getByRole('button', { name: '게시물 상세 보기' })
+            screen.getByRole('button', { name: '밥 인증 상세 보기' })
         ).toBeTruthy()
     })
 

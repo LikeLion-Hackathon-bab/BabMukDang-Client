@@ -5,6 +5,8 @@ import { MemoryRouter, Route, Routes, useNavigate } from 'react-router-dom'
 // 소켓을 만들 때마다 새 대역을 주고, 소켓별로 connect·close 순서를 기록한다
 type Fake = { name: string; log: string[]; disconnected: boolean }
 const sockets: Fake[] = []
+// 서버 주소는 바로 정한다(runtime-config.json 읽기는 runtimeConfig.test.ts 가 본다)
+vi.mock('@/lib/runtimeConfig', () => ({ wsUrlNow: () => 'http://ws.test' }))
 vi.mock('socket.io-client', () => ({
     io: (url: string) => {
         const fake: Fake = { name: url, log: [], disconnected: true }

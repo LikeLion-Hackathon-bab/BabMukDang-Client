@@ -8,6 +8,8 @@ export const MENU_SEARCH_LIMIT = 20
 export const MENU_SEARCH_LOAD_ERROR_COPY = '메뉴 목록을 불러오지 못했어요.'
 export const MENU_SEARCH_EMPTY_COPY =
     '찾는 메뉴가 없어요. 적은 이름 그대로 기록할 수 있어요.'
+export const MENU_SEARCH_NO_RESULT_COPY =
+    '찾는 메뉴가 없어요. 다른 이름으로 찾아 주세요.'
 export const CUSTOM_MENU_TOO_LONG_COPY = `메뉴 이름은 ${CUSTOM_MENU_MAX}자까지 적을 수 있어요.`
 
 /**
@@ -17,7 +19,9 @@ export const CUSTOM_MENU_TOO_LONG_COPY = `메뉴 이름은 ${CUSTOM_MENU_MAX}자
 export function MenuSearchPanel({
     onPick,
     disabled,
-    autoFocus
+    autoFocus,
+    allowCustom = true,
+    label = '메뉴 이름으로 찾기'
 }: {
     // customName: 목록에 없어 적은 이름 그대로 기록한다
     onPick: (
@@ -25,6 +29,9 @@ export function MenuSearchPanel({
     ) => void
     disabled?: boolean
     autoFocus?: boolean
+    // false 면 목록에 없는 이름을 그대로 기록하는 버튼을 숨긴다(같이 먹은 메뉴는 코드만 받는다)
+    allowCustom?: boolean
+    label?: string
 }) {
     const inputId = useId()
     const resultId = useId()
@@ -58,7 +65,10 @@ export function MenuSearchPanel({
     const searched = query.trim().length > 0
     const customName = query.trim().replace(/\s+/g, ' ')
     const canAddCustom =
-        Boolean(items) && searched && !hasExactMenu(results, customName)
+        allowCustom &&
+        Boolean(items) &&
+        searched &&
+        !hasExactMenu(results, customName)
     const customTooLong = [...customName].length > CUSTOM_MENU_MAX
     // 화면 읽기 프로그램에는 결과 목록 대신 개수만 알린다(입력할 때마다 20개를 읽지 않게)
     const statusText = !menus
@@ -66,7 +76,9 @@ export function MenuSearchPanel({
         : !searched
           ? ''
           : results.length === 0
-            ? MENU_SEARCH_EMPTY_COPY
+            ? allowCustom
+                ? MENU_SEARCH_EMPTY_COPY
+                : MENU_SEARCH_NO_RESULT_COPY
             : `메뉴 ${results.length}개를 찾았어요.`
 
     return (
@@ -74,7 +86,7 @@ export function MenuSearchPanel({
             <label
                 htmlFor={inputId}
                 className="text-caption-medium text-gray-6">
-                메뉴 이름으로 찾기
+                {label}
             </label>
             <input
                 id={inputId}

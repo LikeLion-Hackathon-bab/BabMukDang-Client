@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { euroParticle, withEuro } from './koreanParticle'
+import { eulParticle, euroParticle, withEul, withEuro } from './koreanParticle'
 
 describe('조사 (으)로', () => {
     it('받침이 없으면 로', () => {
@@ -25,5 +25,20 @@ describe('조사 (으)로', () => {
         expect(euroParticle('세트3')).toBe('으로')
         expect(euroParticle('Pizza')).toBe('(으)로')
         expect(euroParticle('')).toBe('(으)로')
+    })
+})
+
+describe('을/를', () => {
+    it('받침이 있으면 을, 없으면 를', () => {
+        expect(withEul('탕수육')).toBe('탕수육을')
+        expect(withEul('단무지')).toBe('단무지를')
+        expect(withEul('국물')).toBe('국물을')
+    })
+    it('끝 괄호는 건너뛰고, 숫자는 읽는 소리로, 영문·빈 문자열은 을(를)', () => {
+        expect(eulParticle('만두(고기)')).toBe('를')
+        expect(eulParticle('세트1')).toBe('을')
+        expect(eulParticle('세트2')).toBe('를')
+        expect(eulParticle('Pizza')).toBe('을(를)')
+        expect(eulParticle('')).toBe('을(를)')
     })
 })

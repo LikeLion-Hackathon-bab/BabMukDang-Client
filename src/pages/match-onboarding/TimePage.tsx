@@ -295,10 +295,11 @@ const TimePicker = ({
             {/* Track */}
             <div className="flex flex-row select-none">
                 {/* Hour markers: 칸 목록과 같은 줄 구조(테두리·여백·간격·칸 높이)를 써서
-                    정시 라벨이 그 시각 칸의 윗선에 정확히 맞는다(시안 대조 27번) */}
+                    정시 라벨이 그 시각 칸의 윗선에 정확히 맞는다(시안 대조 27번).
+                    그림일 뿐이라 누름을 받지 않는다. 첫 라벨이 위 '전체 해제' 아래 끝을 덮고 있었다(C-FU6) */}
                 <div
                     aria-hidden="true"
-                    className="text-caption-medium text-gray-6 grid shrink-0 gap-0.5 border border-transparent p-1 pr-8"
+                    className="text-caption-medium text-gray-6 pointer-events-none grid shrink-0 gap-0.5 border border-transparent p-1 pr-8"
                     style={{
                         gridTemplateRows: `repeat(${totalSlots}, 1fr)`
                     }}>

@@ -12,7 +12,11 @@ import { AxiosError, type AxiosResponse } from 'axios'
 
 const getMealSuggestion = vi.fn()
 const putMealSuggestion = vi.fn()
+const putMealExtras = vi.fn()
 vi.mock('@/apis/mealSuggestion', () => ({
+    MEAL_EXTRAS_MAX: 5,
+    putMealExtras: (id: number, codes: string[], revision?: number | null) =>
+        putMealExtras(id, codes, revision),
     getMealSuggestion: (id: number) => getMealSuggestion(id),
     putMealSuggestion: (
         id: number,
@@ -41,6 +45,7 @@ vi.mock('@/lib/menuCategories', () => ({
                 ['02011027', '자장면'],
                 ['04017001', '된장찌개'],
                 ['04011001', '김치찌개'],
+                ['10014001', '탕수육'],
                 ['00000000', '식별불가']
             ].map(([id, name]) => ({
                 id,
@@ -66,6 +71,13 @@ import {
     MEAL_SUGGESTION_STALE_COPY,
     MealSuggestionCard
 } from './MealSuggestionCard'
+import {
+    MEAL_EXTRAS_ERROR_COPY,
+    MEAL_EXTRAS_FULL_COPY,
+    MEAL_EXTRAS_SAME_AS_MAIN_COPY,
+    MEAL_EXTRAS_SAVING_COPY,
+    MEAL_EXTRAS_STALE_COPY
+} from './MealExtrasSection'
 
 const candidates = [
     { code: '01014004', label: '비빔밥', confidence: 0.61 },
@@ -732,5 +744,283 @@ describe('MealSuggestionCard', () => {
                 }) as HTMLButtonElement
             ).disabled
         ).toBe(true)
+    })
+})
+
+// 같이 먹은 메뉴(C-MX1). 대표가 정해진 글에서 새 서버가 extras·extraCandidates 를 줄 때만 보인다
+describe('MealSuggestionCard 같이 먹은 메뉴', () => {
+    const main = { code: '02011027', label: '자장면' }
+    const confirmed = (
+        extras: { code: string; label: string; kind: 'MAIN' | 'SIDE' }[],
+        extraCandidates = [
+            {
+                code: '12011008',
+                label: '단무지',
+                confidence: 0.41,
+                kind: 'SIDE' as const
+            },
+            {
+                code: '06012001',
+                label: '군만두',
+                confidence: 0.3,
+                kind: 'MAIN' as const
+            }
+        ]
+    ) => ({
+        ...pending(main),
+        status: 'CONFIRMED' as const,
+        revision: 2,
+        extras,
+        extraCandidates
+    })
+    const tangsu = { code: '10014001', label: '탕수육', kind: 'MAIN' as const }
+    const extrasGroup = () =>
+        screen.getByRole('group', { name: '같이 먹은 메뉴도 있나요?' })
+    const chipStates = () =>
+        within(screen.getByRole('list', { name: '같이 먹은 메뉴' }))
+            .getAllByRole('button')
+            .map(b => [b.textContent, b.getAttribute('aria-pressed')])
+    const conflict = (status: number) =>
+        new AxiosError('x', 'ERR_BAD_REQUEST', undefined, null, {
+            status,
+            data: { code: 'X', message: '' }
+        } as AxiosResponse)
+
+    it('예전 서버(필드 없음)와 대표가 없는 글에서는 영역을 숨긴다', async () => {
+        getMealSuggestion.mockResolvedValue({
+            ...pending(main),
+            status: 'CONFIRMED'
+        })
+        draw()
+        await flush()
+        expect(screen.queryByRole('group')).toBeNull()
+
+        cleanup()
+        getMealSuggestion.mockResolvedValue({
+            ...pending(),
+            status: 'DISMISSED',
+            extras: [],
+            extraCandidates: []
+        })
+        draw()
+        await flush()
+        expect(screen.queryByRole('group')).toBeNull()
+    })
+
+    it('저장된 메뉴는 눌린 칩, 후보는 안 눌린 칩, 요약에 "외 N개"', async () => {
+        getMealSuggestion.mockResolvedValue(confirmed([tangsu]))
+        draw()
+        await flush()
+        expect(
+            screen.getByRole('region', { name: '기록한 메뉴: 자장면 외 1개' })
+        ).toBeTruthy()
+        expect(extrasGroup()).toBeTruthy()
+        // 칩 자리는 사진 후보 순서 → 찾아서 더한 메뉴 순서로 고정한다
+        expect(chipStates()).toEqual([
+            ['단무지', 'false'],
+            ['군만두', 'false'],
+            ['탕수육', 'true']
+        ])
+        expect(screen.getByRole('button', { name: '메뉴 더하기' })).toBeTruthy()
+    })
+
+    it('자동 저장된 대표("맞나요?")에서도 같이 먹은 메뉴 칩을 보인다', async () => {
+        getMealSuggestion.mockResolvedValue({
+            ...confirmed([]),
+            status: 'PENDING' as const
+        })
+        draw()
+        await flush()
+        expect(
+            screen.getByRole('heading', {
+                name: '자장면으로 기록했어요. 맞나요?'
+            })
+        ).toBeTruthy()
+        expect(extrasGroup()).toBeTruthy()
+        expect(chipStates()).toEqual([
+            ['단무지', 'false'],
+            ['군만두', 'false']
+        ])
+    })
+
+    it('후보 칩을 누르면 목록 전체와 revision으로 PUT하고, 저장 중에는 눌린 채 잠근다', async () => {
+        getMealSuggestion.mockResolvedValue(confirmed([tangsu]))
+        let resolve: (v: unknown) => void = () => {}
+        putMealExtras.mockReturnValue(new Promise(r => (resolve = r)))
+        draw()
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '단무지' }))
+        await flush()
+        expect(putMealExtras).toHaveBeenCalledWith(
+            7,
+            ['10014001', '12011008'],
+            2
+        )
+        const chip = screen.getByRole('button', { name: '단무지' })
+        expect(chip.getAttribute('aria-pressed')).toBe('true')
+        // 저장 중에도 disabled 를 주지 않아 키보드 초점이 칩에 남는다
+        expect((chip as HTMLButtonElement).disabled).toBe(false)
+        expect(chip.getAttribute('aria-disabled')).toBe('true')
+        expect(within(extrasGroup()).getByRole('status').textContent).toBe(
+            MEAL_EXTRAS_SAVING_COPY
+        )
+
+        resolve(
+            confirmed([
+                tangsu,
+                { code: '12011008', label: '단무지', kind: 'SIDE' }
+            ])
+        )
+        await flush()
+        expect(within(extrasGroup()).getByRole('status').textContent).toBe(
+            '단무지를 더했어요'
+        )
+        expect(
+            screen.getByRole('region', { name: '기록한 메뉴: 자장면 외 2개' })
+        ).toBeTruthy()
+    })
+
+    it('눌린 칩을 다시 누르면 빼고 저장한다', async () => {
+        getMealSuggestion.mockResolvedValue(confirmed([tangsu]))
+        putMealExtras.mockResolvedValue(confirmed([]))
+        draw()
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '탕수육' }))
+        await flush()
+        expect(putMealExtras).toHaveBeenCalledWith(7, [], 2)
+        expect(within(extrasGroup()).getByRole('status').textContent).toBe(
+            '탕수육을 뺐어요'
+        )
+        expect(
+            screen.getByRole('region', { name: '기록한 메뉴: 자장면' })
+        ).toBeTruthy()
+    })
+
+    it('5개를 다 고르면 안 눌린 칩과 "메뉴 더하기"를 잠그고 안내한다', async () => {
+        const five = [
+            '10014001',
+            '20000001',
+            '20000002',
+            '20000003',
+            '20000004'
+        ]
+        getMealSuggestion.mockResolvedValue(
+            confirmed(
+                five.map((code, i) => ({
+                    code,
+                    label: `메뉴${i}`,
+                    kind: 'SIDE' as const
+                }))
+            )
+        )
+        draw()
+        await flush()
+        expect(screen.getByText(MEAL_EXTRAS_FULL_COPY)).toBeTruthy()
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: '단무지'
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(true)
+        expect(
+            (screen.getByRole('button', { name: '메뉴0' }) as HTMLButtonElement)
+                .disabled
+        ).toBe(false)
+        expect(
+            (
+                screen.getByRole('button', {
+                    name: '메뉴 더하기'
+                }) as HTMLButtonElement
+            ).disabled
+        ).toBe(true)
+    })
+
+    it('"메뉴 더하기"로 찾아 더한다. 직접 적기 버튼은 없고, 대표와 같은 메뉴는 막는다', async () => {
+        getMealSuggestion.mockResolvedValue(confirmed([], []))
+        putMealExtras.mockResolvedValue(confirmed([tangsu], []))
+        const { onError } = draw()
+        await flush()
+        expect(
+            screen.queryByRole('list', { name: '같이 먹은 메뉴' })
+        ).toBeNull()
+        fireEvent.click(screen.getByRole('button', { name: '메뉴 더하기' }))
+        await flush()
+        const input = screen.getByLabelText('같이 먹은 메뉴 찾기')
+        expect(document.activeElement).toBe(input)
+
+        fireEvent.change(input, { target: { value: '자장' } })
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '자장면' }))
+        await flush()
+        expect(onError).toHaveBeenCalledWith(MEAL_EXTRAS_SAME_AS_MAIN_COPY)
+        expect(putMealExtras).not.toHaveBeenCalled()
+
+        fireEvent.change(input, { target: { value: '없는메뉴' } })
+        await flush()
+        expect(
+            screen.queryByRole('button', { name: /그대로 기록하기/ })
+        ).toBeNull()
+
+        fireEvent.change(input, { target: { value: '탕수' } })
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '탕수육' }))
+        await flush()
+        expect(putMealExtras).toHaveBeenCalledWith(7, ['10014001'], 2)
+        expect(screen.queryByLabelText('같이 먹은 메뉴 찾기')).toBeNull()
+        expect(document.activeElement).toBe(
+            screen.getByRole('button', { name: '메뉴 더하기' })
+        )
+        expect(chipStates()).toEqual([['탕수육', 'true']])
+    })
+
+    it('409면 다시 받고 대표 고르기와 같은 문구, 400은 전용 문구', async () => {
+        getMealSuggestion.mockResolvedValue(confirmed([]))
+        putMealExtras.mockRejectedValueOnce(conflict(409))
+        const { onError } = draw()
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '단무지' }))
+        await flush()
+        expect(onError).toHaveBeenCalledWith(MEAL_SUGGESTION_CONFLICT_COPY)
+        expect(getMealSuggestion).toHaveBeenCalledTimes(2)
+
+        putMealExtras.mockRejectedValueOnce(conflict(400))
+        fireEvent.click(screen.getByRole('button', { name: '단무지' }))
+        await flush()
+        expect(onError).toHaveBeenCalledWith(MEAL_EXTRAS_STALE_COPY)
+        expect(getMealSuggestion).toHaveBeenCalledTimes(3)
+    })
+
+    it('그 밖의 실패면 오류 문구를 넘기고 칩을 저장된 상태로 되돌린다', async () => {
+        getMealSuggestion.mockResolvedValue(confirmed([]))
+        putMealExtras.mockRejectedValue(new Error('500'))
+        const { onError } = draw()
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '단무지' }))
+        await flush()
+        expect(onError).toHaveBeenCalledWith(MEAL_EXTRAS_ERROR_COPY)
+        expect(
+            screen
+                .getByRole('button', { name: '단무지' })
+                .getAttribute('aria-pressed')
+        ).toBe('false')
+        expect(within(extrasGroup()).getByRole('status').textContent).toBe('')
+    })
+
+    it('글이 숨겨졌으면(ARTICLE_HIDDEN) 숨김 문구를 넘기고 글을 다시 받는다', async () => {
+        getMealSuggestion.mockResolvedValue(confirmed([]))
+        putMealExtras.mockRejectedValue(
+            new AxiosError('x', 'ERR_BAD_REQUEST', undefined, null, {
+                status: 404,
+                data: { code: 'ARTICLE_HIDDEN', message: '' }
+            } as AxiosResponse)
+        )
+        const { onError, cache } = draw()
+        const invalidate = vi.spyOn(cache, 'invalidateQueries')
+        await flush()
+        fireEvent.click(screen.getByRole('button', { name: '군만두' }))
+        await flush()
+        expect(onError).toHaveBeenCalledWith(MEAL_SUGGESTION_HIDDEN_COPY)
+        expect(invalidate).toHaveBeenCalledWith({ queryKey: ['article', 7] })
     })
 })

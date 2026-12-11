@@ -65,9 +65,10 @@ function MeetingParticipants({
 
 // 참석 확인(#345) 표시: 내가 아직 안 남겼고 기간 안이면 '참석 확인', 완료면 '함께 먹음'.
 function AttendanceBadge({ meeting }: { meeting: MeetingResponse }) {
+    // 글자는 primary-800(primary-200 위 6.3:1). primary-700 은 4.1:1 로 12px 글자 기준 4.5:1 에 못 미쳤다(C-FU4, #404 와 같은 쌍)
     if (meeting.canConfirmAttendance && !meeting.myAttendance)
         return (
-            <span className="text-caption-medium text-primary-700 bg-primary-200 shrink-0 rounded-full px-8 py-2">
+            <span className="text-caption-medium text-primary-800 bg-primary-200 shrink-0 rounded-full px-8 py-2">
                 참석 확인
             </span>
         )
