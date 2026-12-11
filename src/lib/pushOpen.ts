@@ -31,7 +31,10 @@ export function toInternalPath(raw: unknown, origin: string): string | null {
     }
     if (u.origin !== origin) return null
     if (u.protocol !== 'http:' && u.protocol !== 'https:') return null
-    return u.pathname + u.search + u.hash
+    const path = u.pathname + u.search + u.hash
+    // '/.//evil.com' 은 pathname 이 '//evil.com' 이 되어 다시 URL 로 읽으면 바깥 주소다
+    if (path.startsWith('//')) return null
+    return path
 }
 
 /** 알림 data 에서 열 경로를 꺼낸다. 없거나 바깥 주소면 첫 화면 '/'. */

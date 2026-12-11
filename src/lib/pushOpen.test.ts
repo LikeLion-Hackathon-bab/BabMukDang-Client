@@ -24,6 +24,10 @@ describe('푸시 주소는 같은 출처 경로만(C-GP4)', () => {
         'https://evil.test/post/1',
         '//evil.test/x',
         '/\\evil.test',
+        // 점 경로를 풀면 pathname 이 //evil.test 가 된다(다시 읽으면 바깥 주소)
+        '/.//evil.test',
+        '/..//evil.test/x',
+        '/%2e%2e//evil.test',
         'javascript:alert(1)',
         '/post/1\n',
         '',
@@ -42,6 +46,14 @@ describe('푸시 주소는 같은 출처 경로만(C-GP4)', () => {
         expect(pushTargetPath({ url: '/b' }, ORIGIN)).toBe('/b')
         expect(pushTargetPath({ url: 'https://evil.test/' }, ORIGIN)).toBe('/')
         expect(pushTargetPath(null, ORIGIN)).toBe('/')
+        // 새 창 주소도 같은 출처에 머문다
+        expect(
+            planPushClick(
+                [],
+                pushTargetPath({ url: '/.//evil.test' }, ORIGIN),
+                ORIGIN
+            )
+        ).toEqual({ kind: 'open', url: 'https://app.test/' })
     })
 })
 
