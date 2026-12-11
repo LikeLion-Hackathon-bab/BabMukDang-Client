@@ -1,4 +1,5 @@
 import { useRef } from 'react'
+import { LoadError } from '@/components/shared/LoadState'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pollWhileOnline } from '@/lib/networkStatus'
 
@@ -52,11 +53,10 @@ export function NotificationFeed() {
         )
     if (list.isError)
         return (
-            <button
-                className="px-20 text-left"
-                onClick={() => list.refetch()}>
-                알림을 불러오지 못했어요. 다시 불러오기
-            </button>
+            <LoadError
+                text="알림을 불러오지 못했어요."
+                onRetry={() => list.refetch()}
+            />
         )
     const items = list.data ?? []
     if (items.length === 0)

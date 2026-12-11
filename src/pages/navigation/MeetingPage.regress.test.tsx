@@ -239,3 +239,37 @@ describe('MeetingPage 목록 불러오기 실패(C-UI7)', () => {
         expect(screen.queryByRole('alert')).toBeNull()
     })
 })
+
+// C-GP1: 확정·전날·1시간 전·취소·빠짐 알림은 /meeting?type=…&id=… 로 온다(Spring MeetingDirectory).
+// 예전에는 이 값을 읽지 않아 목록만 열렸다. 그 밥약 상세가 열리고 주소는 상세 주소로 바뀐다
+describe('MeetingPage 알림 주소로 상세 열기(C-GP1)', () => {
+    it('type·id 로 온 밥약의 상세를 열고 주소를 ?detail= 로 바꾼다', () => {
+        data.list = [m(7, '공릉 국밥'), m(8, '다른 식당')]
+        render(
+            <MemoryRouter initialEntries={['/meeting?type=ANNOUNCEMENT&id=7']}>
+                <MeetingPage />
+                <Search />
+            </MemoryRouter>
+        )
+        expect(screen.getByText('상세 공릉 국밥')).toBeTruthy()
+        expect(screen.getByTestId('search').textContent).toBe(
+            '?detail=ANNOUNCEMENT%3A7'
+        )
+    })
+
+    it('목록에 없는 밥약이면 목록으로 돌아가 이유를 알린다', () => {
+        data.list = [m(8, '다른 식당')]
+        render(
+            <MemoryRouter initialEntries={['/meeting?type=INVITATION&id=7']}>
+                <MeetingPage />
+                <Search />
+            </MemoryRouter>
+        )
+        expect(screen.getByTestId('search').textContent).toBe('')
+        expect(
+            screen.getByText(
+                '이 밥약은 목록에 없어요. 취소됐거나 빠졌을 수 있어요.'
+            )
+        ).toBeTruthy()
+    })
+})

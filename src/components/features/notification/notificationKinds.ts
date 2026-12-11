@@ -70,6 +70,14 @@ export function notificationKind(type: string, url?: string | null) {
     return action ? { ...kind, action } : kind
 }
 
+// 서버 주소가 버튼 문구와 다른 곳을 여는 알림을 맞춘다. 이미 저장된 옛 알림도 같이 고쳐진다.
+// INVITATION_REJECTED: '다른 친구 초대하기'인데 서버 주소 /matching 은 공고 탭을 연다 → 초대장 탭(C-GP3)
+export function notificationTarget(type: string, url: string): string {
+    if (type === 'INVITATION_REJECTED' && url === '/matching')
+        return '/matching?tab=invitation'
+    return url
+}
+
 // 서버가 준 url 중 앱 안 경로만 navigate 로 연다. 그 밖(외부 주소·javascript: 등)은 열지 않는다.
 // 브라우저는 주소 속 탭·줄바꿈을 지우고 \ 를 / 로 바꾼다. 그래서 '/\t/evil.example' 같은 값이
 // '//evil.example' 이 되어 밖으로 나갈 수 있다. 제어 문자와 \ 가 있으면 거절하고,
