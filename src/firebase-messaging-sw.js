@@ -6,37 +6,33 @@
 const firebaseConfig = __FIREBASE_CONFIG__
 const firebaseVersion = __FIREBASE_VERSION__
 
-// 알림 클릭: Firebase SDK의 클릭 처리보다 먼저 등록해 data.url(같은 출처 경로)로 연다.
-// 서버(Spring)는 data.url에 /meetings/3 같은 상대 경로를 보낸다.
+// 알림 클릭 판단 함수(src/lib/pushOpen.ts). vite.config.ts 가 아래 줄을 그 파일 내용(타입 제거)으로 바꾼다.
+// __PUSH_OPEN_CORE__
+
+// 알림 클릭: Firebase SDK의 클릭 처리보다 먼저 등록해 data.url(같은 출처 경로)로 연다(C-GP4).
+// 앱 창이 열려 있으면 그 창을 앞으로 가져오고 postMessage 로 경로를 넘긴다. 앱이 알림함 카드와 같은
+// 순서(대기실이면 입장 API 먼저)로 연다. 이 서비스 워커는 scope 가 달라 앱 창을 제어하지 않아
+// WindowClient.navigate() 를 쓸 수 없다. 창이 없으면 새 창을 연다(대기실은 /noti?pushOpen= 을 거친다).
 self.addEventListener('notificationclick', event => {
     const data = event.notification.data || {}
-    const fcm = data.FCM_MSG || {}
-    const raw = (fcm.data && fcm.data.url) || data.url
     if (event.action) return
     event.notification.close()
     if (data.FCM_MSG) event.stopImmediatePropagation()
 
-    let target = new URL('/', self.location.origin)
-    if (typeof raw === 'string' && raw) {
-        try {
-            const u = new URL(raw, self.location.origin)
-            if (u.origin === self.location.origin) target = u
-        } catch {
-            // 잘못된 주소면 첫 화면
-        }
-    }
+    const origin = self.location.origin
+    const path = pushTargetPath(data, origin)
 
     event.waitUntil(
         self.clients
             .matchAll({ type: 'window', includeUncontrolled: true })
             .then(clientList => {
-                for (const client of clientList) {
-                    if (client.url === target.href && 'focus' in client) {
-                        return client.focus()
-                    }
+                const plan = planPushClick(clientList, path, origin)
+                if (plan.kind === 'focus') {
+                    plan.client.postMessage(plan.message)
+                    return plan.client.focus().catch(() => undefined)
                 }
                 if (self.clients.openWindow) {
-                    return self.clients.openWindow(target.href)
+                    return self.clients.openWindow(plan.url)
                 }
             })
     )

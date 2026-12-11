@@ -39,6 +39,7 @@ import { RouteFallback } from './RouteFallback'
 import { useMainScrollRestore } from '@/hooks/useMainScrollRestore'
 import { appUpdate, shouldReloadOnNavigate } from '@/lib/appUpdate'
 import { UPDATE_NOTICE_COPY } from '@/lib/serviceWorkerRegistration'
+import { usePushNotificationOpen } from '@/components/features/notification/usePushNotificationOpen'
 
 // Layout 이 마지막으로 본 경로. 다른 레이아웃에 다녀와도 남는다(C-SWUP1).
 let lastLayoutPath: string | null = null
@@ -49,6 +50,8 @@ export function Layout() {
     const { data: myProfile, refetch } = useGetMyProfile()
     const navigate = useNavigate()
     const location = useLocation()
+    // 푸시 알림을 눌러 온 이동(열린 창 메시지·새 창 /noti?pushOpen=)을 알림함과 같은 순서로 연다(C-GP4)
+    usePushNotificationOpen()
     useEffect(() => {
         if (!userId && !username) {
             if (myProfile) {

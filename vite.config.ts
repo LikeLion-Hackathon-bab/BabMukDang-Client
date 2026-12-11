@@ -6,6 +6,7 @@ import { VitePWA } from 'vite-plugin-pwa'
 import svgr from 'vite-plugin-svgr'
 import { readFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import ts from 'typescript'
 import { firebasePushSettingsFromEnv } from './src/lib/firebaseEnv'
 import { cdnPreconnectTags } from './src/lib/cdnPreconnect'
 import { makeAppCssNonBlocking } from './src/lib/appCssHtml'
@@ -13,6 +14,7 @@ import {
     RUNTIME_CONFIG_PATH,
     runtimeConfigJson
 } from './src/lib/runtimeConfigFile'
+import { renderFirebaseSw } from './src/lib/firebaseSwTemplate'
 
 // 서비스 워커는 import.meta.env 를 못 읽는다. src/firebase-messaging-sw.js 템플릿에
 // VITE_FIREBASE_* 설정과 firebase 버전을 넣어 /firebase-messaging-sw.js 로 내보낸다(빌드: 산출물 파일, 개발: 미들웨어).
@@ -33,10 +35,25 @@ const firebaseMessagingSw = (): Plugin => {
         ).version
         const configJson = JSON.stringify(settings ? settings.config : null)
         const versionJson = JSON.stringify(version)
-        // 치환 문자열 대신 함수를 넘긴다. 문자열이면 값 안의 $&·$' 같은 패턴을 String.replace 가 해석한다(보안 리뷰 N6).
-        return template
-            .replace('= __FIREBASE_CONFIG__', () => `= ${configJson}`)
-            .replace('= __FIREBASE_VERSION__', () => `= ${versionJson}`)
+        // 알림 클릭 판단 함수(src/lib/pushOpen.ts)를 JS 로 바꿔 서비스 워커에 넣는다(C-GP4)
+        const pushOpenCoreJs = ts.transpileModule(
+            readFileSync(
+                new URL('./src/lib/pushOpen.ts', import.meta.url),
+                'utf8'
+            ),
+            {
+                compilerOptions: {
+                    target: ts.ScriptTarget.ES2020,
+                    module: ts.ModuleKind.ESNext,
+                    removeComments: false
+                }
+            }
+        ).outputText
+        return renderFirebaseSw(template, {
+            configJson,
+            versionJson,
+            pushOpenCoreJs
+        })
     }
     return {
         name: 'firebase-messaging-sw',
