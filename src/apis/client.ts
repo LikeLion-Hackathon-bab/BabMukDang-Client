@@ -1,4 +1,5 @@
 import { useAuthStore } from '@/store'
+import { MEMBER_SUSPENDED_NOTICE } from '@/lib/sessionNotice'
 import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios'
 import type { BaseResponse, TokenResponse } from './dto'
 import { skipLeaveWarning } from '@/lib/leaveWarning'
@@ -121,10 +122,12 @@ function sessionEndedError() {
 
 export const SESSION_EXPIRED_NOTICE =
     '로그인이 만료됐어요. 다시 로그인해 주세요.'
+// 운영 정책으로 정지된 계정(Spring 403 MEMBER_SUSPENDED). 모든 API 와 갱신이 403 이라 화면마다 실패만 보였다(A-API-1)
+export { MEMBER_SUSPENDED_NOTICE }
 // 토큰을 가진 채 쓰다가 갱신이 거절됐는지. 처음 온 사람(토큰 없음)에게는 만료 안내를 띄우지 않는다.
 let hadSessionWhenExpired = false
 
-function defaultSessionExpiredHandler() {
+function defaultSessionExpiredHandler(notice: string = SESSION_EXPIRED_NOTICE) {
     if (typeof window === 'undefined') return
     if (window.location.pathname.startsWith('/login')) return
     // 약관 보기(/terms, /terms/SERVICE)와 초대 링크 도착 화면(/invite, A-08)은 로그인 없이 연다.
@@ -132,7 +135,8 @@ function defaultSessionExpiredHandler() {
     if (opensWithoutLogin(window.location.pathname)) return
     skipLeaveWarning()
     rememberResumeFrom(window.location.pathname, window.location.search) // FL-02
-    if (!hadSessionWhenExpired) {
+    // 정지 안내는 토큰 없이 들어온 경우(다시 카카오 로그인 → 갱신 403)에도 보인다
+    if (!hadSessionWhenExpired && notice === SESSION_EXPIRED_NOTICE) {
         window.location.replace('/login')
         return
     }
@@ -141,7 +145,7 @@ function defaultSessionExpiredHandler() {
     // 새로 불러와도 같은 기록의 state 는 남는다. 그래서 주소와 state 를 바꾼 뒤 새로 불러온다(location.replace 와 같은 기록 한 칸).
     window.history.replaceState(
         {
-            usr: { notice: SESSION_EXPIRED_NOTICE },
+            usr: { notice },
             key: 'expired',
             idx: (window.history.state as { idx?: number } | null)?.idx ?? 0
         },
@@ -151,10 +155,13 @@ function defaultSessionExpiredHandler() {
     window.location.reload()
 }
 
-let sessionExpiredHandler: () => void = defaultSessionExpiredHandler
+let sessionExpiredHandler: (notice?: string) => void =
+    defaultSessionExpiredHandler
 
 /** 갱신이 확정적으로 실패했을 때(쿠키 없음·무효) 호출할 동작을 바꾼다. 시험용. */
-export function setSessionExpiredHandler(handler: (() => void) | null) {
+export function setSessionExpiredHandler(
+    handler: ((notice?: string) => void) | null
+) {
     sessionExpiredHandler = handler ?? defaultSessionExpiredHandler
 }
 
@@ -270,7 +277,7 @@ function isDefinitiveRefreshFailure(error: unknown) {
 // 서버가 이 계정의 푸시 토큰을 지웠다고 알린 응답(모든 기기 로그아웃 REQUEST_015, 탈퇴)을 받았는지
 let serverDroppedPushTokens = false
 
-function expireSession() {
+function expireSession(notice?: string) {
     sessionEnded = true
     // 서버가 푸시 토큰까지 지운 경우(다른 기기에서 모든 기기 로그아웃, 탈퇴)에만 이 브라우저의
     // 기억값(push.ts PUSH_TOKEN_KEY)을 지운다. 남기면 다음 로그인에서 알림이 켜진 것처럼 보인다.
@@ -285,7 +292,15 @@ function expireSession() {
     }
     hadSessionWhenExpired = Boolean(useAuthStore.getState().accessToken)
     useAuthStore.getState().logout()
-    sessionExpiredHandler()
+    sessionExpiredHandler(notice)
+}
+
+const isSuspended = (error: unknown) => {
+    const res = (error as AxiosError | undefined)?.response
+    return (
+        res?.status === 403 &&
+        (res.data as { code?: string } | undefined)?.code === 'MEMBER_SUSPENDED'
+    )
 }
 
 // 탭 사이 갱신 잠금 이름(C-BV1). 같은 출처의 모든 탭이 같이 쓴다.
@@ -425,7 +440,9 @@ export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
                     // 브라우저 쿠키는 이미 새 것이고 다른 탭이 새 토큰을 저장했다. 로그아웃하지 않고 그 토큰을 쓴다.
                     const fresh = tokenFromOtherTab(before)
                     if (fresh) return adoptToken(fresh)
-                    expireSession()
+                    expireSession(
+                        isSuspended(error) ? MEMBER_SUSPENDED_NOTICE : undefined
+                    )
                 }
                 throw error
             })
@@ -486,6 +503,11 @@ client.interceptors.response.use(
                 'MEMBER_WITHDRAWN'
         ) {
             if (!request?.handlesWithdrawn) expireSession()
+            throw error
+        }
+        // 정지된 계정: 갱신해도 403 이다. 화면마다 실패를 보이지 않고 이유를 알리며 세션을 끝낸다
+        if (isSuspended(error)) {
+            if (!sessionEnded) expireSession(MEMBER_SUSPENDED_NOTICE)
             throw error
         }
         if (

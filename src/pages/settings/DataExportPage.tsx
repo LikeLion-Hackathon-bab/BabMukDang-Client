@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/shared/LoadState'
 import { useState } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { isAxiosError } from 'axios'
@@ -180,14 +181,10 @@ export function DataExportPage() {
         )
     if (state.isError || !state.data)
         return (
-            <div role="alert">
-                <button
-                    type="button"
-                    className="rounded-12 text-body2-semibold text-gray-7 mt-24 min-h-44 w-full bg-white px-16"
-                    onClick={() => state.refetch()}>
-                    내려받기 정보를 불러오지 못했어요. 다시 불러오기
-                </button>
-            </div>
+            <LoadError
+                text="내려받기 정보를 불러오지 못했어요."
+                onRetry={() => state.refetch()}
+            />
         )
 
     const latest = state.data.latest

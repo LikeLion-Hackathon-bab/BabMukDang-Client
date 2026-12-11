@@ -1,3 +1,4 @@
+import { LoadError } from '@/components/shared/LoadState'
 import { useEffect } from 'react'
 import { useParams } from 'react-router-dom'
 import { useHeader } from '@/hooks'
@@ -17,12 +18,10 @@ export function TermsDetailPage() {
     if (isLoading) return null
     if (isError)
         return (
-            <button
-                type="button"
-                onClick={() => refetch()}
-                className="text-body2-medium text-primary-700 mt-24 min-h-44 underline">
-                약관을 불러오지 못했어요. 다시 불러오기
-            </button>
+            <LoadError
+                text="약관을 불러오지 못했어요."
+                onRetry={() => refetch()}
+            />
         )
     if (!doc)
         return (

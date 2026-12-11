@@ -121,4 +121,9 @@ describe('밥약 상세 머리(DS-27)', () => {
         expect(hidesHeader('/meeting', '?detail=ANNOUNCEMENT%3A3')).toBe(false)
         expect(hidesHeader('/meeting', '?filter=past')).toBe(true)
     })
+
+    it('알림이 여는 ?type=…&id=… 도 상세라 처음부터 머리를 그린다(C-GP1)', () => {
+        expect(hidesHeader('/meeting', '?type=ANNOUNCEMENT&id=1')).toBe(false)
+        expect(hidesHeader('/meeting', '?type=ANNOUNCEMENT')).toBe(true)
+    })
 })

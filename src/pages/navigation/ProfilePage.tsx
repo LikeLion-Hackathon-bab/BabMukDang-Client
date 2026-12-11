@@ -1,4 +1,5 @@
 import { allergyLabels, dislikeLabels, likeLabels } from '@/apis/profile'
+import { LoadError } from '@/components/shared/LoadState'
 import { readPendingReferralCode } from '@/apis/referral'
 import { useEffect, useRef } from 'react'
 
@@ -98,12 +99,11 @@ export function ProfilePage() {
                 />
             ) : isError ? (
                 <section className="w-app -ml-20 flex h-200 flex-col items-center justify-center gap-12 bg-white py-20">
-                    <button
-                        type="button"
-                        className="text-body2-medium text-gray-6"
-                        onClick={() => refetch()}>
-                        프로필을 불러오지 못했어요. 다시 불러오기
-                    </button>
+                    <LoadError
+                        text="프로필을 불러오지 못했어요."
+                        onRetry={() => refetch()}
+                        className="py-0"
+                    />
                 </section>
             ) : (
                 <LoadingSkeleton text="프로필을 불러오는 중…">

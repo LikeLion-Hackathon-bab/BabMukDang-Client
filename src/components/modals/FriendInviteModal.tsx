@@ -1,4 +1,5 @@
 import { parseServerTime } from '@/lib/serverTime'
+import { LoadError } from '@/components/shared/LoadState'
 import { useEffect, useRef, useState } from 'react'
 import { useSheetDragClose } from '@/hooks/useSheetDragClose'
 import { COLORS } from '@/constants/colors'
@@ -405,12 +406,11 @@ function ReferralStatusSection() {
     const { data, isError, refetch } = useReferralStatus()
     if (isError)
         return (
-            <button
-                type="button"
-                className="text-body2-medium text-gray-6 min-h-44 self-start"
-                onClick={() => refetch()}>
-                초대 현황을 불러오지 못했어요. 다시 불러오기
-            </button>
+            <LoadError
+                text="초대 현황을 불러오지 못했어요."
+                onRetry={() => refetch()}
+                className="py-16"
+            />
         )
     const status = data?.data
     // 옛 서버나 다른 응답 모양이 와도 모달 전체가 깨지지 않게 현황만 숨긴다

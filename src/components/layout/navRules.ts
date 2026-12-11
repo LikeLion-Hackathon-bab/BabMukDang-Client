@@ -1,3 +1,4 @@
+import { meetingDetailFromLink } from '@/components/features/meeting/meetingLink'
 // 머리줄·탭바 보이기 규칙을 한곳에 둔다(DF2-3, PF-01).
 // - 입력하고 보내야 끝나는 화면은 탭바를 숨긴다. 탭을 잘못 눌러 쓰던 내용을 잃지 않게.
 // - 그냥 보는 하위 화면은 탭바를 두고, 그 화면이 속한 탭을 켠다. 지금 어디인지 알 수 있게.
@@ -90,9 +91,16 @@ const isRegisterOrRoom = (path: string) =>
 /** 처음부터 머리줄을 그리지 않을 경로인가(PF-01) */
 export function hidesHeader(pathname: string, search = ''): boolean {
     const path = trimSlash(pathname)
-    // 밥약 상세(/meeting?detail=…)는 다른 하위 화면처럼 공통 머리를 쓴다(DS-27)
-    if (path === '/meeting' && new URLSearchParams(search).has('detail'))
-        return false
+    // 밥약 상세(/meeting?detail=…)는 다른 하위 화면처럼 공통 머리를 쓴다(DS-27).
+    // 알림이 여는 /meeting?type=…&id=… 도 같은 상세다(C-GP1). 처음부터 머리를 그려야 제목·뒤로 버튼이 맞는다
+    if (path === '/meeting') {
+        const q = new URLSearchParams(search)
+        if (
+            q.has('detail') ||
+            meetingDetailFromLink(q.get('type'), q.get('id'))
+        )
+            return false
+    }
     return isRegisterOrRoom(path) || NO_HEADER_PATHS.includes(path)
 }
 

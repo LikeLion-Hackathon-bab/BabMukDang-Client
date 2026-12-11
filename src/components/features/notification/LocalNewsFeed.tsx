@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { LoadError } from '@/components/shared/LoadState'
 import { Link } from 'react-router-dom'
 
 import { NotiEmptyState } from '@/components/features/home/noti/NotiEmptyState'
@@ -42,11 +43,10 @@ export function LocalNewsFeed({ filterKey }: { filterKey: string }) {
         )
     if (news.isError)
         return (
-            <button
-                className="px-20 text-left"
-                onClick={() => news.refetch()}>
-                소식을 불러오지 못했어요. 다시 불러오기
-            </button>
+            <LoadError
+                text="소식을 불러오지 못했어요."
+                onRetry={() => news.refetch()}
+            />
         )
     const items = news.data ?? []
     if (items.length === 0)
