@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
+import { LoadError } from '@/components/shared/LoadState'
 
 import { BarcodeIcon, ChallengeFillIcon } from '@/assets/icons'
 
@@ -89,12 +90,10 @@ export function CouponStoragePage() {
                 </LoadingSkeleton>
             )}
             {isError && (
-                <button
-                    type="button"
-                    className="text-body2-medium text-gray-6"
-                    onClick={() => refetch()}>
-                    쿠폰을 불러오지 못했어요. 다시 불러오기
-                </button>
+                <LoadError
+                    text="쿠폰을 불러오지 못했어요."
+                    onRetry={() => refetch()}
+                />
             )}
             {data && (data.data ?? []).length === 0 && <CouponEmptyView />}
             {/* 다른 분류에는 쿠폰이 있는데 보관함이 비었다고 하지 않는다(CE-35) */}

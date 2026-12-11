@@ -1,4 +1,4 @@
-import { LoadingText } from '@/components/shared/LoadState'
+import { LoadingText, LoadError } from '@/components/shared/LoadState'
 import { cutText } from '@/lib/cutText'
 import { ModifyIcon } from '@/assets/icons'
 import { ActionToast, FoodChoiceChips, ProfileAvatar } from '@/components'
@@ -305,12 +305,10 @@ export function ProfileEditPage() {
 
     if (isError)
         return (
-            <button
-                type="button"
-                className="text-body2-medium text-gray-6 pt-20"
-                onClick={() => refetch()}>
-                내 정보를 불러오지 못했어요. 다시 불러오기
-            </button>
+            <LoadError
+                text="내 정보를 불러오지 못했어요."
+                onRetry={() => refetch()}
+            />
         )
     // 받기 전에 빈 칸을 보여 주면 입력한 글자가 도착한 값에 덮인다(CE-23).
     if (!loaded) return <LoadingText text="내 정보를 불러오는 중…" />
