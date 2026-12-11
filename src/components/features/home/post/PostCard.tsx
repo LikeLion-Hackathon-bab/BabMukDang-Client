@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import { PostCardContent } from './PostCardContent'
 import { PostCardHeader } from './PostCardHeader'
 import { PostCardFooter, type PostRestaurant } from './PostCardFooter'
@@ -24,7 +25,10 @@ type Post = {
     hiddenInMyFeed?: boolean
 }
 
-export function PostCard({
+// 홈 피드는 쪽을 더 받을 때마다 목록 전체를 다시 그렸다(C-PF9). 이미 받은 글 객체는 react-query 가
+// 같은 참조로 두므로, props 가 그대로인 카드는 건너뛴다. 200개까지 내리면 카드 렌더가 쪽마다 전부 다시 돌아
+// 느린 폰(CPU 4배)에서 한 번에 0.5초 가까이 멈췄다.
+export const PostCard = memo(function PostCard({
     post,
     isComment = false,
     onRemoveMyTag,
@@ -75,4 +79,4 @@ export function PostCard({
             )}
         </div>
     )
-}
+})
