@@ -102,12 +102,13 @@ export function CommentPage() {
             Number(postId)
         )?.taggedMemberIds ?? []
     const [comments, setComments] = useState<TreeComment[]>([])
-    const [totalCommentCount, setTotalCommentCount] = useState(0)
+    // 지운 댓글 자리는 세지 않는다(서버 comment_count 와 같게). 받기 전엔 null 이라 '· 0'을 그리지 않는다(C-UX10)
+    const totalCommentCount = commentsData
+        ? commentsData.filter(c => !c.deleted).length
+        : null
     useEffect(() => {
         if (commentsData) {
             setComments(buildCommentTree(commentsData))
-            // 지운 댓글 자리는 세지 않는다(서버 comment_count 와 같게)
-            setTotalCommentCount(commentsData.filter(c => !c.deleted).length)
         }
     }, [commentsData])
     // 댓글·답글 알림은 /post/1?comment=72 로 온다. 그 댓글로 내려가 잠깐 표시한다(C-GP2).
