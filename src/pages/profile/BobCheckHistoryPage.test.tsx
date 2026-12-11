@@ -164,11 +164,10 @@ describe('지난 밥 인증 내역 탭·기간(C-STAT1)', () => {
     it('불러오지 못하면 기존 오류 문구로 다시 불러온다', async () => {
         getMyArticles.mockRejectedValueOnce(new Error('x'))
         renderPage()
-        fireEvent.click(
-            await screen.findByRole('button', {
-                name: '밥 인증 내역을 불러오지 못했어요. 다시 불러오기'
-            })
+        expect((await screen.findByRole('alert')).textContent).toBe(
+            '밥 인증 내역을 불러오지 못했어요.'
         )
+        fireEvent.click(screen.getByRole('button', { name: '다시 불러오기' }))
         expect(
             await screen.findByText('아직 밥 인증 내역이 없어요')
         ).toBeTruthy()

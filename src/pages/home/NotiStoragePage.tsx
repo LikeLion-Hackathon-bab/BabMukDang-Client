@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { LoadError } from '@/components/shared/LoadState'
 import { client } from '@/apis/client'
 import type { BaseResponse } from '@/apis/dto'
 import { useEffect, useState } from 'react'
@@ -145,15 +146,14 @@ export function NotiStoragePage() {
     const roomsSection = (
         <div className="flex flex-col">
             {(invitations.isError || rooms.isError) && (
-                <button
-                    type="button"
-                    className="min-h-44 px-20 text-left"
-                    onClick={() => {
+                <LoadError
+                    text="대기실 목록을 불러오지 못했어요."
+                    onRetry={() => {
                         invitations.refetch()
                         rooms.refetch()
-                    }}>
-                    대기실 목록을 불러오지 못했어요. 다시 불러오기
-                </button>
+                    }}
+                    className="py-16"
+                />
             )}
             {enter.isError && !isFinishedRoom(enter.error) && (
                 <p
