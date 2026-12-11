@@ -62,3 +62,13 @@ describe('내 밥그릇 프로필 사진', () => {
         ).toBeTruthy()
     })
 })
+
+// C-UX11: 고른 메뉴가 없으면 '좋아해요!'·'못 먹어요!' 이름표만 남지 않게 '아직 없어요'를 보인다
+describe('좋아해요·못 먹어요 빈 줄', () => {
+    afterEach(cleanup)
+
+    it('둘 다 비었으면 줄마다 아직 없어요', () => {
+        renderSection(null)
+        expect(screen.getAllByText('아직 없어요')).toHaveLength(2)
+    })
+})
