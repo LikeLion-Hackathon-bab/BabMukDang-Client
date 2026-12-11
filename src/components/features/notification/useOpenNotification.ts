@@ -11,18 +11,20 @@ import {
     type NotificationItem
 } from '@/apis/notification'
 
+import { WAITING_PATH } from '@/lib/pushOpen'
+
 import { isInternalPath } from './notificationKinds'
 
 // 대기실 경로는 입장 API(enter)를 먼저 불러야 열린다(NotiStoragePage 의 입장 버튼과 같은 순서).
-// 그룹 초대 대기실은 /invitation/waiting/g12 (TimeToEat #399)
-const WAITING = /^\/(announcement|invitation)\/waiting\/(\d+|g\d+)$/
+// 그룹 초대 대기실은 /invitation/waiting/g12 (TimeToEat #399). 푸시 서비스 워커와 같은 정규식을 쓴다(C-GP4).
+const WAITING = WAITING_PATH
 
 // 대기실이 이미 끝났거나(확정 409, 사라짐 404·410) 다시 열 수 없을 때 받는 응답
 const FINISHED_ROOM_STATUS = [404, 409, 410]
 export const FINISHED_ROOM_NOTICE =
     '이미 끝난 대기실이에요. 정해진 밥약은 내 밥약에서 볼 수 있어요.'
 
-type OpenResult = { url: string | null; finished?: boolean }
+export type OpenResult = { url: string | null; finished?: boolean }
 
 /**
  * 대기실 입장 API 를 부른다. 이미 끝난 대기실이면 false(확정 409, 사라짐 404·410).
@@ -106,7 +108,7 @@ function useRevertReadLocally() {
 type OpenContext = { readDone: Promise<unknown> | null }
 
 export function useOpenNotification() {
-    const navigate = useNavigate()
+    const goTo = useGoToOpenResult()
     const queryClient = useQueryClient()
     const markLocally = useMarkReadLocally()
     const revertLocally = useRevertReadLocally()
@@ -123,36 +125,50 @@ export function useOpenNotification() {
             )
             return { readDone }
         },
-        mutationFn: async (noti: NotificationItem): Promise<OpenResult> => {
-            const url = isInternalPath(noti.url) ? noti.url : null
-            const match = url?.match(WAITING)
-            if (match) {
-                // 대기실은 입장(enter)이 끝나야 열리므로 이것만 기다린다
-                const [, kind, id] = match
-                const entered = await enterWaitingRoom(
-                    kind as 'announcement' | 'invitation',
-                    id
-                )
-                if (!entered) return { url, finished: true }
-            }
-            return { url }
-        },
+        mutationFn: (noti: NotificationItem) => resolveOpenPath(noti.url),
         // 읽음 요청이 끝난 뒤에 목록을 다시 받는다. 먼저 받으면 아직 안 읽은 값으로 잠깐 되돌아간다.
         onSettled: (_data, _error, _noti, context) => {
             if (context?.readDone) void context.readDone.finally(refreshList)
             else void refreshList()
         },
-        onSuccess: (result: OpenResult) => {
-            if (result.finished) {
-                // 오류 문구 대신 내 밥약으로 보내고 이유를 알려 준다
-                navigate('/meeting', {
-                    state: { notice: FINISHED_ROOM_NOTICE }
-                })
-                return
-            }
-            if (result.url) navigate(result.url)
-        }
+        onSuccess: goTo
     })
+}
+
+/**
+ * 알림 주소를 열 준비를 한다. 앱 안 경로가 아니면 url null. 대기실이면 입장 API 를 먼저 부르고,
+ * 이미 끝난 방이면 finished. 알림함 카드와 푸시 알림(usePushNotificationOpen)이 같이 쓴다.
+ */
+export async function resolveOpenPath(
+    rawUrl: string | null | undefined
+): Promise<OpenResult> {
+    const url = isInternalPath(rawUrl) ? rawUrl : null
+    const match = url?.split(/[?#]/)[0].match(WAITING)
+    if (url && match) {
+        // 대기실은 입장(enter)이 끝나야 열리므로 이것만 기다린다
+        const [, kind, id] = match
+        const entered = await enterWaitingRoom(
+            kind as 'announcement' | 'invitation',
+            id
+        )
+        if (!entered) return { url, finished: true }
+    }
+    return { url }
+}
+
+/** resolveOpenPath 결과대로 화면을 옮긴다 */
+export function useGoToOpenResult() {
+    const navigate = useNavigate()
+    return (result: OpenResult) => {
+        if (result.finished) {
+            // 오류 문구 대신 내 밥약으로 보내고 이유를 알려 준다
+            navigate('/meeting', {
+                state: { notice: FINISHED_ROOM_NOTICE }
+            })
+            return
+        }
+        if (result.url) navigate(result.url)
+    }
 }
 
 export function useMarkAllNotificationsRead() {
