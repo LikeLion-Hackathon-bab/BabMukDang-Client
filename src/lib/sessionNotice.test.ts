@@ -29,4 +29,14 @@ describe('로그인 복원 실패 안내(CE-34)', () => {
             )
         ).toBeUndefined()
     })
+
+    it('정지 계정(403 MEMBER_SUSPENDED)은 정지 안내를 돌려준다', () => {
+        const e = new AxiosError('fail', '403', undefined, undefined, {
+            status: 403,
+            data: { code: 'MEMBER_SUSPENDED' }
+        } as AxiosResponse)
+        expect(sessionRestoreNotice(e)).toBe(
+            '운영 정책에 따라 이용이 제한된 계정이에요.'
+        )
+    })
 })
