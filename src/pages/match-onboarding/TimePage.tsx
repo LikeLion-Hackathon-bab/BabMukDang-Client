@@ -77,13 +77,20 @@ const TimePicker = ({
         [totalSlots]
     )
 
-    // row 기준으로 마우스 위치에서 slot index를 계산
+    // 마우스·손가락 위치(y)에서 칸 번호를 계산한다. 칸이 틈 없이 44px 씩 이어 붙어 있어서(C-FU10)
+    // 목록 테두리 안쪽을 칸 수로 나누면 칸 경계와 정확히 맞는다.
     const getIndexFromClientY = useCallback(
         (clientY: number) => {
-            const rect = containerRef.current?.getBoundingClientRect()
-            if (!rect) return 0
-            const y = clientY - rect.top
-            const ratio = Math.max(0, Math.min(1, y / rect.height))
+            const track = containerRef.current
+            const rect = track?.getBoundingClientRect()
+            if (!track || !rect) return 0
+            const border =
+                (track.firstElementChild as HTMLElement | null)?.clientTop ?? 0
+            const y = clientY - rect.top - border
+            const ratio = Math.max(
+                0,
+                Math.min(1, y / (rect.height - border * 2))
+            )
             return clampIndex(Math.floor(ratio * totalSlots))
         },
         [clampIndex, totalSlots]
@@ -294,19 +301,19 @@ const TimePicker = ({
 
             {/* Track */}
             <div className="flex flex-row select-none">
-                {/* Hour markers: 칸 목록과 같은 줄 구조(테두리·여백·간격·칸 높이)를 써서
+                {/* Hour markers: 칸 목록과 같은 줄 구조(테두리·여백·칸 높이)를 써서
                     정시 라벨이 그 시각 칸의 윗선에 정확히 맞는다(시안 대조 27번).
                     그림일 뿐이라 누름을 받지 않는다. 첫 라벨이 위 '전체 해제' 아래 끝을 덮고 있었다(C-FU6) */}
                 <div
                     aria-hidden="true"
-                    className="text-caption-medium text-gray-6 pointer-events-none grid shrink-0 gap-0.5 border border-transparent p-1 pr-8"
+                    className="text-caption-medium text-gray-6 pointer-events-none grid shrink-0 border border-transparent px-1 pr-8"
                     style={{
                         gridTemplateRows: `repeat(${totalSlots}, 1fr)`
                     }}>
                     {Array.from({ length: totalSlots }).map((_, i) => (
                         <div
                             key={i}
-                            className="relative h-24">
+                            className="relative h-44">
                             {i % slotsPerHour === 0 && (
                                 <span className="invisible">00:00</span>
                             )}
@@ -338,13 +345,15 @@ const TimePicker = ({
                         aria-activedescendant={`time-slot-${activeSlot}`}
                         tabIndex={0}
                         onKeyDown={handleKeyDown}
-                        className="bg-gray-1 border-gray-2 rounded-8 grid h-full gap-0.5 border p-1"
+                        className="bg-gray-1 border-gray-2 rounded-8 grid h-full border px-1"
                         style={{
                             gridTemplateRows: `repeat(${totalSlots}, 1fr)`
                         }}>
                         {Array.from({ length: totalSlots }).map((_, i) => {
                             const isSelected = selected[i]
                             const isPast = past[i]
+                            // 누르는 칸(option)은 44px 로 틈 없이 붙이고, 보이는 막대는 위아래 1px 씩 안쪽에
+                            // 그려 막대 사이 2px 틈을 그대로 둔다(C-FU10). 틈을 눌러도 가까운 칸이 받는다.
                             return (
                                 <div
                                     key={i}
@@ -354,17 +363,23 @@ const TimePicker = ({
                                     aria-disabled={isPast || undefined}
                                     aria-label={`${formatTime(i)}–${formatTime(i + 1)}${isPast ? ', 지난 시각' : ''}`}
                                     className={
-                                        `rounded-6 h-24 transition-colors duration-75 ` +
-                                        (isPast
-                                            ? 'bg-gray-1 border-gray-2 cursor-not-allowed border border-dashed'
-                                            : isSelected
-                                              ? 'bg-primary-main'
-                                              : 'bg-gray-2 hover:bg-gray-3') +
-                                        (i === activeSlot
-                                            ? ' [[role=listbox]:focus-visible_&]:ring-gray-8 [[role=listbox]:focus-visible_&]:ring-2'
-                                            : '')
-                                    }
-                                />
+                                        'group h-44 py-1' +
+                                        (isPast ? ' cursor-not-allowed' : '')
+                                    }>
+                                    <div
+                                        className={
+                                            `rounded-6 h-full transition-colors duration-75 ` +
+                                            (isPast
+                                                ? 'bg-gray-1 border-gray-2 border border-dashed'
+                                                : isSelected
+                                                  ? 'bg-primary-main'
+                                                  : 'bg-gray-2 group-hover:bg-gray-3') +
+                                            (i === activeSlot
+                                                ? ' [[role=listbox]:focus-visible_&]:ring-gray-8 [[role=listbox]:focus-visible_&]:ring-2'
+                                                : '')
+                                        }
+                                    />
+                                </div>
                             )
                         })}
                     </div>
