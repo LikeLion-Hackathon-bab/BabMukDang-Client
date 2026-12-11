@@ -48,7 +48,7 @@ export function LoadError({
             </p>
             <button
                 type="button"
-                className="rounded-12 text-body2-semibold text-gray-7 min-h-44 bg-white px-16"
+                className="rounded-12 text-body2-semibold text-gray-7 border-gray-3 min-h-44 border bg-white px-16"
                 onClick={onRetry}>
                 다시 불러오기
             </button>
