@@ -1,8 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { PostCard, CommentList, TagRequestPanel } from '@/components'
 import { CommentInput } from '@/components/features/home/comment/CommentInput'
+import { commentAnchorId } from '@/components/features/home/comment/CommentList'
 import { useHeader, useBottomNav } from '@/hooks'
-import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
+import {
+    Link,
+    useLocation,
+    useNavigate,
+    useParams,
+    useSearchParams
+} from 'react-router-dom'
 import {
     useCommentArticle,
     useDeleteArticleComment,
@@ -29,6 +36,8 @@ import { useAuthStore } from '@/store'
 import { useConfirm } from '@/components/shared/useConfirm'
 import { ActionToast } from '@/components/features/profile/ActionToast'
 type TreeComment = ReturnType<typeof buildCommentTree>[number]
+const commentIdParam = (raw: string | null) =>
+    raw && /^[1-9]\d{0,17}$/.test(raw) ? Number(raw) : null
 export function CommentPage() {
     const { resetHeader, setTitle } = useHeader()
     const { hideBottomNav, resetBottomNav } = useBottomNav()
@@ -101,6 +110,31 @@ export function CommentPage() {
             setTotalCommentCount(commentsData.filter(c => !c.deleted).length)
         }
     }, [commentsData])
+    // 댓글·답글 알림은 /post/1?comment=72 로 온다. 그 댓글로 내려가 잠깐 표시한다(C-GP2).
+    // 지워졌거나 차단으로 안 보이는 댓글이면 이유를 알린다. 한 주소에 한 번만 한다
+    const [searchParams] = useSearchParams()
+    const linkedComment = commentIdParam(searchParams.get('comment'))
+    const [highlightId, setHighlightId] = useState<number | null>(null)
+    const handledLink = useRef<number | null>(null)
+    useEffect(() => {
+        if (!linkedComment || !commentsData) return
+        if (handledLink.current === linkedComment) return
+        handledLink.current = linkedComment
+        const target = commentsData.find(c => c.commentId === linkedComment)
+        if (!target || target.deleted) {
+            setToast('알림의 댓글을 찾을 수 없어요. 지워졌을 수 있어요.')
+            return
+        }
+        setHighlightId(linkedComment)
+    }, [linkedComment, commentsData])
+    useEffect(() => {
+        if (highlightId === null) return
+        const el = document.getElementById(commentAnchorId(highlightId))
+        el?.scrollIntoView({ block: 'center' })
+        el?.focus({ preventScroll: true })
+        const timer = window.setTimeout(() => setHighlightId(null), 2500)
+        return () => window.clearTimeout(timer)
+    }, [highlightId])
     // 보내는 동안 글은 입력칸에 남겨 두고(잠금) 성공하면 비운다. 실패하면 글과 답글 대상이 그대로 남아
     // 다시 보내면 된다. 그래서 보내는 중에 쓴 두 번째 댓글이 조용히 버려지는 일이 없다(FL-07).
     const handleSendMessage = () => {
@@ -275,6 +309,7 @@ export function CommentPage() {
                             onBlock={(memberId, name) =>
                                 openBlock({ memberId, name })
                             }
+                            highlightId={highlightId}
                         />
                         {commentsError && !commentsData ? (
                             <LoadError
