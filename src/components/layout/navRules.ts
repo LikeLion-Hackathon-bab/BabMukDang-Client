@@ -90,9 +90,12 @@ const isRegisterOrRoom = (path: string) =>
 /** 처음부터 머리줄을 그리지 않을 경로인가(PF-01) */
 export function hidesHeader(pathname: string, search = ''): boolean {
     const path = trimSlash(pathname)
-    // 밥약 상세(/meeting?detail=…)는 다른 하위 화면처럼 공통 머리를 쓴다(DS-27)
-    if (path === '/meeting' && new URLSearchParams(search).has('detail'))
-        return false
+    // 밥약 상세(/meeting?detail=…)는 다른 하위 화면처럼 공통 머리를 쓴다(DS-27).
+    // 알림이 여는 /meeting?type=…&id=… 도 같은 상세다(C-GP1). 처음부터 머리를 그려야 제목·뒤로 버튼이 맞는다
+    if (path === '/meeting') {
+        const q = new URLSearchParams(search)
+        if (q.has('detail') || (q.has('type') && q.has('id'))) return false
+    }
     return isRegisterOrRoom(path) || NO_HEADER_PATHS.includes(path)
 }
 
