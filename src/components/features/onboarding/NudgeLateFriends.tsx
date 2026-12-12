@@ -68,7 +68,8 @@ export function NudgeLateFriends() {
     }
 
     return (
-        <div className="mb-8 flex flex-col items-center">
+        // 준비를 마치면 화면 전체가 잠긴다(OnboardingLayout pointer-events-none). 재촉은 준비한 사람이 누르므로 풀어 둔다
+        <div className="pointer-events-auto mb-8 flex flex-col items-center">
             <button
                 type="button"
                 disabled={pending}

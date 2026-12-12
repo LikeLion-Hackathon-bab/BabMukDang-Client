@@ -121,6 +121,12 @@ describe('대기실 재촉 알림(C-UX12)', () => {
         ).toBeTruthy()
     })
 
+    it('준비를 마쳐 화면이 잠겨도 재촉 버튼은 누를 수 있다', () => {
+        renderAt('/announcement/waiting/7')
+        const button = screen.getByRole('button', { name: /알림 보내기/ })
+        expect(button.closest('.pointer-events-auto')).not.toBeNull()
+    })
+
     it('모두 준비했으면 버튼이 없다', () => {
         readyCount = 3
         renderAt('/announcement/waiting/42')
