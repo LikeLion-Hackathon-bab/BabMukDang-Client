@@ -106,11 +106,18 @@ function AdminReportList() {
                         ))}
                     </div>
                 )}
-                <Link
-                    to="/admin/audit-logs"
-                    className="text-body2-semibold text-gray-6 flex min-h-44 shrink-0 items-center underline">
-                    처리 기록
-                </Link>
+                <div className="flex shrink-0 gap-12">
+                    <Link
+                        to="/admin/suspension-appeals"
+                        className="text-body2-semibold text-gray-6 flex min-h-44 items-center underline">
+                        이의 제기
+                    </Link>
+                    <Link
+                        to="/admin/audit-logs"
+                        className="text-body2-semibold text-gray-6 flex min-h-44 items-center underline">
+                        처리 기록
+                    </Link>
+                </div>
             </div>
             {query.isLoading ? (
                 <LoadingText text="신고를 불러오는 중…" />

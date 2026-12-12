@@ -5,6 +5,9 @@ import {
     useQueryClient
 } from '@tanstack/react-query'
 import {
+    decideSuspensionAppeal,
+    getSuspensionAppeals,
+    type AppealStatus,
     getAdminMe,
     getAdminReport,
     getAdminReports,
@@ -110,5 +113,38 @@ export const useSetContentHidden = (reportId: number) => {
                 reason: vars.reason
             }),
         onSuccess: () => refresh()
+    })
+}
+
+// 정지 이의 제기 목록(C-UX14). 대기 중은 먼저 온 것부터
+export const useSuspensionAppeals = (status: AppealStatus, enabled = true) =>
+    useInfiniteQuery({
+        queryKey: ['suspensionAppeals', status],
+        queryFn: ({ pageParam }) =>
+            getSuspensionAppeals(status, pageParam, PAGE_SIZE),
+        initialPageParam: 0,
+        getNextPageParam: last =>
+            last.data.last ? undefined : last.data.number + 1,
+        enabled,
+        retry: false
+    })
+
+export const useDecideAppeal = () => {
+    const cache = useQueryClient()
+    return useMutation({
+        mutationFn: (vars: {
+            appealId: number
+            accept: boolean
+            note?: string
+        }) =>
+            decideSuspensionAppeal(vars.appealId, {
+                accept: vars.accept,
+                note: vars.note || undefined
+            }),
+        onSettled: () =>
+            Promise.all([
+                cache.invalidateQueries({ queryKey: ['suspensionAppeals'] }),
+                cache.invalidateQueries({ queryKey: ['auditLogs'] })
+            ])
     })
 }
