@@ -5,6 +5,12 @@ import { buildIcs, escapeIcsText, foldIcsLine, formatIcsUtc } from './ics'
 const bytes = (s: string) => new TextEncoder().encode(s).length
 
 describe('escapeIcsText', () => {
+    it('탭은 두고 다른 제어 문자는 지운다', () => {
+        expect(escapeIcsText('밥\u0000약\u0007\t점심\u001b\u007f')).toBe(
+            '밥약\t점심'
+        )
+    })
+
     it('역슬래시·세미콜론·쉼표·줄바꿈을 이스케이프한다', () => {
         expect(escapeIcsText('a\\b;c,d\ne\r\nf')).toBe('a\\\\b\\;c\\,d\\ne\\nf')
     })

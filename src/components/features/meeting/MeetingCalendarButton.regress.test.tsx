@@ -65,6 +65,30 @@ describe('MeetingCalendarButton', () => {
         expect(screen.queryByRole('button', { name: '달력에 넣기' })).toBeNull()
     })
 
+    it('공유 시트가 없으면(안드로이드·PC) Google 캘린더 주소도 보인다', () => {
+        render(<MeetingCalendarButton meeting={meeting()} />)
+        const link = screen.getByRole('link', { name: 'Google 캘린더에 추가' })
+        const url = new URL(link.getAttribute('href')!)
+        expect(url.host).toBe('calendar.google.com')
+        expect(url.searchParams.get('dates')).toBe(
+            '20261213T030000Z/20261213T043000Z'
+        )
+    })
+
+    it('공유 시트가 있는 아이폰에서는 Google 캘린더 주소를 보이지 않는다', () => {
+        Object.defineProperty(navigator, 'share', {
+            value: vi.fn(),
+            configurable: true
+        })
+        vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(
+            'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)'
+        )
+        render(<MeetingCalendarButton meeting={meeting()} />)
+        expect(
+            screen.queryByRole('link', { name: 'Google 캘린더에 추가' })
+        ).toBeNull()
+    })
+
     it('브라우저에서는 .ics 파일을 받는다', async () => {
         render(<MeetingCalendarButton meeting={meeting()} />)
         fireEvent.click(screen.getByRole('button', { name: '달력에 넣기' }))

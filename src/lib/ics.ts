@@ -15,9 +15,14 @@ export type IcsEvent = {
     alarmMinutesBefore?: number
 }
 
-// TEXT 값 이스케이프: \ ; , 와 줄바꿈
+// TEXT 에 쓸 수 없는 제어 문자(탭·줄바꿈 말고). RFC 5545 §3.3.11 TEXT 는 CONTROL 을 받지 않는다
+// eslint-disable-next-line no-control-regex
+const CONTROL = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g
+
+// TEXT 값 이스케이프: 제어 문자를 지우고 \ ; , 와 줄바꿈
 export function escapeIcsText(value: string): string {
     return value
+        .replace(CONTROL, '')
         .replace(/\\/g, '\\\\')
         .replace(/;/g, '\\;')
         .replace(/,/g, '\\,')

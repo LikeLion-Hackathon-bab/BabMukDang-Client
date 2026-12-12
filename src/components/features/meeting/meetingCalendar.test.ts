@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { MeetingResponse } from '@/apis/meeting'
 import {
     canAddToCalendar,
+    googleCalendarUrl,
     meetingIcs,
     meetingIcsFileName,
     meetingStart
@@ -34,16 +35,29 @@ describe('meetingStart', () => {
         )
     })
 
-    it('연도가 없으면 가장 가까운 해: 12월에 본 1월 3일은 다음 해', () => {
+    it('연도가 없으면 어제 이후 처음 오는 날: 12월에 본 1월 3일은 다음 해', () => {
         expect(meetingStart('1월 3일 09:30', NOW)?.toISOString()).toBe(
             '2027-01-03T00:30:00.000Z'
         )
     })
 
-    it('1월에 본 12월 30일은 지난해', () => {
+    it('반년 넘게 남은 약속도 올해가 아니라 앞으로 오는 날로 본다', () => {
+        // 1월에 본 8월 약속: 가장 가까운 해로 보면 지난해 8월이 된다
         const jan = new Date(Date.UTC(2027, 0, 2, 0, 0))
-        expect(meetingStart('12월 30일 19:00', jan)?.toISOString()).toBe(
-            '2026-12-30T10:00:00.000Z'
+        expect(meetingStart('8월 1일 12:00', jan)?.toISOString()).toBe(
+            '2027-08-01T03:00:00.000Z'
+        )
+        // 6월에 본 다음 해 1월 약속
+        const jun = new Date(Date.UTC(2026, 5, 10, 0, 0))
+        expect(meetingStart('1월 5일 12:00', jun)?.toISOString()).toBe(
+            '2027-01-05T03:00:00.000Z'
+        )
+    })
+
+    it('오늘 앞서 지난 약속은 오늘 날짜 그대로 본다(하루 여유)', () => {
+        const evening = new Date(Date.UTC(2026, 11, 13, 12, 0)) // 12-13 21:00 KST
+        expect(meetingStart('12월 13일 12:00', evening)?.toISOString()).toBe(
+            '2026-12-13T03:00:00.000Z'
         )
     })
 
@@ -113,5 +127,32 @@ describe('meetingIcs', () => {
 
     it('파일 이름', () => {
         expect(meetingIcsFileName(meeting())).toBe('밥약-12월13일.ics')
+    })
+})
+
+describe('googleCalendarUrl', () => {
+    it('제목·UTC 시각·장소·설명을 넣는다', () => {
+        const url = new URL(
+            googleCalendarUrl(meeting(), {
+                now: NOW,
+                origin: 'https://app.test'
+            })!
+        )
+        expect(url.origin + url.pathname).toBe(
+            'https://calendar.google.com/calendar/render'
+        )
+        expect(url.searchParams.get('action')).toBe('TEMPLATE')
+        expect(url.searchParams.get('text')).toBe('밥약: 밥집')
+        expect(url.searchParams.get('dates')).toBe(
+            '20261213T030000Z/20261213T043000Z'
+        )
+        expect(url.searchParams.get('location')).toBe('밥집, 강남역')
+        expect(url.searchParams.get('details')).toContain('함께: 민준, 서연')
+    })
+
+    it('시각을 못 읽으면 null', () => {
+        expect(
+            googleCalendarUrl(meeting({ time: '곧' }), { now: NOW })
+        ).toBeNull()
     })
 })
