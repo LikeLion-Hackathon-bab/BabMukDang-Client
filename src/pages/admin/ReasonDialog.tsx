@@ -18,6 +18,7 @@ export function ReasonDialog({
     max = MAX,
     requiredLabel = '처리 사유(꼭 적어 주세요)',
     optionalLabel = '메모(선택)',
+    requiredError = '처리 사유를 적어 주세요.',
     placeholder
 }: {
     title: string
@@ -32,6 +33,8 @@ export function ReasonDialog({
     max?: number
     requiredLabel?: string
     optionalLabel?: string
+    /** 꼭 적어야 하는데 비었을 때 문구 */
+    requiredError?: string
     placeholder?: string
 }) {
     const [reason, setReason] = useState('')
@@ -40,7 +43,7 @@ export function ReasonDialog({
     const submit = () => {
         const trimmed = reason.trim()
         if (required && !trimmed) {
-            setLocalError('처리 사유를 적어 주세요.')
+            setLocalError(requiredError)
             return
         }
         setLocalError(null)
@@ -79,7 +82,7 @@ export function ReasonDialog({
                             ? '예: 같은 광고 글을 여러 번 올림'
                             : '남길 메모가 있으면 적어 주세요.')
                     }
-                    className="rounded-8 border-gray-2 text-body1-medium placeholder:text-gray-4 resize-none border px-12 py-12"
+                    className="rounded-12 border-gray-2 text-body1-medium placeholder:text-gray-4 resize-none border px-12 py-12"
                 />
             </div>
         </ConfirmDialog>

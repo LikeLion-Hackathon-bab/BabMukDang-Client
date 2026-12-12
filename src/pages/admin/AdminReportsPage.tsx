@@ -15,6 +15,7 @@ import {
 } from '@/lib/reportCopy'
 import { isAdminForbidden } from '@/lib/adminCopy'
 import { AdminForbidden, AdminGate } from './AdminGate'
+import { TabHeader } from '@/components/shared/TabHeader'
 
 const STATUSES: ReportStatus[] = ['RECEIVED', 'ACTIONED', 'DISMISSED']
 
@@ -48,37 +49,17 @@ function AdminReportList() {
     const go = (next: ReportStatus) =>
         setParams({ status: next }, { replace: true })
 
-    const tabClass = (active: boolean) =>
-        cn(
-            'text-body1-semibold flex min-h-44 flex-1 items-center justify-center border-b-2',
-            active
-                ? 'border-primary-main text-primary-700'
-                : 'border-transparent text-gray-5'
-        )
-
     return (
         <div className="w-app -ml-20 flex flex-col bg-white pb-40">
-            <div
-                role="tablist"
-                aria-label="신고 상태"
-                className="border-gray-2 flex border-b px-20">
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={pending}
-                    className={tabClass(pending)}
-                    onClick={() => go('RECEIVED')}>
-                    대기
-                </button>
-                <button
-                    type="button"
-                    role="tab"
-                    aria-selected={!pending}
-                    className={tabClass(!pending)}
-                    onClick={() => go('ACTIONED')}>
-                    처리됨
-                </button>
-            </div>
+            <TabHeader
+                tabs={[
+                    { key: 'RECEIVED', label: '대기' },
+                    { key: 'ACTIONED', label: '처리됨' }
+                ]}
+                activeTab={pending ? 'RECEIVED' : 'ACTIONED'}
+                onTabChange={key => go(key as ReportStatus)}
+                ariaLabel="신고 상태"
+            />
             <div className="flex items-center justify-between gap-8 px-20 py-8">
                 {pending ? (
                     <span className="text-caption-medium text-gray-5">

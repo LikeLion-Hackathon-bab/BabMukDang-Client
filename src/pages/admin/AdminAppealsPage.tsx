@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { clsx as cn } from 'clsx'
 
 import { useHeader } from '@/hooks'
 import { useDecideAppeal, useSuspensionAppeals } from '@/query/adminQuery'
@@ -8,6 +7,7 @@ import type { AdminAppealItem, AppealStatus } from '@/apis/admin'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { buttonClass } from '@/components/shared/buttonStyle'
+import { TabHeader } from '@/components/shared/TabHeader'
 import { formatReportDate } from '@/lib/reportCopy'
 import {
     MEMBER_STATUS_LABEL,
@@ -52,33 +52,19 @@ function AppealList() {
     const query = useSuspensionAppeals(status)
     const items = query.data?.pages.flatMap(page => page.data.content) ?? []
     const total = query.data?.pages[0]?.data.totalElements
-    const tabClass = (active: boolean) =>
-        cn(
-            'text-body1-semibold flex min-h-44 flex-1 items-center justify-center border-b-2',
-            active
-                ? 'border-primary-main text-primary-700'
-                : 'border-transparent text-gray-5'
-        )
     return (
         <div className="w-app -ml-20 flex flex-col bg-white pb-40">
-            <div
-                role="tablist"
-                aria-label="이의 제기 상태"
-                className="border-gray-2 flex border-b px-20">
-                {STATUSES.map(value => (
-                    <button
-                        key={value}
-                        type="button"
-                        role="tab"
-                        aria-selected={status === value}
-                        className={tabClass(status === value)}
-                        onClick={() =>
-                            setParams({ status: value }, { replace: true })
-                        }>
-                        {STATUS_LABEL[value]}
-                    </button>
-                ))}
-            </div>
+            <TabHeader
+                tabs={STATUSES.map(value => ({
+                    key: value,
+                    label: STATUS_LABEL[value]
+                }))}
+                activeTab={status}
+                onTabChange={value =>
+                    setParams({ status: value }, { replace: true })
+                }
+                ariaLabel="이의 제기 상태"
+            />
             {query.isLoading ? (
                 <LoadingText text="이의 제기를 불러오는 중…" />
             ) : isAdminForbidden(query.error) ? (
@@ -184,13 +170,13 @@ function AppealRow({ item }: { item: AdminAppealItem }) {
                     <button
                         type="button"
                         onClick={() => setDialog('accept')}
-                        className={buttonClass({ size: 'sm' })}>
+                        className={buttonClass({ size: 'md' })}>
                         받아들이고 정지 풀기
                     </button>
                     <button
                         type="button"
                         onClick={() => setDialog('reject')}
-                        className={buttonClass({ size: 'sm', color: 'weak' })}>
+                        className={buttonClass({ size: 'md', color: 'weak' })}>
                         정지 유지
                     </button>
                 </div>
@@ -212,6 +198,7 @@ function AppealRow({ item }: { item: AdminAppealItem }) {
                     required={dialog === 'reject'}
                     requiredLabel="회원에게 보일 답(꼭 적어 주세요)"
                     optionalLabel="회원에게 보일 답(선택)"
+                    requiredError="회원에게 보일 답을 적어 주세요."
                     placeholder="예: 신고된 대화 기록을 다시 확인했어요."
                     max={NOTE_MAX}
                     pending={decide.isPending}
