@@ -44,7 +44,9 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     FRIEND_REQUEST_ACCEPTED: { icon: 'people', action: '친구 프로필 보기' },
     // 운영자가 내 글·댓글을 숨김·복구(E-05). 숨김은 이의 제기 문의로, 복구는 글로 간다
     CONTENT_HIDDEN: { icon: 'comment', action: '이의 제기하기' },
-    CONTENT_RESTORED: { icon: 'comment', action: '밥 인증 보기' }
+    CONTENT_RESTORED: { icon: 'comment', action: '밥 인증 보기' },
+    // 정지 이의 제기를 받아들여 정지가 풀림(C-UX14). 홈으로 간다
+    MEMBER_REACTIVATED: { icon: 'people', action: '홈으로 가기' }
 }
 
 const DEFAULT_KIND = {

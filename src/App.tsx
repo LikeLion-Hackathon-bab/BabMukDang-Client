@@ -149,6 +149,10 @@ const FinishRegisterPage = lazyPage(
     () => import('@/pages/register/FinishRegisterPage'),
     'FinishRegisterPage'
 )
+const SuspensionAppealPage = lazyPage(
+    () => import('@/pages/register/SuspensionAppealPage'),
+    'SuspensionAppealPage'
+)
 const InvitePage = lazyPage(
     () => import('@/pages/register/InvitePage'),
     'InvitePage'
@@ -405,7 +409,9 @@ const REGISTER_ROUTES: PageRoute[] = [
     { path: '/onboarding', Page: MakeProfilePage },
     { path: '/login', Page: StartRegisterPage },
     { path: '/finish-register', Page: FinishRegisterPage },
-    { path: '/invite', Page: InvitePage }
+    { path: '/invite', Page: InvitePage },
+    // 정지된 계정 안내·이의 제기(C-UX14). 로그인 없이 연다
+    { path: '/suspended', Page: SuspensionAppealPage }
 ]
 
 // 매칭 대기실 단계(OnboardingLayout). 단계마다 방 번호 없는 주소(자동 참가)와 있는 주소 두 개를 만든다.

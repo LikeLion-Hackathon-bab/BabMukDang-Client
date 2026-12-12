@@ -5,6 +5,11 @@ import type { BaseResponse, TokenResponse } from './dto'
 import { skipLeaveWarning } from '@/lib/leaveWarning'
 import { rememberResumeFrom } from '@/lib/resumeAfterLogin'
 import { opensWithoutLogin } from '@/lib/inviteLanding'
+import {
+    SUSPENDED_PATH,
+    appealTokenFrom,
+    rememberAppealToken
+} from '@/lib/appealToken'
 import { isTimeoutError, REQUEST_TIMEOUT_MS } from './timeouts'
 
 export const client = axios.create({
@@ -134,6 +139,12 @@ function defaultSessionExpiredHandler(notice: string = SESSION_EXPIRED_NOTICE) {
     // 공유 링크로 들어와도 로그인으로 보내지 않는다. 초대 화면에는 카카오 시작 버튼이 있다.
     if (opensWithoutLogin(window.location.pathname)) return
     skipLeaveWarning()
+    // 정지된 계정은 정지 안내 화면으로 보낸다. 그 화면에서 이의 제기를 보낼 수 있다(C-UX14).
+    // 다시 로그인해도 쓸 수 없으므로 돌아갈 화면은 남기지 않는다.
+    if (notice === MEMBER_SUSPENDED_NOTICE) {
+        window.location.replace(SUSPENDED_PATH)
+        return
+    }
     rememberResumeFrom(window.location.pathname, window.location.search) // FL-02
     // 정지 안내는 토큰 없이 들어온 경우(다시 카카오 로그인 → 갱신 403)에도 보인다
     if (!hadSessionWhenExpired && notice === SESSION_EXPIRED_NOTICE) {
@@ -440,6 +451,13 @@ export function refreshTokens(): Promise<BaseResponse<TokenResponse>> {
                     // 브라우저 쿠키는 이미 새 것이고 다른 탭이 새 토큰을 저장했다. 로그아웃하지 않고 그 토큰을 쓴다.
                     const fresh = tokenFromOtherTab(before)
                     if (fresh) return adoptToken(fresh)
+                    // 정지 회원의 갱신 응답에는 이의 제기 토큰이 온다(C-UX14). 서버가 기기 세션을 지워 다시 못 받는다
+                    const appeal = isSuspended(error)
+                        ? appealTokenFrom(
+                              (error as AxiosError | undefined)?.response?.data
+                          )
+                        : null
+                    if (appeal) rememberAppealToken(appeal)
                     expireSession(
                         isSuspended(error) ? MEMBER_SUSPENDED_NOTICE : undefined
                     )

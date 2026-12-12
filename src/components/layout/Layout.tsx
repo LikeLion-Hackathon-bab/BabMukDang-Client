@@ -30,7 +30,11 @@ import {
     isPublicTermsPath,
     shouldSendToTerms
 } from '@/lib/termsGuard'
-import { sessionRestoreNotice } from '@/lib/sessionNotice'
+import {
+    MEMBER_SUSPENDED_NOTICE,
+    sessionRestoreNotice
+} from '@/lib/sessionNotice'
+import { SUSPENDED_PATH, isSuspendedPath } from '@/lib/appealToken'
 import { rememberResumeFrom, takeResumePath } from '@/lib/resumeAfterLogin'
 import { isInviteLandingPath } from '@/lib/inviteLanding'
 import { useRouteEnter } from '@/hooks/useRouteEnter'
@@ -87,10 +91,17 @@ export function Layout() {
                 if (isPublicTermsPath(window.location.pathname)) return
                 // 초대 링크 도착 화면은 로그인 전에 누가 초대했는지 먼저 보여 준다(A-08). 로그인 버튼이 그 화면에 있다
                 if (isInviteLandingPath(window.location.pathname)) return
+                // 정지 안내 화면은 로그인 없이 연다(C-UX14)
+                if (isSuspendedPath(window.location.pathname)) return
                 // 쿼리를 유지한다: Spring이 로그인 실패를 /?error=social_login_failed 처럼 알려 주므로(N4)
                 // 쿼리를 버리면 로그인 화면이 실패 안내를 띄우지 못한다.
                 // 연결·서버 문제면 로그인이 풀린 게 아니므로 그 이유를 함께 넘긴다(CE-34).
                 if (!active) return
+                // 정지된 계정이면 로그인 화면 대신 정지 안내(이의 제기) 화면으로
+                if (sessionRestoreNotice(e) === MEMBER_SUSPENDED_NOTICE) {
+                    navigate(SUSPENDED_PATH, { replace: true })
+                    return
+                }
                 // 공유·알림 링크로 바로 들어왔으면 로그인하고 와서 그 화면으로 돌아간다(FL-02)
                 rememberResumeFrom(
                     window.location.pathname,
