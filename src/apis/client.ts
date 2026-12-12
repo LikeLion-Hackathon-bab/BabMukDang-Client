@@ -8,6 +8,7 @@ import { opensWithoutLogin } from '@/lib/inviteLanding'
 import {
     SUSPENDED_PATH,
     appealTokenFrom,
+    clearAppealToken,
     rememberAppealToken
 } from '@/lib/appealToken'
 import { isTimeoutError, REQUEST_TIMEOUT_MS } from './timeouts'
@@ -54,6 +55,8 @@ useAuthStore.subscribe(state => {
     if (state.accessToken) {
         sessionEnded = false
         clearPendingServerLogout()
+        // 로그인됐다: 앞서 이 탭에 남은(다른 계정일 수 있는) 정지 이의 제기 토큰은 지운다
+        clearAppealToken()
     }
 })
 

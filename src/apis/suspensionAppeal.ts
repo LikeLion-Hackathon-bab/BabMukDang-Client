@@ -2,6 +2,7 @@
 // client(로그인 인터셉터: 401 이면 갱신·로그아웃)를 거치지 않게 axios 를 바로 쓴다.
 import axios, { isAxiosError } from 'axios'
 
+import { refreshTokens } from './client'
 import type { BaseResponse } from './dto'
 import { REQUEST_TIMEOUT_MS } from './timeouts'
 import {
@@ -44,6 +45,24 @@ export type AppealTokenResult =
 export async function obtainAppealToken(): Promise<AppealTokenResult> {
     const saved = storedAppealToken()
     if (saved) return { kind: 'token', token: saved }
+    try {
+        // 화면 틀(Layout)도 같은 때 세션 복원 갱신을 보낸다. 같은 갱신 하나를 나눠 쓰고,
+        // 403 응답의 토큰은 refreshTokens 가 저장한다(서버는 첫 갱신 뒤 기기 세션을 지워 두 번째는 401)
+        await refreshTokens()
+        return { kind: 'active' }
+    } catch (e) {
+        const token = storedAppealToken()
+        if (token) return { kind: 'token', token }
+        // 이 탭에서 세션이 이미 끝났다(API 403 으로 정지를 알았다). 갱신은 아직 안 보냈으니 직접 한 번 보낸다
+        if (isAxiosError(e) && e.code === 'ERR_SESSION_ENDED')
+            return refreshForAppeal()
+        if (isAxiosError(e) && (!e.response || e.response.status >= 500))
+            throw e
+        return { kind: 'login' }
+    }
+}
+
+async function refreshForAppeal(): Promise<AppealTokenResult> {
     try {
         await axios.post(`${BASE}/auth/refresh`, null, {
             withCredentials: true,
