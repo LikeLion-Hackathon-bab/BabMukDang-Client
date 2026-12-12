@@ -8,11 +8,12 @@ import { nudgeResultCopy, nudgeWaitingFriends } from '@/apis/meeting'
 import { springReasonCopy } from '@/lib/serverCopy'
 import { askReadyUserIds, lateFriendIds } from '@/lib/waitingNudge'
 
-// 대기실 재촉 알림(C-UX12). 아직 준비하지 않은 친구가 있을 때만 버튼을 보인다.
+// 대기실 재촉 알림(C-UX12). 나 말고 아직 준비하지 않은 친구가 있을 때만 버튼을 보인다.
 // 누르면 Socket 에 지금 준비한 사람을 묻고, 나머지 친구에게 Spring 이 알림을 보낸다(같은 사람에게 5분에 한 번)
 export function NudgeLateFriends() {
     const { roomId } = useParams<{ roomId: string }>()
-    const { matchType, socket, participants, readyCount } = useSocket()
+    const { matchType, socket, participants, readyCount, isSelfReady } =
+        useSocket()
     const myId = useAuthStore(s => s.userId)
     const [pending, setPending] = useState(false)
     const [message, setMessage] = useState('')
@@ -27,8 +28,9 @@ export function NudgeLateFriends() {
             : matchType === 'invitation'
               ? 'invitation'
               : 'announcement'
-    const someoneLate =
-        participants.length > 1 && readyCount < participants.length
+    // 나를 뺀 준비 안 한 사람 수. 나만 준비 안 했으면 보낼 사람이 없으니 버튼을 숨긴다
+    const lateOthers = participants.length - readyCount - (isSelfReady ? 0 : 1)
+    const someoneLate = participants.length > 1 && lateOthers > 0
     if (!someoneLate || !Number.isSafeInteger(id) || id <= 0) return null
 
     const nudge = async () => {
@@ -74,7 +76,7 @@ export function NudgeLateFriends() {
                 className="border-primary-400 text-body2-semibold text-primary-700 min-h-44 rounded-full border bg-white px-16 disabled:opacity-60">
                 {pending
                     ? '알림 보내는 중…'
-                    : '아직 안 온 친구에게 알림 보내기'}
+                    : '아직 준비 안 한 친구에게 알림 보내기'}
             </button>
             <p
                 role="status"

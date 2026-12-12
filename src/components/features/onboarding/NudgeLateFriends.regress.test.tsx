@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 const emitWithAck = vi.fn()
 const nudge = vi.fn()
 let readyCount = 1
+let isSelfReady = true
 let matchType: 'announcement' | 'invitation' = 'announcement'
 
 vi.mock('@/contexts/SocketContext', () => ({
@@ -13,6 +14,7 @@ vi.mock('@/contexts/SocketContext', () => ({
         socket: { timeout: () => ({ emitWithAck }) },
         matchType,
         readyCount,
+        isSelfReady,
         participants: [
             { userId: '1', username: '나' },
             { userId: '2', username: '준비한 친구' },
@@ -48,6 +50,7 @@ const renderAt = (path: string) =>
 describe('대기실 재촉 알림(C-UX12)', () => {
     beforeEach(() => {
         readyCount = 1
+        isSelfReady = true
         matchType = 'announcement'
         emitWithAck.mockResolvedValue({ readyUserIds: ['2'] })
         nudge.mockResolvedValue({ sent: 1, waiting: 0 })
@@ -57,11 +60,33 @@ describe('대기실 재촉 알림(C-UX12)', () => {
         vi.clearAllMocks()
     })
 
+    it('나만 준비하지 않았으면 버튼을 보이지 않는다', () => {
+        isSelfReady = false
+        readyCount = 2
+        renderAt('/announcement/waiting/42')
+        expect(
+            screen.queryByRole('button', {
+                name: '아직 준비 안 한 친구에게 알림 보내기'
+            })
+        ).toBeNull()
+    })
+
+    it('나도 준비 안 했지만 다른 친구도 남았으면 버튼을 보인다', () => {
+        isSelfReady = false
+        readyCount = 1
+        renderAt('/announcement/waiting/42')
+        expect(
+            screen.getByRole('button', {
+                name: '아직 준비 안 한 친구에게 알림 보내기'
+            })
+        ).toBeTruthy()
+    })
+
     it('준비 안 한 친구에게만 보내고 결과를 알려 준다', async () => {
         renderAt('/announcement/waiting/42')
         fireEvent.click(
             screen.getByRole('button', {
-                name: '아직 안 온 친구에게 알림 보내기'
+                name: '아직 준비 안 한 친구에게 알림 보내기'
             })
         )
         expect(await screen.findByText('1명에게 알림을 보냈어요.')).toBeTruthy()
@@ -74,7 +99,7 @@ describe('대기실 재촉 알림(C-UX12)', () => {
         renderAt('/invitation/waiting/g7')
         fireEvent.click(
             screen.getByRole('button', {
-                name: '아직 안 온 친구에게 알림 보내기'
+                name: '아직 준비 안 한 친구에게 알림 보내기'
             })
         )
         await screen.findByText('1명에게 알림을 보냈어요.')
@@ -86,7 +111,7 @@ describe('대기실 재촉 알림(C-UX12)', () => {
         renderAt('/announcement/waiting/42')
         fireEvent.click(
             screen.getByRole('button', {
-                name: '아직 안 온 친구에게 알림 보내기'
+                name: '아직 준비 안 한 친구에게 알림 보내기'
             })
         )
         expect(
@@ -107,7 +132,7 @@ describe('대기실 재촉 알림(C-UX12)', () => {
         renderAt('/announcement/waiting/42')
         fireEvent.click(
             screen.getByRole('button', {
-                name: '아직 안 온 친구에게 알림 보내기'
+                name: '아직 준비 안 한 친구에게 알림 보내기'
             })
         )
         expect(await screen.findByRole('alert')).toBeTruthy()
