@@ -23,6 +23,8 @@ export type AuditAction =
     | 'CONTENT_RESTORE'
     | 'MEMBER_SUSPEND'
     | 'MEMBER_ACTIVATE'
+    | 'APPEAL_ACCEPT'
+    | 'APPEAL_REJECT'
 
 export interface AdminReportSummary {
     reportId: number
@@ -144,6 +146,47 @@ export const setContentHidden = async (
 ): Promise<BaseResponse<TargetPreview>> => {
     const path = type === 'ARTICLE' ? 'articles' : 'comments'
     const res = await client.patch(`${BASE}/admin/${path}/${id}/status`, body)
+    return res.data
+}
+
+export type AppealStatus = 'PENDING' | 'ACCEPTED' | 'REJECTED'
+
+// 정지 이의 제기(C-UX14). suspendReason 은 정지할 때 관리자가 남긴 사유(관리자만 본다)
+export interface AdminAppealItem {
+    appealId: number
+    memberId: number
+    username: string | null
+    memberStatus: MemberStatus | null
+    reason: string
+    status: AppealStatus
+    createdAt: string
+    suspendedAt: string | null
+    suspendReason: string | null
+    suspendReportId: number | null
+    decisionNote: string | null
+    decidedBy: number | null
+    decidedAt: string | null
+}
+
+export const getSuspensionAppeals = async (
+    status: AppealStatus,
+    page = 0,
+    size = 20
+): Promise<BaseResponse<SpringPage<AdminAppealItem>>> => {
+    const res = await client.get(`${BASE}/admin/suspension-appeals`, {
+        params: { status, page, size }
+    })
+    return res.data
+}
+
+export const decideSuspensionAppeal = async (
+    appealId: number,
+    body: { accept: boolean; note?: string }
+): Promise<BaseResponse<AdminAppealItem>> => {
+    const res = await client.post(
+        `${BASE}/admin/suspension-appeals/${appealId}/decision`,
+        body
+    )
     return res.data
 }
 

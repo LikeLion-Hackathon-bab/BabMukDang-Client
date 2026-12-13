@@ -14,7 +14,12 @@ export function ReasonDialog({
     pending,
     error,
     onConfirm,
-    onClose
+    onClose,
+    max = MAX,
+    requiredLabel = '처리 사유(꼭 적어 주세요)',
+    optionalLabel = '메모(선택)',
+    requiredError = '처리 사유를 적어 주세요.',
+    placeholder
 }: {
     title: string
     description: string
@@ -25,6 +30,12 @@ export function ReasonDialog({
     error: string | null
     onConfirm: (reason: string) => void
     onClose: () => void
+    max?: number
+    requiredLabel?: string
+    optionalLabel?: string
+    /** 꼭 적어야 하는데 비었을 때 문구 */
+    requiredError?: string
+    placeholder?: string
 }) {
     const [reason, setReason] = useState('')
     const [localError, setLocalError] = useState<string | null>(null)
@@ -32,7 +43,7 @@ export function ReasonDialog({
     const submit = () => {
         const trimmed = reason.trim()
         if (required && !trimmed) {
-            setLocalError('처리 사유를 적어 주세요.')
+            setLocalError(requiredError)
             return
         }
         setLocalError(null)
@@ -52,13 +63,13 @@ export function ReasonDialog({
                 <label
                     htmlFor={id}
                     className="text-caption-medium text-gray-6">
-                    {required ? '처리 사유(꼭 적어 주세요)' : '메모(선택)'}
+                    {required ? requiredLabel : optionalLabel}
                 </label>
                 <textarea
                     id={id}
                     value={reason}
                     rows={3}
-                    maxLength={MAX}
+                    maxLength={max}
                     required={required}
                     aria-required={required}
                     onChange={e => {
@@ -66,11 +77,12 @@ export function ReasonDialog({
                         setLocalError(null)
                     }}
                     placeholder={
-                        required
+                        placeholder ??
+                        (required
                             ? '예: 같은 광고 글을 여러 번 올림'
-                            : '남길 메모가 있으면 적어 주세요.'
+                            : '남길 메모가 있으면 적어 주세요.')
                     }
-                    className="rounded-8 border-gray-2 text-body1-medium placeholder:text-gray-4 resize-none border px-12 py-12"
+                    className="rounded-12 border-gray-2 text-body1-medium placeholder:text-gray-4 resize-none border px-12 py-12"
                 />
             </div>
         </ConfirmDialog>

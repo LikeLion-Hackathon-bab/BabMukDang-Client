@@ -58,6 +58,7 @@ describe('초대 링크 도착 화면 문구', () => {
 // 로그인 전에 초대 링크를 열면 세션 복구 실패(refresh 401)가 로그인 화면으로 보내 도착 화면이 바로 사라졌다
 describe('로그인 없이 여는 화면', () => {
     it('초대 도착 화면과 약관 보기는 로그인 화면으로 보내지 않는다', () => {
+        expect(opensWithoutLogin('/suspended')).toBe(true) // 정지 안내(C-UX14)
         expect(opensWithoutLogin('/invite')).toBe(true)
         expect(opensWithoutLogin('/invite/')).toBe(true)
         expect(opensWithoutLogin('/terms/SERVICE')).toBe(true)

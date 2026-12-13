@@ -12,6 +12,8 @@ import {
 } from '@/apis/client'
 import { unregisterPushTokenBeforeLogout } from '@/apis/push'
 import { startKakaoLogin } from '@/lib/kakaoLogin'
+import { MEMBER_SUSPENDED_NOTICE } from '@/lib/sessionNotice'
+import { SUSPENDED_PATH } from '@/lib/appealToken'
 import { useAuthStore } from '@/store'
 import { COLORS } from '@/constants/colors'
 import { DemoLoginSheet } from './DemoLoginSheet'
@@ -84,6 +86,16 @@ export function StartRegisterPage() {
                             role={withdrawn ? 'status' : 'alert'}
                             className="text-caption-medium rounded-8 bg-dim/70 px-12 py-8 text-white">
                             {loginError}
+                            {loginError === MEMBER_SUSPENDED_NOTICE && (
+                                <>
+                                    {' '}
+                                    <Link
+                                        to={SUSPENDED_PATH}
+                                        className="inline-flex min-h-44 items-center underline">
+                                        이의 제기하기
+                                    </Link>
+                                </>
+                            )}
                         </p>
                     )}
                     <KakaoLoginButton />
