@@ -27,7 +27,9 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
     CONTENT_HIDE: '글 숨김',
     CONTENT_RESTORE: '글 복구',
     MEMBER_SUSPEND: '회원 정지',
-    MEMBER_ACTIVATE: '정지 해제'
+    MEMBER_ACTIVATE: '정지 해제',
+    APPEAL_ACCEPT: '이의 제기 받아들임',
+    APPEAL_REJECT: '이의 제기 유지'
 }
 
 // 가게(사장님) 관리 기록
@@ -66,4 +68,16 @@ export function moderationErrorMessage(error: unknown): string {
     if (status === 403) return ADMIN_FORBIDDEN_MESSAGE
     if (status === 400) return '입력한 내용을 다시 확인해 주세요.'
     return '처리하지 못했어요. 잠시 후 다시 시도해 주세요.'
+}
+
+/** 이의 제기 처리 실패 문구(C-UX14) */
+export function appealDecisionErrorMessage(error: unknown): string {
+    const { code, status } = apiErrorOf(error)
+    if (code === 'APPEAL_ALREADY_DECIDED')
+        return '다른 관리자가 먼저 처리했어요. 목록을 새로 고칠게요.'
+    if (code === 'MODERATION_REASON_REQUIRED')
+        return '받아들이지 않을 때는 회원에게 보일 답을 적어 주세요.'
+    if (code === 'APPEAL_NOTE_TOO_LONG') return '답은 300자까지 적을 수 있어요.'
+    if (status === undefined) return '인터넷 연결을 확인한 뒤 다시 해 주세요.'
+    return '처리하지 못했어요. 잠시 후 다시 해 주세요.'
 }

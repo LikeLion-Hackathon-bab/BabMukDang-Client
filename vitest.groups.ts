@@ -14,7 +14,8 @@ export const AUTH_TESTS = [
     'src/apis/client.withdrawn.test.ts',
     'src/apis/client.suspended.test.ts',
     'src/apis/client.pushkey.test.ts',
-    'src/apis/client.timeout.test.ts'
+    'src/apis/client.timeout.test.ts',
+    'src/apis/suspensionAppeal.test.ts'
 ]
 
 /** 고친 결함 회귀 중 컴포넌트 단위(jsdom) */

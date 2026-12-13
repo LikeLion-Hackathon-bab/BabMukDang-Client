@@ -36,6 +36,8 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     MEETING_REMINDER: { icon: 'time', action: '밥약 보기' },
     MEETING_CANCELLED: { icon: 'time', action: '내 밥약 보기' },
     MEETING_LEFT: { icon: 'people', action: '밥약 보기' },
+    // 대기실에서 친구가 기다림(C-UX12). 주소는 대기실이라 누르면 입장 API 를 먼저 부른다
+    WAITING_NUDGE: { icon: 'matching', action: '대기실 입장하기' },
     REFERRAL_ACTIVITY: { icon: 'people', action: '내 밥그릇 보기' },
     CHALLENGE_ACHIEVED: { icon: 'challenge', action: '챌린지 보기' },
     COUPON_ISSUED: { icon: 'coupon', action: '쿠폰 보관함 보기' },
@@ -44,7 +46,9 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     FRIEND_REQUEST_ACCEPTED: { icon: 'people', action: '친구 프로필 보기' },
     // 운영자가 내 글·댓글을 숨김·복구(E-05). 숨김은 이의 제기 문의로, 복구는 글로 간다
     CONTENT_HIDDEN: { icon: 'comment', action: '이의 제기하기' },
-    CONTENT_RESTORED: { icon: 'comment', action: '밥 인증 보기' }
+    CONTENT_RESTORED: { icon: 'comment', action: '밥 인증 보기' },
+    // 정지 이의 제기를 받아들여 정지가 풀림(C-UX14). 홈으로 간다
+    MEMBER_REACTIVATED: { icon: 'people', action: '홈으로 가기' }
 }
 
 const DEFAULT_KIND = {

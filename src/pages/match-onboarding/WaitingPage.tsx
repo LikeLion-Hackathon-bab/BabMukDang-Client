@@ -21,6 +21,7 @@ import {
 } from '@/apis/invitation'
 import { springReasonCopy } from '@/lib/serverCopy'
 import { LoadingText } from '@/components/shared/LoadState'
+import { NudgeLateFriends } from '@/components/features/onboarding/NudgeLateFriends'
 
 export function WaitingPage() {
     const { matchType, participants, locationInitial, meetingAtInitial } =
@@ -128,6 +129,9 @@ export function WaitingPage() {
                         </div>
                     </div>
                 </div>
+
+                {/* 아직 준비하지 않은 친구에게 재촉 알림(C-UX12) */}
+                <NudgeLateFriends />
 
                 {/* 매칭 취소하기 (F46, contracts/participation-cancel.md §4) */}
                 <CancelMatching />
