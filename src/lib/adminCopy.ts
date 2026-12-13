@@ -30,8 +30,21 @@ export const AUDIT_ACTION_LABEL: Record<AuditAction, string> = {
     MEMBER_ACTIVATE: '정지 해제'
 }
 
+// 가게(사장님) 관리 기록
+export const OWNER_AUDIT_LABEL: Record<string, string> = {
+    OWNER_APPROVE: '가게 승인',
+    OWNER_REJECT: '가게 거절',
+    OWNER_NEWS_HIDE: '가게 소식 내림',
+    MERCHANT_SUSPEND: '가게 정지',
+    MERCHANT_ACTIVATE: '가게 정지 해제'
+}
+
 export function auditActionLabel(action: string): string {
-    return AUDIT_ACTION_LABEL[action as AuditAction] ?? action
+    return (
+        AUDIT_ACTION_LABEL[action as AuditAction] ??
+        OWNER_AUDIT_LABEL[action] ??
+        action
+    )
 }
 
 // 관리자 처리 실패 문구. 충돌(409)은 isReportConflict 로 따로 다룬다.
