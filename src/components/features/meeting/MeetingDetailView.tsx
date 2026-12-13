@@ -16,6 +16,7 @@ import {
 import { MeetingCancelActions } from './MeetingCancelActions'
 import { MeetingAttendanceActions } from './MeetingAttendanceActions'
 import { MeetingPlaceMap } from './MeetingPlaceMap'
+import { MeetingCalendarButton } from './MeetingCalendarButton'
 
 // 밥약 상세(19번 V3). 시안(지도·식당 사진) 중 지도는 MeetingPlaceMap 이 맡는다(8번).
 // 목록 카드와 같은 토큰으로 식당·장소·시각·참여자를 나눠 보이고 뒤로 가기를 아이콘 버튼으로 둔다.
@@ -200,6 +201,8 @@ export function MeetingDetailView({
                     </ul>
                 </div>
             </section>
+            {/* 달력에 넣기(C-UX13). 지난·취소된 약속은 스스로 숨는다 */}
+            <MeetingCalendarButton meeting={data} />
             {/* 참석 확인(#345)도 상세가 온 뒤에만. 약속 시각 전·취소된 약속은 스스로 숨는다 */}
             {detail && <MeetingAttendanceActions meeting={detail} />}
             {/* 상세가 도착한 뒤에만 버튼을 보인다(목록 값만으로는 지금 할 수 있는지 모른다) */}
