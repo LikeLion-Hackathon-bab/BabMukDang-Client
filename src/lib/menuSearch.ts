@@ -59,6 +59,64 @@ export function isPickableMenu(code: string): boolean {
 }
 
 /**
+ * 이름만 다르고 같은 음식인 메뉴: 숨길 코드 → 대표 코드. 고르는 목록에는 대표 하나만 보이고,
+ * 숨긴 이름으로 찾아도 대표가 나온다. 예전에 숨긴 코드로 남긴 기록은 그대로 보인다(사진·이름 표시는 이 표를 쓰지 않는다).
+ * 서버 같은 음식 묶음(TimeToEat menu/same-dish.tsv) 중 이름만 다른 쌍만 골랐다.
+ * 감자탕(뼈해장국과 담는 방식이 다름)과 수육·보쌈(다른 음식)은 따로 둔다.
+ */
+export const SAME_DISH_CANONICAL: Record<string, string> = {
+    // 냉모밀 → 메밀국수(표준어. 메밀국수 사진 그대로)
+    '96010013': '02011012',
+    // 순대국 → 순대국밥
+    '04011010': '01015012',
+    // 소불고기 → 불고기(불고기는 소고기가 기본)
+    '06012008': '06012005',
+    // 뼈다귀해장국 → 뼈해장국
+    '04012004': '04013024'
+}
+
+const squashName = (text: string) => text.replace(/\s+/g, '')
+
+/**
+ * 고르는 목록용: 같은 음식은 대표 하나만 남기고, 숨긴 메뉴 이름·다른 이름을 대표의 다른 이름으로 붙인다.
+ * 이름이 똑같은 메뉴(코드 두 개)도 앞의 것 하나만 남긴다. 대표가 목록에 없으면 숨기지 않는다.
+ */
+export function mergeSameDish<
+    T extends { id: string; name: string; aliases?: string[] }
+>(items: T[]): T[] {
+    const ids = new Set(items.map(m => String(m.id)))
+    const extraNames = new Map<string, string[]>()
+    for (const m of items) {
+        const to = SAME_DISH_CANONICAL[String(m.id)]
+        if (to && ids.has(to))
+            extraNames.set(to, [
+                ...(extraNames.get(to) ?? []),
+                m.name,
+                ...(m.aliases ?? [])
+            ])
+    }
+    const seenNames = new Set<string>()
+    const out: T[] = []
+    for (const m of items) {
+        const to = SAME_DISH_CANONICAL[String(m.id)]
+        if (to && ids.has(to)) continue
+        const key = squashName(m.name)
+        if (seenNames.has(key)) continue
+        seenNames.add(key)
+        const more = extraNames.get(String(m.id))
+        out.push(
+            more
+                ? {
+                      ...m,
+                      aliases: [...new Set([...(m.aliases ?? []), ...more])]
+                  }
+                : m
+        )
+    }
+    return out
+}
+
+/**
  * 검색어에 맞는 메뉴를 고른다. 이름이 검색어로 시작하는 것을 먼저, 그다음 이름 중간에 들어 있는 것,
  * 그다음 다른 이름(aliases, 예: 짜장면 → 자장면)에 걸리는 것. 검색어가 초성만이면 초성으로 비교한다. 빈 검색어는 빈 목록.
  */
@@ -73,7 +131,7 @@ export function searchMenus<
     const starts: T[] = []
     const contains: T[] = []
     const byAlias: T[] = []
-    for (const item of items) {
+    for (const item of mergeSameDish(items)) {
         if (!isPickableMenu(item.id)) continue
         const at = conv(item.name).indexOf(q)
         if (at === 0) starts.push(item)

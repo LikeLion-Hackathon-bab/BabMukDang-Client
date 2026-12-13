@@ -3,7 +3,9 @@ import {
     choseongOf,
     isPickableMenu,
     searchMenus,
-    hasExactMenu
+    hasExactMenu,
+    mergeSameDish,
+    SAME_DISH_CANONICAL
 } from './menuSearch'
 import { EXTRA_MENUS, withExtras } from './menuExtras'
 
@@ -112,5 +114,57 @@ describe('일식·양식 메뉴(실제 목록)', () => {
     it('같은 코드가 두 번 들어가지 않는다', () => {
         const ids = EXTRA_MENUS.map(m => m.id)
         expect(new Set(ids).size).toBe(ids.length)
+    })
+})
+
+describe('같은 음식 하나로 보이기', () => {
+    const list = [
+        { id: '02011012', name: '메밀국수', aliases: ['소바'] },
+        { id: '96010013', name: '냉모밀', aliases: ['판모밀', '냉소바'] },
+        { id: '04013024', name: '뼈해장국' },
+        { id: '04012004', name: '뼈다귀해장국' },
+        { id: '04013003', name: '감자탕' },
+        { id: '05012003', name: '돼지고기수육', aliases: ['수육'] },
+        { id: '94010009', name: '보쌈' },
+        { id: '04016001', name: '소머리국밥' },
+        { id: '04016099', name: '소머리국밥' }
+    ]
+
+    it('숨긴 이름으로 찾으면 대표 메뉴가 한 번만 나온다', () => {
+        expect(searchMenus(list, '냉모밀').map(m => m.id)).toEqual(['02011012'])
+        expect(searchMenus(list, '판모밀').map(m => m.id)).toEqual(['02011012'])
+        expect(searchMenus(list, '모밀').map(m => m.id)).toEqual(['02011012'])
+        expect(searchMenus(list, '뼈다귀').map(m => m.id)).toEqual(['04013024'])
+    })
+
+    it('목록에는 대표만 남고 감자탕·보쌈·수육은 따로 남는다', () => {
+        expect(mergeSameDish(list).map(m => m.name)).toEqual([
+            '메밀국수',
+            '뼈해장국',
+            '감자탕',
+            '돼지고기수육',
+            '보쌈',
+            '소머리국밥'
+        ])
+    })
+
+    it('대표가 목록에 없으면 숨기지 않는다', () => {
+        expect(
+            mergeSameDish([{ id: '96010013', name: '냉모밀' }]).map(m => m.id)
+        ).toEqual(['96010013'])
+    })
+
+    it('실제 목록(withExtras)에서도 냉모밀은 메밀국수로 나온다', () => {
+        const items = withExtras([
+            { id: '02011012', name: '메밀국수' } as never
+        ])
+        const found = searchMenus(items, '냉모밀')
+        expect(found.map(m => m.name)).toEqual(['메밀국수'])
+        expect(hasExactMenu(mergeSameDish(items), '냉모밀')).toBe(true)
+    })
+
+    it('대표 코드는 모두 숨길 코드와 다르다', () => {
+        for (const to of Object.values(SAME_DISH_CANONICAL))
+            expect(SAME_DISH_CANONICAL[to]).toBeUndefined()
     })
 })

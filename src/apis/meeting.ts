@@ -143,3 +143,27 @@ export const confirmAttendance = async (
     )
     return response.data.data
 }
+
+// 대기실 재촉 알림(C-UX12). 아직 준비하지 않은 친구에게 "기다리고 있어요" 알림을 보낸다.
+// 같은 사람에게는 누가 보내든 5분에 한 번만 간다. sent: 보낸 수, waiting: 방금 받아 건너뛴 수
+export type WaitingRoomKind = 'announcement' | 'invitation' | 'group'
+export type NudgeResult = { sent: number; waiting: number }
+export const nudgeWaitingFriends = async (
+    kind: WaitingRoomKind,
+    roomId: number,
+    targets: number[]
+): Promise<NudgeResult> => {
+    const response = await client.post<BaseResponse<NudgeResult>>(
+        `${import.meta.env.VITE_BASE_API_URL}/meetings/waiting/${kind}/${roomId}/nudge`,
+        { targets }
+    )
+    return response.data.data
+}
+
+// 재촉 결과 안내 문구
+export const nudgeResultCopy = ({ sent, waiting }: NudgeResult) => {
+    if (sent > 0) return `${sent}명에게 알림을 보냈어요.`
+    if (waiting > 0)
+        return '방금 알림을 받은 친구예요. 5분 뒤에 다시 보낼 수 있어요.'
+    return '알림을 보낼 친구가 없어요.'
+}

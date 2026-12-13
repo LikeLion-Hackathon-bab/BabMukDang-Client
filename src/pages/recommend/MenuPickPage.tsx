@@ -6,7 +6,7 @@ import { useHeader } from '@/hooks'
 import { ThumbImg } from '@/components/features/onboarding/ThumbImg'
 import { isFoodCategory, loadMenuCategories } from '@/lib/menuCategories'
 import { EXTRA_MENUS, MENU_ALIASES } from '@/lib/menuExtras'
-import { searchMenus } from '@/lib/menuSearch'
+import { mergeSameDish, searchMenus } from '@/lib/menuSearch'
 import {
     placesPath,
     primaryAction,
@@ -41,10 +41,12 @@ export function MenuPickPage() {
     // 글쓰기 메뉴 찾기와 같은 검색(초성·다른 이름)을 쓰도록 다른 이름을 붙인다
     const foods = useMemo(
         () =>
-            (categories.data ?? []).filter(isFoodCategory).map(c => ({
-                ...c,
-                aliases: MENU_ALIASES[c.id] ?? EXTRA_ALIASES.get(c.id) ?? []
-            })),
+            mergeSameDish(
+                (categories.data ?? []).filter(isFoodCategory).map(c => ({
+                    ...c,
+                    aliases: MENU_ALIASES[c.id] ?? EXTRA_ALIASES.get(c.id) ?? []
+                }))
+            ),
         [categories.data]
     )
     const keyword = query.trim()
