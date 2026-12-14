@@ -274,6 +274,30 @@ describe('상태에 따라 화면 나누기', () => {
 })
 
 describe('홈', () => {
+    it('보이는 소식이 없으면 새 소식을 쓰라고 먼저 알려 준다', async () => {
+        api.getOwnerMe.mockResolvedValue(me('APPROVED'))
+        api.getMyNews.mockResolvedValue({
+            content: [
+                news({
+                    id: 3,
+                    title: '지난 글',
+                    startAt: '2026-01-01T00:00:00',
+                    endAt: '2026-01-02T00:00:00',
+                    live: false
+                })
+            ],
+            totalElements: 1,
+            totalPages: 1,
+            number: 0,
+            size: 50
+        })
+        wrap(<HomePage />)
+        const todo = await screen.findByText(
+            '지금 손님에게 보이는 소식이 없어요'
+        )
+        expect(todo.closest('a')?.getAttribute('href')).toBe('/news/new')
+    })
+
     it('오늘 쿠폰 수와 상태별 소식을 보여 준다', async () => {
         api.getOwnerMe.mockResolvedValue(me('APPROVED'))
         api.getMyNews.mockResolvedValue({
@@ -298,6 +322,12 @@ describe('홈', () => {
         expect(screen.getByText('게시 중 1')).toBeTruthy()
         expect(screen.getByText('운영자가 내림 1')).toBeTruthy()
         expect(screen.getByText('내린 이유: 신고')).toBeTruthy()
+        expect(
+            screen
+                .getByText('운영자가 내린 소식이 1개 있어요')
+                .closest('a')
+                ?.getAttribute('href')
+        ).toBe('/news/2')
         await waitFor(() =>
             expect(screen.getByRole('link', { name: '소식 쓰기' })).toBeTruthy()
         )

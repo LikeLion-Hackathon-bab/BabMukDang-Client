@@ -52,6 +52,8 @@ export function HomePage() {
                 <span className={buttonClass({ size: 'sm' })}>코드 확인</span>
             </Link>
 
+            {news.isSuccess && <OwnerTodo list={list} />}
+
             <section
                 aria-labelledby="my-news"
                 className="flex flex-col gap-12">
@@ -145,4 +147,44 @@ function NewsGroups({ list }: { list: NewsView[] }) {
             ))}
         </div>
     )
+}
+
+/**
+ * 홈 맨 위 "확인할 일". 사장님 도구들처럼 지금 손볼 것 하나를 먼저 보여 준다.
+ * 내린 소식은 고칠 수 없어서(서버 NEWS_HIDDEN) 이유를 보고 새로 쓰게 안내한다.
+ */
+function OwnerTodo({ list }: { list: NewsView[] }) {
+    if (list.length === 0) return null
+    const groups = groupNews(list)
+    const hidden = groups.hidden
+    const visible = groups.live.length + groups.scheduled.length
+    if (hidden.length > 0) {
+        return (
+            <Link
+                to={`/news/${hidden[0].id}`}
+                className="rounded-12 border-primary-200 bg-primary-100 flex flex-col gap-4 border p-16">
+                <span className="text-body1-semibold text-gray-8">
+                    운영자가 내린 소식이 {hidden.length}개 있어요
+                </span>
+                <span className="text-body2-medium text-gray-6">
+                    내린 이유를 보고, 고친 내용으로 새 소식을 써 주세요.
+                </span>
+            </Link>
+        )
+    }
+    if (visible === 0) {
+        return (
+            <Link
+                to="/news/new"
+                className="rounded-12 bg-gray-1 flex flex-col gap-4 p-16">
+                <span className="text-body1-semibold text-gray-8">
+                    지금 손님에게 보이는 소식이 없어요
+                </span>
+                <span className="text-body2-medium text-gray-6">
+                    사진을 넣은 할인·오늘의 메뉴 소식이 눈에 잘 띄어요.
+                </span>
+            </Link>
+        )
+    }
+    return null
 }
