@@ -68,7 +68,7 @@ export function NewsEditPage() {
     )
 }
 
-function initialForm(news?: NewsView): NewsForm {
+function initialForm(news: NewsView | undefined, now: Date): NewsForm {
     if (news)
         return {
             kind: news.kind,
@@ -84,7 +84,7 @@ function initialForm(news?: NewsView): NewsForm {
         body: '',
         imageUrl: null,
         startAt: '',
-        endAt: endOfDayAfter(7)
+        endAt: endOfDayAfter(7, now)
     }
 }
 
@@ -107,7 +107,7 @@ export function NewsEditor({
     const navigate = useNavigate()
     const cache = useQueryClient()
     const { ask, dialog } = useConfirm()
-    const [form, setForm] = useState<NewsForm>(() => initialForm(news))
+    const [form, setForm] = useState<NewsForm>(() => initialForm(news, now))
     const [submitted, setSubmitted] = useState(false)
     const [uploading, setUploading] = useState(false)
     const [serverError, setServerError] = useState('')
