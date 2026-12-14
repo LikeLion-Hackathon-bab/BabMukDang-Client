@@ -274,6 +274,36 @@ describe('상태에 따라 화면 나누기', () => {
 })
 
 describe('홈', () => {
+    it('기간이 끝난 내린 소식은 확인할 일로 세지 않는다', async () => {
+        api.getOwnerMe.mockResolvedValue(me('APPROVED'))
+        api.getMyNews.mockResolvedValue({
+            content: [
+                news({
+                    id: 1,
+                    title: '게시 중 글',
+                    endAt: '2099-12-31T23:59:00'
+                }),
+                news({
+                    id: 4,
+                    title: '끝난 내린 글',
+                    status: 'HIDDEN',
+                    live: false,
+                    endAt: '2026-01-02T00:00:00'
+                })
+            ],
+            totalElements: 2,
+            totalPages: 1,
+            number: 0,
+            size: 50
+        })
+        wrap(<HomePage />)
+        await screen.findByText('끝난 내린 글')
+        expect(screen.queryByText(/운영자가 내린 소식이/)).toBeNull()
+        expect(
+            screen.queryByText('지금 손님에게 보이는 소식이 없어요')
+        ).toBeNull()
+    })
+
     it('보이는 소식이 없으면 새 소식을 쓰라고 먼저 알려 준다', async () => {
         api.getOwnerMe.mockResolvedValue(me('APPROVED'))
         api.getMyNews.mockResolvedValue({
@@ -308,6 +338,7 @@ describe('홈', () => {
                     title: '내린 글',
                     status: 'HIDDEN',
                     live: false,
+                    endAt: '2099-12-31T23:59:00',
                     hiddenReason: '신고'
                 })
             ],

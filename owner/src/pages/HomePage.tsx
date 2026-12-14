@@ -18,6 +18,7 @@ import {
 } from '@owner/lib/news'
 import { ownerErrorMessage } from '@owner/lib/ownerErrors'
 import { useMyNews, useOwnerMe } from '@owner/query'
+import { parseServerTime } from '@/lib/serverTime'
 
 const ORDER: NewsGroup[] = ['live', 'scheduled', 'hidden', 'ended']
 
@@ -151,13 +152,13 @@ function NewsGroups({ list }: { list: NewsView[] }) {
 
 /**
  * 홈 맨 위 "확인할 일". 사장님 도구들처럼 지금 손볼 것 하나를 먼저 보여 준다.
- * 내린 소식은 고칠 수 없어서(서버 NEWS_HIDDEN) 이유를 보고 새로 쓰게 안내한다.
+ * 내린 소식은 고칠 수 없어서(서버 NEWS_HIDDEN) 지우고 새로 올리게 안내한다. 기간이 끝난 내린 소식은 세지 않는다.
  */
 function OwnerTodo({ list }: { list: NewsView[] }) {
     if (list.length === 0) return null
-    const groups = groupNews(list)
-    const hidden = groups.hidden
-    const visible = groups.live.length + groups.scheduled.length
+    const now = new Date()
+    const groups = groupNews(list, now)
+    const hidden = groups.hidden.filter(n => parseServerTime(n.endAt) > now)
     if (hidden.length > 0) {
         return (
             <Link
@@ -167,12 +168,12 @@ function OwnerTodo({ list }: { list: NewsView[] }) {
                     운영자가 내린 소식이 {hidden.length}개 있어요
                 </span>
                 <span className="text-body2-medium text-gray-6">
-                    내린 이유를 보고, 고친 내용으로 새 소식을 써 주세요.
+                    내린 이유를 보고, 지운 뒤 고친 내용으로 새로 올려 주세요.
                 </span>
             </Link>
         )
     }
-    if (visible === 0) {
+    if (groups.live.length === 0) {
         return (
             <Link
                 to="/news/new"
@@ -181,7 +182,9 @@ function OwnerTodo({ list }: { list: NewsView[] }) {
                     지금 손님에게 보이는 소식이 없어요
                 </span>
                 <span className="text-body2-medium text-gray-6">
-                    사진을 넣은 할인·오늘의 메뉴 소식이 눈에 잘 띄어요.
+                    {groups.scheduled.length > 0
+                        ? '게시 예정 소식은 시작 시각부터 보여요. 사진을 넣은 할인·오늘의 메뉴 소식이 눈에 잘 띄어요.'
+                        : '사진을 넣은 할인·오늘의 메뉴 소식이 눈에 잘 띄어요.'}
                 </span>
             </Link>
         )
