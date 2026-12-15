@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { COLORS } from '@/constants/colors'
 import { toMealTimeLabel } from '@/constants/post'
 import { LikePostResponse } from '@/apis/dto'
+import { PhotoImg } from '@/components/shared/PhotoImg'
 
 export const PostCardContent = ({
     postImageUrl,
@@ -72,7 +73,7 @@ export const PostCardContent = ({
     return (
         <div className="w-app bg-gray-2 relative -ml-20 aspect-square">
             {isComment ? (
-                <img
+                <PhotoImg
                     loading={priority ? 'eager' : 'lazy'}
                     fetchPriority={priority ? 'high' : 'auto'}
                     decoding="async"
@@ -91,7 +92,7 @@ export const PostCardContent = ({
                     onClick={onClickComment}
                     className="block h-full w-full">
                     {deferImage ? null : (
-                        <img
+                        <PhotoImg
                             loading={priority ? 'eager' : 'lazy'}
                             fetchPriority={priority ? 'high' : 'auto'}
                             decoding="async"
