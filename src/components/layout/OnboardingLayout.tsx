@@ -49,24 +49,48 @@ export const OnboardingLayout = () => {
         }
     }, [stage])
     return (
-        <SocketProvider>
+        <SocketProvider
+            // 채팅은 끊긴 동안에도 쓸 수 있다. 쓴 줄은 '보내는 중'으로 두었다가 다시 붙으면 보낸다(C-QA2)
+            unlocked={
+                <>
+                    <ChatDock
+                        isChatOpen={isChatOpen}
+                        onOpenChat={() => setIsChatOpen(true)}
+                    />
+                    <ChatModal
+                        isOpen={isChatOpen}
+                        onClose={() => setIsChatOpen(false)}
+                    />
+                </>
+            }>
             <ContentBlocker onOpenChat={() => setIsChatOpen(true)} />
-            <RoomActions
-                isChatOpen={isChatOpen}
-                onOpenChat={() => setIsChatOpen(true)}
-            />
-            {/* Chat Modal */}
-            <ChatModal
-                isOpen={isChatOpen}
-                onClose={() => setIsChatOpen(false)}
-            />
+            <RoomActions />
             <ToastMessage />
             <SocketInner setStage={setStage} />
         </SocketProvider>
     )
 }
 // 완료 화면에는 더 고를 것이 없어 '선택을 완료할게요'·채팅 버튼을 숨긴다(시안 완료 화면은 '내 밥약에서 확인하기'만)
-const RoomActions = ({
+const RoomActions = () => {
+    const { pathname } = useLocation()
+    const page = pathname.split('/')[2]
+    if (page === 'finish') return null
+    return (
+        <>
+            {/* 버튼 뒤로 목록이 비쳐 글자가 겹쳐 보이지 않게 화면 바탕색으로 덮는다(시안 대조 27번 ②) */}
+            <div
+                aria-hidden="true"
+                className={`${page === 'waiting' ? 'from-white' : 'from-gray-1'} inset-x-app pointer-events-none fixed bottom-0 z-40 h-130 bg-gradient-to-t from-75% to-transparent`}
+            />
+            <div className="inset-x-app fixed bottom-38 z-50 flex h-60 flex-row gap-20 rounded-full pr-94 pl-20">
+                {/* Next Button */}
+                <OnboardingButton />
+            </div>
+        </>
+    )
+}
+// 채팅 버튼과 새 채팅 말풍선. 단계 화면이 잠겨도(끊김) 누를 수 있게 잠금 바깥에 둔다(C-QA2)
+const ChatDock = ({
     isChatOpen,
     onOpenChat
 }: {
@@ -85,32 +109,21 @@ const RoomActions = ({
     })
     if (page === 'finish') return null
     return (
-        <>
-            {/* 버튼 뒤로 목록이 비쳐 글자가 겹쳐 보이지 않게 화면 바탕색으로 덮는다(시안 대조 27번 ②) */}
-            <div
-                aria-hidden="true"
-                className={`${page === 'waiting' ? 'from-white' : 'from-gray-1'} inset-x-app pointer-events-none fixed bottom-0 z-40 h-130 bg-gradient-to-t from-75% to-transparent`}
+        <div className="right-app-20 fixed bottom-38 z-50">
+            {/* 새 채팅 미리보기. 채팅 버튼 위에 말풍선으로 잠깐 뜬다.
+                동점·재추천 같은 안내 토스트가 떠 있으면 겹치지 않게 배지만 올린다 */}
+            <ChatPreviewBubble
+                line={previewLine}
+                open={!notice && !isChatOpen}
+                onClick={onOpenChat}
             />
-            <div className="inset-x-app fixed bottom-38 z-50 flex h-60 flex-row gap-20 rounded-full pr-94 pl-20">
-                {/* Next Button */}
-                <OnboardingButton />
-            </div>
-            <div className="right-app-20 fixed bottom-38 z-50">
-                {/* 새 채팅 미리보기. 채팅 버튼 위에 말풍선으로 잠깐 뜬다.
-                    동점·재추천 같은 안내 토스트가 떠 있으면 겹치지 않게 배지만 올린다 */}
-                <ChatPreviewBubble
-                    line={previewLine}
-                    open={!notice && !isChatOpen}
-                    onClick={onOpenChat}
-                />
-                {/* Chat Button */}
-                <ChatButton
-                    onClick={onOpenChat}
-                    isOpen={isChatOpen}
-                    unread={unread}
-                />
-            </div>
-        </>
+            {/* Chat Button */}
+            <ChatButton
+                onClick={onOpenChat}
+                isOpen={isChatOpen}
+                unread={unread}
+            />
+        </div>
     )
 }
 const ContentBlocker = ({ onOpenChat }: { onOpenChat: () => void }) => {

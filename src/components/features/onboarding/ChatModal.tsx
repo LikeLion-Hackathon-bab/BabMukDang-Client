@@ -20,6 +20,7 @@ interface ChatModalProps {
 export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
     const {
         socket,
+        connected,
         chatMessages,
         roomId: socketRoomId,
         participants = []
@@ -110,6 +111,14 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
                 }
                 className="chat-sheet shadow-drop-1 rounded-t-16 w-app absolute bottom-0 flex h-[80dvh] flex-col">
                 <ChatHeader onClose={onClose} />
+                {/* 끊긴 동안에도 쓸 수 있다. 쓴 줄은 '보내는 중'으로 남았다가 다시 붙으면 간다(C-QA2) */}
+                {socket && connected === false && (
+                    <p
+                        role="status"
+                        className="text-caption-medium text-gray-7 bg-gray-2 px-20 py-8 break-keep">
+                        연결이 끊겼어요. 다시 연결되면 쓴 메시지를 보낼게요.
+                    </p>
+                )}
                 {/* 메시지 영역 */}
                 <div
                     role="log"
@@ -174,7 +183,13 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
     )
 }
 
+// 둘이면 '채팅', 셋 이상이면 '그룹 채팅 n명'. 1:1 초대 방도 '그룹 채팅'으로 보였다(C-QA6)
+export const chatTitle = (people: number) =>
+    people >= 3 ? `그룹 채팅 ${people}명` : '채팅'
+
 const ChatHeader = ({ onClose }: { onClose: () => void }) => {
+    const { participants = [] } = useSocket()
+    const people = participants.length
     return (
         <div>
             {/* 헤더 */}
@@ -183,7 +198,7 @@ const ChatHeader = ({ onClose }: { onClose: () => void }) => {
                     <h2
                         id="chat-modal-title"
                         className="text-body1-semibold text-black">
-                        그룹 채팅
+                        {chatTitle(people)}
                     </h2>
                 </div>
                 <button

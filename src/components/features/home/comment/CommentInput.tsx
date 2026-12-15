@@ -34,13 +34,15 @@ export function CommentInput({
     const remaining = COMMENT_MAX_LENGTH - length
     const showCount = length >= COUNTER_FROM
     const full = remaining <= 0
+    // 공백만 있으면 보낼 것이 없다. 버튼을 흐리게 두어 눌러도 안 간다는 것을 미리 보인다(C-QA5)
+    const blank = value.trim().length === 0
 
     const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
         // 한글 조합 중 Enter는 글자 확정용이라 보내지 않는다(마지막 글자가 한 번 더 가는 문제)
         if (e.nativeEvent.isComposing || e.keyCode === 229) return
         if (e.key === 'Enter') {
             e.preventDefault()
-            onSubmit()
+            if (!blank) onSubmit()
         } else if (e.key === 'Escape' && replyTo) {
             e.preventDefault()
             onCancelReply()
@@ -113,11 +115,11 @@ export function CommentInput({
                     <button
                         type="button"
                         aria-label={sending ? '댓글 보내는 중' : '댓글 보내기'}
-                        aria-disabled={sending || undefined}
-                        className="relative -my-12 flex h-44 w-24 items-center justify-center before:absolute before:inset-y-0 before:-right-16 before:-left-5 before:content-['']"
+                        aria-disabled={sending || blank || undefined}
+                        className={`relative -my-12 flex h-44 w-24 items-center justify-center before:absolute before:inset-y-0 before:-right-16 before:-left-5 before:content-[''] ${blank && !sending ? 'opacity-40' : ''}`}
                         onPointerDown={e => e.preventDefault()}
                         onClick={() => {
-                            if (!sending) onSubmit()
+                            if (!sending && !blank) onSubmit()
                         }}>
                         {sending ? (
                             <span
