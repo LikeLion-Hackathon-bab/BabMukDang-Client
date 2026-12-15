@@ -30,7 +30,8 @@ export interface AdminOwnerApplication {
     businessNumberLast4: string
     businessStatus: BusinessStatus
     sameBusinessCount: number
-    certificateImageUrl: string | null
+    /** 등록증이 아직 있는지. 주소는 목록에 없고 열 때 따로 받는다(C-QA10) */
+    hasCertificate: boolean
     certificatePurged: boolean
     termsVersion: string | null
     status: OwnerApplicationStatus
@@ -66,6 +67,17 @@ export const getOwnerApplications = async (
         params: { status, page, size }
     })
     return res.data
+}
+
+/** 등록증을 잠깐(expiresIn 초) 볼 수 있는 서명 주소. 열 때마다 서버 조치 기록에 남는다 */
+export const getOwnerCertificate = async (
+    id: number
+): Promise<{ url: string; expiresIn: number }> => {
+    const res = await client.get<
+        BaseResponse<{ url: string; expiresIn: number }>
+    >(`${BASE}/admin/owner-applications/${id}/certificate`)
+    if (!res.data.data) throw new Error('empty certificate url')
+    return res.data.data
 }
 
 export const decideOwnerApplication = async (

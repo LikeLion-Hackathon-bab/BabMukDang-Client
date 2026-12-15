@@ -28,12 +28,14 @@ const decideOwnerApplication = vi.fn()
 const getOwnerNews = vi.fn()
 const hideOwnerNews = vi.fn()
 const setMerchantSuspended = vi.fn()
+const getOwnerCertificate = vi.fn()
 vi.mock('@/apis/adminOwner', () => ({
     getOwnerApplications: (...a: unknown[]) => getOwnerApplications(...a),
     decideOwnerApplication: (...a: unknown[]) => decideOwnerApplication(...a),
     getOwnerNews: (...a: unknown[]) => getOwnerNews(...a),
     hideOwnerNews: (...a: unknown[]) => hideOwnerNews(...a),
-    setMerchantSuspended: (...a: unknown[]) => setMerchantSuspended(...a)
+    setMerchantSuspended: (...a: unknown[]) => setMerchantSuspended(...a),
+    getOwnerCertificate: (...a: unknown[]) => getOwnerCertificate(...a)
 }))
 vi.mock('@/hooks', () => ({
     useHeader: () => ({ setTitle: vi.fn(), resetHeader: vi.fn() })
@@ -92,7 +94,7 @@ const application = (over: Record<string, unknown> = {}) => ({
     businessNumberLast4: '4321',
     businessStatus: 'ACTIVE',
     sameBusinessCount: 1,
-    certificateImageUrl: 'https://cdn.example.com/cert.jpg',
+    hasCertificate: true,
     certificatePurged: false,
     termsVersion: 'v1',
     status: 'PENDING',
@@ -145,6 +147,46 @@ describe('관리자 가게 신청', () => {
         for (const link of links.filter(l => l.getAttribute('target')))
             expect(link.getAttribute('rel')).toContain('noopener')
         expect(getOwnerApplications.mock.calls[0][0]).toBe('PENDING')
+    })
+
+    it('등록증은 누를 때만 짧은 주소를 받아 이 자리에 보이고, 지운 뒤면 안내한다(C-QA10)', async () => {
+        getOwnerApplications.mockResolvedValue(page([application()]))
+        getOwnerCertificate.mockResolvedValueOnce({
+            url: 'https://s3.example.com/owner-docs/1/a.jpg?X-Amz-Expires=300',
+            expiresIn: 300
+        })
+        render(
+            <Providers>
+                <AdminOwnerApplicationsPage />
+            </Providers>
+        )
+        const card = await screen.findByRole('article', {
+            name: '정문 김밥 신청'
+        })
+        // 목록을 그리는 것만으로는 주소를 받지 않는다
+        expect(getOwnerCertificate).not.toHaveBeenCalled()
+        fireEvent.click(
+            within(card).getByRole('button', { name: '등록증 사진 보기' })
+        )
+        const img = await within(card).findByRole('img', {
+            name: '사업자등록증 사진'
+        })
+        expect(img.getAttribute('referrerpolicy')).toBe('no-referrer')
+        expect(card.textContent).toContain('5분 동안 볼 수 있어요')
+
+        getOwnerCertificate.mockRejectedValueOnce(
+            new AxiosError('gone', '410', undefined, undefined, {
+                status: 410,
+                data: { code: 'OWNER_CERTIFICATE_GONE' }
+            } as AxiosResponse)
+        )
+        fireEvent.click(within(card).getByRole('button', { name: '닫기' }))
+        fireEvent.click(
+            within(card).getByRole('button', { name: '등록증 사진 보기' })
+        )
+        expect((await within(card).findByRole('alert')).textContent).toContain(
+            '보관 기간이 지나'
+        )
     })
 
     it('승인은 확인 뒤 approve true 로 보낸다', async () => {

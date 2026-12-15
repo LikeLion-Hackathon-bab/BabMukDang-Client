@@ -24,7 +24,8 @@ import {
     kakaoPlaceLink,
     ownerAdminErrorMessage
 } from '@/lib/ownerAdminCopy'
-import { safeExternalUrl } from '@/components/features/notification/notificationKinds'
+import { getOwnerCertificate } from '@/apis/adminOwner'
+import { apiErrorOf } from '@/lib/serverCopy'
 import { useNoticeStore } from '@/store/noticeStore'
 import { AdminForbidden, AdminGate } from './AdminGate'
 import { ReasonDialog } from './ReasonDialog'
@@ -221,9 +222,6 @@ export function ApplicationCard({
     onReject: () => void
 }) {
     const kakao = kakaoPlaceLink(item.merchant.kakaoPlaceUrl)
-    const certificate = item.certificatePurged
-        ? null
-        : safeExternalUrl(item.certificateImageUrl)
     return (
         <article
             aria-label={`${item.merchant.name} 신청`}
@@ -260,15 +258,8 @@ export function ApplicationCard({
                 )}
             </dl>
             <div className="flex flex-wrap gap-12">
-                {certificate ? (
-                    <a
-                        href={certificate}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-body2-semibold text-gray-6 flex min-h-44 items-center underline">
-                        등록증 사진 보기
-                        <span className="sr-only">(새 창)</span>
-                    </a>
+                {item.hasCertificate && !item.certificatePurged ? (
+                    <CertificateViewer applicationId={item.id} />
                 ) : (
                     <span className="text-body2-medium text-gray-5 flex min-h-44 items-center">
                         {item.certificatePurged
@@ -304,5 +295,94 @@ export function ApplicationCard({
                 </div>
             )}
         </article>
+    )
+}
+
+// 등록증은 공개 주소가 없다. 누를 때 5분짜리 주소를 받아 이 자리에 보인다(C-QA10).
+// 새 창으로 열면 주소가 방문 기록·다른 탭에 남고, 비동기 뒤 새 창은 팝업 차단에 걸리기 쉬워 같은 화면에 그린다.
+const CERT_ERROR: Record<string, string> = {
+    OWNER_CERTIFICATE_GONE: '등록증 사진은 보관 기간이 지나 지웠어요.',
+    OWNER_CERTIFICATE_UNAVAILABLE:
+        '등록증 사진을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'
+}
+
+export function CertificateViewer({
+    applicationId
+}: {
+    applicationId: number
+}) {
+    const [state, setState] = useState<
+        | { kind: 'idle' }
+        | { kind: 'loading' }
+        | { kind: 'shown'; url: string; minutes: number }
+        | { kind: 'error'; text: string }
+    >({ kind: 'idle' })
+    const open = async () => {
+        setState({ kind: 'loading' })
+        try {
+            const { url, expiresIn } = await getOwnerCertificate(applicationId)
+            setState({
+                kind: 'shown',
+                url,
+                minutes: Math.max(1, Math.round(expiresIn / 60))
+            })
+        } catch (e) {
+            const code = apiErrorOf(e).code
+            setState({
+                kind: 'error',
+                text:
+                    (code && CERT_ERROR[code]) ??
+                    '등록증 사진을 불러오지 못했어요. 잠시 뒤 다시 눌러 주세요.'
+            })
+        }
+    }
+    if (state.kind === 'shown')
+        return (
+            <figure className="flex w-full flex-col gap-8">
+                <img
+                    src={state.url}
+                    alt="사업자등록증 사진"
+                    referrerPolicy="no-referrer"
+                    className="rounded-8 bg-gray-1 max-h-480 w-full object-contain"
+                    onError={() =>
+                        setState({
+                            kind: 'error',
+                            text: '볼 수 있는 시간이 지났어요. 다시 눌러 주세요.'
+                        })
+                    }
+                />
+                <figcaption className="text-caption-medium text-gray-5 flex items-center justify-between gap-8">
+                    <span>
+                        {state.minutes}분 동안 볼 수 있어요. 열어 본 기록이
+                        남아요.
+                    </span>
+                    <button
+                        type="button"
+                        onClick={() => setState({ kind: 'idle' })}
+                        className="text-body2-semibold text-gray-6 min-h-44 underline">
+                        닫기
+                    </button>
+                </figcaption>
+            </figure>
+        )
+    return (
+        <div className="flex flex-col">
+            <button
+                type="button"
+                disabled={state.kind === 'loading'}
+                onClick={() => void open()}
+                className="text-body2-semibold text-gray-6 flex min-h-44 items-center underline">
+                {state.kind === 'loading'
+                    ? '등록증 사진 여는 중…'
+                    : '등록증 사진 보기'}
+            </button>
+            {state.kind === 'error' && (
+                <p
+                    role="alert"
+                    className="text-caption-medium text-primary-700">
+                    {state.text}
+                </p>
+            )}
+        </div>
     )
 }
