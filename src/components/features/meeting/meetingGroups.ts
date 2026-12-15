@@ -23,6 +23,8 @@ export function meetingSections(
     return {
         // 서버 목록은 시각 내림차순이다. 마감이 가까운(먼저 만난) 밥약이 위로 오게 뒤집는다
         pending: meetings.filter(needsAttendance).reverse(),
-        list: meetings.filter(m => !m.isCompleted)
+        // 예정 밥약도 가까운 약속이 위로 오게 뒤집는다. 달력·예약 앱처럼 곧 있을 일이 먼저다(C-QA4).
+        // 'M월 d일'에 연도가 없어 직접 정렬하면 연말→연초가 틀리므로 서버 순서를 뒤집기만 한다
+        list: meetings.filter(m => !m.isCompleted).reverse()
     }
 }
