@@ -115,6 +115,29 @@ describe('조율방 연결 상태(ST-03·ST-04·FL-06)', () => {
         expect(screen.queryByRole('status')).toBeNull()
     })
 
+    it('끊겨 단계 화면이 잠겨도 채팅(unlocked)은 잠기지 않는다(C-QA2)', () => {
+        render(
+            <MemoryRouter initialEntries={['/announcement/date/3']}>
+                <Routes>
+                    <Route
+                        path="/:matchType/:stage/:roomId"
+                        element={
+                            <SocketProvider
+                                unlocked={<button type="button">채팅</button>}>
+                                <button type="button">날짜 선택 완료</button>
+                            </SocketProvider>
+                        }
+                    />
+                </Routes>
+            </MemoryRouter>
+        )
+        act(() => connectNow())
+        act(() => drop('transport close', true))
+        expect(content().hasAttribute('inert')).toBe(true)
+        const chat = screen.getByRole('button', { name: '채팅' })
+        expect(chat.closest('[inert]')).toBeNull()
+    })
+
     it('띠가 뜨기 전에 다시 붙은 짧은 끊김은 아무것도 알리지 않는다', () => {
         renderRoom()
         act(() => connectNow())
