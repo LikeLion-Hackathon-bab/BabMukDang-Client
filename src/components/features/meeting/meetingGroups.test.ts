@@ -70,10 +70,10 @@ describe('meetingSections', () => {
         })
     ]
 
-    it('예정 탭: 확인할 밥약을 먼저 만난 순으로 묶고, 아래에 예정 밥약', () => {
+    it('예정 탭: 확인할 밥약을 먼저 만난 순으로 묶고, 아래에 가까운 예정 밥약부터(C-QA4)', () => {
         const s = meetingSections(list, 'recent')
         expect(s.pending.map(x => x.id)).toEqual([6, 7])
-        expect(s.list.map(x => x.id)).toEqual([9, 8])
+        expect(s.list.map(x => x.id)).toEqual([8, 9])
     })
 
     it('지난 탭: 묶음 없이 지난 밥약 전부(확인할 밥약 포함)', () => {

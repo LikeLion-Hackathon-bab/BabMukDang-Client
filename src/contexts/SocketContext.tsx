@@ -43,7 +43,14 @@ export const useRoomParticipants = (): Participant[] =>
     useContext(SocketContext)?.participants ?? EMPTY_PARTICIPANTS
 const EMPTY_PARTICIPANTS: Participant[] = []
 
-export function SocketProvider({ children }: { children: React.ReactNode }) {
+export function SocketProvider({
+    children,
+    unlocked
+}: {
+    children: React.ReactNode
+    /** 끊긴 동안에도 쓸 수 있는 것(채팅). 끊긴 동안 쓴 채팅은 기다렸다가 다시 붙으면 보낸다(useChatDelivery, C-QA2) */
+    unlocked?: React.ReactNode
+}) {
     const navigate = useNavigate()
     const { roomId } = useParams<{ roomId: string }>()
     const { matchType } = useParams<{
@@ -207,6 +214,7 @@ export function SocketProvider({ children }: { children: React.ReactNode }) {
                 aria-busy={locked || undefined}>
                 {children}
             </div>
+            {unlocked}
             <ActionToast
                 message={room.notice}
                 onClose={() => setNotice(null)}
