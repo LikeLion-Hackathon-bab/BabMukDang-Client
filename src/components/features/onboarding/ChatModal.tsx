@@ -109,7 +109,10 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
                         : undefined
                 }
                 className="chat-sheet shadow-drop-1 rounded-t-16 w-app absolute bottom-0 flex h-[80dvh] flex-col">
-                <ChatHeader onClose={onClose} />
+                <ChatHeader
+                    onClose={onClose}
+                    people={participants.length}
+                />
                 {/* 메시지 영역 */}
                 <div
                     role="log"
@@ -174,7 +177,17 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
     )
 }
 
-const ChatHeader = ({ onClose }: { onClose: () => void }) => {
+// 둘이면 '채팅', 셋 이상이면 '그룹 채팅 n명'. 1:1 초대 방도 '그룹 채팅'으로 보였다(C-QA6)
+export const chatTitle = (people: number) =>
+    people >= 3 ? `그룹 채팅 ${people}명` : '채팅'
+
+const ChatHeader = ({
+    onClose,
+    people
+}: {
+    onClose: () => void
+    people: number
+}) => {
     return (
         <div>
             {/* 헤더 */}
@@ -183,7 +196,7 @@ const ChatHeader = ({ onClose }: { onClose: () => void }) => {
                     <h2
                         id="chat-modal-title"
                         className="text-body1-semibold text-black">
-                        그룹 채팅
+                        {chatTitle(people)}
                     </h2>
                 </div>
                 <button
