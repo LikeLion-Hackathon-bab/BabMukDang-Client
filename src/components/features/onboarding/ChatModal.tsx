@@ -183,7 +183,13 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
     )
 }
 
+// 둘이면 '채팅', 셋 이상이면 '그룹 채팅 n명'. 1:1 초대 방도 '그룹 채팅'으로 보였다(C-QA6)
+export const chatTitle = (people: number) =>
+    people >= 3 ? `그룹 채팅 ${people}명` : '채팅'
+
 const ChatHeader = ({ onClose }: { onClose: () => void }) => {
+    const { participants = [] } = useSocket()
+    const people = participants.length
     return (
         <div>
             {/* 헤더 */}
@@ -192,7 +198,7 @@ const ChatHeader = ({ onClose }: { onClose: () => void }) => {
                     <h2
                         id="chat-modal-title"
                         className="text-body1-semibold text-black">
-                        그룹 채팅
+                        {chatTitle(people)}
                     </h2>
                 </div>
                 <button
