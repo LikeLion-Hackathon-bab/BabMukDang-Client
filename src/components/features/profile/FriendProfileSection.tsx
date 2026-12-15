@@ -1,4 +1,5 @@
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
+import { PhotoImg } from '@/components/shared/PhotoImg'
 import { ArticleSummaryResponse } from '@/apis/dto'
 import { EmptyState } from '@/components/shared/EmptyState'
 
@@ -85,12 +86,13 @@ export function FriendProfileSection({
 function BobCheckHistoryItem({ imageUrl }: { imageUrl: string }) {
     return (
         <div className="rounded-12 bg-gray-3 relative h-110 w-110 overflow-hidden">
-            <img
+            <PhotoImg
                 loading="lazy"
                 decoding="async"
                 className="rounded-12 h-full w-full object-cover"
                 src={imageUrl}
-                alt="밥 인증 사진"></img>
+                alt="밥 인증 사진"
+            />
             {/* badge_date */}
         </div>
     )
