@@ -3,6 +3,7 @@ import {
     checkPickedImageReadable,
     isUploadFileError,
     presignArticle,
+    presignOwnerDoc,
     uploadArticleS3
 } from '@/apis/upload'
 import { compressImage } from '@/lib/compressImage'
@@ -15,6 +16,22 @@ export async function uploadPhoto(file: File, maxEdge = 1600): Promise<string> {
     const { putUrl, cdnUrl } = await presignArticle(small)
     await uploadArticleS3({ putUrl, file: small })
     return cdnUrl
+}
+
+/** 올린 값과 화면 미리보기. 비공개 서류는 값이 키라 미리보기를 이 기기의 사진으로 따로 둔다 */
+export type UploadedPhoto = { value: string; preview: string }
+
+// 사업자등록증은 공개 주소 없이 비공개 키로 올린다(C-QA9). 미리보기는 기기 안의 사진으로만 보인다.
+export async function uploadOwnerDoc(
+    file: File,
+    maxEdge = 2000
+): Promise<UploadedPhoto> {
+    checkPickedFile(file)
+    await checkPickedImageReadable(file)
+    const small = await compressImage(file, { maxEdge })
+    const { key, putUrl } = await presignOwnerDoc(small)
+    await uploadArticleS3({ putUrl, file: small })
+    return { value: key, preview: URL.createObjectURL(small) }
 }
 
 export function photoErrorMessage(error: unknown): string {

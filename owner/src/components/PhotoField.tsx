@@ -1,6 +1,10 @@
-import { useId, useRef, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import { buttonClass } from '@/components/shared/buttonStyle'
-import { photoErrorMessage, uploadPhoto } from '@owner/lib/photo'
+import {
+    photoErrorMessage,
+    uploadPhoto,
+    type UploadedPhoto
+} from '@owner/lib/photo'
 
 // 사진 한 장 고르기: 고르면 바로 올리고 주소를 넘긴다
 export function PhotoField({
@@ -20,12 +24,30 @@ export function PhotoField({
     onBusyChange?: (busy: boolean) => void
     maxEdge?: number
     required?: boolean
-    upload?: (file: File, maxEdge?: number) => Promise<string>
+    /** 주소(공개 사진)나 값·미리보기(비공개 서류 키)를 돌려준다 */
+    upload?: (file: File, maxEdge?: number) => Promise<string | UploadedPhoto>
 }) {
     const id = useId()
     const input = useRef<HTMLInputElement>(null)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
+    // 비공개 서류는 값(키)으로 그릴 수 없어 기기 안 사진 주소(blob:)를 따로 둔다. 바뀌거나 닫히면 놓아준다
+    const [preview, setPreview] = useState<string | null>(null)
+    useEffect(
+        () => () => {
+            if (preview) URL.revokeObjectURL(preview)
+        },
+        [preview]
+    )
+    const shown = value ? (preview ?? value) : null
+    // 올리는 중에 화면을 떠나면 늦게 만든 미리보기 주소를 바로 놓아 준다
+    const alive = useRef(true)
+    useEffect(
+        () => () => {
+            alive.current = false
+        },
+        []
+    )
 
     const pick = async (file: File | undefined) => {
         if (!file) return
@@ -33,7 +55,16 @@ export function PhotoField({
         setBusy(true)
         onBusyChange?.(true)
         try {
-            onChange(await upload(file, maxEdge))
+            const got = await upload(file, maxEdge)
+            if (typeof got === 'string') {
+                setPreview(null)
+                onChange(got)
+            } else if (!alive.current) {
+                URL.revokeObjectURL(got.preview)
+            } else {
+                setPreview(got.preview)
+                onChange(got.value)
+            }
         } catch (e) {
             setError(photoErrorMessage(e))
         } finally {
@@ -53,9 +84,9 @@ export function PhotoField({
             </label>
             {hint && <p className="text-caption-medium text-gray-5">{hint}</p>}
             <div className="flex items-center gap-12">
-                {value ? (
+                {shown ? (
                     <img
-                        src={value}
+                        src={shown}
                         alt={`${label} 미리보기`}
                         className="rounded-8 bg-gray-2 h-80 w-80 object-cover"
                     />

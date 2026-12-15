@@ -49,7 +49,8 @@ export interface ApplicationRequest {
     phone: string
     kakaoPlaceUrl: string | null
     businessNumber: string
-    certificateImageUrl: string
+    /** Socket presign-owner-doc 가 준 비공개 키(owner-docs/...). 공개 주소가 아니다 */
+    certificateImageKey: string
     termsAgreed: boolean
 }
 

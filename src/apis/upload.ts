@@ -107,15 +107,18 @@ const accessToken = async (forceRefresh = false): Promise<string> => {
 
 // presign 은 Socket 이 토큰 sub 로 사용자를 정한다. 본문 userId 는 보내지 않는다.
 // contentType 은 PUT 헤더와 같은 normalizeContentType 값, size 는 정확한 바이트 수(서명에 들어간다).
-const presign = async (
-    path: '/uploads/presign-article' | '/uploads/presign-profile',
+const presign = async <T = Presigned>(
+    path:
+        | '/uploads/presign-article'
+        | '/uploads/presign-profile'
+        | '/uploads/presign-owner-doc',
     file: File
-): Promise<Presigned> => {
+): Promise<T> => {
     checkUploadFile(file)
     const body = { contentType: normalizeContentType(file), size: file.size }
     const send = async (token: string) =>
         (
-            await webSocketClient.post<Presigned>(path, body, {
+            await webSocketClient.post<T>(path, body, {
                 baseURL: await resolveWsUrl(),
                 headers: { Authorization: `Bearer ${token}` }
             })
@@ -137,6 +140,17 @@ export const presignArticle = async (file: File): Promise<Presigned> => {
         file
     )
     return { key, putUrl, cdnUrl }
+}
+
+// 사장님 사업자등록증(비공개). CDN 주소 없이 키와 올리기 주소만 받는다. 운영자만 서명 주소로 본다(C-QA9)
+export const presignOwnerDoc = async (
+    file: File
+): Promise<{ key: string; putUrl: string }> => {
+    const { key, putUrl } = await presign<{ key: string; putUrl: string }>(
+        '/uploads/presign-owner-doc',
+        file
+    )
+    return { key, putUrl }
 }
 
 export const presignProfile = async (file: File): Promise<Presigned> => {
