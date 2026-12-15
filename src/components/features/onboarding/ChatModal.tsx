@@ -109,10 +109,7 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
                         : undefined
                 }
                 className="chat-sheet shadow-drop-1 rounded-t-16 w-app absolute bottom-0 flex h-[80dvh] flex-col">
-                <ChatHeader
-                    onClose={onClose}
-                    people={participants.length}
-                />
+                <ChatHeader onClose={onClose} />
                 {/* 메시지 영역 */}
                 <div
                     role="log"
@@ -181,13 +178,9 @@ export function ChatModal({ isOpen, onClose, roomId }: ChatModalProps) {
 export const chatTitle = (people: number) =>
     people >= 3 ? `그룹 채팅 ${people}명` : '채팅'
 
-const ChatHeader = ({
-    onClose,
-    people
-}: {
-    onClose: () => void
-    people: number
-}) => {
+const ChatHeader = ({ onClose }: { onClose: () => void }) => {
+    const { participants = [] } = useSocket()
+    const people = participants.length
     return (
         <div>
             {/* 헤더 */}
