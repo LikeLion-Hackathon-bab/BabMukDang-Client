@@ -7,6 +7,7 @@ import { applyOwner } from '@owner/apis/owner'
 import { PlainLayout } from '@owner/components/OwnerLayout'
 import { TextField } from '@owner/components/Field'
 import { PhotoField } from '@owner/components/PhotoField'
+import { uploadOwnerDoc } from '@owner/lib/photo'
 import {
     checkBusinessNumber,
     formatBusinessNumber
@@ -113,7 +114,7 @@ export function ApplyForm({ initial }: { initial: MerchantForm }) {
             phone: form.phone.trim(),
             kakaoPlaceUrl: form.kakaoPlaceUrl.trim() || null,
             businessNumber,
-            certificateImageUrl: certificate,
+            certificateImageKey: certificate,
             termsAgreed: true
         })
     }
@@ -180,11 +181,12 @@ export function ApplyForm({ initial }: { initial: MerchantForm }) {
                 <PhotoField
                     label="사업자등록증 사진"
                     required
-                    hint="번호와 상호가 잘 보이게 찍어 주세요. 결정 30일 뒤 지워요."
+                    hint="번호와 상호가 잘 보이게 찍어 주세요. 운영자만 확인하고, 결정 30일 뒤 지워요."
                     value={certificate}
                     onChange={setCertificate}
                     onBusyChange={setUploading}
                     maxEdge={2000}
+                    upload={uploadOwnerDoc}
                 />
                 {submitted && certError && (
                     <p
