@@ -28,7 +28,13 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
     const [picking, setPicking] = useState(false)
     const [picked, setPicked] = useState<number[]>([])
     const navigate = useNavigate()
-    const toggle = (id: number) =>
+    // 다 찬 뒤 또 누르면 아무 반응이 없어 고장처럼 보였다. 아래 안내 줄에 까닭을 알린다(C-QA8)
+    const [limitHit, setLimitHit] = useState(false)
+    const toggle = (id: number) => {
+        const full = !picked.includes(id) && picked.length >= GROUP_INVITEE_MAX
+        setLimitHit(full)
+        if (full) return
+        // 한도는 갱신 안에서도 지킨다(빠른 연타로 이전 값이 남아도 넘지 않게)
         setPicked(list =>
             list.includes(id)
                 ? list.filter(x => x !== id)
@@ -36,6 +42,7 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                   ? list
                   : [...list, id]
         )
+    }
     const canSend =
         picked.length >= GROUP_INVITEE_MIN && picked.length <= GROUP_INVITEE_MAX
     const keyword = search.trim()
@@ -71,6 +78,7 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                             onClick={() => {
                                 setPicking(p => !p)
                                 setPicked([])
+                                setLimitHit(false)
                             }}
                             className="text-body2-semibold text-primary-700 bg-primary-100 rounded-8 min-h-44 px-12">
                             {picking ? '고르기 그만' : '여러 명 함께 초대'}
@@ -118,8 +126,9 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
                     <p
                         role="status"
                         className="text-caption-medium text-gray-6 text-center">
-                        {picked.length}명 골랐어요 · {GROUP_INVITEE_MIN}~
-                        {GROUP_INVITEE_MAX}명까지 함께 초대할 수 있어요
+                        {limitHit
+                            ? `${GROUP_INVITEE_MAX}명까지만 고를 수 있어요. 다른 친구를 빼고 골라 주세요.`
+                            : `${picked.length}명 골랐어요 · ${GROUP_INVITEE_MIN}~${GROUP_INVITEE_MAX}명까지 함께 초대할 수 있어요`}
                     </p>
                     <button
                         type="button"
