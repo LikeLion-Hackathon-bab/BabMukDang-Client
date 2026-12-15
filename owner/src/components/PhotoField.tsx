@@ -40,6 +40,14 @@ export function PhotoField({
         [preview]
     )
     const shown = value ? (preview ?? value) : null
+    // 올리는 중에 화면을 떠나면 늦게 만든 미리보기 주소를 바로 놓아 준다
+    const alive = useRef(true)
+    useEffect(
+        () => () => {
+            alive.current = false
+        },
+        []
+    )
 
     const pick = async (file: File | undefined) => {
         if (!file) return
@@ -51,6 +59,8 @@ export function PhotoField({
             if (typeof got === 'string') {
                 setPreview(null)
                 onChange(got)
+            } else if (!alive.current) {
+                URL.revokeObjectURL(got.preview)
             } else {
                 setPreview(got.preview)
                 onChange(got.value)
