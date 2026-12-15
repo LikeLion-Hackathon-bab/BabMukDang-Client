@@ -34,8 +34,13 @@ export function FriendListSection({ friendList }: { friendList: Friend[] }) {
         const full = !picked.includes(id) && picked.length >= GROUP_INVITEE_MAX
         setLimitHit(full)
         if (full) return
+        // 한도는 갱신 안에서도 지킨다(빠른 연타로 이전 값이 남아도 넘지 않게)
         setPicked(list =>
-            list.includes(id) ? list.filter(x => x !== id) : [...list, id]
+            list.includes(id)
+                ? list.filter(x => x !== id)
+                : list.length >= GROUP_INVITEE_MAX
+                  ? list
+                  : [...list, id]
         )
     }
     const canSend =
