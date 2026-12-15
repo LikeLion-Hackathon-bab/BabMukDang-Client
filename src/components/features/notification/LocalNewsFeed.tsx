@@ -14,7 +14,9 @@ import {
 } from '@/components/shared/Skeleton'
 
 // 시안 필터 3개 ↔ 기획 문서 §14.3 다섯 분류 매핑(DECISIONS.md 참고).
+// all 은 분류를 넘기지 않는다(서버가 모든 동네소식을 준다)
 export const LOCAL_NEWS_TYPES_BY_FILTER: Record<string, LocalNewsType[]> = {
+    all: [],
     school: ['SCHOOL_NEWS'],
     restaurant: ['COMMERCIAL_NEWS', 'DISCOUNT_NEWS', 'MEAL_NEWS'],
     area: ['AREA_NEWS']
