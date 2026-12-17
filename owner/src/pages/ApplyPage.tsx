@@ -38,7 +38,7 @@ export function ApplyPage() {
                 replace
             />
         )
-    // 반려 뒤 다시 신청: 이전에 쓴 가게 정보를 채워 둔다
+    // 거절 뒤 다시 신청: 이전에 쓴 가게 정보를 채워 둔다
     const prev = me.data.merchant
     return (
         <ApplyForm

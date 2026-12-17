@@ -56,7 +56,7 @@ export function SessionGate() {
     )
 }
 
-// 승인된 사장님만 들어간다. 신청 전이면 신청 화면, 확인 중·반려·정지면 상태 화면.
+// 승인된 사장님만 들어간다. 신청 전이면 신청 화면, 확인 중·거절·정지면 상태 화면.
 export function ApprovedGate() {
     const me = useOwnerMe()
     if (me.isPending) return <LoadingText text="불러오는 중…" />

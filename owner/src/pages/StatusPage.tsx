@@ -5,7 +5,7 @@ import type { OwnerMe } from '@owner/apis/owner'
 import { PlainLayout } from '@owner/components/OwnerLayout'
 import { ownerLogout } from '@owner/lib/logout'
 
-// 승인 전 화면: 확인 중 · 반려 · 정지
+// 승인 전 화면: 확인 중 · 거절 · 정지
 export function StatusPage({
     me,
     onRefresh
