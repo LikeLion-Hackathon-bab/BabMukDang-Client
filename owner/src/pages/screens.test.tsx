@@ -260,7 +260,7 @@ describe('상태에 따라 화면 나누기', () => {
         api.getOwnerMe.mockResolvedValue(me('REJECTED'))
         wrap(<ApprovedGate />)
         await screen.findByText('등록증 사진이 흐려요')
-        // 관리자 화면과 같은 낱말을 쓴다(FX-19). '반려'는 쓰지 않는다
+        // 관리자 화면과 같은 낱말을 쓴다(C-QA11). '반려'는 쓰지 않는다
         screen.getByText('신청이 거절됐어요')
         screen.getByText('거절 이유')
         expect(screen.queryByText(/반려/)).toBeNull()
