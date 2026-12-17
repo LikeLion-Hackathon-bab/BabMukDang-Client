@@ -256,10 +256,14 @@ describe('상태에 따라 화면 나누기', () => {
         wrap(<ApprovedGate />)
         await screen.findByText('확인하고 있어요')
     })
-    it('반려면 이유와 다시 신청', async () => {
+    it('거절이면 이유와 다시 신청', async () => {
         api.getOwnerMe.mockResolvedValue(me('REJECTED'))
         wrap(<ApprovedGate />)
         await screen.findByText('등록증 사진이 흐려요')
+        // 관리자 화면과 같은 낱말을 쓴다(FX-19). '반려'는 쓰지 않는다
+        screen.getByText('신청이 거절됐어요')
+        screen.getByText('거절 이유')
+        expect(screen.queryByText(/반려/)).toBeNull()
         expect(
             screen
                 .getByRole('link', { name: '다시 신청하기' })
