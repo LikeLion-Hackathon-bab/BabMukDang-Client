@@ -5,7 +5,7 @@ import type { OwnerMe } from '@owner/apis/owner'
 import { PlainLayout } from '@owner/components/OwnerLayout'
 import { ownerLogout } from '@owner/lib/logout'
 
-// 승인 전 화면: 확인 중 · 반려 · 정지
+// 승인 전 화면: 확인 중 · 거절 · 정지
 export function StatusPage({
     me,
     onRefresh
@@ -39,11 +39,11 @@ export function StatusPage({
                 {me.state === 'REJECTED' && (
                     <>
                         <h2 className="text-title2-bold text-gray-8">
-                            신청이 반려됐어요
+                            신청이 거절됐어요
                         </h2>
                         <div className="rounded-12 bg-gray-1 flex flex-col gap-6 p-16">
                             <p className="text-caption-medium text-gray-5">
-                                반려 이유
+                                거절 이유
                             </p>
                             <p className="text-body2-medium text-gray-8 break-keep whitespace-pre-line">
                                 {app?.decisionReason ||
