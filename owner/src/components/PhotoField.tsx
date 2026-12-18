@@ -28,6 +28,8 @@ export function PhotoField({
     upload?: (file: File, maxEdge?: number) => Promise<string | UploadedPhoto>
 }) {
     const id = useId()
+    const labelId = `${id}-label`
+    const actionId = `${id}-action`
     const input = useRef<HTMLInputElement>(null)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
@@ -76,12 +78,14 @@ export function PhotoField({
 
     return (
         <div className="flex flex-col gap-8">
-            <label
-                htmlFor={id}
+            {/* 칸 이름은 버튼 이름에 붙여 한 번만 읽힌다. 파일 입력에 label 을 달면
+                화면 읽기 프로그램이 같은 칸을 두 번(입력·버튼) 읽는다(C-QA12) */}
+            <p
+                id={labelId}
                 className="text-body2-semibold text-gray-7">
                 {label}
                 {!required && <span className="text-gray-5"> (선택)</span>}
-            </label>
+            </p>
             {hint && <p className="text-caption-medium text-gray-5">{hint}</p>}
             <div className="flex items-center gap-12">
                 {shown ? (
@@ -100,6 +104,8 @@ export function PhotoField({
                 <div className="flex flex-col gap-8">
                     <button
                         type="button"
+                        id={actionId}
+                        aria-labelledby={`${labelId} ${actionId}`}
                         disabled={busy}
                         onClick={() => input.current?.click()}
                         className={buttonClass({
@@ -130,6 +136,7 @@ export function PhotoField({
                 accept="image/*"
                 className="sr-only"
                 tabIndex={-1}
+                aria-hidden="true"
                 onChange={e => void pick(e.target.files?.[0])}
             />
             {error && (
