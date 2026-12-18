@@ -187,14 +187,8 @@ export function ApplyForm({ initial }: { initial: MerchantForm }) {
                     onBusyChange={setUploading}
                     maxEdge={2000}
                     upload={uploadOwnerDoc}
+                    error={submitted ? certError : undefined}
                 />
-                {submitted && certError && (
-                    <p
-                        role="alert"
-                        className="text-caption-medium text-primary-700 -mt-12">
-                        {certError}
-                    </p>
-                )}
                 <fieldset className="rounded-12 bg-gray-1 flex flex-col gap-10 p-16">
                     <legend className="sr-only">사장님 약관</legend>
                     <p className="text-body2-semibold text-gray-7">

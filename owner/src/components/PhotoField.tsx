@@ -15,6 +15,7 @@ export function PhotoField({
     onBusyChange,
     maxEdge,
     required = false,
+    error: formError,
     upload = uploadPhoto
 }: {
     label: string
@@ -24,6 +25,8 @@ export function PhotoField({
     onBusyChange?: (busy: boolean) => void
     maxEdge?: number
     required?: boolean
+    /** 화면이 알려 줄 오류(예: 제출할 때 사진이 없음). 올리기 오류가 먼저 보인다 */
+    error?: string
     /** 주소(공개 사진)나 값·미리보기(비공개 서류 키)를 돌려준다 */
     upload?: (file: File, maxEdge?: number) => Promise<string | UploadedPhoto>
 }) {
@@ -79,9 +82,10 @@ export function PhotoField({
         }
     }
 
+    const shownError = error || formError
     // 안내와 오류는 버튼 설명으로 읽힌다
     const describedBy =
-        [hint ? hintId : null, error ? errorId : null]
+        [hint ? hintId : null, shownError ? errorId : null]
             .filter(Boolean)
             .join(' ') || undefined
 
@@ -157,12 +161,12 @@ export function PhotoField({
                 aria-hidden="true"
                 onChange={e => void pick(e.target.files?.[0])}
             />
-            {error && (
+            {shownError && (
                 <p
                     id={errorId}
                     role="alert"
                     className="text-caption-medium text-primary-700">
-                    {error}
+                    {shownError}
                 </p>
             )}
         </div>

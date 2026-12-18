@@ -141,4 +141,22 @@ describe('PhotoField 이름', () => {
             })
         ).toBeTruthy()
     })
+
+    it('화면이 넘긴 오류도 버튼 설명에 들어간다', () => {
+        render(
+            <PhotoField
+                label="사업자등록증 사진"
+                required
+                value={null}
+                onChange={() => {}}
+                error="사업자등록증 사진을 올려 주세요."
+            />
+        )
+        expect(
+            screen.getByRole('button', {
+                name: '사업자등록증 사진 사진 고르기',
+                description: '사업자등록증 사진을 올려 주세요.'
+            })
+        ).toBeTruthy()
+    })
 })
