@@ -30,6 +30,9 @@ export function PhotoField({
     const id = useId()
     const labelId = `${id}-label`
     const actionId = `${id}-action`
+    const hintId = `${id}-hint`
+    const errorId = `${id}-error`
+    const removeId = `${id}-remove`
     const input = useRef<HTMLInputElement>(null)
     const [busy, setBusy] = useState(false)
     const [error, setError] = useState('')
@@ -76,6 +79,12 @@ export function PhotoField({
         }
     }
 
+    // 안내와 오류는 버튼 설명으로 읽힌다
+    const describedBy =
+        [hint ? hintId : null, error ? errorId : null]
+            .filter(Boolean)
+            .join(' ') || undefined
+
     return (
         <div className="flex flex-col gap-8">
             {/* 칸 이름은 버튼 이름에 붙여 한 번만 읽힌다. 파일 입력에 label 을 달면
@@ -86,7 +95,13 @@ export function PhotoField({
                 {label}
                 {!required && <span className="text-gray-5"> (선택)</span>}
             </p>
-            {hint && <p className="text-caption-medium text-gray-5">{hint}</p>}
+            {hint && (
+                <p
+                    id={hintId}
+                    className="text-caption-medium text-gray-5">
+                    {hint}
+                </p>
+            )}
             <div className="flex items-center gap-12">
                 {shown ? (
                     <img
@@ -106,6 +121,7 @@ export function PhotoField({
                         type="button"
                         id={actionId}
                         aria-labelledby={`${labelId} ${actionId}`}
+                        aria-describedby={describedBy}
                         disabled={busy}
                         onClick={() => input.current?.click()}
                         className={buttonClass({
@@ -122,6 +138,8 @@ export function PhotoField({
                     {value && !required && !busy && (
                         <button
                             type="button"
+                            id={removeId}
+                            aria-labelledby={`${labelId} ${removeId}`}
                             onClick={() => onChange(null)}
                             className="text-caption-medium text-gray-6 min-h-32 underline">
                             사진 빼기
@@ -141,6 +159,7 @@ export function PhotoField({
             />
             {error && (
                 <p
+                    id={errorId}
                     role="alert"
                     className="text-caption-medium text-primary-700">
                     {error}
