@@ -91,11 +91,12 @@ export function WaitingPage() {
                                 </li>
                             ))}
                             {avatars.more > 0 && (
-                                <li
-                                    aria-label={`그 밖에 ${avatars.more}명`}
-                                    className="shadow-drop-1 bg-gray-2 text-title2-bold text-gray-7 -ml-10 flex size-[min(120px,26vw)] items-center justify-center rounded-full">
+                                <li className="shadow-drop-1 bg-gray-2 text-title2-bold text-gray-7 -ml-10 flex size-[min(120px,26vw)] items-center justify-center rounded-full">
                                     <span aria-hidden="true">
                                         +{avatars.more}
+                                    </span>
+                                    <span className="sr-only">
+                                        그 밖에 {avatars.more}명
                                     </span>
                                 </li>
                             )}

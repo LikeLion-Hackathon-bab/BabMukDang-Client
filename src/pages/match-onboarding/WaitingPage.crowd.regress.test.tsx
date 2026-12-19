@@ -77,8 +77,11 @@ describe('큰 모임 대기실 사진·이름(C-QA13)', () => {
         const items = within(list).getAllByRole('listitem')
         expect(items).toHaveLength(4)
         expect(within(list).getAllByRole('img')).toHaveLength(3)
-        expect(items[3].getAttribute('aria-label')).toBe('그 밖에 7명')
-        expect(items[3].textContent).toBe('+7')
+        // 보이는 글자는 '+7', 화면 읽기 프로그램에는 '그 밖에 7명'
+        expect(items[3].textContent).toBe('+7그 밖에 7명')
+        expect(
+            within(items[3]).getByText('+7').getAttribute('aria-hidden')
+        ).toBe('true')
         expect(screen.getByText('가은, 나래, 다솜 외 7명')).toBeTruthy()
         expect(screen.getByText('11명')).toBeTruthy()
     })
@@ -88,14 +91,15 @@ describe('큰 모임 대기실 사진·이름(C-QA13)', () => {
         show()
         const list = screen.getByRole('list', { name: '참여자' })
         expect(within(list).getAllByRole('img')).toHaveLength(4)
-        expect(screen.queryByLabelText(/그 밖에/)).toBeNull()
+        expect(screen.queryByText(/그 밖에/)).toBeNull()
         expect(screen.getByText('가은, 나래, 다솜, 라온')).toBeTruthy()
     })
 
     it('6명(친구 5명): 사진 3개와 +2', () => {
         state.participants = people(6)
         show()
-        expect(screen.getByLabelText('그 밖에 2명').textContent).toBe('+2')
+        expect(screen.getByText('그 밖에 2명')).toBeTruthy()
+        expect(screen.getByText('+2')).toBeTruthy()
         expect(screen.getByText('가은, 나래, 다솜 외 2명')).toBeTruthy()
     })
 })
