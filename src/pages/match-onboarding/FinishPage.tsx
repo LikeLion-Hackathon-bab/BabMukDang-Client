@@ -10,6 +10,7 @@ import { useSocket } from '@/contexts/SocketContext'
 import { useResolvedPlace } from '@/hooks/useResolvedPlace'
 import { useAuthStore } from '@/store'
 import { nameWithTag, sameNameIds } from '@/lib/memberTag'
+import { AVATAR_SLOTS, namesWithMore, stackMembers } from '@/lib/memberStack'
 import { COLORS } from '@/constants/colors'
 import { Utensils } from 'lucide-react'
 import {
@@ -32,6 +33,8 @@ export function FinishPage() {
     // 함께할 친구만 사진·이름으로 보인다(시안 1983:7358 '유가은')
     const friends = participants.filter(p => String(p.userId) !== String(myId))
     // 이름이 같은 사람이 있으면(나 포함) 이름 뒤에 구분 번호를 붙인다(C-05)
+    // 대기실과 같이 사진 4칸, 넘치면 '+N'. 이름 줄도 같은 사람까지(C-QA13)
+    const avatars = stackMembers(friends, AVATAR_SLOTS)
     const sameName = sameNameIds(
         participants.map(p => ({ id: p.userId, name: p.username }))
     )
@@ -90,7 +93,7 @@ export function FinishPage() {
                         <ul
                             aria-label="함께하는 친구"
                             className="mb-20 ml-10 flex items-center justify-center">
-                            {friends.slice(0, 4).map((friend, i) => (
+                            {avatars.shown.map((friend, i) => (
                                 <li
                                     key={friend.userId}
                                     // 친구 사진이 하나씩 튀어나온다
@@ -106,6 +109,22 @@ export function FinishPage() {
                                     />
                                 </li>
                             ))}
+                            {avatars.more > 0 && (
+                                <li
+                                    style={
+                                        {
+                                            '--motion-delay': `${150 + avatars.shown.length * 80}ms`
+                                        } as CSSProperties
+                                    }
+                                    className="shadow-drop-1 motion-pop-in bg-gray-2 text-title2-bold text-gray-7 -ml-10 flex size-[min(120px,26vw)] items-center justify-center rounded-full">
+                                    <span aria-hidden="true">
+                                        +{avatars.more}
+                                    </span>
+                                    <span className="sr-only">
+                                        그 밖에 {avatars.more}명
+                                    </span>
+                                </li>
+                            )}
                         </ul>
                         <h2
                             style={
@@ -114,15 +133,16 @@ export function FinishPage() {
                                 } as CSSProperties
                             }
                             className="text-title1-semibold motion-rise-in mb-32 text-center break-keep text-black">
-                            {friends
-                                .map(friend =>
+                            {namesWithMore(
+                                friends.map(friend =>
                                     nameWithTag(
                                         friend.username,
                                         friend.userId,
                                         sameName
                                     )
-                                )
-                                .join(', ')}
+                                ),
+                                AVATAR_SLOTS
+                            )}
                         </h2>
                     </>
                 )}
