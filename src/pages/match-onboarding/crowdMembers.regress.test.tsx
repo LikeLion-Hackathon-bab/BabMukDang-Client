@@ -1,4 +1,4 @@
-// C-QA13: 11명 대기실. 사진은 4칸(3명 + '+N'), 이름 줄은 같은 3명과 '외 N명'.
+// C-QA13: 11명 대기실·완료 화면. 사진은 4칸(3명 + "+N"), 이름 줄은 같은 3명과 "외 N명".
 import { cleanup, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -21,6 +21,7 @@ vi.mock('@/contexts/SocketContext', () => ({
         socket: { emit: vi.fn() },
         matchType: 'announcement',
         participants: state.participants,
+        finalState: {},
         meetingAtInitial: null,
         locationInitial: null
     })
@@ -31,6 +32,9 @@ vi.mock('@/store', () => ({
         select({ userId: '1' })
 }))
 vi.mock('@/components', () => ({ BaseModal: () => null }))
+vi.mock('@/hooks/useResolvedPlace', () => ({
+    useResolvedPlace: () => ({ status: 'missing' })
+}))
 vi.mock('@/query', () => ({
     useGetAnnouncement: () => ({ data: undefined, isPending: false })
 }))
@@ -39,6 +43,7 @@ vi.mock('@/components/features/onboarding/NudgeLateFriends', () => ({
 }))
 
 import { WaitingPage } from './WaitingPage'
+import { FinishPage } from './FinishPage'
 
 const NAMES = [
     '나',
@@ -101,5 +106,23 @@ describe('큰 모임 대기실 사진·이름(C-QA13)', () => {
         expect(screen.getByText('그 밖에 2명')).toBeTruthy()
         expect(screen.getByText('+2')).toBeTruthy()
         expect(screen.getByText('가은, 나래, 다솜 외 2명')).toBeTruthy()
+    })
+})
+
+describe('큰 모임 완료 화면 사진·이름(C-QA13)', () => {
+    afterEach(cleanup)
+
+    it('11명: 대기실과 같이 사진 3개와 +7, 3명 외 7명', () => {
+        state.participants = people(11)
+        render(
+            <MemoryRouter>
+                <FinishPage />
+            </MemoryRouter>
+        )
+        const list = screen.getByRole('list', { name: '함께하는 친구' })
+        expect(within(list).getAllByRole('listitem')).toHaveLength(4)
+        expect(within(list).getAllByRole('img')).toHaveLength(3)
+        expect(within(list).getByText('그 밖에 7명')).toBeTruthy()
+        expect(screen.getByText('가은, 나래, 다솜 외 7명')).toBeTruthy()
     })
 })
