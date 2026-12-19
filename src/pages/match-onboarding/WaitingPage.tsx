@@ -101,15 +101,16 @@ export function WaitingPage() {
                             )}
                         </ul>
                         <h2 className="text-title1-semibold mb-32 px-20 text-center break-keep text-black">
-                            {friends
-                                .map(participant =>
+                            {namesWithMore(
+                                friends.map(participant =>
                                     nameWithTag(
                                         participant.username,
                                         participant.userId,
                                         sameName
                                     )
-                                )
-                                .join(', ')}
+                                ),
+                                AVATAR_SLOTS
+                            )}
                         </h2>
                     </>
                 )}
@@ -153,7 +154,8 @@ export function WaitingPage() {
     )
 }
 
-// 대기실 사진 칸 수. 좁은 화면(320px)에서도 한 줄에 들어가는 수
+// 대기실 사진 칸 수. 좁은 화면(320px)에서도 한 줄에 들어가는 수.
+// 이름 줄도 같은 사람까지만 쓰고 나머지는 '외 N명'(큰 모임에서 이름이 서너 줄로 길어지지 않게)
 const AVATAR_SLOTS = 4
 
 // 사진 주소가 없거나 불러오지 못하면 기본 프로필 그림(빈 흰 원이 보이지 않게)
