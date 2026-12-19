@@ -1,6 +1,9 @@
 // 여러 명을 좁은 자리에 보일 때 앞의 몇 명과 남은 수로 나눈다(C-QA13).
 // 자리가 max 칸이면 다 들어갈 때는 모두 보이고, 넘치면 마지막 칸을 '+N'으로 쓴다.
 // 그래서 칸 수는 언제나 max 이하이고, '+1'처럼 한 명 때문에 칸을 쓰는 일이 없다.
+// 대기실·완료 화면 사진 칸 수. 좁은 화면(320px)에서도 한 줄에 들어가는 수
+export const AVATAR_SLOTS = 4
+
 export function stackMembers<T>(
     items: readonly T[],
     max: number

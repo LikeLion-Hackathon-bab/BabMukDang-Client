@@ -10,7 +10,7 @@ import {
 import { useMemo, useRef, useState } from 'react'
 import { useAuthStore } from '@/store'
 import { nameWithTag, sameNameIds } from '@/lib/memberTag'
-import { namesWithMore, stackMembers } from '@/lib/memberStack'
+import { AVATAR_SLOTS, namesWithMore, stackMembers } from '@/lib/memberStack'
 import { isAxiosError } from 'axios'
 import { BaseModal, type BaseModalChildrenProps } from '@/components'
 import { cancelAnnouncement, cancelParticipation } from '@/apis/announcement'
@@ -35,7 +35,8 @@ export function WaitingPage() {
         participants.map(p => ({ id: p.userId, name: p.username }))
     )
 
-    // 사진은 4칸까지. 넘치면 마지막 칸에 남은 수(+N)를 보인다(C-QA13, 11인 대기실)
+    // 사진은 4칸까지. 넘치면 마지막 칸에 남은 수(+N)를 보인다(C-QA13, 11인 대기실).
+    // 이름 줄도 같은 사람까지만 쓰고 나머지는 '외 N명'(큰 모임에서 이름이 서너 줄로 길어지지 않게)
     const avatars = stackMembers(friends, AVATAR_SLOTS)
 
     // 참가자는 소켓 입장 뒤에 들어오므로 participants.length 도 의존성에 둔다(13번 검증 결함 1, F24)
@@ -154,10 +155,6 @@ export function WaitingPage() {
         </div>
     )
 }
-
-// 대기실 사진 칸 수. 좁은 화면(320px)에서도 한 줄에 들어가는 수.
-// 이름 줄도 같은 사람까지만 쓰고 나머지는 '외 N명'(큰 모임에서 이름이 서너 줄로 길어지지 않게)
-const AVATAR_SLOTS = 4
 
 // 사진 주소가 없거나 불러오지 못하면 기본 프로필 그림(빈 흰 원이 보이지 않게)
 function ParticipantAvatar({ name, src }: { name: string; src?: string }) {
