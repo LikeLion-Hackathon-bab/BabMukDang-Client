@@ -60,7 +60,7 @@ function AdminReportList() {
                 onTabChange={key => go(key as ReportStatus)}
                 ariaLabel="신고 상태"
             />
-            <div className="flex items-center justify-between gap-8 px-20 py-8">
+            <div className="flex flex-wrap items-center justify-between gap-8 px-20 py-8">
                 {pending ? (
                     <span className="text-caption-medium text-gray-5">
                         오래된 신고부터 보여요
@@ -87,7 +87,17 @@ function AdminReportList() {
                         ))}
                     </div>
                 )}
-                <div className="flex shrink-0 gap-12">
+                <div className="flex flex-wrap gap-x-12">
+                    <Link
+                        to="/admin/owner-applications"
+                        className="text-body2-semibold text-gray-6 flex min-h-44 items-center underline">
+                        가게 신청
+                    </Link>
+                    <Link
+                        to="/admin/owner-news"
+                        className="text-body2-semibold text-gray-6 flex min-h-44 items-center underline">
+                        가게 소식
+                    </Link>
                     <Link
                         to="/admin/suspension-appeals"
                         className="text-body2-semibold text-gray-6 flex min-h-44 items-center underline">

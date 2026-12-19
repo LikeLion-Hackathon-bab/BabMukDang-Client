@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { useParams } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
 import { useQueryClient } from '@tanstack/react-query'
 import { clsx as cn } from 'clsx'
 
@@ -446,6 +446,13 @@ function TargetPreview({ report }: { report: AdminReportDetail }) {
                 <span className="text-caption-regular text-gray-5">
                     게시물 #{target.articleId}의 댓글
                 </span>
+            )}
+            {report.targetType === 'OWNER_NEWS' && (
+                <Link
+                    to="/admin/owner-news"
+                    className="text-body2-semibold text-gray-6 flex min-h-44 items-center self-start underline">
+                    가게 소식은 가게 소식 관리에서 내려요
+                </Link>
             )}
         </div>
     )

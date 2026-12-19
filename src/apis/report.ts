@@ -4,7 +4,12 @@ import type { BaseResponse } from './dto'
 // 신고·차단 API(Spring report-block). 응답은 모두 BaseResponse 이고 오류는 code 로 나눈다.
 const BASE = import.meta.env.VITE_BASE_API_URL
 
-export type ReportTargetType = 'MEMBER' | 'ARTICLE' | 'COMMENT' | 'POST'
+export type ReportTargetType =
+    | 'MEMBER'
+    | 'ARTICLE'
+    | 'COMMENT'
+    | 'POST'
+    | 'OWNER_NEWS'
 export type ReportReason =
     | 'SPAM'
     | 'ABUSE'
