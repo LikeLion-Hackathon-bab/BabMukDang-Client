@@ -10,6 +10,7 @@ import {
 import { useMemo, useRef, useState } from 'react'
 import { useAuthStore } from '@/store'
 import { nameWithTag, sameNameIds } from '@/lib/memberTag'
+import { namesWithMore, stackMembers } from '@/lib/memberStack'
 import { isAxiosError } from 'axios'
 import { BaseModal, type BaseModalChildrenProps } from '@/components'
 import { cancelAnnouncement, cancelParticipation } from '@/apis/announcement'
@@ -33,6 +34,9 @@ export function WaitingPage() {
     const sameName = sameNameIds(
         participants.map(p => ({ id: p.userId, name: p.username }))
     )
+
+    // 사진은 4칸까지. 넘치면 마지막 칸에 남은 수(+N)를 보인다(C-QA13, 11인 대기실)
+    const avatars = stackMembers(friends, AVATAR_SLOTS)
 
     // 참가자는 소켓 입장 뒤에 들어오므로 participants.length 도 의존성에 둔다(13번 검증 결함 1, F24)
     const meetingInfo = useMemo(
@@ -76,7 +80,7 @@ export function WaitingPage() {
                         <ul
                             aria-label="참여자"
                             className="mb-20 ml-10 flex items-center justify-center">
-                            {friends.slice(0, 4).map(participant => (
+                            {avatars.shown.map(participant => (
                                 <li
                                     key={participant.userId}
                                     className="shadow-drop-1 -ml-10 size-[min(120px,26vw)] overflow-hidden rounded-full bg-white">
@@ -86,6 +90,15 @@ export function WaitingPage() {
                                     />
                                 </li>
                             ))}
+                            {avatars.more > 0 && (
+                                <li
+                                    aria-label={`그 밖에 ${avatars.more}명`}
+                                    className="shadow-drop-1 bg-gray-2 text-title2-bold text-gray-7 -ml-10 flex size-[min(120px,26vw)] items-center justify-center rounded-full">
+                                    <span aria-hidden="true">
+                                        +{avatars.more}
+                                    </span>
+                                </li>
+                            )}
                         </ul>
                         <h2 className="text-title1-semibold mb-32 px-20 text-center break-keep text-black">
                             {friends
@@ -139,6 +152,9 @@ export function WaitingPage() {
         </div>
     )
 }
+
+// 대기실 사진 칸 수. 좁은 화면(320px)에서도 한 줄에 들어가는 수
+const AVATAR_SLOTS = 4
 
 // 사진 주소가 없거나 불러오지 못하면 기본 프로필 그림(빈 흰 원이 보이지 않게)
 function ParticipantAvatar({ name, src }: { name: string; src?: string }) {
