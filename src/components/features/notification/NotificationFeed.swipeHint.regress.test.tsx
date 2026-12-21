@@ -75,7 +75,7 @@ describe('알림 밀어서 지우기 안내(C-QA14)', () => {
         localStorage.setItem(SWIPE_HINT_KEY, 'done')
         show()
         const del = await screen.findByRole('button', {
-            name: '새 댓글 알림 삭제'
+            name: '새 댓글 알림 삭제하기'
         })
         const card = screen
             .getByRole('button', { name: /읽지 않음, 새 댓글/ })

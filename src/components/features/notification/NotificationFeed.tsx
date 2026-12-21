@@ -134,7 +134,7 @@ export function NotificationFeed() {
                     <li key={noti.id}>
                         <SwipeableCard
                             onDelete={() => remove.mutate(noti.id)}
-                            deleteLabel={`${noti.title} 알림 삭제`}
+                            deleteLabel={`${noti.title} 알림 삭제하기`}
                             peek={hint === true && i === 0}
                             onReveal={onReveal}>
                             <NotificationCard

@@ -240,7 +240,19 @@ export function SwipeableCard({
         <div
             className={`relative overflow-hidden ${className} select-none`}
             onBlur={hideAfterBlur}>
-            {/* 삭제 버튼 */}
+            {/* 메인 카드 */}
+            <div
+                ref={containerRef}
+                className="relative z-20 cursor-grab bg-white active:cursor-grabbing"
+                style={{
+                    transform: `translateX(${translateX}px)`,
+                    transition: isDragging
+                        ? 'none'
+                        : `transform ${duration}ms ease-out`
+                }}>
+                {children}
+            </div>
+            {/* 삭제 버튼: 카드 뒤에 두어 화면 읽기·Tab 순서가 알림 다음이 된다. 겹침은 z-index 로 */}
             <div
                 className="bg-gray-4 absolute top-0 right-0 z-10 flex h-full w-20 items-center justify-center"
                 style={{ width: `${deleteButtonWidth}px` }}>
@@ -253,19 +265,6 @@ export function SwipeableCard({
                     <TrashIcon strokecolor={COLORS.white} />
                     삭제하기
                 </button>
-            </div>
-
-            {/* 메인 카드 */}
-            <div
-                ref={containerRef}
-                className="relative z-20 cursor-grab bg-white active:cursor-grabbing"
-                style={{
-                    transform: `translateX(${translateX}px)`,
-                    transition: isDragging
-                        ? 'none'
-                        : `transform ${duration}ms ease-out`
-                }}>
-                {children}
             </div>
         </div>
     )
