@@ -130,7 +130,8 @@ export function SwipeableCard({
         if (!peek) return
         if (window.matchMedia?.(REDUCED_MOTION).matches) return
         const out = window.setTimeout(
-            () => setTranslateX(-PEEK_DISTANCE),
+            // 그새 손이나 키보드로 연 카드는 건드리지 않는다
+            () => setTranslateX(x => (x === 0 ? -PEEK_DISTANCE : x)),
             PEEK_DELAY
         )
         const back = window.setTimeout(
@@ -140,6 +141,8 @@ export function SwipeableCard({
         return () => {
             window.clearTimeout(out)
             window.clearTimeout(back)
+            // 되돌리기 전에 멈추면(안내가 꺼지거나 첫 카드가 바뀜) 반쯤 밀린 채 남지 않게 한다
+            setTranslateX(x => (x === -PEEK_DISTANCE ? 0 : x))
         }
     }, [peek, duration])
 
