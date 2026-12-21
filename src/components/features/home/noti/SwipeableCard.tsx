@@ -12,6 +12,11 @@ import {
     first
 } from 'rxjs'
 
+const REDUCED_MOTION = '(prefers-reduced-motion: reduce)'
+const PEEK_DISTANCE = 48
+const PEEK_DELAY = 500
+const PEEK_HOLD = 500
+
 interface SwipeableCardProps {
     children: React.ReactNode
     onDelete?: () => void
@@ -22,6 +27,10 @@ interface SwipeableCardProps {
     className?: string
     /** 삭제 버튼을 화면 읽기 프로그램이 읽을 이름. 없으면 보이는 글자 '삭제하기' */
     deleteLabel?: string
+    /** 처음 보일 때 카드를 살짝 밀었다 되돌려 밀 수 있다는 것을 보인다(동작 줄이기 설정이면 안 함) */
+    peek?: boolean
+    /** 손으로 밀어서 삭제 버튼을 열었을 때 */
+    onReveal?: () => void
 }
 
 export function SwipeableCard({
@@ -32,12 +41,19 @@ export function SwipeableCard({
     deleteButtonWidth = 90,
     resistance = 0.4,
     className = '',
-    deleteLabel
+    deleteLabel,
+    peek = false,
+    onReveal
 }: SwipeableCardProps) {
     const containerRef = useRef<HTMLDivElement>(null)
     const [translateX, setTranslateX] = useState(0)
     const [isDragging, setIsDragging] = useState(false)
     const subscriptionRef = useRef<any>(null)
+    // 부모가 그릴 때마다 새 함수가 와도 끌기 구독을 다시 만들지 않게 ref 로 둔다
+    const revealRef = useRef(onReveal)
+    useEffect(() => {
+        revealRef.current = onReveal
+    }, [onReveal])
 
     const SUPPORT_TOUCH = 'ontouchstart' in window
     const EVENTS = {
@@ -98,6 +114,7 @@ export function SwipeableCard({
                     distance < 0 ? -deleteButtonWidth : deleteButtonWidth
                 setTranslateX(targetX)
                 setIsDragging(false)
+                revealRef.current?.()
             } else {
                 // 원위치로 복귀
                 resetPosition()
@@ -107,6 +124,24 @@ export function SwipeableCard({
         },
         [threshold, deleteButtonWidth]
     )
+
+    // 살짝 밀었다 되돌리기(C-QA14). 화면이 자리 잡은 뒤 한 번만
+    useEffect(() => {
+        if (!peek) return
+        if (window.matchMedia?.(REDUCED_MOTION).matches) return
+        const out = window.setTimeout(
+            () => setTranslateX(-PEEK_DISTANCE),
+            PEEK_DELAY
+        )
+        const back = window.setTimeout(
+            () => setTranslateX(x => (x === -PEEK_DISTANCE ? 0 : x)),
+            PEEK_DELAY + duration + PEEK_HOLD
+        )
+        return () => {
+            window.clearTimeout(out)
+            window.clearTimeout(back)
+        }
+    }, [peek, duration])
 
     useEffect(() => {
         const container = containerRef.current
