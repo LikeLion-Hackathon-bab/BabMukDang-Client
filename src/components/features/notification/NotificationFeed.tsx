@@ -115,7 +115,9 @@ export function NotificationFeed() {
                 )}
                 {items.map(noti => (
                     <li key={noti.id}>
-                        <SwipeableCard onDelete={() => remove.mutate(noti.id)}>
+                        <SwipeableCard
+                            onDelete={() => remove.mutate(noti.id)}
+                            deleteLabel={`${noti.title} 알림 삭제`}>
                             <NotificationCard
                                 noti={noti}
                                 disabled={open.isPending}

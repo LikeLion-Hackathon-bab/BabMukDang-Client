@@ -20,6 +20,8 @@ interface SwipeableCardProps {
     deleteButtonWidth?: number
     resistance?: number
     className?: string
+    /** 삭제 버튼을 화면 읽기 프로그램이 읽을 이름. 없으면 보이는 글자 '삭제하기' */
+    deleteLabel?: string
 }
 
 export function SwipeableCard({
@@ -29,7 +31,8 @@ export function SwipeableCard({
     duration = 300,
     deleteButtonWidth = 90,
     resistance = 0.4,
-    className = ''
+    className = '',
+    deleteLabel
 }: SwipeableCardProps) {
     const containerRef = useRef<HTMLDivElement>(null)
     const [translateX, setTranslateX] = useState(0)
@@ -73,6 +76,18 @@ export function SwipeableCard({
 
         requestAnimationFrame(animate)
     }, [translateX, duration])
+
+    // 키보드로 삭제 버튼에 오면 카드를 밀어 버튼이 보이게 한다. 밀기 없이도 지울 수 있다(C-QA14).
+    // 버튼을 떠나 카드 밖으로 가면 되돌린다
+    const revealForFocus = useCallback(() => {
+        setIsDragging(false)
+        setTranslateX(-deleteButtonWidth)
+    }, [deleteButtonWidth])
+    const hideAfterBlur = useCallback((e: React.FocusEvent<HTMLDivElement>) => {
+        if (e.currentTarget.contains(e.relatedTarget as Node | null)) return
+        setIsDragging(false)
+        setTranslateX(0)
+    }, [])
 
     // 스와이프 완료 시 삭제 버튼 표시 또는 원위치
     const handleSwipeComplete = useCallback(
@@ -184,14 +199,19 @@ export function SwipeableCard({
     }, [handleSwipeComplete])
 
     return (
-        <div className={`relative overflow-hidden ${className} select-none`}>
+        <div
+            className={`relative overflow-hidden ${className} select-none`}
+            onBlur={hideAfterBlur}>
             {/* 삭제 버튼 */}
             <div
                 className="bg-gray-4 absolute top-0 right-0 z-10 flex h-full w-20 items-center justify-center"
                 style={{ width: `${deleteButtonWidth}px` }}>
                 <button
+                    type="button"
                     onClick={handleDelete}
-                    className="text-caption-medium flex flex-col items-center justify-center gap-10 text-white">
+                    onFocus={revealForFocus}
+                    aria-label={deleteLabel}
+                    className="text-caption-medium flex h-full w-full flex-col items-center justify-center gap-10 text-white">
                     <TrashIcon strokecolor={COLORS.white} />
                     삭제하기
                 </button>
