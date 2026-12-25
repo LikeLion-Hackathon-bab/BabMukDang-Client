@@ -1,7 +1,8 @@
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { LoadError } from '@/components/shared/LoadState'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { pollWhileOnline } from '@/lib/networkStatus'
+import { learnedSwipe, takeSwipeHint } from '@/lib/swipeHint'
 
 import { SwipeableCard } from '@/components/features/home/noti/SwipeableCard'
 import { NotiEmptyState } from '@/components/features/home/noti/NotiEmptyState'
@@ -44,6 +45,17 @@ export function NotificationFeed() {
     const readAll = useMarkAllNotificationsRead()
     // 헤더 배지와 같은 수를 보여 준다. 목록은 최근 50개까지라 배지 수가 더 정확하다.
     const unreadCount = useUnreadNotificationCount()
+    // 밀어서 지우기 안내(C-QA14). 알림이 있을 때 한 번 정하고, 밀어서 열면 바로 감춘다
+    const hasItems = (list.data?.length ?? 0) > 0
+    const [hint, setHint] = useState<boolean | null>(null)
+    useEffect(() => {
+        if (hasItems && hint === null) setHint(takeSwipeHint())
+    }, [hasItems, hint])
+    const onReveal = () => {
+        if (!hint) return
+        learnedSwipe()
+        setHint(false)
+    }
 
     if (list.isLoading)
         return (
@@ -89,6 +101,11 @@ export function NotificationFeed() {
                     </button>
                 )}
             </div>
+            {hint && (
+                <p className="text-caption-medium text-gray-5 px-20 pb-8">
+                    알림을 왼쪽으로 밀면 지울 수 있어요.
+                </p>
+            )}
             {readAll.isError && (
                 <p
                     role="alert"
@@ -113,9 +130,13 @@ export function NotificationFeed() {
                         알림을 삭제하지 못했어요. 다시 밀어서 삭제해 주세요.
                     </p>
                 )}
-                {items.map(noti => (
+                {items.map((noti, i) => (
                     <li key={noti.id}>
-                        <SwipeableCard onDelete={() => remove.mutate(noti.id)}>
+                        <SwipeableCard
+                            onDelete={() => remove.mutate(noti.id)}
+                            deleteLabel={`${noti.title} 알림 삭제하기`}
+                            peek={hint === true && i === 0}
+                            onReveal={onReveal}>
                             <NotificationCard
                                 noti={noti}
                                 disabled={open.isPending}
