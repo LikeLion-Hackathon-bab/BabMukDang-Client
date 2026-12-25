@@ -180,7 +180,22 @@ describe('빈자리 알림 토글(E2E-12)', () => {
         expect(toggle.getAttribute('aria-pressed')).toBe('true')
         expect(m.toggle).toHaveBeenCalledWith({ postId: 7, on: true })
         act(() => (m.toggleOk as (on: boolean) => void)(true))
-        expect(screen.getByText('빈자리가 생기면 알려 드릴게요.')).toBeTruthy()
+        expect(screen.getByText('다시 모집하면 알려 드릴게요.')).toBeTruthy()
+    })
+
+    it('언제 알림이 오는지 버튼 설명으로 적는다(FX-02)', () => {
+        render(wrap(<AnnouncementCarousel announcements={[fullPost()]} />))
+        const toggle = screen.getByRole('button', { name: '빈자리 알림 받기' })
+        // 대기실에서 한 명만 빠질 때는 다시 모집하지 않으므로 '빈자리가 생기면'이라고 하지 않는다
+        const hint = document.getElementById(
+            toggle.getAttribute('aria-describedby') ?? ''
+        )
+        expect(hint?.textContent).toBe(
+            '모집이 끝난 공고예요. 참여한 사람이 모두 나가 다시 모집하면 알려 드려요.'
+        )
+        // 같은 안내가 두 번 보이지 않는다
+        expect(screen.getAllByText(/모두 나가 다시 모집하면/)).toHaveLength(1)
+        expect(screen.queryByText(/빈자리가 생기면/)).toBeNull()
     })
 
     it('실패하면 되돌리고 이유를 보여 준다. "이미 구독" 409 는 켜진 채로 둔다', () => {
