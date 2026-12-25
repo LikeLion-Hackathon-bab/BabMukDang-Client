@@ -5,7 +5,11 @@ import { Bell, BellOff } from 'lucide-react'
 import type { PostResponse } from '@/apis/dto'
 import { useToggleSeatAlert } from '@/query'
 import { springReasonCopy } from '@/lib/serverCopy'
-import { SEAT_ALERT_HINT, seatAlertAfterError } from './seatAlert'
+import {
+    SEAT_ALERT_HINT,
+    SEAT_ALERT_ON,
+    seatAlertAfterError
+} from './seatAlert'
 
 // E2E-12 빈자리 알림. 꽉 찬 남의 공고에서 켜 두면 다시 모집할 때 알림이 온다(자동 참여는 없음).
 // 누르면 바로 바뀐 모양을 보여 주고(낙관적 갱신), 실패하면 되돌린다.
@@ -19,11 +23,7 @@ export function SeatAlertToggle({
     const [notice, setNotice] = useState('')
     const { mutate, isPending } = useToggleSeatAlert(
         nextOn => {
-            setNotice(
-                nextOn
-                    ? '빈자리가 생기면 알려 드릴게요.'
-                    : '빈자리 알림을 껐어요.'
-            )
+            setNotice(nextOn ? SEAT_ALERT_ON : '빈자리 알림을 껐어요.')
             cache.invalidateQueries({ queryKey: ['announcements'] })
         },
         (error, wantOn) => {
@@ -31,7 +31,7 @@ export function SeatAlertToggle({
             setOn(finalOn)
             setNotice(
                 finalOn === wantOn
-                    ? '빈자리가 생기면 알려 드릴게요.'
+                    ? SEAT_ALERT_ON
                     : springReasonCopy(error) ||
                           (wantOn
                               ? '빈자리 알림을 켜지 못했어요. 잠시 후 다시 시도해 주세요.'
