@@ -43,6 +43,12 @@ export function SeatAlertToggle({
     const hintId = useId()
     return (
         <div className="flex flex-col items-center gap-4">
+            {/* 언제 알림이 오는지 버튼 위에 적고 버튼 설명으로 잇는다. 대기실에서 한 명만 빠질 때는 오지 않는다 */}
+            <p
+                id={hintId}
+                className="text-caption-medium text-gray-6 text-center break-keep">
+                {SEAT_ALERT_HINT}
+            </p>
             <button
                 type="button"
                 aria-pressed={on}
@@ -67,12 +73,6 @@ export function SeatAlertToggle({
                 {/* 이름은 그대로 두고 켜짐은 aria-pressed 로 알린다(토글 버튼 이름을 바꾸지 않음) */}
                 빈자리 알림 받기
             </button>
-            {/* 언제 알림이 오는지 미리 적는다. 대기실에서 한 명만 빠질 때는 오지 않는다 */}
-            <p
-                id={hintId}
-                className="text-caption-regular text-gray-6 text-center">
-                {SEAT_ALERT_HINT}
-            </p>
             {/* 켬·끔 결과는 버튼 아래에 남기지 않고 잠깐 뜨는 토스트로 알린다 */}
             <ActionToast
                 message={notice || null}

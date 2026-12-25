@@ -54,7 +54,8 @@ export function isFullPost(
 
 // 빈자리 알림을 켜는 곳은 꽉 차서 대기실이 꾸려진 공고다. 그 방에서 한 명만 빠지면 남은 사람끼리 정하고 다시 모집하지 않는다.
 // 알림은 참여자가 모두 나가 다시 모집할 때만 오므로 그대로 적는다(FX-02, 서버 RoomLeaveService·SeatAlertRecorder)
-export const SEAT_ALERT_HINT = '참여자가 모두 나가 다시 모집하면 알려 드려요.'
+export const SEAT_ALERT_HINT =
+    '모집이 끝난 공고예요. 참여한 사람이 모두 나가 다시 모집하면 알려 드려요.'
 export const SEAT_ALERT_ON = '다시 모집하면 알려 드릴게요.'
 
 // 빈자리 알림 토글을 보여 줄지: 남의 공고, 아직 참여·신청 안 함, 인원이 다 차서 마감(FULL).

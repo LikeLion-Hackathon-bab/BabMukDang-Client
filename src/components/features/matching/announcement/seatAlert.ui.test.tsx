@@ -191,8 +191,10 @@ describe('빈자리 알림 토글(E2E-12)', () => {
             toggle.getAttribute('aria-describedby') ?? ''
         )
         expect(hint?.textContent).toBe(
-            '참여자가 모두 나가 다시 모집하면 알려 드려요.'
+            '모집이 끝난 공고예요. 참여한 사람이 모두 나가 다시 모집하면 알려 드려요.'
         )
+        // 같은 안내가 두 번 보이지 않는다
+        expect(screen.getAllByText(/모두 나가 다시 모집하면/)).toHaveLength(1)
         expect(screen.queryByText(/빈자리가 생기면/)).toBeNull()
     })
 
