@@ -23,7 +23,17 @@ export interface NotificationItem {
     period: string | null
     read: boolean
     createdAt: string
+    // 동네 소식에 섞여 오는 사장님 가게 소식은 source 가 OWNER 다.
+    // 알림 id 와 겹칠 수 있어 source+id 로 구분하고, 읽음·지우기 API 를 부르지 않는다.
+    source?: LocalNewsSource
+    merchantName?: string | null
+    kakaoPlaceUrl?: string | null
 }
+
+export type LocalNewsSource = 'NOTICE' | 'OWNER'
+
+export const localNewsKey = (item: Pick<NotificationItem, 'id' | 'source'>) =>
+    `${item.source ?? 'NOTICE'}-${item.id}`
 
 const base = () => `${import.meta.env.VITE_BASE_API_URL}/notifications`
 
