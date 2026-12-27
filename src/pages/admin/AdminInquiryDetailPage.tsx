@@ -10,6 +10,7 @@ import { buttonClass } from '@/components/shared/buttonStyle'
 import { formatReportDate } from '@/lib/reportCopy'
 import { inquiryAnswerErrorMessage, isAdminForbidden } from '@/lib/adminCopy'
 import { charCount } from '@/pages/settings/inquiryForm'
+import { apiErrorOf } from '@/lib/serverCopy'
 import { useNoticeStore } from '@/store/noticeStore'
 import { AdminForbidden, AdminGate } from './AdminGate'
 
@@ -73,7 +74,7 @@ export function InquiryDetail({ id }: { id: number }) {
                 inquiry={inquiry}
             />
             <Link
-                to="/admin/inquiries"
+                to={`/admin/inquiries?status=${inquiry.status}`}
                 className="text-body2-semibold text-gray-6 flex min-h-44 items-center self-center underline">
                 문의 목록으로
             </Link>
@@ -92,6 +93,9 @@ function AnswerForm({ inquiry }: { inquiry: AdminInquiryDetail }) {
     const error =
         localError ??
         (save.error ? inquiryAnswerErrorMessage(save.error) : null)
+    // 입력칸 탓인 오류만 칸을 틀렸다고 알린다(연결·권한 오류는 아님)
+    const fieldInvalid =
+        !!localError || apiErrorOf(save.error).code === 'INVALID_INQUIRY_ANSWER'
     const submit = () => {
         if (count === 0 || count > INQUIRY_ANSWER_MAX) {
             setLocalError('답변은 1자 이상 2000자 이하로 적어 주세요.')
@@ -128,8 +132,11 @@ function AnswerForm({ inquiry }: { inquiry: AdminInquiryDetail }) {
                 rows={8}
                 maxLength={INQUIRY_ANSWER_MAX * 2}
                 placeholder="회원이 내 문의 상세에서 이 답을 봐요."
-                onChange={e => setText(e.target.value)}
-                aria-invalid={!!error}
+                onChange={e => {
+                    setText(e.target.value)
+                    setLocalError(null)
+                }}
+                aria-invalid={fieldInvalid}
                 aria-describedby={
                     [
                         answered ? `${id}-hint` : null,
