@@ -1,5 +1,6 @@
 import { client } from './client'
 import type { BaseResponse } from './dto'
+import type { InquiryCategory, InquiryStatus } from './inquiry'
 import type { ReportReason, ReportStatus, ReportTargetType } from './report'
 
 // 최소 관리자 API(ROLE_ADMIN). 관리자가 아니면 403(ADMIN_ONLY 등)
@@ -196,6 +197,55 @@ export const getAuditLogs = async (
 ): Promise<BaseResponse<SpringPage<AuditLogItem>>> => {
     const res = await client.get(`${BASE}/admin/audit-logs`, {
         params: { page, size }
+    })
+    return res.data
+}
+
+// 회원 문의 답변(TimeToEat #826). 답변 전(RECEIVED)은 먼저 온 것부터, 답변한 것(ANSWERED)은 최근 답변부터
+export interface AdminInquiryItem {
+    id: number
+    memberId: number
+    memberName: string | null
+    category: InquiryCategory
+    title: string
+    status: InquiryStatus
+    createdAt: string
+    answeredAt: string | null
+}
+export interface AdminInquiryDetail extends AdminInquiryItem {
+    content: string
+    replyEmail: string | null
+    appVersion: string | null
+    answer: string | null
+}
+// 서버 Inquiry.ANSWER_MAX
+export const INQUIRY_ANSWER_MAX = 2000
+
+export const getAdminInquiries = async (
+    status: InquiryStatus,
+    page = 0,
+    size = 20
+): Promise<BaseResponse<SpringPage<AdminInquiryItem>>> => {
+    const res = await client.get(`${BASE}/admin/inquiries`, {
+        params: { status, page, size }
+    })
+    return res.data
+}
+
+export const getAdminInquiry = async (
+    id: number
+): Promise<BaseResponse<AdminInquiryDetail>> => {
+    const res = await client.get(`${BASE}/admin/inquiries/${id}`)
+    return res.data
+}
+
+/** 다시 보내면 답만 고친다. 회원 알림은 처음 답할 때 한 번 */
+export const answerAdminInquiry = async (
+    id: number,
+    answer: string
+): Promise<BaseResponse<AdminInquiryDetail>> => {
+    const res = await client.put(`${BASE}/admin/inquiries/${id}/answer`, {
+        answer
     })
     return res.data
 }

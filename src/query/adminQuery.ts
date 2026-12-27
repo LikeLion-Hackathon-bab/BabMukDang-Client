@@ -5,7 +5,10 @@ import {
     useQueryClient
 } from '@tanstack/react-query'
 import {
+    answerAdminInquiry,
     decideSuspensionAppeal,
+    getAdminInquiries,
+    getAdminInquiry,
     getSuspensionAppeals,
     type AppealStatus,
     getAdminMe,
@@ -17,6 +20,7 @@ import {
     setMemberStatus,
     type ResolveRequest
 } from '@/apis/admin'
+import type { InquiryStatus } from '@/apis/inquiry'
 import type { ReportStatus } from '@/apis/report'
 
 export const ADMIN_ME_KEY = ['adminMe']
@@ -146,5 +150,36 @@ export const useDecideAppeal = () => {
                 cache.invalidateQueries({ queryKey: ['suspensionAppeals'] }),
                 cache.invalidateQueries({ queryKey: ['auditLogs'] })
             ])
+    })
+}
+
+// 회원 문의(TimeToEat #826)
+export const useAdminInquiries = (status: InquiryStatus, enabled = true) =>
+    useInfiniteQuery({
+        queryKey: ['adminInquiries', status],
+        queryFn: ({ pageParam }) =>
+            getAdminInquiries(status, pageParam, PAGE_SIZE),
+        initialPageParam: 0,
+        getNextPageParam: last =>
+            last.data.last ? undefined : last.data.number + 1,
+        enabled,
+        retry: false
+    })
+
+export const useAdminInquiry = (id: number, enabled = true) =>
+    useQuery({
+        queryKey: ['adminInquiry', id],
+        queryFn: () => getAdminInquiry(id),
+        enabled: enabled && Number.isFinite(id) && id > 0,
+        retry: false
+    })
+
+export const useAnswerInquiry = (id: number) => {
+    const cache = useQueryClient()
+    return useMutation({
+        mutationFn: (answer: string) => answerAdminInquiry(id, answer),
+        onSuccess: res => cache.setQueryData(['adminInquiry', id], res),
+        onSettled: () =>
+            cache.invalidateQueries({ queryKey: ['adminInquiries'] })
     })
 }

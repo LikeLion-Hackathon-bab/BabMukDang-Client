@@ -89,6 +89,11 @@ function AdminReportList() {
                 )}
                 <div className="flex shrink-0 gap-12">
                     <Link
+                        to="/admin/inquiries"
+                        className="text-body2-semibold text-gray-6 flex min-h-44 items-center underline">
+                        문의
+                    </Link>
+                    <Link
                         to="/admin/suspension-appeals"
                         className="text-body2-semibold text-gray-6 flex min-h-44 items-center underline">
                         이의 제기

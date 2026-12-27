@@ -48,7 +48,9 @@ const KINDS: Record<string, { icon: NotificationIconName; action: string }> = {
     CONTENT_HIDDEN: { icon: 'comment', action: '이의 제기하기' },
     CONTENT_RESTORED: { icon: 'comment', action: '밥 인증 보기' },
     // 정지 이의 제기를 받아들여 정지가 풀림(C-UX14). 홈으로 간다
-    MEMBER_REACTIVATED: { icon: 'people', action: '홈으로 가기' }
+    MEMBER_REACTIVATED: { icon: 'people', action: '홈으로 가기' },
+    // 운영자가 내 문의에 답함(TimeToEat #826). 내 문의 상세로 간다
+    INQUIRY_ANSWERED: { icon: 'comment', action: '답변 보기' }
 }
 
 const DEFAULT_KIND = {

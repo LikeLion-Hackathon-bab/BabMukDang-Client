@@ -44,6 +44,15 @@ describe('notificationKind (F25)', () => {
             )
         ).toBe(true)
     })
+    it('문의 답변 알림은 내 문의 상세로 안내한다(TimeToEat #826)', () => {
+        expect(notificationKind('INQUIRY_ANSWERED')).toEqual({
+            icon: 'comment',
+            action: '답변 보기'
+        })
+        expect(
+            isInternalPath('/settings/inquiries/12', 'https://app.invalid')
+        ).toBe(true)
+    })
     it('모집이 끝난 내 공고 알림은 다른 공고 알림과 같이 공고 보기로 안내한다(TimeToEat #506)', () => {
         expect(notificationKind('ANNOUNCEMENT_EXPIRED')).toEqual({
             icon: 'matching',

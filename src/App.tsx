@@ -194,6 +194,14 @@ const AdminAppealsPage = lazyPage(
     () => import('@/pages/admin/AdminAppealsPage'),
     'AdminAppealsPage'
 )
+const AdminInquiriesPage = lazyPage(
+    () => import('@/pages/admin/AdminInquiriesPage'),
+    'AdminInquiriesPage'
+)
+const AdminInquiryDetailPage = lazyPage(
+    () => import('@/pages/admin/AdminInquiryDetailPage'),
+    'AdminInquiryDetailPage'
+)
 const AdminAuditLogsPage = lazyPage(
     () => import('@/pages/admin/AdminAuditLogsPage'),
     'AdminAuditLogsPage'
@@ -392,6 +400,8 @@ const LAYOUT_ROUTES: PageRoute[] = [
     { path: '/admin/reports/:reportId', Page: AdminReportDetailPage },
     { path: '/admin/audit-logs', Page: AdminAuditLogsPage },
     { path: '/admin/suspension-appeals', Page: AdminAppealsPage },
+    { path: '/admin/inquiries', Page: AdminInquiriesPage },
+    { path: '/admin/inquiries/:id', Page: AdminInquiryDetailPage },
     { path: '/settings/withdraw', Page: WithdrawPage },
     { path: '/settings/notices', Page: NoticesPage },
     { path: '/settings/version', Page: VersionPage },

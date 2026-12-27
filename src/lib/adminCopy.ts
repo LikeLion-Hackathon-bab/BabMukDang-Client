@@ -68,3 +68,15 @@ export function appealDecisionErrorMessage(error: unknown): string {
     if (status === undefined) return '인터넷 연결을 확인한 뒤 다시 해 주세요.'
     return '처리하지 못했어요. 잠시 후 다시 해 주세요.'
 }
+
+/** 문의 답변 저장 실패 문구(TimeToEat #826) */
+export function inquiryAnswerErrorMessage(error: unknown): string {
+    const { code, status } = apiErrorOf(error)
+    if (code === 'INVALID_INQUIRY_ANSWER')
+        return '답변은 1자 이상 2000자 이하로 적어 주세요.'
+    if (code === 'INQUIRY_NOT_FOUND')
+        return '문의를 찾을 수 없어요. 회원이 탈퇴했을 수 있어요.'
+    if (status === 403) return ADMIN_FORBIDDEN_MESSAGE
+    if (status === undefined) return '인터넷 연결을 확인한 뒤 다시 해 주세요.'
+    return '저장하지 못했어요. 잠시 후 다시 해 주세요.'
+}
