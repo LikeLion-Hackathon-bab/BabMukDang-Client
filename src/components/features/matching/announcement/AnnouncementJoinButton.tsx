@@ -10,7 +10,6 @@ import {
     type JoinState,
     canToggleSeatAlert,
     fillsLastSeat,
-    isFullPost,
     isPendingResult,
     joinButtonLabel,
     joinStateOf
@@ -206,16 +205,9 @@ export function JoinButton({
                           : '신청 취소하기'}
                 </button>
             )}
+            {/* 꽉 찬 공고에만 보인다(canToggleSeatAlert). 언제 알림이 오는지는 토글이 버튼 설명으로 함께 보인다 */}
             {canToggleSeatAlert({ announcement, myId, state }) && (
-                <>
-                    {isFullPost(announcement) && (
-                        <p className="text-caption-medium text-gray-6 text-center break-keep">
-                            모집이 끝난 공고예요. 참여한 사람이 모두 나가 다시
-                            모집하면 알려 드려요.
-                        </p>
-                    )}
-                    <SeatAlertToggle announcement={announcement} />
-                </>
+                <SeatAlertToggle announcement={announcement} />
             )}
             {message && (
                 <p
