@@ -63,6 +63,8 @@ jobs:
           retention-days: 7
       - name: 빌드
         run: npx vite build
+      - name: 사장님 웹 빌드
+        run: npm run build:owner
 
   e2e:
     name: e2e regress

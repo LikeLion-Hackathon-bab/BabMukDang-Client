@@ -20,6 +20,6 @@
         "noFallthroughCasesInSwitch": true,
         "noUncheckedSideEffectImports": true
     },
-    "include": ["vite.config.ts", "vite-env.d.ts"],
+    "include": ["vite.config.ts", "owner/vite.config.ts", "vite-env.d.ts"],
     "exclude": ["node_modules", "dist", "public", "*.css"]
 }

@@ -1,0 +1,7 @@
+/* 본 앱 디자인 토큰·글꼴·버튼 규칙을 그대로 쓴다 */
+@import '../../src/main.css';
+
+/* Tailwind 가 class 를 찾을 곳: 사장님 화면과 가져다 쓰는 본 앱 부품 */
+@source './';
+@source '../../src/components/shared';
+@source '../../src/pages/merchant';

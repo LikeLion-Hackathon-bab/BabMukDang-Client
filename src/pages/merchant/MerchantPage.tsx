@@ -14,13 +14,22 @@ import {
     formatCountdown
 } from '@/lib/couponCode'
 import { formatServerMeetingTime } from '@/lib/serverTime'
+import { ownerWebUrl } from '@/lib/ownerWeb'
 
 // 가맹점 직원 화면: 손님이 보여 준 6자리 코드를 넣고 확인 → 승인하면 쿠폰이 사용 처리된다.
-export function MerchantPage() {
+// 사장님 웹(owner/)도 이 화면을 그대로 쓴다. 그때는 사장님 웹 링크를 숨긴다.
+export function MerchantPage({
+    showOwnerWebLink = true,
+    title = '가맹점 쿠폰 확인'
+}: {
+    showOwnerWebLink?: boolean
+    title?: string
+} = {}) {
     const { setTitle } = useHeader()
     useEffect(() => {
-        setTitle('가맹점 쿠폰 확인')
-    }, [setTitle])
+        setTitle(title)
+    }, [setTitle, title])
+    const ownerWeb = showOwnerWebLink ? ownerWebUrl() : null
     const me = useMerchantMe()
     const history = useMerchantHistory(me.isSuccess)
     const verify = useVerifyCode()
@@ -238,6 +247,23 @@ export function MerchantPage() {
                     ))}
                 </ul>
             </section>
+            {ownerWeb && (
+                <a
+                    href={ownerWeb}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="rounded-12 bg-gray-1 text-body2-medium text-gray-7 flex min-h-44 items-center justify-between gap-8 px-16 py-12">
+                    <span className="break-keep">
+                        사장님 웹에서 가게 소식도 올릴 수 있어요
+                    </span>
+                    <span
+                        aria-hidden="true"
+                        className="flex-none">
+                        ›
+                    </span>
+                    <span className="sr-only">(새 창)</span>
+                </a>
+            )}
         </div>
     )
 }
