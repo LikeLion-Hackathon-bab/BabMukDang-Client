@@ -231,7 +231,8 @@ export function ApplicationCard({
                     {item.merchant.name}
                 </h2>
                 <span className="text-caption-medium bg-gray-1 text-gray-7 shrink-0 rounded-full px-8 py-4">
-                    {MERCHANT_STATUS_LABEL[item.merchant.status]}
+                    {/* 배지만 지금 가게 상태다. 옛 신청 카드에서 신청 당시 상태로 읽히지 않게 '지금'을 붙인다 */}
+                    지금 {MERCHANT_STATUS_LABEL[item.merchant.status]}
                 </span>
             </div>
             {/* 이름·주소·전화는 이 신청을 낼 때 적은 값이다(TimeToEat #819). 재신청으로 가게 값이 바뀌어도 옛 신청은 그대로 보인다 */}
