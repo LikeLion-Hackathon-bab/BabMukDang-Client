@@ -149,6 +149,30 @@ describe('관리자 가게 신청', () => {
         expect(getOwnerApplications.mock.calls[0][0]).toBe('PENDING')
     })
 
+    it('옛 거절 신청도 신청 때 적은 가게 정보라고 밝히고, 배지는 지금 가게 상태로 적는다(C-QA18)', async () => {
+        getOwnerApplications.mockResolvedValue(
+            page([
+                application({
+                    status: 'REJECTED',
+                    decisionReason: '등록증과 가게 이름이 달라요',
+                    merchant: { ...merchant, status: 'APPROVED' }
+                })
+            ])
+        )
+        render(
+            <Providers>
+                <AdminOwnerApplicationsPage />
+            </Providers>
+        )
+        const card = await screen.findByRole('article', {
+            name: '정문 김밥 신청'
+        })
+        expect(
+            within(card).getByText('신청 때 적은 가게 정보예요')
+        ).toBeTruthy()
+        expect(within(card).getByText('지금 운영 중')).toBeTruthy()
+    })
+
     it('등록증은 누를 때만 짧은 주소를 받아 이 자리에 보이고, 지운 뒤면 안내한다(C-QA10)', async () => {
         getOwnerApplications.mockResolvedValue(page([application()]))
         getOwnerCertificate.mockResolvedValueOnce({
