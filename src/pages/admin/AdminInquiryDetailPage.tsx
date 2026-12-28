@@ -8,7 +8,13 @@ import { INQUIRY_STATUS_LABEL, inquiryCategoryLabel } from '@/apis/inquiry'
 import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { buttonClass } from '@/components/shared/buttonStyle'
 import { formatReportDate } from '@/lib/reportCopy'
-import { inquiryAnswerErrorMessage, isAdminForbidden } from '@/lib/adminCopy'
+import {
+    INQUIRY_API_MISSING,
+    inquiryAnswerErrorMessage,
+    isAdminForbidden,
+    isInquiryApiMissing
+} from '@/lib/adminCopy'
+import { EmptyState } from '@/components/shared/EmptyState'
 import { charCount } from '@/pages/settings/inquiryForm'
 import { apiErrorOf } from '@/lib/serverCopy'
 import { useNoticeStore } from '@/store/noticeStore'
@@ -34,6 +40,25 @@ export function InquiryDetail({ id }: { id: number }) {
     const inquiry = query.data?.data
     if (query.isLoading) return <LoadingText text="문의를 불러오는 중…" />
     if (isAdminForbidden(query.error)) return <AdminForbidden />
+    // 옛 서버는 상세 주소도 404 라 목록과 같은 안내를 보인다
+    if (isInquiryApiMissing(query.error))
+        return (
+            <EmptyState
+                className="py-60"
+                action={{ to: '/admin/inquiries', label: '문의 목록으로' }}
+                title={INQUIRY_API_MISSING.title}
+                description={INQUIRY_API_MISSING.description}
+            />
+        )
+    if (apiErrorOf(query.error).code === 'INQUIRY_NOT_FOUND')
+        return (
+            <EmptyState
+                className="py-60"
+                action={{ to: '/admin/inquiries', label: '문의 목록으로' }}
+                title="문의를 찾을 수 없어요."
+                description="회원이 탈퇴해 문의가 지워졌을 수 있어요."
+            />
+        )
     if (!inquiry)
         return (
             <LoadError

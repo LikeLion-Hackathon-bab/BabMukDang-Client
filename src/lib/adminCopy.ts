@@ -80,3 +80,17 @@ export function inquiryAnswerErrorMessage(error: unknown): string {
     if (status === undefined) return '인터넷 연결을 확인한 뒤 다시 해 주세요.'
     return '저장하지 못했어요. 잠시 후 다시 해 주세요.'
 }
+
+/**
+ * 문의 답변 API 가 아직 없는 옛 서버인지(TimeToEat #826 전). 그런 서버는 모르는 경로에 404 를 준다.
+ * 새 서버의 404 는 INQUIRY_NOT_FOUND 라 없는 문의와 구분한다
+ */
+export function isInquiryApiMissing(error: unknown): boolean {
+    const { code, status } = apiErrorOf(error)
+    return status === 404 && code !== 'INQUIRY_NOT_FOUND'
+}
+
+export const INQUIRY_API_MISSING = {
+    title: '아직 문의 답변을 쓸 수 없어요.',
+    description: '서버가 새 버전으로 바뀌면 여기서 답할 수 있어요.'
+} as const

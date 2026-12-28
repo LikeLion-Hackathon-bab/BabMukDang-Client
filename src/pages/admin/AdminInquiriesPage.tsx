@@ -12,8 +12,11 @@ import { LoadError, LoadingText } from '@/components/shared/LoadState'
 import { EmptyState } from '@/components/shared/EmptyState'
 import { TabHeader } from '@/components/shared/TabHeader'
 import { formatReportDate } from '@/lib/reportCopy'
-import { isAdminForbidden } from '@/lib/adminCopy'
-import { apiErrorOf } from '@/lib/serverCopy'
+import {
+    INQUIRY_API_MISSING,
+    isAdminForbidden,
+    isInquiryApiMissing
+} from '@/lib/adminCopy'
 import { AdminForbidden, AdminGate } from './AdminGate'
 
 const STATUSES: InquiryStatus[] = ['RECEIVED', 'ANSWERED']
@@ -49,7 +52,7 @@ function InquiryList() {
     const items = query.data?.pages.flatMap(page => page.data.content) ?? []
     const total = query.data?.pages[0]?.data.totalElements
     // 문의 답변 API 가 아직 없는 서버(404)는 오류 대신 빈 목록 안내
-    const notReady = apiErrorOf(query.error).status === 404
+    const notReady = isInquiryApiMissing(query.error)
     return (
         <div className="w-app -ml-20 flex flex-col bg-white pb-40">
             <TabHeader
@@ -70,8 +73,8 @@ function InquiryList() {
             ) : notReady ? (
                 <EmptyState
                     className="px-20 py-60"
-                    title="아직 문의 답변을 쓸 수 없어요."
-                    description="서버가 새 버전으로 바뀌면 여기서 답할 수 있어요."
+                    title={INQUIRY_API_MISSING.title}
+                    description={INQUIRY_API_MISSING.description}
                 />
             ) : query.isError && !query.data ? (
                 <LoadError

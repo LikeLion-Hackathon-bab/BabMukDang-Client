@@ -26,15 +26,20 @@ vi.mock('@/apis/admin', () => ({
 vi.mock('@/components/shared/EmptyState', () => ({
     EmptyState: ({
         title,
-        description
+        description,
+        action
     }: {
         title: string
         description?: string
+        action?: { to: string; label: string }
     }) => (
-        <p>
-            {title}
-            {description}
-        </p>
+        <div>
+            <p>
+                {title}
+                {description}
+            </p>
+            {action && <a href={action.to}>{action.label}</a>}
+        </div>
     )
 }))
 vi.mock('@/hooks', () => ({
@@ -132,6 +137,35 @@ describe('관리자 회원 문의', () => {
         expect(
             await screen.findByText(/아직 문의 답변을 쓸 수 없어요/)
         ).toBeTruthy()
+    })
+
+    it('옛 서버에서 상세 주소를 바로 열어도 같은 안내와 목록 링크를 보인다', async () => {
+        getAdminMe.mockResolvedValue({ data: 1 })
+        getAdminInquiry.mockRejectedValue({
+            isAxiosError: true,
+            response: { status: 404, data: { code: 'HTTP_404' } }
+        })
+        renderAt('/admin/inquiries/5')
+        expect(
+            await screen.findByText(/아직 문의 답변을 쓸 수 없어요/)
+        ).toBeTruthy()
+        expect(
+            screen
+                .getByRole('link', { name: '문의 목록으로' })
+                .getAttribute('href')
+        ).toBe('/admin/inquiries')
+        expect(screen.queryByText(/불러오지 못했어요/)).toBeNull()
+    })
+
+    it('새 서버가 없는 문의라고 하면 지워졌을 수 있다고 알린다', async () => {
+        getAdminMe.mockResolvedValue({ data: 1 })
+        getAdminInquiry.mockRejectedValue({
+            isAxiosError: true,
+            response: { status: 404, data: { code: 'INQUIRY_NOT_FOUND' } }
+        })
+        renderAt('/admin/inquiries/9')
+        expect(await screen.findByText(/문의를 찾을 수 없어요/)).toBeTruthy()
+        expect(screen.queryByText(/아직 문의 답변을/)).toBeNull()
     })
 
     it('답을 적어 보내면 저장하고 회원 알림을 안내한다. 빈 답은 막는다', async () => {
