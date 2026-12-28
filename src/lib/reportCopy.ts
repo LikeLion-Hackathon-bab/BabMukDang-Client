@@ -41,7 +41,8 @@ export const REPORT_TARGET_LABEL: Record<ReportTargetType, string> = {
     MEMBER: '회원',
     ARTICLE: '게시물',
     COMMENT: '댓글',
-    POST: '공고'
+    POST: '공고',
+    OWNER_NEWS: '가게 소식'
 }
 
 export const REPORT_STATUS_LABEL: Record<ReportStatus, string> = {
